@@ -14,6 +14,7 @@ import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { usePagination } from '@/core/presentation/composables/usePagination'
 import { generateDynamicExportName } from '@/core/utils/formatters'
 import ExportDropdown from '@/core/presentation/components/ui/ExportDropdown.vue'
+import FloatingTooltip from '@/core/presentation/components/ui/FloatingTooltip.vue'
 
 const masterData = useMasterDataStore()
 const downloadStore = useDownloadStore()
@@ -37,6 +38,8 @@ const locations = ref([])
 const loading = ref(false)
 const exportLoading = ref(false)
 const hasSearched = ref(false)
+const showExportHint = ref(false)
+const exportHintRef = ref(null)
 
 const totalLogs = ref(0)
 
@@ -203,7 +206,9 @@ async function handleExport() {
         <div class="grid grid-cols-1 md:grid-cols-2 lg:flex xl:flex-row lg:justify-between items-end gap-1">
           <!-- Product Name -->
           <div class="space-y-1.5 w-full lg:w-[30%]">
-            <label class="text-xs font-bold text-text/60 uppercase tracking-wide">{{ t('wms.batch_logs.product_label') }}</label>
+            <label class="text-xs font-bold text-text/60 uppercase tracking-wide">{{
+              t('wms.batch_logs.product_label')
+            }}</label>
             <div class="relative group">
               <font-awesome-icon
                 icon="fa-solid fa-search"
@@ -226,7 +231,9 @@ async function handleExport() {
 
           <!-- Movement Type -->
           <div class="space-y-1.5 w-full lg:w-[125px]">
-            <label class="text-xs font-bold text-text/60 uppercase tracking-wide">{{ t('wms.batch_logs.type_label') }}</label>
+            <label class="text-xs font-bold text-text/60 uppercase tracking-wide">{{
+              t('wms.batch_logs.type_label')
+            }}</label>
             <TriStateSelect
               v-model="searchType"
               :options="movementTypeOptions"
@@ -238,7 +245,9 @@ async function handleExport() {
 
           <!-- Source Location -->
           <div class="space-y-1.5 w-full lg:w-[150px]">
-            <label class="text-xs font-bold text-text/60 uppercase tracking-wide">{{ t('wms.batch_logs.source_loc_label') }}</label>
+            <label class="text-xs font-bold text-text/60 uppercase tracking-wide">{{
+              t('wms.batch_logs.source_loc_label')
+            }}</label>
             <TriStateSelect
               v-model="searchSourceLocation"
               :options="locationOptions"
@@ -250,7 +259,9 @@ async function handleExport() {
 
           <!-- Destination Location -->
           <div class="space-y-1.5 w-full lg:w-[150px]">
-            <label class="text-xs font-bold text-text/60 uppercase tracking-wide">{{ t('wms.batch_logs.dest_loc_label') }}</label>
+            <label class="text-xs font-bold text-text/60 uppercase tracking-wide">{{
+              t('wms.batch_logs.dest_loc_label')
+            }}</label>
             <TriStateSelect
               v-model="searchDestinationLocation"
               :options="locationOptions"
@@ -285,7 +296,9 @@ async function handleExport() {
 
           <!-- Notes -->
           <div class="space-y-1.5 w-full lg:w-[25%]">
-            <label class="text-xs font-bold text-text/60 uppercase tracking-wide">{{ t('wms.batch_logs.notes_label') }}</label>
+            <label class="text-xs font-bold text-text/60 uppercase tracking-wide">{{
+              t('wms.batch_logs.notes_label')
+            }}</label>
             <div class="relative group">
               <font-awesome-icon
                 icon="fa-solid fa-note-sticky"
@@ -308,21 +321,35 @@ async function handleExport() {
 
           <!-- Date Filter -->
           <div class="space-y-1.5">
-            <label class="text-xs font-bold text-text/60 uppercase tracking-wide">{{ t('wms.batch_logs.date_range_label') }}</label>
+            <label class="text-xs font-bold text-text/60 uppercase tracking-wide">{{
+              t('wms.batch_logs.date_range_label')
+            }}</label>
             <DateRangeFilter v-model:startDate="startDate" v-model:endDate="endDate" class="w-full" />
           </div>
 
           <!-- Actions -->
           <div class="flex gap-1 mt-4 lg:mt-0">
-            <ExportDropdown
-              @select="handleExport"
-              :loading="exportLoading"
-              :options="[{ key: 'xlsx', label: 'Excel (.xlsx)', icon: 'fa-file-excel', iconClass: 'text-success' }]"
+            <div
+              ref="exportHintRef"
               class="flex-1 xl:flex-none"
-              buttonClass="w-full h-[42px] inline-flex items-center justify-center rounded-md bg-success/5 px-4 py-2 text-sm font-semibold text-success shadow-sm ring-1 ring-inset ring-success/30 hover:bg-success/10 transition-color"
-            />
+              :title="t('common.btn.export')"
+              @mouseenter="showExportHint = true"
+              @mouseleave="showExportHint = false"
+            >
+              <ExportDropdown
+                @select="handleExport"
+                :loading="exportLoading"
+                :options="[{ key: 'xlsx', label: 'Excel (.xlsx)', icon: 'fa-file-excel', iconClass: 'text-success' }]"
+                class="w-full"
+                buttonClass="w-full h-[42px] inline-flex items-center justify-center rounded-md bg-success/5 px-4 py-2 text-sm font-semibold text-success shadow-sm ring-1 ring-inset ring-success/30 hover:bg-success/10 transition-color"
+              />
+              <FloatingTooltip :show="showExportHint" :referenceEl="exportHintRef" placement="top" variant="compact">
+                {{ t('wms.batch_logs.export_zip_hint') }}
+              </FloatingTooltip>
+            </div>
             <button
               @click="handleReset"
+              :title="t('common.btn.reset')"
               class="h-[42px] px-4 flex items-center justify-center gap-2 border border-danger/30 rounded-lg text-sm font-semibold text-danger hover:bg-danger/10 transition-all bg-danger/5 active:scale-[0.98] flex-1 xl:flex-none"
             >
               <font-awesome-icon icon="fa-solid fa-rotate-right" />
@@ -336,6 +363,7 @@ async function handleExport() {
                 }
               "
               :disabled="loading"
+              :title="t('common.btn.search')"
               class="h-[42px] px-6 bg-primary text-secondary rounded-lg text-sm font-bold shadow-lg shadow-primary/20 hover:bg-primary/90 hover:scale-[1.02] disabled:opacity-50 disabled:hover:scale-100 transition-all flex items-center justify-center gap-2 flex-[2] xl:flex-1"
             >
               <font-awesome-icon v-if="loading" icon="fa-solid fa-spinner" spin />
@@ -343,10 +371,6 @@ async function handleExport() {
             </button>
           </div>
         </div>
-        <p class="mt-2.5 text-[11px] text-text/50 flex items-center gap-1.5">
-          <font-awesome-icon icon="fa-solid fa-circle-info" class="text-info/70 shrink-0" />
-          <span>{{ t('wms.batch_logs.export_zip_hint') }}</span>
-        </p>
       </template>
     </BaseFilterPanel>
 
@@ -399,7 +423,9 @@ async function handleExport() {
                     : 'p-3 whitespace-nowrap align-top text-text/80'
                 "
               >
-                <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">{{ t('wms.batch_logs.th_time') }}</span>
+                <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">{{
+                  t('wms.batch_logs.th_time')
+                }}</span>
                 <div class="flex flex-col" :class="isMobile ? 'items-end' : ''">
                   <div class="font-medium">
                     {{ new Date(log.created_at || log.createdAt).toLocaleDateString('id-ID') }}
@@ -414,7 +440,9 @@ async function handleExport() {
                   isMobile ? 'flex justify-between items-center py-2 border-b border-secondary/10' : 'p-3 align-top'
                 "
               >
-                <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">{{ t('wms.batch_logs.th_product') }}</span>
+                <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">{{
+                  t('wms.batch_logs.th_product')
+                }}</span>
                 <div :class="isMobile ? 'text-right' : ''">
                   <div class="font-bold text-primary">{{ log.product_name }}</div>
                   <div class="font-mono text-[10px] text-text/50 bg-secondary/10 inline-block px-1 rounded">
@@ -429,7 +457,9 @@ async function handleExport() {
                     : 'p-3 text-center align-top'
                 "
               >
-                <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">{{ t('common.label.qty') }}</span>
+                <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">{{
+                  t('common.label.qty')
+                }}</span>
                 <span class="font-bold text-sm" :class="log.quantity > 0 ? 'text-text' : 'text-accent'">
                   {{ log.quantity }}
                 </span>
@@ -439,7 +469,9 @@ async function handleExport() {
                   isMobile ? 'flex justify-between items-center py-2 border-b border-secondary/10' : 'p-3 align-top'
                 "
               >
-                <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">{{ t('wms.batch_logs.th_type') }}</span>
+                <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">{{
+                  t('wms.batch_logs.th_type')
+                }}</span>
                 <span
                   class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider"
                   :class="{
@@ -458,7 +490,9 @@ async function handleExport() {
                     : 'p-3 align-top text-text/80 min-w-[150px]'
                 "
               >
-                <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">{{ t('wms.batch_logs.th_route') }}</span>
+                <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">{{
+                  t('wms.batch_logs.th_route')
+                }}</span>
                 <div :class="isMobile ? 'flex flex-col items-end gap-1.5' : 'flex flex-col gap-1.5'">
                   <!-- Jika ada keduanya dan berbeda (Transfer) -->
                   <div
@@ -519,7 +553,9 @@ async function handleExport() {
                     : 'p-3 align-top text-text/80'
                 "
               >
-                <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">{{ t('common.label.user') }}</span>
+                <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">{{
+                  t('common.label.user')
+                }}</span>
                 <span class="text-text/80">{{ log.user }}</span>
               </td>
               <td
@@ -530,7 +566,9 @@ async function handleExport() {
                 "
                 :title="log.notes"
               >
-                <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">{{ t('wms.batch_logs.th_notes') }}</span>
+                <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">{{
+                  t('wms.batch_logs.th_notes')
+                }}</span>
                 <span class="text-text/60 italic">{{ log.notes || '-' }}</span>
               </td>
             </tr>

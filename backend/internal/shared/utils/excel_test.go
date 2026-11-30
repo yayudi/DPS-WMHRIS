@@ -185,4 +185,92 @@ func TestWriteExcelResponse(t *testing.T) {
 	})
 }
 
+func TestTranslateOrFallback_And_ResolveLocalizedHeaders(t *testing.T) {
+	i18n.RegisterLookupHook(nil)
+	defer i18n.RegisterLookupHook(nil)
+
+	ctxID := i18n.WithLocale(context.Background(), "id-ID")
+	ctxEN := i18n.WithLocale(context.Background(), "en-US")
+
+	// Built-in fallback dictionary activates when DB lookup hook is unset or misses a key.
+	gotID := utils.ResolveLocalizedHeaders(ctxID, []string{
+		"common.label.product_name",
+		"analytics.export.col_weight_g",
+		"analytics.capacity.col_location_code",
+		"Component_1",
+	})
+	wantID := []string{"Nama Produk", "Berat (g)", "Kode Lokasi", "Component_1"}
+	for i := range wantID {
+		if gotID[i] != wantID[i] {
+			t.Errorf("id-ID header[%d]: got %q, want %q", i, gotID[i], wantID[i])
+		}
+	}
+
+	gotEN := utils.ResolveLocalizedHeaders(ctxEN, []string{
+		"common.label.product_name",
+		"analytics.export.col_weight_g",
+		"analytics.capacity.col_location_code",
+		"Component_1",
+	})
+	wantEN := []string{"Product Name", "Weight (g)", "Location Code", "Component_1"}
+	for i := range wantEN {
+		if gotEN[i] != wantEN[i] {
+			t.Errorf("en-US header[%d]: got %q, want %q", i, gotEN[i], wantEN[i])
+		}
+	}
+
+	// Explicit fallback beats built-in dictionary when DB key is missing.
+	if got := utils.TranslateOrFallback(ctxID, "analytics.export.col_notes", "Catatan Khusus"); got != "Catatan Khusus" {
+		t.Errorf("expected explicit fallback 'Catatan Khusus', got %q", got)
+	}
+
+	// DB translation hook takes precedence over both explicit fallback and built-in dictionary.
+	i18n.RegisterLookupHook(func(_ context.Context, locale, fullKey string) (string, bool) {
+		if locale == "id-ID" && fullKey == "common.label.product_name" {
+			return "Nama Barang (DB)", true
+		}
+		return "", false
+	})
+	if got := utils.TranslateOrFallback(ctxID, "common.label.product_name", "Fallback"); got != "Nama Barang (DB)" {
+		t.Errorf("expected DB lookup 'Nama Barang (DB)', got %q", got)
+	}
+}
+
+func TestInitExcelStyles_DateAndSetDataColStyles(t *testing.T) {
+	f := excelize.NewFile()
+	defer f.Close()
+
+	sheetName := "Timeline"
+	_ = f.SetSheetName("Sheet1", sheetName)
+	styles := utils.InitExcelStyles(f)
+
+	if styles.Date <= 0 || styles.DateTime <= 0 {
+		t.Fatalf("expected positive style IDs for Date (%d) and DateTime (%d)", styles.Date, styles.DateTime)
+	}
+
+	utils.SetLocalizedHeaders(context.Background(), f, sheetName, []string{
+		"common.label.date",
+		"analytics.export.col_total_inbound",
+	}, styles.Header)
+	_ = f.SetSheetRow(sheetName, "A2", &[]any{"2026-11-30", 1250})
+
+	utils.SetDataColStyles(f, sheetName, map[string]int{
+		"A": styles.Date,
+		"B": styles.NumInt,
+	}, 2, styles.Header)
+
+	headerStyleA1, err := f.GetCellStyle(sheetName, "A1")
+	if err != nil || headerStyleA1 != styles.Header {
+		t.Fatalf("expected A1 header style %d to be preserved, got %d (err=%v)", styles.Header, headerStyleA1, err)
+	}
+	headerStyleB1, err := f.GetCellStyle(sheetName, "B1")
+	if err != nil || headerStyleB1 != styles.Header {
+		t.Fatalf("expected B1 header style %d to be preserved, got %d (err=%v)", styles.Header, headerStyleB1, err)
+	}
+	dataStyleB2, err := f.GetCellStyle(sheetName, "B2")
+	if err != nil || dataStyleB2 != styles.NumInt {
+		t.Fatalf("expected B2 data style %d, got %d (err=%v)", styles.NumInt, dataStyleB2, err)
+	}
+}
+
 

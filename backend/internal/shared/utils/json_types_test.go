@@ -87,3 +87,84 @@ func TestFlexibleString_GinQueryBinding(t *testing.T) {
 		t.Fatalf("expected 200 with trimmed query value 'yudi', got status=%d value=%q", w.Code, got)
 	}
 }
+
+func TestFlexibleFilterString_UnmarshalJSON(t *testing.T) {
+	type payload struct {
+		Building  utils.FlexibleFilterString `json:"building"`
+		IsPackage utils.FlexibleFilterString `json:"isPackage"`
+	}
+
+	cases := []struct {
+		name      string
+		raw       string
+		wantBld   string
+		wantPkg   string
+		wantOrDef string
+	}{
+		{"trimmed scalar string", `{"building":"  Gedung A  ","isPackage":"1"}`, "Gedung A", "1", "Gedung A"},
+		{"empty and null", `{"building":"","isPackage":null}`, "", "", "all"},
+		{"omitted fields", `{}`, "", "", "all"},
+		{"zero and positive numbers preserved", `{"building":42,"isPackage":0}`, "42", "0", "42"},
+		{"booleans preserved", `{"building":true,"isPackage":false}`, "true", "false", "true"},
+		{
+			"tri-state JSON object compacted",
+			`{"building":{"include": ["Gedung A", "Gedung B"], "exclude": []}}`,
+			`{"include":["Gedung A","Gedung B"],"exclude":[]}`,
+			"",
+			`{"include":["Gedung A","Gedung B"],"exclude":[]}`,
+		},
+		{
+			"JSON array compacted",
+			`{"building":["A", "B"]}`,
+			`["A","B"]`,
+			"",
+			`["A","B"]`,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var p payload
+			if err := json.Unmarshal([]byte(tc.raw), &p); err != nil {
+				t.Fatalf("unexpected error for %s: %v", tc.raw, err)
+			}
+			if p.Building.String() != tc.wantBld {
+				t.Fatalf("building: got %q, want %q", p.Building.String(), tc.wantBld)
+			}
+			if p.IsPackage.String() != tc.wantPkg {
+				t.Fatalf("isPackage: got %q, want %q", p.IsPackage.String(), tc.wantPkg)
+			}
+			if p.Building.OrDefault("all") != tc.wantOrDef {
+				t.Fatalf("OrDefault: got %q, want %q", p.Building.OrDefault("all"), tc.wantOrDef)
+			}
+		})
+	}
+}
+
+func TestFlexibleFilterString_GinQueryBinding(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	type queryDTO struct {
+		Building utils.FlexibleFilterString `form:"building"`
+		Status   utils.FlexibleFilterString `form:"status"`
+	}
+
+	var got queryDTO
+	r := gin.New()
+	r.GET("/stats", func(c *gin.Context) {
+		if err := c.ShouldBindQuery(&got); err != nil {
+			c.Status(http.StatusBadRequest)
+			return
+		}
+		c.Status(http.StatusOK)
+	})
+
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, `/stats?building=%7B%22include%22%3A%5B%22A%22%5D%7D&status=all`, nil))
+	if w.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d", w.Code)
+	}
+	if got.Building.String() != `{"include":["A"]}` || got.Status.String() != "all" {
+		t.Fatalf("unexpected bound filters: building=%q status=%q", got.Building.String(), got.Status.String())
+	}
+}

@@ -26,6 +26,7 @@ const (
 
 var (
 	batchLogExportChunkSize = 5000
+	productExportChunkSize  = 5000
 	maxRowsPerExcelPart     = 250000
 	maxExportParts          = 10
 	wibLocation             = time.FixedZone("WIB", 7*3600)
@@ -106,6 +107,20 @@ func parseExcelDateTimeWIB(raw string) (time.Time, bool) {
 		time.UTC,
 	)
 	return wall, true
+}
+
+// parseExcelDateWIB parses an exact YYYY-MM-DD date string into a UTC-tagged midnight time.Time
+// so excelize writes a chronologically sortable Excel serial date without timezone offset drift.
+func parseExcelDateWIB(raw string) (time.Time, bool) {
+	trimmed := strings.TrimSpace(raw)
+	if len(trimmed) != len(exportDateLayout) {
+		return time.Time{}, false
+	}
+	parsed, err := time.Parse(exportDateLayout, trimmed)
+	if err != nil {
+		return time.Time{}, false
+	}
+	return time.Date(parsed.Year(), parsed.Month(), parsed.Day(), 0, 0, 0, 0, time.UTC), true
 }
 
 func formatManifestDateTime(t time.Time) string {
@@ -369,44 +384,94 @@ type CatalogExportFilterResult struct {
 	ExportName string
 }
 
+type catalogExportFilterPayload struct {
+	Search      string                     `json:"search"`
+	SearchBy    string                     `json:"searchBy"`
+	Location    string                     `json:"location"`
+	Status      string                     `json:"status"`
+	Building    utils.FlexibleFilterString `json:"building"`
+	Floor       utils.FlexibleFilterString `json:"floor"`
+	CategoryID  utils.FlexibleFilterString `json:"category_id"`
+	CategoryID2 utils.FlexibleFilterString `json:"categoryId"`
+	StockStatus string                     `json:"stockStatus"`
+	MinusOnly   utils.FlexibleFilterString `json:"minusOnly"`
+	IsPackage   utils.FlexibleFilterString `json:"isPackage"`
+	IsPackage2  utils.FlexibleFilterString `json:"is_package"`
+	PackageOnly utils.FlexibleFilterString `json:"packageOnly"`
+	SortBy      string                     `json:"sortBy"`
+	SortOrder   string                     `json:"sortOrder"`
+	ExportName  string                     `json:"exportName"`
+}
+
+func isTruthyFilter(val utils.FlexibleFilterString) bool {
+	switch strings.ToLower(val.String()) {
+	case "true", "1":
+		return true
+	default:
+		return false
+	}
+}
+
+func isFalsyFilter(val utils.FlexibleFilterString) bool {
+	switch strings.ToLower(val.String()) {
+	case "false", "0":
+		return true
+	default:
+		return false
+	}
+}
+
 func parseCatalogExportFilter(filtersJSON string, forcePackageOnly bool) (CatalogExportFilterResult, error) {
-	var filters map[string]any
-	if filtersJSON != "" {
-		if err := json.Unmarshal([]byte(filtersJSON), &filters); err != nil {
+	var payload catalogExportFilterPayload
+	if strings.TrimSpace(filtersJSON) != "" {
+		if err := json.Unmarshal([]byte(filtersJSON), &payload); err != nil {
 			return CatalogExportFilterResult{}, fmt.Errorf("invalid filters: %w", err)
 		}
 	}
 
-	strOrDefault := func(key, def string) string {
-		if v, ok := filters[key].(string); ok && v != "" {
-			return v
+	strOrDefault := func(val, def string) string {
+		if trimmed := strings.TrimSpace(val); trimmed != "" {
+			return trimmed
 		}
 		return def
 	}
 
-	status := strOrDefault("status", "active")
+	status := strOrDefault(payload.Status, "active")
+	stockStatus := strOrDefault(payload.StockStatus, "all")
+	if stockStatus == "all" && isTruthyFilter(payload.MinusOnly) {
+		stockStatus = "negative"
+	}
+
 	req := catalog_dto.ProductFilterRequest{
-		Page:      1,
-		Limit:     100000,
-		Search:    strOrDefault("search", ""),
-		SearchBy:  strOrDefault("searchBy", "name"),
-		SortBy:    strOrDefault("sortBy", "sku"),
-		SortOrder: strOrDefault("sortOrder", "ASC"),
-		Status:    status,
+		Page:        1,
+		Limit:       productExportChunkSize,
+		Search:      strings.TrimSpace(payload.Search),
+		SearchBy:    strOrDefault(payload.SearchBy, "name"),
+		Location:    strOrDefault(payload.Location, "all"),
+		Building:    payload.Building.OrDefault("all"),
+		Floor:       payload.Floor.OrDefault("all"),
+		CategoryID:  payload.CategoryID.OrDefault(payload.CategoryID2.String()),
+		StockStatus: stockStatus,
+		SortBy:      strOrDefault(payload.SortBy, "sku"),
+		SortOrder:   strOrDefault(payload.SortOrder, "ASC"),
+		Status:      status,
 	}
 
 	if forcePackageOnly {
 		pkgOnly := true
 		req.PackageOnly = &pkgOnly
-	} else if v, ok := filters["isPackage"].(bool); ok && v {
+	} else if isTruthyFilter(payload.PackageOnly) || isTruthyFilter(payload.IsPackage) || isTruthyFilter(payload.IsPackage2) {
 		pkgOnly := true
 		req.PackageOnly = &pkgOnly
+	} else if isFalsyFilter(payload.IsPackage2) {
+		isPkg := false
+		req.IsPackage = &isPkg
 	}
 
 	return CatalogExportFilterResult{
 		FilterReq:  req,
 		Status:     status,
-		ExportName: strOrDefault("exportName", ""),
+		ExportName: strings.TrimSpace(payload.ExportName),
 	}, nil
 }
 

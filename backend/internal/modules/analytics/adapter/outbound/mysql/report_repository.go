@@ -2,6 +2,7 @@ package mysql
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"strings"
 
@@ -9,6 +10,7 @@ import (
 	analytics_port "github.com/dps-wmhris/backend/internal/modules/analytics/port"
 	system_domain "github.com/dps-wmhris/backend/internal/modules/system/domain"
 	"github.com/dps-wmhris/backend/internal/shared/database"
+	"github.com/dps-wmhris/backend/internal/shared/utils"
 
 	"github.com/jmoiron/sqlx"
 )
@@ -102,85 +104,54 @@ func (r *reportRepositoryImpl) GetUserExportJobs(ctx context.Context, userID int
 	return jobs, nil
 }
 
-// parseFilterSlice extracts include and exclude string slices from dynamic frontend filter shapes.
-func parseFilterSlice(val any) ([]string, []string) {
-	if val == nil {
+// parseFilterSlice extracts include and exclude string slices from a normalized FlexibleFilterString
+// (scalar value, JSON string array, or tri-state JSON object {"include":[...],"exclude":[...]}).
+func parseFilterSlice(val utils.FlexibleFilterString) ([]string, []string) {
+	raw := val.String()
+	if raw == "" || raw == "all" {
 		return nil, nil
 	}
 
 	var includes []string
 	var excludes []string
 
-	switch v := val.(type) {
-	case string:
-		if v != "all" && v != "" {
-			includes = append(includes, v)
-		}
-	case []string:
-		for _, s := range v {
-			if s != "" {
-				includes = append(includes, s)
+	switch raw[0] {
+	case '[':
+		var arr []string
+		if err := json.Unmarshal([]byte(raw), &arr); err == nil {
+			for _, s := range arr {
+				if trimmed := strings.TrimSpace(s); trimmed != "" {
+					includes = append(includes, trimmed)
+				}
 			}
+			return includes, nil
 		}
-	case []any:
-		for _, item := range v {
-			if s, ok := item.(string); ok && s != "" {
-				includes = append(includes, s)
+	case '{':
+		var tri analytics_dto.TriStateFilter
+		if err := json.Unmarshal([]byte(raw), &tri); err == nil {
+			for _, s := range tri.Include {
+				if trimmed := strings.TrimSpace(s); trimmed != "" {
+					includes = append(includes, trimmed)
+				}
 			}
+			for _, s := range tri.Exclude {
+				if trimmed := strings.TrimSpace(s); trimmed != "" {
+					excludes = append(excludes, trimmed)
+				}
+			}
+			return includes, excludes
 		}
-	case map[string]any:
-		includes = append(includes, extractStringSlice(v["include"])...)
-		excludes = append(excludes, extractStringSlice(v["exclude"])...)
 	}
 
-	return includes, excludes
+	return []string{raw}, nil
 }
 
-func extractStringSlice(raw any) []string {
-	var out []string
-	switch items := raw.(type) {
-	case []string:
-		for _, s := range items {
-			if s != "" {
-				out = append(out, s)
-			}
-		}
-	case []any:
-		for _, item := range items {
-			if s, ok := item.(string); ok && s != "" {
-				out = append(out, s)
-			}
-		}
-	}
-	return out
-}
-
-func parseIsPackageFilter(val any) (int, bool) {
-	switch v := val.(type) {
-	case bool:
-		if v {
-			return 1, true
-		}
+func parseIsPackageFilter(val utils.FlexibleFilterString) (int, bool) {
+	switch strings.ToLower(val.String()) {
+	case "1", "true":
+		return 1, true
+	case "0", "false":
 		return 0, true
-	case int:
-		if v == 0 || v == 1 {
-			return v, true
-		}
-	case int64:
-		if v == 0 || v == 1 {
-			return int(v), true
-		}
-	case float64:
-		if v == 0 || v == 1 {
-			return int(v), true
-		}
-	case string:
-		switch strings.ToLower(strings.TrimSpace(v)) {
-		case "1", "true":
-			return 1, true
-		case "0", "false":
-			return 0, true
-		}
 	}
 	return 0, false
 }

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 
+	catalog_dto "github.com/dps-wmhris/backend/internal/modules/catalog/application/dto"
 	"github.com/dps-wmhris/backend/internal/shared/i18n"
 	"github.com/dps-wmhris/backend/internal/shared/utils"
 	"github.com/xuri/excelize/v2"
@@ -20,9 +21,27 @@ func (s *exportServiceImpl) ProcessExportPackage(ctx context.Context, jobID int,
 	status := parsedFilter.Status
 	exportName := parsedFilter.ExportName
 
-	res, _, err := s.productRepo.GetProductsWithFilters(ctx, req)
-	if err != nil {
-		return fmt.Errorf("failed to fetch packages: %w", err)
+	chunkSize := productExportChunkSize
+	if chunkSize <= 0 {
+		chunkSize = 5000
+	}
+	req.Page = 1
+	req.Limit = chunkSize
+
+	var res []catalog_dto.ProductDetailResponse
+	for {
+		pageRows, total, err := s.productRepo.GetProductsWithFilters(ctx, req)
+		if err != nil {
+			return fmt.Errorf("failed to fetch packages (page %d): %w", req.Page, err)
+		}
+		if len(pageRows) == 0 {
+			break
+		}
+		res = append(res, pageRows...)
+		if len(pageRows) < chunkSize || (total > 0 && len(res) >= total) {
+			break
+		}
+		req.Page++
 	}
 
 	maxComponentCount := 0
@@ -36,11 +55,7 @@ func (s *exportServiceImpl) ProcessExportPackage(ctx context.Context, jobID int,
 	}
 
 	f := excelize.NewFile()
-	defer func() {
-		if err := f.Close(); err != nil {
-			log.Printf("failed to close excel file: %v", err)
-		}
-	}()
+	defer closeWorkbook(f)
 
 	sheetName := sanitizeExcelSheetName(i18n.T(ctx, "analytics.export.sheet_package_data"), "Package Data")
 	_ = f.SetSheetName("Sheet1", sheetName) // #nosec G104
@@ -52,9 +67,24 @@ func (s *exportServiceImpl) ProcessExportPackage(ctx context.Context, jobID int,
 		"common.label.category",
 		"analytics.export.col_selling_price",
 	}
+	colWidths := map[string]float64{
+		"A": 18,
+		"B": 45,
+		"C": 22,
+		"D": 16,
+	}
+	colStyles := map[string]int{
+		"D": styles.NumDec,
+	}
 	for i := 1; i <= maxComponentCount; i++ {
 		headers = append(headers, fmt.Sprintf("Component_%d", i))
 		headers = append(headers, fmt.Sprintf("Qty_%d", i))
+
+		compCol, _ := excelize.ColumnNumberToName(4 + (i-1)*2 + 1)
+		qtyCol, _ := excelize.ColumnNumberToName(4 + (i-1)*2 + 2)
+		colWidths[compCol] = 18
+		colWidths[qtyCol] = 10
+		colStyles[qtyCol] = styles.NumInt
 	}
 
 	utils.SetLocalizedHeaders(ctx, f, sheetName, headers, styles.Header)
@@ -77,6 +107,9 @@ func (s *exportServiceImpl) ProcessExportPackage(ctx context.Context, jobID int,
 		}
 	}
 
+	utils.SetDataColStyles(f, sheetName, colStyles, len(headers), styles.Header)
+	utils.SetColWidths(f, sheetName, colWidths)
+
 	// Categories Reference Sheet
 	catSheetName := sanitizeExcelSheetName(i18n.T(ctx, "analytics.export.sheet_category_reference"), "Category Reference")
 	_, _ = f.NewSheet(catSheetName) // #nosec G104
@@ -93,6 +126,8 @@ func (s *exportServiceImpl) ProcessExportPackage(ctx context.Context, jobID int,
 		for r, c := range categories {
 			_ = f.SetSheetRow(catSheetName, fmt.Sprintf("A%d", r+2), &[]any{c.ID, c.Name}) // #nosec G104
 		}
+		utils.SetDataColStyles(f, catSheetName, map[string]int{"A": styles.NumInt}, len(catHeaders), styles.Header)
+		utils.SetColWidths(f, catSheetName, map[string]float64{"A": 10, "B": 35})
 	} else {
 		log.Printf("Failed to fetch categories for export: %v", err)
 	}

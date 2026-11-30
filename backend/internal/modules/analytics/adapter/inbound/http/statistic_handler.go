@@ -139,8 +139,11 @@ func (h *StatisticHandler) GetPackageAnalysis(c *gin.Context) {
 	}
 	filters := *filtersPtr
 
-	if filters.StartDate == "" || filters.EndDate == "" {
-		utils.LocalizedError(c, http.StatusBadRequest, "analytics.statistic.err_start_end_date_required", nil, "VALIDATION_ERROR")
+	if _, _, err := utils.ValidateISODateRange(filters.StartDate, filters.EndDate, utils.DateRangeOptions{
+		AllowEmpty:     false,
+		InvalidDateKey: "analytics.statistic.err_start_end_date_required",
+	}); err != nil {
+		utils.HandleDomainError(c, err)
 		return
 	}
 
@@ -223,8 +226,11 @@ func (h *StatisticHandler) GetStockBuildingBreakdown(c *gin.Context) {
 
 	startDate := c.Query("startDate")
 	endDate := c.Query("endDate")
-	if startDate == "" || endDate == "" {
-		utils.LocalizedError(c, http.StatusBadRequest, "analytics.statistic.err_start_end_date_required", nil, "VALIDATION_ERROR")
+	if _, _, err := utils.ValidateISODateRange(startDate, endDate, utils.DateRangeOptions{
+		AllowEmpty:     false,
+		InvalidDateKey: "analytics.statistic.err_start_end_date_required",
+	}); err != nil {
+		utils.HandleDomainError(c, err)
 		return
 	}
 

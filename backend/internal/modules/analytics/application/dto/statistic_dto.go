@@ -1,5 +1,16 @@
 package analytics_dto
 
+import (
+	"encoding/json"
+	"strings"
+
+	"github.com/dps-wmhris/backend/internal/shared/utils"
+)
+
+// FlexibleFilterString aliases utils.FlexibleFilterString for typed analytics filter fields
+// that accept scalar strings, numbers, booleans, or structured JSON include/exclude filters.
+type FlexibleFilterString = utils.FlexibleFilterString
+
 // TriStateFilter represents an include/exclude tri-state filter parsed from query JSON or body payloads.
 type TriStateFilter struct {
 	Include []string `json:"include"`
@@ -30,36 +41,152 @@ type StatisticFilterRequest struct {
 
 // ExportStatisticRequest defines the HTTP payload to queue a stock movement statistics export job.
 type ExportStatisticRequest struct {
-	StartDate   string `json:"startDate"`
-	EndDate     string `json:"endDate"`
-	SearchQuery string `json:"searchQuery"`
-	Status      any    `json:"status"`
-	Movement    string `json:"movement"`
-	Building    any    `json:"building"`
-	CategoryId  any    `json:"categoryId"`
-	ExportName  string `json:"exportName"`
+	StartDate   string               `json:"startDate"`
+	EndDate     string               `json:"endDate"`
+	SearchQuery string               `json:"searchQuery"`
+	Status      FlexibleFilterString `json:"status"`
+	Movement    string               `json:"movement"`
+	Building    FlexibleFilterString `json:"building"`
+	Buildings   FlexibleFilterString `json:"buildings,omitempty"`
+	CategoryId  FlexibleFilterString `json:"categoryId"`
+	ExportType  string               `json:"exportType,omitempty"`
+	ExportName  string               `json:"exportName"`
+}
+
+// ToFilterJSON serializes normalized stock movement export filters into JSON for export_jobs storage.
+func (r ExportStatisticRequest) ToFilterJSON() (string, error) {
+	building := FlexibleFilterString(r.Building.OrDefault(r.Buildings.String()))
+	normalized := ExportStatisticRequest{
+		StartDate:   strings.TrimSpace(r.StartDate),
+		EndDate:     strings.TrimSpace(r.EndDate),
+		SearchQuery: strings.TrimSpace(r.SearchQuery),
+		Status:      FlexibleFilterString(r.Status.String()),
+		Movement:    strings.TrimSpace(r.Movement),
+		Building:    building,
+		Buildings:   building,
+		CategoryId:  FlexibleFilterString(r.CategoryId.String()),
+		ExportType:  "STATISTICS_STOCK_MOVEMENT",
+		ExportName:  strings.TrimSpace(r.ExportName),
+	}
+	b, err := json.Marshal(normalized)
+	if err != nil {
+		return "", err
+	}
+	return string(b), nil
+}
+
+// ToStatisticFilter converts an ExportStatisticRequest into a normalized StatisticFilterRequest.
+func (r ExportStatisticRequest) ToStatisticFilter() StatisticFilterRequest {
+	return StatisticFilterRequest{
+		StartDate:   strings.TrimSpace(r.StartDate),
+		EndDate:     strings.TrimSpace(r.EndDate),
+		SearchQuery: strings.TrimSpace(r.SearchQuery),
+		Status:      r.Status.String(),
+		Movement:    strings.TrimSpace(r.Movement),
+		Building:    r.Building.OrDefault(r.Buildings.String()),
+		CategoryId:  r.CategoryId.String(),
+		ExportName:  strings.TrimSpace(r.ExportName),
+	}
 }
 
 // ExportTimelineRequest defines the HTTP payload to queue a stock timeline export job.
 type ExportTimelineRequest struct {
-	StartDate   string `json:"startDate"`
-	EndDate     string `json:"endDate"`
-	SearchQuery string `json:"searchQuery"`
-	Status      any    `json:"status"`
-	ExportName  string `json:"exportName"`
-	Movement    string `json:"movement"`
-	Building    any    `json:"building"`
+	StartDate      string               `json:"startDate"`
+	EndDate        string               `json:"endDate"`
+	SearchQuery    string               `json:"searchQuery"`
+	Status         FlexibleFilterString `json:"status"`
+	ExportType     string               `json:"exportType,omitempty"`
+	ExportName     string               `json:"exportName"`
+	Movement       string               `json:"movement"`
+	Building       FlexibleFilterString `json:"building"`
+	Buildings      FlexibleFilterString `json:"buildings,omitempty"`
+	CategoryId     FlexibleFilterString `json:"categoryId,omitempty"`
+	TimeResolution string               `json:"timeResolution,omitempty"`
+}
+
+// ToFilterJSON serializes normalized stock timeline export filters into JSON for export_jobs storage.
+func (r ExportTimelineRequest) ToFilterJSON() (string, error) {
+	building := FlexibleFilterString(r.Building.OrDefault(r.Buildings.String()))
+	movement := strings.TrimSpace(r.Movement)
+	if movement == "" {
+		movement = "all"
+	}
+	normalized := ExportTimelineRequest{
+		StartDate:      strings.TrimSpace(r.StartDate),
+		EndDate:        strings.TrimSpace(r.EndDate),
+		SearchQuery:    strings.TrimSpace(r.SearchQuery),
+		Status:         FlexibleFilterString(r.Status.OrDefault("all")),
+		ExportType:     "STATISTICS_STOCK_TIMELINE",
+		ExportName:     strings.TrimSpace(r.ExportName),
+		Movement:       movement,
+		Building:       building,
+		Buildings:      building,
+		CategoryId:     FlexibleFilterString(r.CategoryId.String()),
+		TimeResolution: strings.TrimSpace(r.TimeResolution),
+	}
+	b, err := json.Marshal(normalized)
+	if err != nil {
+		return "", err
+	}
+	return string(b), nil
+}
+
+// ToStatisticFilter converts an ExportTimelineRequest into a normalized StatisticFilterRequest.
+func (r ExportTimelineRequest) ToStatisticFilter() StatisticFilterRequest {
+	return StatisticFilterRequest{
+		StartDate:      strings.TrimSpace(r.StartDate),
+		EndDate:        strings.TrimSpace(r.EndDate),
+		SearchQuery:    strings.TrimSpace(r.SearchQuery),
+		Status:         r.Status.OrDefault("all"),
+		Movement:       strings.TrimSpace(r.Movement),
+		Building:       r.Building.OrDefault(r.Buildings.String()),
+		CategoryId:     r.CategoryId.String(),
+		TimeResolution: strings.TrimSpace(r.TimeResolution),
+		ExportName:     strings.TrimSpace(r.ExportName),
+	}
 }
 
 // ExportLocationCapacityRequest defines the HTTP payload to queue a location capacity export job.
 type ExportLocationCapacityRequest struct {
-	SearchQuery  string `json:"searchQuery"`
-	CategoryId   any    `json:"categoryId"`
-	Purpose      any    `json:"purpose"`
-	Building     any    `json:"building"`
-	Floor        any    `json:"floor"`
-	ExportName   string `json:"exportName"`
-	ExportFormat string `json:"exportFormat"` // "summary" or "detailed"
+	SearchQuery  string               `json:"searchQuery"`
+	CategoryId   FlexibleFilterString `json:"categoryId"`
+	Purpose      FlexibleFilterString `json:"purpose"`
+	Building     FlexibleFilterString `json:"building"`
+	Floor        FlexibleFilterString `json:"floor"`
+	ExportType   string               `json:"exportType,omitempty"`
+	ExportName   string               `json:"exportName"`
+	ExportFormat string               `json:"exportFormat"` // "summary" or "detailed"
+}
+
+// ToFilterJSON serializes normalized location capacity export filters into JSON for export_jobs storage.
+func (r ExportLocationCapacityRequest) ToFilterJSON() (string, error) {
+	normalized := ExportLocationCapacityRequest{
+		SearchQuery:  strings.TrimSpace(r.SearchQuery),
+		CategoryId:   FlexibleFilterString(r.CategoryId.String()),
+		Purpose:      FlexibleFilterString(r.Purpose.String()),
+		Building:     FlexibleFilterString(r.Building.String()),
+		Floor:        FlexibleFilterString(r.Floor.String()),
+		ExportType:   "STATISTICS_LOCATION_CAPACITY",
+		ExportName:   strings.TrimSpace(r.ExportName),
+		ExportFormat: strings.TrimSpace(r.ExportFormat),
+	}
+	b, err := json.Marshal(normalized)
+	if err != nil {
+		return "", err
+	}
+	return string(b), nil
+}
+
+// ToStatisticFilter converts an ExportLocationCapacityRequest into a normalized StatisticFilterRequest.
+func (r ExportLocationCapacityRequest) ToStatisticFilter() StatisticFilterRequest {
+	return StatisticFilterRequest{
+		SearchQuery: strings.TrimSpace(r.SearchQuery),
+		CategoryId:  r.CategoryId.String(),
+		Purpose:     r.Purpose.String(),
+		Building:    r.Building.String(),
+		Floor:       r.Floor.String(),
+		ExportName:  strings.TrimSpace(r.ExportName),
+	}
 }
 
 // StockMovementSummaryResponse summarizes movement velocity, days of inventory, and health status per SKU.

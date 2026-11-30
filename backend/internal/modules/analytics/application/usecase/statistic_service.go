@@ -14,7 +14,10 @@ import (
 	analytics_port "github.com/dps-wmhris/backend/internal/modules/analytics/port"
 	system_dto "github.com/dps-wmhris/backend/internal/modules/system/application/dto"
 	system_port "github.com/dps-wmhris/backend/internal/modules/system/port"
+	"github.com/dps-wmhris/backend/internal/shared/utils"
 )
+
+const maxAnalyticsExportSpanDays = 366
 
 // StatisticService is a compatibility alias for analytics/port.StatisticService.
 type StatisticService = analytics_port.StatisticService
@@ -176,22 +179,17 @@ func (s *statisticServiceImpl) GetStockMovementStatistics(ctx context.Context, f
 }
 
 func (s *statisticServiceImpl) RequestStockMovementsExport(ctx context.Context, userID int, req analytics_dto.ExportStatisticRequest) (int, error) {
-	filtersJSON, err := json.Marshal(map[string]any{
-		"startDate":   req.StartDate,
-		"endDate":     req.EndDate,
-		"searchQuery": req.SearchQuery,
-		"status":      req.Status,
-		"movement":    req.Movement,
-		"building":    req.Building,
-		"buildings":   req.Building,
-		"categoryId":  req.CategoryId,
-		"exportType":  "STATISTICS_STOCK_MOVEMENT",
-		"exportName":  req.ExportName,
-	})
+	if _, _, err := utils.ValidateISODateRange(req.StartDate, req.EndDate, utils.DateRangeOptions{
+		AllowEmpty:  true,
+		MaxSpanDays: maxAnalyticsExportSpanDays,
+	}); err != nil {
+		return 0, err
+	}
+
+	fString, err := req.ToFilterJSON()
 	if err != nil {
 		return 0, fmt.Errorf("failed to marshal stock movements export filters: %w", err)
 	}
-	fString := string(filtersJSON)
 
 	return s.jobService.CreateExportJob(ctx, system_dto.CreateExportJobRequest{
 		UserID:  userID,
@@ -219,32 +217,17 @@ func (s *statisticServiceImpl) GetStockTimelineStatistics(ctx context.Context, f
 }
 
 func (s *statisticServiceImpl) RequestStockTimelineExport(ctx context.Context, userID int, req analytics_dto.ExportTimelineRequest) (int, error) {
-	status := "all"
-	if req.Status != nil {
-		if statusStr, ok := req.Status.(string); ok {
-			status = statusStr
-		}
-	}
-	movement := "all"
-	if req.Movement != "" {
-		movement = req.Movement
+	if _, _, err := utils.ValidateISODateRange(req.StartDate, req.EndDate, utils.DateRangeOptions{
+		AllowEmpty:  true,
+		MaxSpanDays: maxAnalyticsExportSpanDays,
+	}); err != nil {
+		return 0, err
 	}
 
-	filtersJSON, err := json.Marshal(map[string]any{
-		"startDate":   req.StartDate,
-		"endDate":     req.EndDate,
-		"searchQuery": req.SearchQuery,
-		"status":      status,
-		"movement":    movement,
-		"building":    req.Building,
-		"buildings":   req.Building,
-		"exportType":  "STATISTICS_STOCK_TIMELINE",
-		"exportName":  req.ExportName,
-	})
+	fString, err := req.ToFilterJSON()
 	if err != nil {
 		return 0, fmt.Errorf("failed to marshal stock timeline export filters: %w", err)
 	}
-	fString := string(filtersJSON)
 
 	return s.jobService.CreateExportJob(ctx, system_dto.CreateExportJobRequest{
 		UserID:  userID,
@@ -495,20 +478,10 @@ func (s *statisticServiceImpl) GetPackageComponentAnalysis(ctx context.Context, 
 }
 
 func (s *statisticServiceImpl) RequestLocationCapacityExport(ctx context.Context, userID int, req analytics_dto.ExportLocationCapacityRequest) (int, error) {
-	filtersJSON, err := json.Marshal(map[string]any{
-		"searchQuery":  req.SearchQuery,
-		"categoryId":   req.CategoryId,
-		"purpose":      req.Purpose,
-		"building":     req.Building,
-		"floor":        req.Floor,
-		"exportType":   "STATISTICS_LOCATION_CAPACITY",
-		"exportName":   req.ExportName,
-		"exportFormat": req.ExportFormat,
-	})
+	fString, err := req.ToFilterJSON()
 	if err != nil {
 		return 0, fmt.Errorf("failed to marshal location capacity export filters: %w", err)
 	}
-	fString := string(filtersJSON)
 
 	return s.jobService.CreateExportJob(ctx, system_dto.CreateExportJobRequest{
 		UserID:  userID,

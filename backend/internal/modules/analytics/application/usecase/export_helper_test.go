@@ -78,6 +78,30 @@ func TestParseCatalogExportFilter(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("Preserves location, building, floor, minusOnly, and string is_package/packageOnly filters", func(t *testing.T) {
+		res, err := parseCatalogExportFilter(`{"location":"gudang","building":"A19","floor":2,"minusOnly":"true","is_package":"false","categoryId":7}`, false)
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if res.FilterReq.Location != "gudang" || res.FilterReq.Building != "A19" || res.FilterReq.Floor != "2" || res.FilterReq.CategoryID != "7" {
+			t.Fatalf("unexpected location/category filters: %+v", res.FilterReq)
+		}
+		if res.FilterReq.StockStatus != "negative" {
+			t.Fatalf("expected minusOnly=true to map to StockStatus='negative', got %q", res.FilterReq.StockStatus)
+		}
+		if res.FilterReq.IsPackage == nil || *res.FilterReq.IsPackage {
+			t.Fatalf("expected is_package='false' to set IsPackage=&false, got %v", res.FilterReq.IsPackage)
+		}
+
+		resPkg, err := parseCatalogExportFilter(`{"packageOnly":"true"}`, false)
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if resPkg.FilterReq.PackageOnly == nil || !*resPkg.FilterReq.PackageOnly {
+			t.Fatalf("expected packageOnly='true' to set PackageOnly=&true")
+		}
+	})
 }
 
 func TestResolveRollingDateRange(t *testing.T) {
@@ -341,6 +365,33 @@ func TestParseExcelDateTimeWIB(t *testing.T) {
 			}
 			if ok && got.Format("2006-01-02 15:04:05") != tc.want {
 				t.Fatalf("parseExcelDateTimeWIB(%q) = %q, want %q", tc.raw, got.Format("2006-01-02 15:04:05"), tc.want)
+			}
+		})
+	}
+}
+
+func TestParseExcelDateWIB(t *testing.T) {
+	tests := []struct {
+		name   string
+		raw    string
+		wantOK bool
+		want   string
+	}{
+		{"valid daily ISO date", "2026-11-30", true, "2026-11-30 00:00:00"},
+		{"trimmed daily ISO date", " 2026-01-05 ", true, "2026-01-05 00:00:00"},
+		{"monthly bucket stays string", "2026-11", false, ""},
+		{"yearly bucket stays string", "2026", false, ""},
+		{"datetime rejected by date-only parser", "2026-11-30 13:30:57", false, ""},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, ok := parseExcelDateWIB(tc.raw)
+			if ok != tc.wantOK {
+				t.Fatalf("parseExcelDateWIB(%q) ok=%v, want %v", tc.raw, ok, tc.wantOK)
+			}
+			if ok && got.Format("2006-01-02 15:04:05") != tc.want {
+				t.Fatalf("parseExcelDateWIB(%q) = %q, want %q", tc.raw, got.Format("2006-01-02 15:04:05"), tc.want)
 			}
 		})
 	}

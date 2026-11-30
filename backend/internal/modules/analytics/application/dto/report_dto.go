@@ -1,6 +1,10 @@
 package analytics_dto
 
-import "time"
+import (
+	"encoding/json"
+	"strings"
+	"time"
+)
 
 // ReportFilterResponse provides distinct buildings, purposes, and purpose-to-building groupings for report filters.
 type ReportFilterResponse struct {
@@ -30,14 +34,33 @@ type FilterObj struct {
 
 // StockReportFilter defines filter options for querying and exporting stock valuation reports.
 type StockReportFilter struct {
-	StockStatus string `json:"stockStatus"`
-	Building    any    `json:"building"`
-	Purpose     any    `json:"purpose"`
-	SearchQuery string `json:"searchQuery"`
-	IsPackage   any    `json:"isPackage"`
-	Format      string `json:"format"`
-	ExportType  string `json:"exportType"`
-	ExportName  string `json:"exportName"`
+	StockStatus string               `json:"stockStatus,omitempty"`
+	Building    FlexibleFilterString `json:"building,omitempty"`
+	Purpose     FlexibleFilterString `json:"purpose,omitempty"`
+	SearchQuery string               `json:"searchQuery,omitempty"`
+	IsPackage   FlexibleFilterString `json:"isPackage,omitempty"`
+	Format      string               `json:"format,omitempty"`
+	ExportType  string               `json:"exportType,omitempty"`
+	ExportName  string               `json:"exportName,omitempty"`
+}
+
+// ToFilterJSON serializes normalized stock report export filters into JSON for export_jobs storage.
+func (r StockReportFilter) ToFilterJSON() (string, error) {
+	normalized := StockReportFilter{
+		StockStatus: strings.TrimSpace(r.StockStatus),
+		Building:    FlexibleFilterString(r.Building.String()),
+		Purpose:     FlexibleFilterString(r.Purpose.String()),
+		SearchQuery: strings.TrimSpace(r.SearchQuery),
+		IsPackage:   FlexibleFilterString(r.IsPackage.String()),
+		Format:      strings.TrimSpace(r.Format),
+		ExportType:  "STOCK_REPORT",
+		ExportName:  strings.TrimSpace(r.ExportName),
+	}
+	b, err := json.Marshal(normalized)
+	if err != nil {
+		return "", err
+	}
+	return string(b), nil
 }
 
 // StockReportRow represents one joined product-location row in a stock valuation report.

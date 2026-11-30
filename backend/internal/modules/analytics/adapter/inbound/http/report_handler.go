@@ -3,10 +3,10 @@ package http
 
 import (
 	"database/sql"
-	"encoding/json"
 	"errors"
 	"net/http"
 
+	analytics_dto "github.com/dps-wmhris/backend/internal/modules/analytics/application/dto"
 	analytics_port "github.com/dps-wmhris/backend/internal/modules/analytics/port"
 	system_dto "github.com/dps-wmhris/backend/internal/modules/system/application/dto"
 	system_port "github.com/dps-wmhris/backend/internal/modules/system/port"
@@ -37,19 +37,14 @@ func (h *ReportHandler) RequestStockReport(c *gin.Context) {
 		return
 	}
 
-	var filters map[string]any
-	if err := c.ShouldBindJSON(&filters); err != nil || filters == nil {
-		filters = make(map[string]any)
-	}
+	var filter analytics_dto.StockReportFilter
+	_ = c.ShouldBindJSON(&filter) // Empty or null JSON body safely defaults to unfiltered export
 
-	filters["exportType"] = "STOCK_REPORT"
-
-	filtersBytes, err := json.Marshal(filters)
+	filtersStr, err := filter.ToFilterJSON()
 	if err != nil {
 		utils.HandleDomainError(c, err)
 		return
 	}
-	filtersStr := string(filtersBytes)
 
 	req := system_dto.CreateExportJobRequest{
 		UserID:  userID,

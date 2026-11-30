@@ -131,6 +131,30 @@ func TestReportHandler_RequestStockReport(t *testing.T) {
 			t.Fatalf("expected exportType in filters, got %s", *jobSvc.createdReq.Filters)
 		}
 	})
+
+	t.Run("typed StockReportFilter normalizes tri-state building object and bool isPackage", func(t *testing.T) {
+		jobSvc := &stubJobService{createID: 78}
+		h := NewReportHandler(&stubReportService{}, jobSvc, &stubStorageService{})
+		r := gin.New()
+		r.POST("/reports/stock", withAuthUser(5), h.RequestStockReport)
+
+		body := `{"stockStatus":"positive","building":{"include":["A19"],"exclude":["B01"]},"isPackage":true,"exportName":"weekly_stock"}`
+		req := httptest.NewRequest(http.MethodPost, "/reports/stock", strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, req)
+
+		if w.Code != http.StatusAccepted {
+			t.Fatalf("expected 202, got %d body=%s", w.Code, w.Body.String())
+		}
+		var parsed analytics_dto.StockReportFilter
+		if err := json.Unmarshal([]byte(*jobSvc.createdReq.Filters), &parsed); err != nil {
+			t.Fatalf("failed to unmarshal serialized StockReportFilter: %v", err)
+		}
+		if parsed.Building.String() != `{"include":["A19"],"exclude":["B01"]}` || parsed.IsPackage.String() != "true" || parsed.ExportType != "STOCK_REPORT" {
+			t.Fatalf("unexpected round-trip StockReportFilter: %+v", parsed)
+		}
+	})
 }
 
 func TestReportHandler_DownloadExportJob(t *testing.T) {
@@ -265,21 +289,33 @@ func TestStatisticHandler_ValidationAndAuth(t *testing.T) {
 		}
 	})
 
-	t.Run("package analysis requires startDate and endDate", func(t *testing.T) {
-		req := httptest.NewRequest(http.MethodGet, "/statistics/package-analysis?startDate=2026-01-01", nil)
-		w := httptest.NewRecorder()
-		r.ServeHTTP(w, req)
-		if w.Code != http.StatusBadRequest {
-			t.Fatalf("expected 400, got %d body=%s", w.Code, w.Body.String())
+	t.Run("package analysis requires valid chronological startDate and endDate", func(t *testing.T) {
+		for _, qs := range []string{
+			"?startDate=2026-01-01",
+			"?startDate=bad-date&endDate=2026-01-31",
+			"?startDate=2026-02-01&endDate=2026-01-01",
+		} {
+			req := httptest.NewRequest(http.MethodGet, "/statistics/package-analysis"+qs, nil)
+			w := httptest.NewRecorder()
+			r.ServeHTTP(w, req)
+			if w.Code != http.StatusBadRequest {
+				t.Fatalf("query %s: expected 400, got %d body=%s", qs, w.Code, w.Body.String())
+			}
 		}
 	})
 
 	t.Run("building breakdown validates dates and succeeds when valid", func(t *testing.T) {
-		reqBad := httptest.NewRequest(http.MethodGet, "/statistics/stock-movements/42/breakdown", nil)
-		wBad := httptest.NewRecorder()
-		r.ServeHTTP(wBad, reqBad)
-		if wBad.Code != http.StatusBadRequest {
-			t.Fatalf("expected 400 for missing dates, got %d", wBad.Code)
+		for _, qs := range []string{
+			"",
+			"?startDate=2026-02-01&endDate=2026-01-01",
+			"?startDate=not-a-date&endDate=2026-01-31",
+		} {
+			reqBad := httptest.NewRequest(http.MethodGet, "/statistics/stock-movements/42/breakdown"+qs, nil)
+			wBad := httptest.NewRecorder()
+			r.ServeHTTP(wBad, reqBad)
+			if wBad.Code != http.StatusBadRequest {
+				t.Fatalf("query %s: expected 400, got %d body=%s", qs, wBad.Code, wBad.Body.String())
+			}
 		}
 
 		reqOK := httptest.NewRequest(http.MethodGet, "/statistics/stock-movements/42/breakdown?startDate=2026-01-01&endDate=2026-01-31", nil)

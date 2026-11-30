@@ -201,8 +201,8 @@ func TestReportRepository_QueriesFiltersAndRowsErr(t *testing.T) {
 		repo := NewReportRepository(db)
 		rows, err := repo.GetStockReportData(context.Background(), analytics_dto.StockReportFilter{
 			StockStatus: "positive",
-			IsPackage:   true,
-			Building:    []string{"A19"},
+			IsPackage:   "true",
+			Building:    `["A19"]`,
 		})
 		if err != nil {
 			t.Fatalf("GetStockReportData failed: %v", err)

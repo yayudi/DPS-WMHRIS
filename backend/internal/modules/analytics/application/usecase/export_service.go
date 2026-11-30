@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"math"
 	"time"
 
 	analytics_dto "github.com/dps-wmhris/backend/internal/modules/analytics/application/dto"
@@ -21,17 +22,17 @@ import (
 func translateStockMovementStatus(ctx context.Context, status string) string {
 	switch status {
 	case "SAFE":
-		return i18n.T(ctx, "analytics.movement.status_safe")
+		return utils.TranslateOrFallback(ctx, "analytics.movement.status_safe", "")
 	case "NEGATIVE":
-		return i18n.T(ctx, "analytics.movement.status_negative")
+		return utils.TranslateOrFallback(ctx, "analytics.movement.status_negative", "")
 	case "EMPTY":
-		return i18n.T(ctx, "analytics.movement.status_empty")
+		return utils.TranslateOrFallback(ctx, "analytics.movement.status_empty", "")
 	case "CRITICAL":
-		return i18n.T(ctx, "analytics.movement.status_critical")
+		return utils.TranslateOrFallback(ctx, "analytics.movement.status_critical", "")
 	case "WARNING":
-		return i18n.T(ctx, "analytics.movement.status_warning")
+		return utils.TranslateOrFallback(ctx, "analytics.movement.status_warning", "")
 	case "OVERSTOCK":
-		return i18n.T(ctx, "analytics.movement.status_overstock")
+		return utils.TranslateOrFallback(ctx, "analytics.movement.status_overstock", "")
 	default:
 		return status
 	}
@@ -78,12 +79,14 @@ func closeWorkbook(f *excelize.File) {
 }
 
 func (s *exportServiceImpl) ProcessExportStockMovement(ctx context.Context, jobID int, filtersJSON string) error {
-	var req analytics_dto.StatisticFilterRequest
+	var exportReq analytics_dto.ExportStatisticRequest
 	if filtersJSON != "" {
-		if err := json.Unmarshal([]byte(filtersJSON), &req); err != nil {
+		if err := json.Unmarshal([]byte(filtersJSON), &exportReq); err != nil {
 			return fmt.Errorf("invalid stock movement export filters: %w", err)
 		}
 	}
+	req := exportReq.ToStatisticFilter()
+	req.StartDate, req.EndDate = resolveRollingDateRange(req.StartDate, req.EndDate, defaultBatchLogExportLookbackDays, time.Now())
 
 	data, err := s.statisticService.GetStockMovementStatistics(ctx, req)
 	if err != nil {
@@ -97,7 +100,7 @@ func (s *exportServiceImpl) ProcessExportStockMovement(ctx context.Context, jobI
 	sheetName := sanitizeExcelSheetName(i18n.T(ctx, "analytics.export.sheet_stock_movements"), "Stock Movements")
 	_ = f.SetSheetName("Sheet1", sheetName) // #nosec G104
 
-	utils.SetLocalizedHeaders(ctx, f, sheetName, []string{
+	headers := []string{
 		"common.label.sku",
 		"common.label.product_name",
 		"common.label.current_stock",
@@ -106,15 +109,16 @@ func (s *exportServiceImpl) ProcessExportStockMovement(ctx context.Context, jobI
 		"analytics.export.col_daily_avg_sold",
 		"analytics.export.col_est_days_out",
 		"common.label.status",
-	}, styles.Header)
+	}
+	utils.SetLocalizedHeaders(ctx, f, sheetName, headers, styles.Header)
 
 	for r, row := range data.Summary {
-		var estimasi string
+		var estimasi any = ""
 		if row.DaysOfInventory != nil {
 			if *row.DaysOfInventory == -1 {
 				estimasi = "N/A"
 			} else {
-				estimasi = fmt.Sprintf("%.1f", *row.DaysOfInventory)
+				estimasi = math.Round(*row.DaysOfInventory*10) / 10
 			}
 		}
 
@@ -122,6 +126,14 @@ func (s *exportServiceImpl) ProcessExportStockMovement(ctx context.Context, jobI
 			row.SKU, row.Name, row.CurrentStock, row.TotalSold, row.TotalInbound, row.AvgDailySales, estimasi, translateStockMovementStatus(ctx, row.Status),
 		})
 	}
+
+	utils.SetDataColStyles(f, sheetName, map[string]int{
+		"C": styles.NumInt,
+		"D": styles.NumInt,
+		"E": styles.NumInt,
+		"F": styles.NumDec,
+		"G": styles.NumDec,
+	}, len(headers), styles.Header)
 
 	utils.SetColWidths(f, sheetName, map[string]float64{
 		"A": 15, "B": 40, "C": 15, "D": 15,
@@ -133,12 +145,13 @@ func (s *exportServiceImpl) ProcessExportStockMovement(ctx context.Context, jobI
 }
 
 func (s *exportServiceImpl) ProcessExportStockTimeline(ctx context.Context, jobID int, filtersJSON string) error {
-	var req analytics_dto.StatisticFilterRequest
+	var exportReq analytics_dto.ExportTimelineRequest
 	if filtersJSON != "" {
-		if err := json.Unmarshal([]byte(filtersJSON), &req); err != nil {
+		if err := json.Unmarshal([]byte(filtersJSON), &exportReq); err != nil {
 			return fmt.Errorf("invalid stock timeline export filters: %w", err)
 		}
 	}
+	req := exportReq.ToStatisticFilter()
 
 	req.StartDate, req.EndDate = resolveRollingDateRange(req.StartDate, req.EndDate, defaultTimelineExportLookbackDays, time.Now())
 
@@ -154,19 +167,33 @@ func (s *exportServiceImpl) ProcessExportStockTimeline(ctx context.Context, jobI
 	sheetName := sanitizeExcelSheetName(i18n.T(ctx, "analytics.timeline.title"), "Stock Timeline")
 	_ = f.SetSheetName("Sheet1", sheetName) // #nosec G104
 
-	utils.SetLocalizedHeaders(ctx, f, sheetName, []string{
+	headers := []string{
 		"common.label.date",
 		"analytics.export.col_total_inbound",
 		"analytics.export.col_total_outbound",
 		"analytics.export.col_net_change",
-	}, styles.Header)
+	}
+	utils.SetLocalizedHeaders(ctx, f, sheetName, headers, styles.Header)
 
+	hasDailyDates := false
 	for r, row := range data {
-		_ = f.SetSheetRow(sheetName, fmt.Sprintf("A%d", r+2), &[]any{row.Date, row.TotalIn, row.TotalOut, row.NetChange}) // #nosec G104
+		var dateCell any = row.Date
+		if serialDate, ok := parseExcelDateWIB(row.Date); ok {
+			dateCell = serialDate
+			hasDailyDates = true
+		}
+		_ = f.SetSheetRow(sheetName, fmt.Sprintf("A%d", r+2), &[]any{dateCell, row.TotalIn, row.TotalOut, row.NetChange}) // #nosec G104
 	}
 
-	utils.SetColStyles(f, sheetName, map[string]int{"B": styles.NumInt, "C": styles.NumInt, "D": styles.NumInt})
-	_ = f.SetCellStyle(sheetName, "A1", "D1", styles.Header) // #nosec G104
+	colStyles := map[string]int{
+		"B": styles.NumInt,
+		"C": styles.NumInt,
+		"D": styles.NumInt,
+	}
+	if hasDailyDates {
+		colStyles["A"] = styles.Date
+	}
+	utils.SetDataColStyles(f, sheetName, colStyles, len(headers), styles.Header)
 
 	utils.SetColWidths(f, sheetName, map[string]float64{"A": 20, "B": 20, "C": 20, "D": 20})
 
@@ -209,33 +236,18 @@ func (s *exportServiceImpl) ProcessExportBatchLog(ctx context.Context, jobID int
 
 	sheetName := sanitizeExcelSheetName(i18n.T(ctx, "analytics.export.sheet_batch_log"), "Batch Log")
 	colWidths := []float64{5, 24, 15, 35, 30, 15, 15, 15, 35, 25}
-	type headerSpec struct {
-		key      string
-		fallback string
-	}
-	headerSpecs := []headerSpec{
-		{key: "analytics.export.col_no", fallback: "No"},
-		{key: "common.label.date", fallback: "Tanggal"},
-		{key: "common.label.sku", fallback: "SKU"},
-		{key: "common.label.product_name", fallback: "Nama Produk"},
-		{key: "analytics.export.col_mutation_type", fallback: "Tipe Mutasi"},
-		{key: "common.label.quantity", fallback: "Jumlah"},
-		{key: "common.label.from_location", fallback: "Dari Lokasi"},
-		{key: "common.label.to_location", fallback: "Ke Lokasi"},
-		{key: "analytics.export.col_notes", fallback: "Keterangan"},
-		{key: "common.label.user", fallback: "User"},
-	}
-	headerLabels := make([]string, len(headerSpecs))
-	for i, spec := range headerSpecs {
-		label := spec.key
-		if i18n.IsKeyFormat(spec.key) {
-			label = i18n.T(ctx, spec.key)
-		}
-		if label == "" || label == spec.key {
-			label = spec.fallback
-		}
-		headerLabels[i] = label
-	}
+	headerLabels := utils.ResolveLocalizedHeaders(ctx, []string{
+		"analytics.export.col_no",
+		"common.label.date",
+		"common.label.sku",
+		"common.label.product_name",
+		"analytics.export.col_mutation_type",
+		"common.label.quantity",
+		"common.label.from_location",
+		"common.label.to_location",
+		"analytics.export.col_notes",
+		"common.label.user",
+	})
 
 	openPart := func(partNo int) (*batchLogPartState, error) {
 		f := excelize.NewFile()
@@ -433,20 +445,25 @@ func (s *exportServiceImpl) ProcessExportStockReport(ctx context.Context, jobID 
 	}, styles.Header)
 	utils.SetColWidths(f, rawSheet, map[string]float64{"A": 20, "B": 50, "C": 15, "D": 12})
 
-	redStyle, _ := f.NewStyle(&excelize.Style{
-		Font: &excelize.Font{Color: "#9C0006"},
+	numIntFmt := "#,##0"
+	redIntStyle, _ := f.NewStyle(&excelize.Style{
+		Font:         &excelize.Font{Color: "#9C0006"},
+		CustomNumFmt: &numIntFmt,
 	})
-	boldRedStyle, _ := f.NewStyle(&excelize.Style{
-		Font: &excelize.Font{Color: "#9C0006", Bold: true},
+	boldRedIntStyle, _ := f.NewStyle(&excelize.Style{
+		Font:         &excelize.Font{Color: "#9C0006", Bold: true},
+		CustomNumFmt: &numIntFmt,
 	})
-	boldStyle, _ := f.NewStyle(&excelize.Style{
-		Font: &excelize.Font{Bold: true},
+	boldIntStyle, _ := f.NewStyle(&excelize.Style{
+		Font:         &excelize.Font{Bold: true},
+		CustomNumFmt: &numIntFmt,
 	})
 
 	pivotData := make(map[string]map[string]any)
 	var skus []string
 	var locationCodes []string
 	locSet := make(map[string]bool)
+	var negativeRawRows []int
 
 	rowIdx := 2
 	for _, row := range data {
@@ -458,7 +475,7 @@ func (s *exportServiceImpl) ProcessExportStockReport(ctx context.Context, jobID 
 		_ = f.SetSheetRow(rawSheet, fmt.Sprintf("A%d", rowIdx), &[]any{row.Sku, row.NamaProduk, lokasi, row.Kuantitas}) // #nosec G104
 
 		if row.Kuantitas < 0 {
-			_ = f.SetCellStyle(rawSheet, fmt.Sprintf("D%d", rowIdx), fmt.Sprintf("D%d", rowIdx), redStyle) // #nosec G104
+			negativeRawRows = append(negativeRawRows, rowIdx)
 		}
 
 		if _, exists := pivotData[row.Sku]; !exists {
@@ -485,12 +502,18 @@ func (s *exportServiceImpl) ProcessExportStockReport(ctx context.Context, jobID 
 		rowIdx++
 	}
 
+	utils.SetDataColStyles(f, rawSheet, map[string]int{"D": styles.NumInt}, 4, styles.Header)
+	for _, negRow := range negativeRawRows {
+		cell := fmt.Sprintf("D%d", negRow)
+		_ = f.SetCellStyle(rawSheet, cell, cell, redIntStyle) // #nosec G104
+	}
+
 	// Create Pivot Summary Sheet
 	pivotSheet := sanitizeExcelSheetName(i18n.T(ctx, "analytics.export.sheet_stock_summary"), "Stock Summary")
 	_, _ = f.NewSheet(pivotSheet) // #nosec G104
 
-	_ = f.MergeCell(pivotSheet, "A1", "B1")                                                     // #nosec G104
-	_ = f.SetCellValue(pivotSheet, "A1", i18n.T(ctx, "analytics.export.title_stock_summary")) // #nosec G104
+	_ = f.MergeCell(pivotSheet, "A1", "B1")                                                                      // #nosec G104
+	_ = f.SetCellValue(pivotSheet, "A1", utils.TranslateOrFallback(ctx, "analytics.export.title_stock_summary", "")) // #nosec G104
 	titleStyle, _ := f.NewStyle(&excelize.Style{
 		Font:      &excelize.Font{Size: 14, Bold: true},
 		Alignment: &excelize.Alignment{Horizontal: "center"},
@@ -498,8 +521,8 @@ func (s *exportServiceImpl) ProcessExportStockReport(ctx context.Context, jobID 
 	_ = f.SetCellStyle(pivotSheet, "A1", "A1", titleStyle) // #nosec G104
 
 	headers := []any{
-		i18n.T(ctx, "common.label.sku"),
-		i18n.T(ctx, "common.label.product_name"),
+		utils.TranslateOrFallback(ctx, "common.label.sku", ""),
+		utils.TranslateOrFallback(ctx, "common.label.product_name", ""),
 	}
 	colIdx := 3
 	for _, loc := range locationCodes {
@@ -508,7 +531,7 @@ func (s *exportServiceImpl) ProcessExportStockReport(ctx context.Context, jobID 
 		_ = f.SetColWidth(pivotSheet, colName, colName, 10) // #nosec G104
 		colIdx++
 	}
-	headers = append(headers, i18n.T(ctx, "analytics.export.col_grand_total"))
+	headers = append(headers, utils.TranslateOrFallback(ctx, "analytics.export.col_grand_total", ""))
 	colName, _ := excelize.ColumnNumberToName(colIdx)
 	_ = f.SetColWidth(pivotSheet, colName, colName, 15) // #nosec G104
 
@@ -522,15 +545,23 @@ func (s *exportServiceImpl) ProcessExportStockReport(ctx context.Context, jobID 
 		pData := pivotData[sku]
 		row := []any{pData["SKU"], pData["NamaProduk"]}
 
+		type styledPivotCell struct {
+			cell    string
+			styleID int
+		}
+		rowStyles := make([]styledPivotCell, 0, len(locationCodes))
+
 		cIdx := 3
 		for _, loc := range locationCodes {
 			val, ok := pData[loc].(int)
 			if ok && val != 0 {
 				row = append(row, val)
+				cName, _ := excelize.ColumnNumberToName(cIdx)
+				cellName := fmt.Sprintf("%s%d", cName, pRowIdx)
 				if val < 0 {
-					cName, _ := excelize.ColumnNumberToName(cIdx)
-					cellName := fmt.Sprintf("%s%d", cName, pRowIdx)
-					_ = f.SetCellStyle(pivotSheet, cellName, cellName, redStyle) // #nosec G104
+					rowStyles = append(rowStyles, styledPivotCell{cell: cellName, styleID: redIntStyle})
+				} else {
+					rowStyles = append(rowStyles, styledPivotCell{cell: cellName, styleID: styles.NumInt})
 				}
 			} else {
 				row = append(row, "")
@@ -542,12 +573,16 @@ func (s *exportServiceImpl) ProcessExportStockReport(ctx context.Context, jobID 
 		row = append(row, gt)
 		_ = f.SetSheetRow(pivotSheet, fmt.Sprintf("A%d", pRowIdx), &row) // #nosec G104
 
+		for _, sc := range rowStyles {
+			_ = f.SetCellStyle(pivotSheet, sc.cell, sc.cell, sc.styleID) // #nosec G104
+		}
+
 		cName, _ := excelize.ColumnNumberToName(cIdx)
 		cellName := fmt.Sprintf("%s%d", cName, pRowIdx)
 		if gt < 0 {
-			_ = f.SetCellStyle(pivotSheet, cellName, cellName, boldRedStyle) // #nosec G104
+			_ = f.SetCellStyle(pivotSheet, cellName, cellName, boldRedIntStyle) // #nosec G104
 		} else {
-			_ = f.SetCellStyle(pivotSheet, cellName, cellName, boldStyle) // #nosec G104
+			_ = f.SetCellStyle(pivotSheet, cellName, cellName, boldIntStyle) // #nosec G104
 		}
 
 		pRowIdx++
@@ -569,36 +604,7 @@ func (s *exportServiceImpl) ProcessExportLocationCapacity(ctx context.Context, j
 		}
 	}
 
-	stringifyFilter := func(val any) (string, error) {
-		if val == nil {
-			return "", nil
-		}
-		if str, ok := val.(string); ok {
-			return str, nil
-		}
-		b, err := json.Marshal(val)
-		if err != nil {
-			return "", err
-		}
-		return string(b), nil
-	}
-
-	var err error
-	statFilters := analytics_dto.StatisticFilterRequest{
-		SearchQuery: req.SearchQuery,
-	}
-	if statFilters.CategoryId, err = stringifyFilter(req.CategoryId); err != nil {
-		return err
-	}
-	if statFilters.Purpose, err = stringifyFilter(req.Purpose); err != nil {
-		return err
-	}
-	if statFilters.Building, err = stringifyFilter(req.Building); err != nil {
-		return err
-	}
-	if statFilters.Floor, err = stringifyFilter(req.Floor); err != nil {
-		return err
-	}
+	statFilters := req.ToStatisticFilter()
 
 	data, err := s.statisticService.GetLocationAnalysis(ctx, statFilters)
 	if err != nil {
@@ -655,15 +661,15 @@ func (s *exportServiceImpl) ProcessExportLocationCapacity(ctx context.Context, j
 		}
 
 		lastRow := len(data.LocationLoads) + 2
-		_ = f.SetSheetRow(sheetName, fmt.Sprintf("A%d", lastRow), &[]any{i18n.T(ctx, "analytics.export.col_grand_total"), "", "", "", totalSKU, totalQty, totalWeight, totalCBM}) // #nosec G104
-		_ = f.MergeCell(sheetName, fmt.Sprintf("A%d", lastRow), fmt.Sprintf("D%d", lastRow))                                                                                    // #nosec G104
+		grandTotalLabel := utils.TranslateOrFallback(ctx, "analytics.export.col_grand_total", "Grand Total")
+		_ = f.SetSheetRow(sheetName, fmt.Sprintf("A%d", lastRow), &[]any{grandTotalLabel, "", "", "", totalSKU, totalQty, totalWeight, totalCBM}) // #nosec G104
+		_ = f.MergeCell(sheetName, fmt.Sprintf("A%d", lastRow), fmt.Sprintf("D%d", lastRow))                                                      // #nosec G104
 
-		utils.SetColStyles(f, sheetName, map[string]int{
+		utils.SetDataColStyles(f, sheetName, map[string]int{
 			"E": styles.NumInt, "F": styles.NumInt,
 			"G": styles.NumDec, "H": styles.NumDec,
-		})
+		}, len(headers), styles.Header)
 
-		_ = f.SetCellStyle(sheetName, "A1", "H1", styles.Header)                                                      // #nosec G104
 		_ = f.SetCellStyle(sheetName, fmt.Sprintf("A%d", lastRow), fmt.Sprintf("D%d", lastRow), styles.Total)         // #nosec G104
 		_ = f.SetCellStyle(sheetName, fmt.Sprintf("E%d", lastRow), fmt.Sprintf("F%d", lastRow), styles.TotalInt)      // #nosec G104
 		_ = f.SetCellStyle(sheetName, fmt.Sprintf("G%d", lastRow), fmt.Sprintf("H%d", lastRow), styles.TotalDec)      // #nosec G104
@@ -716,15 +722,15 @@ func (s *exportServiceImpl) ProcessExportLocationCapacity(ctx context.Context, j
 			}
 		}
 
-		_ = f.SetSheetRow(sheetName, fmt.Sprintf("A%d", currentRow), &[]any{i18n.T(ctx, "analytics.export.col_grand_total"), "", "", "", "", "", totalQty, totalWeight, totalCBM}) // #nosec G104
-		_ = f.MergeCell(sheetName, fmt.Sprintf("A%d", currentRow), fmt.Sprintf("F%d", currentRow))                                                                                // #nosec G104
+		grandTotalLabel := utils.TranslateOrFallback(ctx, "analytics.export.col_grand_total", "Grand Total")
+		_ = f.SetSheetRow(sheetName, fmt.Sprintf("A%d", currentRow), &[]any{grandTotalLabel, "", "", "", "", "", totalQty, totalWeight, totalCBM}) // #nosec G104
+		_ = f.MergeCell(sheetName, fmt.Sprintf("A%d", currentRow), fmt.Sprintf("F%d", currentRow))                                                 // #nosec G104
 
-		utils.SetColStyles(f, sheetName, map[string]int{
+		utils.SetDataColStyles(f, sheetName, map[string]int{
 			"G": styles.NumInt, "H": styles.NumDec, "I": styles.NumDec,
-		})
+		}, len(headers), styles.Header)
 
-		_ = f.SetCellStyle(sheetName, "A1", "I1", styles.Header)                                                      // #nosec G104
-		_ = f.SetCellStyle(sheetName, fmt.Sprintf("A%d", currentRow), fmt.Sprintf("F%d", currentRow), styles.Total)   // #nosec G104
+		_ = f.SetCellStyle(sheetName, fmt.Sprintf("A%d", currentRow), fmt.Sprintf("F%d", currentRow), styles.Total)    // #nosec G104
 		_ = f.SetCellStyle(sheetName, fmt.Sprintf("G%d", currentRow), fmt.Sprintf("G%d", currentRow), styles.TotalInt) // #nosec G104
 		_ = f.SetCellStyle(sheetName, fmt.Sprintf("H%d", currentRow), fmt.Sprintf("I%d", currentRow), styles.TotalDec) // #nosec G104
 
