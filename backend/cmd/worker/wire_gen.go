@@ -19,6 +19,7 @@ import (
 	"github.com/dps-wmhris/backend/internal/modules/inventory/adapter/outbound/erp"
 	mysql2 "github.com/dps-wmhris/backend/internal/modules/inventory/adapter/outbound/mysql"
 	usecase2 "github.com/dps-wmhris/backend/internal/modules/inventory/application/usecase"
+	"github.com/dps-wmhris/backend/internal/modules/system"
 	"github.com/dps-wmhris/backend/internal/modules/system/adapter/inbound/event"
 	"github.com/dps-wmhris/backend/internal/modules/system/adapter/outbound/mysql"
 	"github.com/dps-wmhris/backend/internal/modules/system/application/usecase"
@@ -45,6 +46,8 @@ func InitializeWorker(db *sqlx.DB) (*di.WorkerContainer, error) {
 	stockConsumer := rabbitmq.NewStockConsumer(transactionManager, stockUseCase, db)
 	jobRepository := mysql.NewJobRepository(db)
 	jobService := usecase.NewJobService(jobRepository)
+	localizationRepository := mysql.NewLocalizationRepository(db)
+	localizationUseCase := system.ProvideLocalizationUseCase(localizationRepository, transactionManager, eventBus)
 	statisticRepository := mysql5.NewStatisticRepository(db)
 	statisticService := usecase3.NewStatisticService(statisticRepository, jobService)
 	storageService := usecase.NewStorageService()
@@ -73,6 +76,7 @@ func InitializeWorker(db *sqlx.DB) (*di.WorkerContainer, error) {
 		StockConsumer:           stockConsumer,
 		JobRepo:                 jobRepository,
 		JobService:              jobService,
+		LocalizationService:     localizationUseCase,
 		ExportService:           exportService,
 		FirebaseService:         firebaseSignalService,
 		MediaService:            mediaService,

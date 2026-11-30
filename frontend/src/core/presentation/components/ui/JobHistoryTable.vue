@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { formatDate, formatFileName } from '@/core/utils/formatters'
+import { formatDate, formatFileName, isZipArchiveFile } from '@/core/utils/formatters'
 import { useDownload } from '@/core/presentation/composables/useDownload'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 
@@ -94,6 +94,10 @@ const getJobFileName = (job: JobItem): string => {
   return formatFileName(path, job.type || job.job_type, t)
 }
 
+const isZipJob = (job: JobItem): boolean => {
+  return isZipArchiveFile(job.file_path || job.filePath || getJobFileName(job))
+}
+
 const getDownloadUrl = (job: JobItem): string | undefined => {
   return job.download_url || job.downloadUrl
 }
@@ -170,9 +174,17 @@ const handleDownload = (job: JobItem) => {
             </span>
           </div>
 
-          <p class="text-xs font-bold text-text truncate mb-0.5" :title="getJobFileName(job)">
-            {{ getJobFileName(job) }}
-          </p>
+          <div class="flex items-center gap-1.5 mb-0.5 min-w-0">
+            <p class="text-xs font-bold text-text truncate" :title="getJobFileName(job)">
+              {{ getJobFileName(job) }}
+            </p>
+            <span
+              v-if="isZipJob(job)"
+              class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-info/10 text-info border border-info/20 shrink-0"
+            >
+              ZIP
+            </span>
+          </div>
 
           <p
             v-if="job.status === 'FAILED'"
@@ -225,8 +237,16 @@ const handleDownload = (job: JobItem) => {
         <tbody class="divide-y divide-secondary/10 text-xs">
           <tr v-for="job in jobs" :key="job.id" class="hover:bg-secondary/5 transition-colors">
             <td class="p-3">
-              <div class="font-bold text-text truncate max-w-xs" :title="getJobFileName(job)">
-                {{ getJobFileName(job) }}
+              <div class="flex items-center gap-1.5 max-w-xs">
+                <div class="font-bold text-text truncate" :title="getJobFileName(job)">
+                  {{ getJobFileName(job) }}
+                </div>
+                <span
+                  v-if="isZipJob(job)"
+                  class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-info/10 text-info border border-info/20 shrink-0"
+                >
+                  ZIP
+                </span>
               </div>
               <div v-if="job.error_message || job.errorMessage" class="text-[11px] text-danger mt-0.5">
                 {{ job.error_message || job.errorMessage }}

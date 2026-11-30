@@ -152,6 +152,15 @@ export const formatFileName = (filePath?: string | null, type?: string | null, t
   return filename
 }
 
+/**
+ * Returns true when the given file path or filename points to a .zip archive (ignoring query strings).
+ */
+export const isZipArchiveFile = (filePath?: string | null): boolean => {
+  if (!filePath) return false
+  const cleanPath = String(filePath).split('?')[0].trim().toLowerCase()
+  return cleanPath.endsWith('.zip')
+}
+
 export { formatDate } from './time'
 
 /**

@@ -1,8 +1,15 @@
 package usecase
 
 import (
+	"archive/zip"
+	"bytes"
+	"context"
+	"io"
+	"strings"
 	"testing"
 	"time"
+
+	system_port "github.com/dps-wmhris/backend/internal/modules/system/port"
 )
 
 func TestParseCatalogExportFilter(t *testing.T) {
@@ -120,6 +127,220 @@ func TestResolveRollingDateRange(t *testing.T) {
 			if gotStart != tc.wantStart || gotEnd != tc.wantEnd {
 				t.Fatalf("resolveRollingDateRange(%q, %q, %d) = (%q, %q), want (%q, %q)",
 					tc.start, tc.end, tc.lookback, gotStart, gotEnd, tc.wantStart, tc.wantEnd)
+			}
+		})
+	}
+}
+
+type mockMultiPartStorage struct {
+	system_port.StorageService
+	fileName    string
+	contentType string
+	folder      string
+	payload     []byte
+}
+
+func (m *mockMultiPartStorage) UploadFile(_ context.Context, data []byte, fileName, contentType, folder string) (string, error) {
+	m.fileName = fileName
+	m.contentType = contentType
+	m.folder = folder
+	m.payload = append([]byte(nil), data...)
+	return folder + "/" + fileName, nil
+}
+
+func TestFormatExportPartFileName(t *testing.T) {
+	tests := []struct {
+		name    string
+		base    string
+		partNo  int
+		minDate string
+		maxDate string
+		want    string
+	}{
+		{
+			name:    "date range normalized chronologically",
+			base:    "batch_log.xlsx",
+			partNo:  1,
+			minDate: "2026-11-15 09:00:00",
+			maxDate: "2026-11-01 08:00:00",
+			want:    "batch_log_part_01_2026-11-01_to_2026-11-15.xlsx",
+		},
+		{
+			name:    "same date omits redundant range suffix",
+			base:    "batch_log",
+			partNo:  2,
+			minDate: "2026-11-28 08:00:00",
+			maxDate: "2026-11-28 17:00:00",
+			want:    "batch_log_part_02_2026-11-28.xlsx",
+		},
+		{
+			name:   "missing dates falls back to part number only",
+			base:   "",
+			partNo: 3,
+			want:   "export_part_03.xlsx",
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := formatExportPartFileName(tc.base, tc.partNo, tc.minDate, tc.maxDate); got != tc.want {
+				t.Fatalf("formatExportPartFileName() = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestFinalizeMultiPartExportJob_SingleAndZip(t *testing.T) {
+	ctx := context.Background()
+	now := time.Date(2026, 11, 30, 9, 0, 0, 0, time.UTC)
+
+	t.Run("single part uploads directly as xlsx without zip wrapper", func(t *testing.T) {
+		storage := &mockMultiPartStorage{}
+		jobRepo := &mockJobRepo7C{}
+		meta := multiPartExportMeta{
+			JobID:       101,
+			ExportType:  "BATCH_LOG_EXPORT",
+			BaseName:    "batch_log_nov.xlsx",
+			StartDate:   "2026-11-01",
+			EndDate:     "2026-11-30",
+			GeneratedAt: now,
+		}
+		parts := []exportPartEntry{
+			{PartNumber: 1, RowCount: 10, Data: []byte("fake-xlsx-bytes")},
+		}
+
+		if err := finalizeMultiPartExportJob(ctx, meta, parts, "exports", jobRepo, storage); err != nil {
+			t.Fatalf("finalizeMultiPartExportJob single part failed: %v", err)
+		}
+		if storage.fileName != "batch_log_nov.xlsx" || storage.contentType != excelContentType {
+			t.Fatalf("unexpected upload metadata: file=%q ct=%q", storage.fileName, storage.contentType)
+		}
+		if string(storage.payload) != "fake-xlsx-bytes" || jobRepo.updatedState != "COMPLETED" {
+			t.Fatalf("unexpected payload or job state: payload=%q state=%q", string(storage.payload), jobRepo.updatedState)
+		}
+	})
+
+	t.Run("multiple parts pack into zip with zip.Store for xlsx and README.txt manifest", func(t *testing.T) {
+		storage := &mockMultiPartStorage{}
+		jobRepo := &mockJobRepo7C{}
+		meta := multiPartExportMeta{
+			JobID:       102,
+			ExportType:  "BATCH_LOG_EXPORT",
+			BaseName:    "batch_log_nov.xlsx",
+			StartDate:   "2026-11-01",
+			EndDate:     "2026-11-30",
+			GeneratedAt: now,
+		}
+		parts := []exportPartEntry{
+			{
+				PartNumber: 1,
+				FileName:   formatExportPartFileName(meta.BaseName, 1, "2026-11-16", "2026-11-30"),
+				MinDate:    "2026-11-16",
+				MaxDate:    "2026-11-30",
+				RowCount:   250000,
+				Data:       []byte("xlsx-part-1"),
+			},
+			{
+				PartNumber: 2,
+				FileName:   formatExportPartFileName(meta.BaseName, 2, "2026-11-01", "2026-11-15"),
+				MinDate:    "2026-11-01",
+				MaxDate:    "2026-11-15",
+				RowCount:   120000,
+				Data:       []byte("xlsx-part-2"),
+			},
+		}
+
+		if err := finalizeMultiPartExportJob(ctx, meta, parts, "exports", jobRepo, storage); err != nil {
+			t.Fatalf("finalizeMultiPartExportJob zip failed: %v", err)
+		}
+		if storage.fileName != "batch_log_nov.zip" || storage.contentType != zipContentType {
+			t.Fatalf("unexpected zip upload metadata: file=%q ct=%q", storage.fileName, storage.contentType)
+		}
+		if jobRepo.updatedState != "COMPLETED" {
+			t.Fatalf("expected COMPLETED status, got %q", jobRepo.updatedState)
+		}
+
+		zr, err := zip.NewReader(bytes.NewReader(storage.payload), int64(len(storage.payload)))
+		if err != nil {
+			t.Fatalf("failed to open zip payload: %v", err)
+		}
+		if len(zr.File) != 3 {
+			t.Fatalf("expected 3 zip entries (2 parts + README.txt), got %d", len(zr.File))
+		}
+
+		entries := make(map[string]*zip.File, len(zr.File))
+		for _, f := range zr.File {
+			entries[f.Name] = f
+		}
+
+		p1 := entries["batch_log_nov_part_01_2026-11-16_to_2026-11-30.xlsx"]
+		p2 := entries["batch_log_nov_part_02_2026-11-01_to_2026-11-15.xlsx"]
+		readme := entries["README.txt"]
+		if p1 == nil || p2 == nil || readme == nil {
+			t.Fatalf("missing expected zip entries: %+v", entries)
+		}
+		if p1.Method != zip.Store || p2.Method != zip.Store {
+			t.Fatalf("expected zip.Store for xlsx entries, got p1=%d p2=%d", p1.Method, p2.Method)
+		}
+		if readme.Method != zip.Deflate {
+			t.Fatalf("expected zip.Deflate for README.txt, got %d", readme.Method)
+		}
+
+		rc, err := readme.Open()
+		if err != nil {
+			t.Fatalf("failed to open README.txt: %v", err)
+		}
+		defer rc.Close()
+		manifestBytes, err := io.ReadAll(rc)
+		if err != nil {
+			t.Fatalf("failed to read README.txt: %v", err)
+		}
+		manifest := string(manifestBytes)
+		for _, want := range []string{
+			"Job ID       : 102",
+			"Date Filter  : 01 Nov 2026 - 30 Nov 2026",
+			"Generated At : 30 Nov 2026, 16:00:00 WIB",
+			"Total Parts  : 2",
+			"Total Rows   : 370,000",
+			p1.Name + " (Rows: 250,000 | Dates: 16 Nov 2026 - 30 Nov 2026)",
+			p2.Name + " (Rows: 120,000 | Dates: 01 Nov 2026 - 15 Nov 2026)",
+		} {
+			if !strings.Contains(manifest, want) {
+				t.Errorf("README.txt missing %q:\n%s", want, manifest)
+			}
+		}
+	})
+
+	t.Run("zero parts returns error", func(t *testing.T) {
+		storage := &mockMultiPartStorage{}
+		jobRepo := &mockJobRepo7C{}
+		if err := finalizeMultiPartExportJob(ctx, multiPartExportMeta{JobID: 103}, nil, "exports", jobRepo, storage); err == nil {
+			t.Fatal("expected error when finalizing zero parts")
+		}
+	})
+}
+
+func TestParseExcelDateTimeWIB(t *testing.T) {
+	tests := []struct {
+		name   string
+		raw    string
+		wantOK bool
+		want   string
+	}{
+		{"RFC3339 UTC converts +7h to WIB wall-clock", "2026-11-30T06:30:57Z", true, "2026-11-30 13:30:57"},
+		{"RFC3339 with WIB offset preserves wall-clock", "2026-11-30T13:30:57+07:00", true, "2026-11-30 13:30:57"},
+		{"MySQL datetime keeps wall-clock", "2026-11-30 09:15:00", true, "2026-11-30 09:15:00"},
+		{"invalid string returns false", "not-a-timestamp", false, ""},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, ok := parseExcelDateTimeWIB(tc.raw)
+			if ok != tc.wantOK {
+				t.Fatalf("parseExcelDateTimeWIB(%q) ok=%v, want %v", tc.raw, ok, tc.wantOK)
+			}
+			if ok && got.Format("2006-01-02 15:04:05") != tc.want {
+				t.Fatalf("parseExcelDateTimeWIB(%q) = %q, want %q", tc.raw, got.Format("2006-01-02 15:04:05"), tc.want)
 			}
 		})
 	}

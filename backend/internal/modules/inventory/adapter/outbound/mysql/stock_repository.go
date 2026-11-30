@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"strconv"
 
 	inventory_dto "github.com/dps-wmhris/backend/internal/modules/inventory/application/dto"
 	"github.com/dps-wmhris/backend/internal/modules/inventory/domain"
@@ -191,9 +192,14 @@ func (r *stockRepositoryImpl) GetBatchLogs(ctx context.Context, filter inventory
 	applyTriState("from_loc.code", filter.SourceLocation)
 	applyTriState("to_loc.code", filter.DestinationLocation)
 
-	if filter.UserID != "" {
-		baseQuery += " AND sm.user_id = ?"
-		args = append(args, filter.UserID)
+	if userFilter := filter.UserID.String(); userFilter != "" {
+		if parsedID, err := strconv.Atoi(userFilter); err == nil && parsedID > 0 {
+			baseQuery += " AND (sm.user_id = ? OR u.username LIKE ?)"
+			args = append(args, parsedID, "%"+userFilter+"%")
+		} else {
+			baseQuery += " AND u.username LIKE ?"
+			args = append(args, "%"+userFilter+"%")
+		}
 	}
 	if filter.Notes != "" {
 		baseQuery += " AND sm.notes LIKE ?"

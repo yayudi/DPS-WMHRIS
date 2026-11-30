@@ -1,7 +1,6 @@
 package http
 
 import (
-	"encoding/json"
 	"net/http"
 	"os"
 
@@ -13,6 +12,8 @@ import (
 	"github.com/dps-wmhris/backend/internal/shared/utils"
 	"github.com/gin-gonic/gin"
 )
+
+const maxBatchLogExportSpanDays = 366
 
 // StockHandler exposes HTTP endpoints for stock transfers, adjustments, batch operations, logs, templates, and async imports/exports.
 type StockHandler struct {
@@ -287,28 +288,18 @@ func (h *StockHandler) RequestBatchLogExport(c *gin.Context) {
 	}
 	req := *reqPtr
 
-	filterMap := map[string]any{
-		"startDate":           req.StartDate,
-		"endDate":             req.EndDate,
-		"productName":         req.ProductName,
-		"movementType":        req.MovementType,
-		"sourceLocation":      req.SourceLocation,
-		"destinationLocation": req.DestinationLocation,
-		"notes":               req.Notes,
-		"format":              req.Format,
-		"exportName":          req.ExportName,
-		"exportType":          "BATCH_LOG_EXPORT",
-	}
-	if req.UserID > 0 {
-		filterMap["userId"] = req.UserID
+	if _, _, err := utils.ValidateISODateRange(req.StartDate, req.EndDate, utils.DateRangeOptions{
+		MaxSpanDays: maxBatchLogExportSpanDays,
+	}); err != nil {
+		utils.HandleDomainError(c, err)
+		return
 	}
 
-	filterJSON, err := json.Marshal(filterMap)
+	filterStr, err := req.ToFilterJSON()
 	if err != nil {
 		utils.ErrorResponse(c, http.StatusInternalServerError, "errors.internal_error", "INTERNAL_ERROR")
 		return
 	}
-	filterStr := string(filterJSON)
 
 	jobReq := system_dto.CreateExportJobRequest{
 		UserID:  userID,

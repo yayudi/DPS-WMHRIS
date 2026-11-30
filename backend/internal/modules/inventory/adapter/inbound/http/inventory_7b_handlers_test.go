@@ -3,6 +3,7 @@ package http_test
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -126,13 +127,65 @@ func TestStockHandler_AuthBindingAndExportUserFilter(t *testing.T) {
 		t.Fatalf("expected 400 for invalid BatchProcess type, got %d", w.Code)
 	}
 
-	// RequestBatchLogExport includes userId in Filters JSON
+	// RequestBatchLogExport normalizes numeric userId to string compatible with BatchLogFilter
 	w = httptest.NewRecorder()
 	req = httptest.NewRequest(http.MethodPost, "/stock/batch-log/export", bytes.NewBufferString(`{"startDate":"2026-11-01","endDate":"2026-11-28","userId":42}`))
 	req.Header.Set("Content-Type", "application/json")
 	rAuth.ServeHTTP(w, req)
-	if w.Code != http.StatusAccepted || jobSvc.lastExportReq.Filters == nil || !strings.Contains(*jobSvc.lastExportReq.Filters, `"userId":42`) {
-		t.Fatalf("expected 202 with userId in filter JSON, got code=%d filters=%v", w.Code, jobSvc.lastExportReq.Filters)
+	if w.Code != http.StatusAccepted || jobSvc.lastExportReq.Filters == nil || !strings.Contains(*jobSvc.lastExportReq.Filters, `"userId":"42"`) {
+		t.Fatalf("expected 202 with string userId in filter JSON, got code=%d filters=%v", w.Code, jobSvc.lastExportReq.Filters)
+	}
+
+	// RequestBatchLogExport accepts empty string and username string userId from BatchLogs.vue
+	w = httptest.NewRecorder()
+	req = httptest.NewRequest(http.MethodPost, "/stock/batch-log/export", bytes.NewBufferString(`{"startDate":"2025-11-30","endDate":"2026-11-30","userId":""}`))
+	req.Header.Set("Content-Type", "application/json")
+	rAuth.ServeHTTP(w, req)
+	if w.Code != http.StatusAccepted || jobSvc.lastExportReq.Filters == nil || strings.Contains(*jobSvc.lastExportReq.Filters, `"userId"`) {
+		t.Fatalf("expected 202 omitting empty userId, got code=%d filters=%v", w.Code, jobSvc.lastExportReq.Filters)
+	}
+
+	w = httptest.NewRecorder()
+	req = httptest.NewRequest(http.MethodPost, "/stock/batch-log/export", bytes.NewBufferString(`{"startDate":"2026-11-01","endDate":"2026-11-28","userId":"yudi"}`))
+	req.Header.Set("Content-Type", "application/json")
+	rAuth.ServeHTTP(w, req)
+	if w.Code != http.StatusAccepted || jobSvc.lastExportReq.Filters == nil || !strings.Contains(*jobSvc.lastExportReq.Filters, `"userId":"yudi"`) {
+		t.Fatalf("expected 202 preserving username userId, got code=%d filters=%v", w.Code, jobSvc.lastExportReq.Filters)
+	}
+
+	// Non-string/non-int userId rejected -> 400
+	w = httptest.NewRecorder()
+	req = httptest.NewRequest(http.MethodPost, "/stock/batch-log/export", bytes.NewBufferString(`{"startDate":"2026-11-01","endDate":"2026-11-28","userId":{"bad":1}}`))
+	req.Header.Set("Content-Type", "application/json")
+	rAuth.ServeHTTP(w, req)
+	if w.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for invalid object userId, got %d", w.Code)
+	}
+
+	// Pre-flight date validation rejects malformed, inverted, or >366-day spans with 400
+	invalidPayloads := []string{
+		`{"startDate":"28-11-2026","endDate":"2026-11-28"}`,
+		`{"startDate":"2026-11-01","endDate":"invalid"}`,
+		`{"startDate":"2026-11-30","endDate":"2026-11-01"}`,
+		`{"startDate":"2025-01-01","endDate":"2026-01-03"}`,
+	}
+	for _, body := range invalidPayloads {
+		w = httptest.NewRecorder()
+		req = httptest.NewRequest(http.MethodPost, "/stock/batch-log/export", bytes.NewBufferString(body))
+		req.Header.Set("Content-Type", "application/json")
+		rAuth.ServeHTTP(w, req)
+		if w.Code != http.StatusBadRequest {
+			t.Fatalf("payload %s: expected 400, got %d body=%s", body, w.Code, w.Body.String())
+		}
+	}
+
+	// Exact 366-day leap-year span is accepted
+	w = httptest.NewRecorder()
+	req = httptest.NewRequest(http.MethodPost, "/stock/batch-log/export", bytes.NewBufferString(`{"startDate":"2024-01-01","endDate":"2025-01-01"}`))
+	req.Header.Set("Content-Type", "application/json")
+	rAuth.ServeHTTP(w, req)
+	if w.Code != http.StatusAccepted {
+		t.Fatalf("expected 202 for exact 366-day span, got %d body=%s", w.Code, w.Body.String())
 	}
 }
 
@@ -229,5 +282,72 @@ func TestStockTransactionHandler_AuthDiveValidationAndReleaseID(t *testing.T) {
 	rAuth.ServeHTTP(w, httptest.NewRequest(http.MethodPost, "/wms/fulfillments/9/release", nil))
 	if w.Code != http.StatusOK || trxUC.releasedID != 9 {
 		t.Fatalf("expected 200 with releasedID=9, got code=%d id=%d", w.Code, trxUC.releasedID)
+	}
+}
+
+func TestBatchLogExportRequest_ToFilterJSONRoundTripIntoBatchLogFilter(t *testing.T) {
+	cases := []struct {
+		name         string
+		rawPayload   string
+		wantUserID   string
+		wantStart    string
+		wantEnd      string
+		wantExportNm string
+	}{
+		{
+			name:         "empty string userId from BatchLogs.vue",
+			rawPayload:   `{"startDate":" 2026-11-01 ","endDate":" 2026-11-30 ","userId":"","exportName":"log_nov"}`,
+			wantUserID:   "",
+			wantStart:    "2026-11-01",
+			wantEnd:      "2026-11-30",
+			wantExportNm: "log_nov",
+		},
+		{
+			name:         "numeric userId normalized to string",
+			rawPayload:   `{"startDate":"2026-11-01","endDate":"2026-11-30","userId":42,"exportName":"log_42"}`,
+			wantUserID:   "42",
+			wantStart:    "2026-11-01",
+			wantEnd:      "2026-11-30",
+			wantExportNm: "log_42",
+		},
+		{
+			name:         "username string userId preserved",
+			rawPayload:   `{"startDate":"2026-11-01","endDate":"2026-11-30","userId":" yudi ","notes":"audit"}`,
+			wantUserID:   "yudi",
+			wantStart:    "2026-11-01",
+			wantEnd:      "2026-11-30",
+			wantExportNm: "",
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var req inventory_dto.BatchLogExportRequest
+			if err := json.Unmarshal([]byte(tc.rawPayload), &req); err != nil {
+				t.Fatalf("unmarshal request failed: %v", err)
+			}
+
+			filterJSON, err := req.ToFilterJSON()
+			if err != nil {
+				t.Fatalf("ToFilterJSON failed: %v", err)
+			}
+
+			var filter inventory_dto.BatchLogFilter
+			if err := json.Unmarshal([]byte(filterJSON), &filter); err != nil {
+				t.Fatalf("unmarshal into BatchLogFilter failed: %v (json=%s)", err, filterJSON)
+			}
+			if filter.StartDate != tc.wantStart || filter.EndDate != tc.wantEnd || filter.UserID.String() != tc.wantUserID || filter.ExportName != tc.wantExportNm {
+				t.Fatalf("round-trip mismatch: got %+v", filter)
+			}
+		})
+	}
+
+	// Legacy export_jobs.filters rows containing numeric userId still unmarshal cleanly into BatchLogFilter
+	var legacyFilter inventory_dto.BatchLogFilter
+	if err := json.Unmarshal([]byte(`{"startDate":"2026-11-01","endDate":"2026-11-30","userId":99}`), &legacyFilter); err != nil {
+		t.Fatalf("legacy numeric userId must unmarshal into BatchLogFilter: %v", err)
+	}
+	if legacyFilter.UserID.String() != "99" {
+		t.Fatalf("expected legacy userId '99', got %q", legacyFilter.UserID.String())
 	}
 }

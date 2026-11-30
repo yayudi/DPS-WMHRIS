@@ -17,6 +17,7 @@ import (
 	system_handler "github.com/dps-wmhris/backend/internal/modules/system/adapter/inbound/http"
 	system_mysql "github.com/dps-wmhris/backend/internal/modules/system/adapter/outbound/mysql"
 	system_usecase "github.com/dps-wmhris/backend/internal/modules/system/application/usecase"
+	system_port "github.com/dps-wmhris/backend/internal/modules/system/port"
 	"github.com/dps-wmhris/backend/internal/shared/database"
 	"github.com/dps-wmhris/backend/internal/shared/eventbus"
 )
@@ -63,6 +64,7 @@ type WorkerContainer struct {
 	StockConsumer           *inventory_rabbitmq.StockConsumer
 	JobRepo                 system_mysql.JobRepository
 	JobService              system_usecase.JobService
+	LocalizationService     system_port.LocalizationUseCase
 	ExportService           analytics_usecase.ExportService
 	FirebaseService         system_usecase.FirebaseSignalService
 	MediaService            system_usecase.MediaService

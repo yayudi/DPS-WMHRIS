@@ -8,13 +8,13 @@ import (
 	"math"
 	"regexp"
 	"strings"
-	"time"
 
 	inventory_dto "github.com/dps-wmhris/backend/internal/modules/inventory/application/dto"
 	"github.com/dps-wmhris/backend/internal/modules/inventory/domain"
 	inventory_port "github.com/dps-wmhris/backend/internal/modules/inventory/port"
 	"github.com/dps-wmhris/backend/internal/shared/apperror"
 	"github.com/dps-wmhris/backend/internal/shared/database"
+	"github.com/dps-wmhris/backend/internal/shared/utils"
 )
 
 var saleRefInvoiceRegex = regexp.MustCompile(`(?i)Sale Ref:\s+(.*?)\s+\(Item`)
@@ -51,24 +51,8 @@ func (s *investigationServiceImpl) GetDuplicateTransactions(ctx context.Context,
 		req.Limit = 100
 	}
 
-	if req.StartDate != "" {
-		t1, err := time.Parse("2006-01-02", req.StartDate)
-		if err != nil {
-			return nil, apperror.Validation("wms.investigation.err_date_range", "Format tanggal mulai tidak valid (YYYY-MM-DD).")
-		}
-		if req.EndDate != "" {
-			t2, err := time.Parse("2006-01-02", req.EndDate)
-			if err != nil {
-				return nil, apperror.Validation("wms.investigation.err_date_range", "Format tanggal akhir tidak valid (YYYY-MM-DD).")
-			}
-			if t1.After(t2) {
-				return nil, apperror.Validation("wms.investigation.err_date_range", "Tanggal mulai tidak boleh lebih besar dari tanggal akhir.")
-			}
-		}
-	} else if req.EndDate != "" {
-		if _, err := time.Parse("2006-01-02", req.EndDate); err != nil {
-			return nil, apperror.Validation("wms.investigation.err_date_range", "Format tanggal akhir tidak valid (YYYY-MM-DD).")
-		}
+	if _, _, err := utils.ValidateISODateRange(req.StartDate, req.EndDate, utils.DateRangeOptions{AllowEmpty: true}); err != nil {
+		return nil, err
 	}
 
 	if req.IncludeNotes != "" {

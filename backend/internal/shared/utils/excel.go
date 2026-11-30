@@ -18,6 +18,7 @@ type ExcelStyles struct {
 	TotalDec int
 	NumInt   int
 	NumDec   int
+	DateTime int
 }
 
 func InitExcelStyles(f *excelize.File) ExcelStyles {
@@ -42,6 +43,8 @@ func InitExcelStyles(f *excelize.File) ExcelStyles {
 	})
 	numInt, _ := f.NewStyle(&excelize.Style{CustomNumFmt: &[]string{"#,##0"}[0]})
 	numDec, _ := f.NewStyle(&excelize.Style{CustomNumFmt: &[]string{"#,##0.00"}[0]})
+	dateTimeFmt := "dd mmm yyyy, hh:mm:ss"
+	dateTime, _ := f.NewStyle(&excelize.Style{CustomNumFmt: &dateTimeFmt})
 
 	return ExcelStyles{
 		Header:   header,
@@ -50,6 +53,7 @@ func InitExcelStyles(f *excelize.File) ExcelStyles {
 		TotalDec: totalDec,
 		NumInt:   numInt,
 		NumDec:   numDec,
+		DateTime: dateTime,
 	}
 }
 
@@ -165,21 +169,45 @@ func GenerateTemplateWithDropdown(cfg TemplateConfig) *excelize.File {
 	return f
 }
 
+// GenerateExportBaseName returns a sanitized filename stem without trailing .xlsx or .zip extensions.
+// Characters that could corrupt Content-Disposition headers or inject paths (\r, \n, quotes, slashes) are stripped.
+func GenerateExportBaseName(customName, defaultPrefix string) string {
+	base := sanitizeExportFileName(customName)
+	if base == "" {
+		base = sanitizeExportFileName(defaultPrefix)
+		if base == "" {
+			base = "Export"
+		}
+	}
+
+	for {
+		lower := strings.ToLower(base)
+		switch {
+		case strings.HasSuffix(lower, ".xlsx"):
+			base = strings.TrimSpace(base[:len(base)-len(".xlsx")])
+		case strings.HasSuffix(lower, ".zip"):
+			base = strings.TrimSpace(base[:len(base)-len(".zip")])
+		default:
+			base = strings.TrimLeft(base, ".")
+			if base == "" {
+				return "Export"
+			}
+			return base
+		}
+	}
+}
+
 // GenerateExportFileName returns a sanitized .xlsx filename from customName if provided,
 // or falls back to defaultPrefix.xlsx. Characters that could corrupt Content-Disposition headers
 // or inject paths (\r, \n, quotes, slashes) are stripped.
 func GenerateExportFileName(customName, defaultPrefix string) string {
-	fileName := sanitizeExportFileName(customName)
-	if fileName == "" {
-		prefix := sanitizeExportFileName(defaultPrefix)
-		if prefix == "" {
-			prefix = "Export"
-		}
-		fileName = fmt.Sprintf("%s.xlsx", prefix)
-	} else if !strings.HasSuffix(strings.ToLower(fileName), ".xlsx") {
-		fileName += ".xlsx"
-	}
-	return fileName
+	return GenerateExportBaseName(customName, defaultPrefix) + ".xlsx"
+}
+
+// GenerateExportZipFileName returns a sanitized .zip archive filename from customName if provided,
+// stripping any trailing .xlsx/.zip extension and falling back to defaultPrefix.zip.
+func GenerateExportZipFileName(customName, defaultPrefix string) string {
+	return GenerateExportBaseName(customName, defaultPrefix) + ".zip"
 }
 
 func sanitizeExportFileName(raw string) string {

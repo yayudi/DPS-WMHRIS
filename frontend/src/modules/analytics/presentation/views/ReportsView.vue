@@ -5,7 +5,7 @@ import { useDownload } from '@/core/presentation/composables/useDownload'
 import { useDownloadStore } from '@/core/presentation/stores/downloadStore'
 import BaseSkeleton from '@/core/presentation/components/ui/BaseSkeleton.vue'
 import { useMobile } from '@/core/presentation/composables/useMobile'
-import { formatFileName, formatJobType } from '@/core/utils/formatters'
+import { formatFileName, formatJobType, isZipArchiveFile } from '@/core/utils/formatters'
 
 const { t, dt } = useI18n()
 const { isMobile } = useMobile()
@@ -164,7 +164,15 @@ onMounted(async () => {
             <td :class="isMobile ? 'flex justify-between items-center py-2 border-b border-secondary/10' : 'p-4'">
               <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">{{ t('analytics.reports.col_file') }}</span>
               <div class="flex flex-col" :class="isMobile ? 'items-end' : ''">
-                <div class="font-bold text-sm truncate max-w-xs" :title="job.file_path">{{ formatFileName(job.file_path, job.job_type || job.type, t) || t('analytics.reports.waiting_process') }}</div>
+                <div class="flex items-center gap-1.5 max-w-xs">
+                  <div class="font-bold text-sm truncate" :title="job.file_path">{{ formatFileName(job.file_path, job.job_type || job.type, t) || t('analytics.reports.waiting_process') }}</div>
+                  <span
+                    v-if="isZipArchiveFile(job.file_path)"
+                    class="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-info/10 text-info border border-info/20 shrink-0"
+                  >
+                    ZIP
+                  </span>
+                </div>
                 <div v-if="job.error_message" class="text-xs text-danger mt-1">Error: {{ job.error_message }}</div>
               </div>
             </td>

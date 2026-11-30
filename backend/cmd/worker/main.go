@@ -55,6 +55,13 @@ func main() {
 	if err != nil {
 		log.Fatalf("Failed to initialize worker: %v", err)
 	}
+	if container.LocalizationService != nil {
+		warmupCtx, cancelWarmup := context.WithTimeout(context.Background(), 10*time.Second)
+		if _, err := container.LocalizationService.GetAvailableLocales(warmupCtx); err != nil {
+			log.Printf("Failed to warm up worker localization locales: %v", err)
+		}
+		cancelWarmup()
+	}
 	defer func() {
 		if container.EventBus != nil {
 			if err := container.EventBus.Close(); err != nil {

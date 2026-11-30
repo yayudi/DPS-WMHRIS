@@ -174,6 +174,16 @@ func (s *exportServiceImpl) ProcessExportStockTimeline(ctx context.Context, jobI
 	return finalizeExportJob(ctx, f, jobID, fileName, "exports", s.jobRepo, s.storageService)
 }
 
+type batchLogPartState struct {
+	partNumber int
+	f          *excelize.File
+	sw         *excelize.StreamWriter
+	styles     utils.ExcelStyles
+	rowCount   int
+	minDate    string
+	maxDate    string
+}
+
 func (s *exportServiceImpl) ProcessExportBatchLog(ctx context.Context, jobID int, filtersJSON string) error {
 	var filter inventory_dto.BatchLogFilter
 	if filtersJSON != "" {
@@ -188,62 +198,115 @@ func (s *exportServiceImpl) ProcessExportBatchLog(ctx context.Context, jobID int
 	if chunkSize <= 0 {
 		chunkSize = 5000
 	}
+	maxPartRows := effectiveMaxRowsPerExcelPart()
+	maxParts := effectiveMaxExportParts()
+	baseName := utils.GenerateExportBaseName(filter.ExportName, "batch_log_export")
+
 	filter.Page = 1
 	filter.Limit = chunkSize
 	filter.BeforeID = 0
 	filter.SkipCount = true
 
-	f := excelize.NewFile()
-	defer closeWorkbook(f)
-	styles := utils.InitExcelStyles(f)
 	sheetName := sanitizeExcelSheetName(i18n.T(ctx, "analytics.export.sheet_batch_log"), "Batch Log")
-	_ = f.SetSheetName("Sheet1", sheetName) // #nosec G104
+	colWidths := []float64{5, 24, 15, 35, 30, 15, 15, 15, 35, 25}
+	type headerSpec struct {
+		key      string
+		fallback string
+	}
+	headerSpecs := []headerSpec{
+		{key: "analytics.export.col_no", fallback: "No"},
+		{key: "common.label.date", fallback: "Tanggal"},
+		{key: "common.label.sku", fallback: "SKU"},
+		{key: "common.label.product_name", fallback: "Nama Produk"},
+		{key: "analytics.export.col_mutation_type", fallback: "Tipe Mutasi"},
+		{key: "common.label.quantity", fallback: "Jumlah"},
+		{key: "common.label.from_location", fallback: "Dari Lokasi"},
+		{key: "common.label.to_location", fallback: "Ke Lokasi"},
+		{key: "analytics.export.col_notes", fallback: "Keterangan"},
+		{key: "common.label.user", fallback: "User"},
+	}
+	headerLabels := make([]string, len(headerSpecs))
+	for i, spec := range headerSpecs {
+		label := spec.key
+		if i18n.IsKeyFormat(spec.key) {
+			label = i18n.T(ctx, spec.key)
+		}
+		if label == "" || label == spec.key {
+			label = spec.fallback
+		}
+		headerLabels[i] = label
+	}
 
-	sw, err := f.NewStreamWriter(sheetName)
+	openPart := func(partNo int) (*batchLogPartState, error) {
+		f := excelize.NewFile()
+		styles := utils.InitExcelStyles(f)
+		_ = f.SetSheetName("Sheet1", sheetName) // #nosec G104
+
+		sw, err := f.NewStreamWriter(sheetName)
+		if err != nil {
+			closeWorkbook(f)
+			return nil, fmt.Errorf("failed to initialize batch log stream writer (part %d): %w", partNo, err)
+		}
+
+		for i, width := range colWidths {
+			if err := sw.SetColWidth(i+1, i+1, width); err != nil {
+				closeWorkbook(f)
+				return nil, fmt.Errorf("failed to configure batch log column %d width (part %d): %w", i+1, partNo, err)
+			}
+		}
+
+		headerRow := make([]any, len(headerLabels))
+		for i, label := range headerLabels {
+			headerRow[i] = excelize.Cell{StyleID: styles.Header, Value: label}
+		}
+		if err := sw.SetRow("A1", headerRow); err != nil {
+			closeWorkbook(f)
+			return nil, fmt.Errorf("failed to write batch log header row (part %d): %w", partNo, err)
+		}
+
+		return &batchLogPartState{
+			partNumber: partNo,
+			f:          f,
+			sw:         sw,
+			styles:     styles,
+		}, nil
+	}
+
+	sealPart := func(part *batchLogPartState) (exportPartEntry, error) {
+		defer closeWorkbook(part.f)
+		if err := part.sw.Flush(); err != nil {
+			return exportPartEntry{}, fmt.Errorf("failed to flush batch log stream writer (part %d): %w", part.partNumber, err)
+		}
+		data, err := serializeWorkbookBytes(part.f)
+		if err != nil {
+			return exportPartEntry{}, fmt.Errorf("failed to serialize batch log workbook (part %d): %w", part.partNumber, err)
+		}
+		return exportPartEntry{
+			PartNumber: part.partNumber,
+			FileName:   formatExportPartFileName(baseName, part.partNumber, part.minDate, part.maxDate),
+			MinDate:    part.minDate,
+			MaxDate:    part.maxDate,
+			RowCount:   part.rowCount,
+			Data:       data,
+		}, nil
+	}
+
+	activePart, err := openPart(1)
 	if err != nil {
-		return fmt.Errorf("failed to initialize batch log stream writer: %w", err)
+		return err
 	}
-
-	colWidths := []float64{5, 20, 15, 35, 30, 15, 15, 15, 35, 25}
-	for i, width := range colWidths {
-		if err := sw.SetColWidth(i+1, i+1, width); err != nil {
-			return fmt.Errorf("failed to configure batch log column %d width: %w", i+1, err)
+	defer func() {
+		if activePart != nil {
+			closeWorkbook(activePart.f)
 		}
-	}
+	}()
 
-	headerKeys := []string{
-		"analytics.export.col_no",
-		"common.label.date",
-		"common.label.sku",
-		"common.label.product_name",
-		"analytics.export.col_mutation_type",
-		"common.label.quantity",
-		"common.label.from_location",
-		"common.label.to_location",
-		"analytics.export.col_notes",
-		"common.label.user",
-	}
-	headerRow := make([]any, len(headerKeys))
-	for i, key := range headerKeys {
-		label := key
-		if i18n.IsKeyFormat(key) {
-			label = i18n.T(ctx, key)
-		}
-		headerRow[i] = excelize.Cell{StyleID: styles.Header, Value: label}
-	}
-	if err := sw.SetRow("A1", headerRow); err != nil {
-		return fmt.Errorf("failed to write batch log header row: %w", err)
-	}
+	var parts []exportPartEntry
+	globalRowIdx := 0
 
-	rowIdx := 0
-	for rowIdx < excelMaxDataRows {
+	for {
 		if err := ctx.Err(); err != nil {
 			return err
-		}
-
-		remaining := excelMaxDataRows - rowIdx
-		if filter.Limit > remaining {
-			filter.Limit = remaining
 		}
 
 		result, err := s.stockRepo.GetBatchLogs(ctx, filter)
@@ -256,24 +319,61 @@ func (s *exportServiceImpl) ProcessExportBatchLog(ctx context.Context, jobID int
 
 		lastID := 0
 		for _, logItem := range result.Data {
-			rowIdx++
-			cell, err := excelize.CoordinatesToCellName(1, rowIdx+1)
-			if err != nil {
-				return fmt.Errorf("failed to build cell coordinate for row %d: %w", rowIdx+1, err)
+			if activePart.rowCount >= maxPartRows {
+				sealed, err := sealPart(activePart)
+				activePart = nil
+				if err != nil {
+					return err
+				}
+				parts = append(parts, sealed)
+
+				if len(parts) >= maxParts {
+					return fmt.Errorf(
+						"batch log export exceeds maximum capacity of %d parts (%d rows); please narrow the date range",
+						maxParts,
+						maxParts*maxPartRows,
+					)
+				}
+
+				nextPart, err := openPart(len(parts) + 1)
+				if err != nil {
+					return err
+				}
+				activePart = nextPart
 			}
-			if err := sw.SetRow(cell, []any{
-				rowIdx,
-				logItem.CreatedAt,
+
+			globalRowIdx++
+			activePart.rowCount++
+			cell, err := excelize.CoordinatesToCellName(1, activePart.rowCount+1)
+			if err != nil {
+				return fmt.Errorf("failed to build cell coordinate for row %d (part %d): %w", activePart.rowCount+1, activePart.partNumber, err)
+			}
+			var dateCell any = logItem.CreatedAt
+			if excelTime, ok := parseExcelDateTimeWIB(logItem.CreatedAt); ok {
+				dateCell = excelize.Cell{StyleID: activePart.styles.DateTime, Value: excelTime}
+			}
+			if err := activePart.sw.SetRow(cell, []any{
+				globalRowIdx,
+				dateCell,
 				logItem.SKU,
 				logItem.ProductName,
 				logItem.MovementType,
-				excelize.Cell{StyleID: styles.NumInt, Value: logItem.Quantity},
+				excelize.Cell{StyleID: activePart.styles.NumInt, Value: logItem.Quantity},
 				logItem.FromLocation,
 				logItem.ToLocation,
 				logItem.Notes,
 				logItem.User,
 			}); err != nil {
-				return fmt.Errorf("failed to stream batch log row %d: %w", rowIdx, err)
+				return fmt.Errorf("failed to stream batch log row %d (part %d): %w", globalRowIdx, activePart.partNumber, err)
+			}
+
+			if tok := extractDateToken(logItem.CreatedAt); tok != "" {
+				if activePart.minDate == "" || tok < activePart.minDate {
+					activePart.minDate = tok
+				}
+				if activePart.maxDate == "" || tok > activePart.maxDate {
+					activePart.maxDate = tok
+				}
 			}
 			lastID = logItem.ID
 		}
@@ -287,12 +387,22 @@ func (s *exportServiceImpl) ProcessExportBatchLog(ctx context.Context, jobID int
 		filter.BeforeID = lastID
 	}
 
-	if err := sw.Flush(); err != nil {
-		return fmt.Errorf("failed to flush batch log stream writer: %w", err)
+	sealedFinal, err := sealPart(activePart)
+	activePart = nil
+	if err != nil {
+		return err
 	}
+	parts = append(parts, sealedFinal)
 
-	fileName := utils.GenerateExportFileName(filter.ExportName, "batch_log_export")
-	return finalizeExportJob(ctx, f, jobID, fileName, "exports", s.jobRepo, s.storageService)
+	meta := multiPartExportMeta{
+		JobID:       jobID,
+		ExportType:  "BATCH_LOG_EXPORT",
+		BaseName:    baseName,
+		StartDate:   filter.StartDate,
+		EndDate:     filter.EndDate,
+		GeneratedAt: time.Now().UTC(),
+	}
+	return finalizeMultiPartExportJob(ctx, meta, parts, "exports", s.jobRepo, s.storageService)
 }
 
 func (s *exportServiceImpl) ProcessExportStockReport(ctx context.Context, jobID int, filtersJSON string) error {

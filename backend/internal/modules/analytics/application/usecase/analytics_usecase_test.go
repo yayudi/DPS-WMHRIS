@@ -1,9 +1,13 @@
 package usecase
 
 import (
+	"archive/zip"
 	"bytes"
 	"context"
 	"errors"
+	"io"
+	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -88,13 +92,15 @@ func (m *mockJobRepo7C) UpdateExportJobStatus(_ context.Context, _ int, status s
 
 type mockStorageSvc7C struct {
 	system_port.StorageService
-	uploadedBytes []byte
-	uploadedKey   string
+	uploadedBytes       []byte
+	uploadedKey         string
+	uploadedContentType string
 }
 
-func (m *mockStorageSvc7C) UploadFile(_ context.Context, data []byte, fileName string, _ string, _ string) (string, error) {
+func (m *mockStorageSvc7C) UploadFile(_ context.Context, data []byte, fileName string, contentType string, _ string) (string, error) {
 	m.uploadedBytes = append([]byte(nil), data...)
 	m.uploadedKey = fileName
+	m.uploadedContentType = contentType
 	return "exports/" + fileName, nil
 }
 
@@ -254,7 +260,7 @@ func TestExportService_ProcessExportBatchLogStreamingChunks(t *testing.T) {
 	ctx := context.Background()
 	stockRepo := &mockStockRepoBatchStream{
 		allLogs: []inventory_dto.BatchLogResponse{
-			{ID: 30, SKU: "SKU-30", ProductName: "Prod 30", MovementType: "INBOUND", Quantity: 100, CreatedAt: "2026-11-28 09:00:00", User: "alice"},
+			{ID: 30, SKU: "SKU-30", ProductName: "Prod 30", MovementType: "INBOUND", Quantity: 100, CreatedAt: "2026-11-30T06:30:57Z", User: "alice"},
 			{ID: 20, SKU: "SKU-20", ProductName: "Prod 20", MovementType: "SALE", Quantity: 50, CreatedAt: "2026-11-28 08:00:00", User: "bob"},
 			{ID: 10, SKU: "SKU-10", ProductName: "Prod 10", MovementType: "TRANSFER", Quantity: 25, CreatedAt: "2026-11-28 07:00:00", User: "carol"},
 		},
@@ -306,6 +312,27 @@ func TestExportService_ProcessExportBatchLogStreamingChunks(t *testing.T) {
 		}
 	}
 
+	// Verify Row 1 headers never leak raw i18n keys even without a registered hook
+	hA1, _ := wb.GetCellValue(sheet, "A1")
+	hB1, _ := wb.GetCellValue(sheet, "B1")
+	hE1, _ := wb.GetCellValue(sheet, "E1")
+	if hA1 != "No" || hB1 != "Tanggal" || hE1 != "Tipe Mutasi" {
+		t.Fatalf("unexpected fallback headers: A1=%q B1=%q E1=%q", hA1, hB1, hE1)
+	}
+
+	// Verify B2 stores a numeric Excel serial timestamp (chronologically sortable) rendered in WIB
+	formattedDate, err := wb.GetCellValue(sheet, "B2")
+	if err != nil || formattedDate != "30 Nov 2026, 13:30:57" {
+		t.Fatalf("B2 formatted WIB date mismatch: got %q err=%v", formattedDate, err)
+	}
+	rawSerial, err := wb.GetCellValue(sheet, "B2", excelize.Options{RawCellValue: true})
+	if err != nil {
+		t.Fatalf("B2 raw serial read failed: %v", err)
+	}
+	if _, parseErr := strconv.ParseFloat(rawSerial, 64); parseErr != nil {
+		t.Fatalf("B2 must store a numeric Excel serial date for chronological sorting, got raw %q", rawSerial)
+	}
+
 	// Non-advancing keyset cursor must abort instead of looping infinitely
 	stuckRepo := &mockStockRepoBatchStream{
 		allLogs:     stockRepo.allLogs,
@@ -315,4 +342,170 @@ func TestExportService_ProcessExportBatchLogStreamingChunks(t *testing.T) {
 	if err := stuckSvc.ProcessExportBatchLog(ctx, 43, `{}`); err == nil {
 		t.Fatal("expected error when keyset cursor does not advance")
 	}
+}
+
+func TestExportService_ProcessExportBatchLogMultiPartAutoZip(t *testing.T) {
+	origChunk := batchLogExportChunkSize
+	origMaxRows := maxRowsPerExcelPart
+	origMaxParts := maxExportParts
+	t.Cleanup(func() {
+		batchLogExportChunkSize = origChunk
+		maxRowsPerExcelPart = origMaxRows
+		maxExportParts = origMaxParts
+	})
+
+	ctx := context.Background()
+	fiveLogs := []inventory_dto.BatchLogResponse{
+		{ID: 50, SKU: "SKU-50", ProductName: "Prod 50", MovementType: "INBOUND", Quantity: 50, CreatedAt: "2026-11-30 10:00:00", User: "u1"},
+		{ID: 40, SKU: "SKU-40", ProductName: "Prod 40", MovementType: "SALE", Quantity: 40, CreatedAt: "2026-11-29 10:00:00", User: "u2"},
+		{ID: 30, SKU: "SKU-30", ProductName: "Prod 30", MovementType: "TRANSFER", Quantity: 30, CreatedAt: "2026-11-20 10:00:00", User: "u3"},
+		{ID: 20, SKU: "SKU-20", ProductName: "Prod 20", MovementType: "INBOUND", Quantity: 20, CreatedAt: "2026-11-18 10:00:00", User: "u4"},
+		{ID: 10, SKU: "SKU-10", ProductName: "Prod 10", MovementType: "OUT", Quantity: 10, CreatedAt: "2026-11-05 10:00:00", User: "u5"},
+	}
+
+	t.Run("exact boundary row count stays single xlsx without empty part 2", func(t *testing.T) {
+		batchLogExportChunkSize = 2
+		maxRowsPerExcelPart = 2
+		maxExportParts = 5
+
+		stockRepo := &mockStockRepoBatchStream{allLogs: fiveLogs[:2]}
+		jobRepo := &mockJobRepo7C{}
+		storageSvc := &mockStorageSvc7C{}
+		exportSvc := NewExportService(jobRepo, nil, storageSvc, stockRepo, nil, nil, nil)
+
+		if err := exportSvc.ProcessExportBatchLog(ctx, 50, `{"exportName":"boundary_report"}`); err != nil {
+			t.Fatalf("ProcessExportBatchLog boundary failed: %v", err)
+		}
+		if storageSvc.uploadedKey != "boundary_report.xlsx" || storageSvc.uploadedContentType != excelContentType {
+			t.Fatalf("expected single xlsx upload, got key=%q ct=%q", storageSvc.uploadedKey, storageSvc.uploadedContentType)
+		}
+	})
+
+	t.Run("rows exceeding threshold roll over into multi-part zip with README.txt and valid workbooks", func(t *testing.T) {
+		batchLogExportChunkSize = 2
+		maxRowsPerExcelPart = 2
+		maxExportParts = 5
+
+		stockRepo := &mockStockRepoBatchStream{allLogs: fiveLogs}
+		jobRepo := &mockJobRepo7C{}
+		storageSvc := &mockStorageSvc7C{}
+		exportSvc := NewExportService(jobRepo, nil, storageSvc, stockRepo, nil, nil, nil)
+
+		if err := exportSvc.ProcessExportBatchLog(ctx, 51, `{"exportName":"mega_log.xlsx","startDate":"2026-11-01","endDate":"2026-11-30"}`); err != nil {
+			t.Fatalf("ProcessExportBatchLog multi-part failed: %v", err)
+		}
+		if storageSvc.uploadedKey != "mega_log.zip" || storageSvc.uploadedContentType != zipContentType {
+			t.Fatalf("expected zip upload, got key=%q ct=%q", storageSvc.uploadedKey, storageSvc.uploadedContentType)
+		}
+		if jobRepo.updatedState != "COMPLETED" {
+			t.Fatalf("expected COMPLETED status, got %q", jobRepo.updatedState)
+		}
+
+		zr, err := zip.NewReader(bytes.NewReader(storageSvc.uploadedBytes), int64(len(storageSvc.uploadedBytes)))
+		if err != nil {
+			t.Fatalf("failed to open zip archive: %v", err)
+		}
+		if len(zr.File) != 4 {
+			t.Fatalf("expected 4 zip entries (3 parts + README.txt), got %d", len(zr.File))
+		}
+
+		expectedParts := []struct {
+			fileName string
+			row2No   string
+			row2SKU  string
+			row3No   string
+			row3SKU  string
+		}{
+			{
+				fileName: "mega_log_part_01_2026-11-29_to_2026-11-30.xlsx",
+				row2No:   "1", row2SKU: "SKU-50",
+				row3No:   "2", row3SKU: "SKU-40",
+			},
+			{
+				fileName: "mega_log_part_02_2026-11-18_to_2026-11-20.xlsx",
+				row2No:   "3", row2SKU: "SKU-30",
+				row3No:   "4", row3SKU: "SKU-20",
+			},
+			{
+				fileName: "mega_log_part_03_2026-11-05.xlsx",
+				row2No:   "5", row2SKU: "SKU-10",
+			},
+		}
+
+		entries := make(map[string]*zip.File, len(zr.File))
+		for _, f := range zr.File {
+			entries[f.Name] = f
+		}
+
+		for _, exp := range expectedParts {
+			zf := entries[exp.fileName]
+			if zf == nil {
+				t.Fatalf("missing expected part %q in zip entries", exp.fileName)
+			}
+			if zf.Method != zip.Store {
+				t.Fatalf("part %q must use zip.Store, got method %d", exp.fileName, zf.Method)
+			}
+			rc, err := zf.Open()
+			if err != nil {
+				t.Fatalf("open %q failed: %v", exp.fileName, err)
+			}
+			partBytes, err := io.ReadAll(rc)
+			_ = rc.Close()
+			if err != nil {
+				t.Fatalf("read %q failed: %v", exp.fileName, err)
+			}
+
+			wb, err := excelize.OpenReader(bytes.NewReader(partBytes))
+			if err != nil {
+				t.Fatalf("excelize open %q failed: %v", exp.fileName, err)
+			}
+			sheet := wb.GetSheetName(wb.GetActiveSheetIndex())
+			no2, _ := wb.GetCellValue(sheet, "A2")
+			sku2, _ := wb.GetCellValue(sheet, "C2")
+			if no2 != exp.row2No || sku2 != exp.row2SKU {
+				t.Fatalf("%s row 2 mismatch: got (%q, %q), want (%q, %q)", exp.fileName, no2, sku2, exp.row2No, exp.row2SKU)
+			}
+			if exp.row3SKU != "" {
+				no3, _ := wb.GetCellValue(sheet, "A3")
+				sku3, _ := wb.GetCellValue(sheet, "C3")
+				if no3 != exp.row3No || sku3 != exp.row3SKU {
+					t.Fatalf("%s row 3 mismatch: got (%q, %q), want (%q, %q)", exp.fileName, no3, sku3, exp.row3No, exp.row3SKU)
+				}
+			}
+			_ = wb.Close()
+		}
+
+		readme := entries["README.txt"]
+		if readme == nil {
+			t.Fatal("missing README.txt manifest in zip archive")
+		}
+		rc, err := readme.Open()
+		if err != nil {
+			t.Fatalf("open README.txt failed: %v", err)
+		}
+		manifestBytes, _ := io.ReadAll(rc)
+		_ = rc.Close()
+		manifest := string(manifestBytes)
+		if !strings.Contains(manifest, "Total Parts  : 3") || !strings.Contains(manifest, "Total Rows   : 5") {
+			t.Fatalf("unexpected manifest content:\n%s", manifest)
+		}
+	})
+
+	t.Run("exceeding maxExportParts fails early without uploading partial output", func(t *testing.T) {
+		batchLogExportChunkSize = 2
+		maxRowsPerExcelPart = 2
+		maxExportParts = 2
+
+		stockRepo := &mockStockRepoBatchStream{allLogs: fiveLogs}
+		jobRepo := &mockJobRepo7C{}
+		storageSvc := &mockStorageSvc7C{}
+		exportSvc := NewExportService(jobRepo, nil, storageSvc, stockRepo, nil, nil, nil)
+
+		if err := exportSvc.ProcessExportBatchLog(ctx, 52, `{}`); err == nil {
+			t.Fatal("expected error when dataset exceeds maxExportParts")
+		}
+		if storageSvc.uploadedKey != "" {
+			t.Fatalf("must not upload partial archive on max-parts failure, uploaded=%q", storageSvc.uploadedKey)
+		}
+	})
 }

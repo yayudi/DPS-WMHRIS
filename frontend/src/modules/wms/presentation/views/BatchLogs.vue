@@ -146,6 +146,18 @@ async function handleExport() {
     return
   }
 
+  const startMs = Date.parse(`${startDate.value}T00:00:00Z`)
+  const endMs = Date.parse(`${endDate.value}T00:00:00Z`)
+  if (Number.isNaN(startMs) || Number.isNaN(endMs) || endMs < startMs) {
+    toast(t('wms.batch_logs.date_required'), 'warning')
+    return
+  }
+  const spanDays = Math.floor((endMs - startMs) / (24 * 60 * 60 * 1000))
+  if (spanDays > 366) {
+    toast(t('wms.stock.err_export_date_range_too_large'), 'warning')
+    return
+  }
+
   try {
     exportLoading.value = true
     const parts = [
@@ -169,6 +181,9 @@ async function handleExport() {
     }
 
     const res = await stockApi.requestBatchLogExport(payload)
+    if (res && res.success === false) {
+      throw new Error(res.message || 'Terjadi kesalahan')
+    }
     downloadStore.notifyNewJob()
     toast(res?.message || t('common.status.success'), 'success')
   } catch (error) {
@@ -328,6 +343,10 @@ async function handleExport() {
             </button>
           </div>
         </div>
+        <p class="mt-2.5 text-[11px] text-text/50 flex items-center gap-1.5">
+          <font-awesome-icon icon="fa-solid fa-circle-info" class="text-info/70 shrink-0" />
+          <span>{{ t('wms.batch_logs.export_zip_hint') }}</span>
+        </p>
       </template>
     </BaseFilterPanel>
 

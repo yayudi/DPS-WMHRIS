@@ -216,7 +216,11 @@ func TestStockRepository_SargableDateFilters(t *testing.T) {
 	repo := NewStockRepository(db)
 	ctx := context.Background()
 
-	if _, err := repo.GetBatchLogs(ctx, inventory_dto.BatchLogFilter{StartDate: "2026-09-01", Page: 1, Limit: 20}); err != nil {
+	if _, err := repo.GetBatchLogs(ctx, inventory_dto.BatchLogFilter{
+		BatchLogCriteria: inventory_dto.BatchLogCriteria{StartDate: "2026-09-01"},
+		Page:             1,
+		Limit:            20,
+	}); err != nil {
 		t.Fatalf("GetBatchLogs failed: %v", err)
 	}
 	if _, err := repo.GetStockHistory(ctx, inventory_dto.StockHistoryFilter{ProductID: 10, StartDate: "2026-09-01", EndDate: "2026-09-30", Page: 1, Limit: 20}); err != nil {
@@ -241,8 +245,10 @@ func TestStockRepository_SargableDateFilters(t *testing.T) {
 	txMgr := database.NewTransactionManager(db)
 	err := txMgr.WithTransaction(ctx, func(txCtx context.Context) error {
 		res, err := repo.GetBatchLogs(txCtx, inventory_dto.BatchLogFilter{
-			StartDate: "2026-09-01",
-			EndDate:   "2026-09-30",
+			BatchLogCriteria: inventory_dto.BatchLogCriteria{
+				StartDate: "2026-09-01",
+				EndDate:   "2026-09-30",
+			},
 			BeforeID:  500,
 			Limit:     5000,
 			SkipCount: true,
@@ -264,5 +270,30 @@ func TestStockRepository_SargableDateFilters(t *testing.T) {
 	keysetQ := st.recorded[0]
 	if !keysetQ.inTx || !strings.Contains(keysetQ.query, "AND sm.id < ?") || !strings.Contains(keysetQ.query, "ORDER BY sm.id DESC LIMIT ?") {
 		t.Fatalf("unexpected keyset query: %+v", keysetQ)
+	}
+
+	// Username string filter queries u.username LIKE ?; numeric string matches sm.user_id OR u.username LIKE ?
+	st.recorded = nil
+	if _, err := repo.GetBatchLogs(ctx, inventory_dto.BatchLogFilter{
+		BatchLogCriteria: inventory_dto.BatchLogCriteria{UserID: "yudi"},
+		Limit:            10,
+		SkipCount:        true,
+	}); err != nil {
+		t.Fatalf("GetBatchLogs username filter failed: %v", err)
+	}
+	if !strings.Contains(st.recorded[0].query, "AND u.username LIKE ?") || strings.Contains(st.recorded[0].query, "sm.user_id = ?") {
+		t.Fatalf("expected username-only LIKE filter, got: %s", st.recorded[0].query)
+	}
+
+	st.recorded = nil
+	if _, err := repo.GetBatchLogs(ctx, inventory_dto.BatchLogFilter{
+		BatchLogCriteria: inventory_dto.BatchLogCriteria{UserID: "42"},
+		Limit:            10,
+		SkipCount:        true,
+	}); err != nil {
+		t.Fatalf("GetBatchLogs numeric userId filter failed: %v", err)
+	}
+	if !strings.Contains(st.recorded[0].query, "AND (sm.user_id = ? OR u.username LIKE ?)") {
+		t.Fatalf("expected numeric ID or username LIKE filter, got: %s", st.recorded[0].query)
 	}
 }

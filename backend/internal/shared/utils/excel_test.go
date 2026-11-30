@@ -120,6 +120,29 @@ func TestGenerateExportFileName(t *testing.T) {
 	}
 }
 
+func TestGenerateExportZipFileName(t *testing.T) {
+	tests := []struct {
+		customName    string
+		defaultPrefix string
+		want          string
+	}{
+		{"custom_export", "batch_log_export", "custom_export.zip"},
+		{"custom_export.xlsx", "batch_log_export", "custom_export.zip"},
+		{"custom_export.XLSX", "batch_log_export", "custom_export.zip"},
+		{"custom_export.ZIP", "batch_log_export", "custom_export.zip"},
+		{"", "batch_log_export", "batch_log_export.zip"},
+		{"", "", "Export.zip"},
+		{"evil\r\n\"/../../report.xlsx", "batch_log_export", "evilreport.zip"},
+	}
+
+	for _, tt := range tests {
+		got := utils.GenerateExportZipFileName(tt.customName, tt.defaultPrefix)
+		if got != tt.want {
+			t.Errorf("GenerateExportZipFileName(%q, %q) = %q, want %q", tt.customName, tt.defaultPrefix, got, tt.want)
+		}
+	}
+}
+
 func TestWriteExcelResponse(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
