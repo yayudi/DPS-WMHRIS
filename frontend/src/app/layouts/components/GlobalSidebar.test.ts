@@ -5,9 +5,11 @@ import { defineComponent, ref } from 'vue'
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import GlobalSidebar from '@/app/layouts/components/GlobalSidebar.vue'
 
+const mockOnHoldCount = ref(0)
+
 vi.mock('@/modules/wms/application/useReplenishment', () => ({
   useReplenishment: () => ({
-    onHoldCount: ref(0),
+    onHoldCount: mockOnHoldCount,
     loadOnHoldFulfillments: vi.fn().mockResolvedValue(undefined)
   })
 }))
@@ -34,6 +36,7 @@ function createTestRouter() {
 
 describe('GlobalSidebar.vue', () => {
   beforeEach(() => {
+    mockOnHoldCount.value = 0
     setActivePinia(createPinia())
     localStorage.clear()
   })
@@ -98,5 +101,36 @@ describe('GlobalSidebar.vue', () => {
     const inactiveIcon = inactiveButton.find('font-awesome-icon-stub')
     expect(inactiveIcon.exists()).toBe(true)
     expect(inactiveIcon.classes()).toContain('group-hover:text-primary')
+  })
+
+  it('menampilkan badge di sudut kanan atas ikon saat isCollapsed true dan badge > 0', async () => {
+    mockOnHoldCount.value = 5
+    const router = createTestRouter()
+    await router.push('/wms')
+    await router.isReady()
+
+    const wrapper = mount(GlobalSidebar, {
+      props: { isCollapsed: true },
+      global: {
+        plugins: [router],
+        stubs: {
+          FontAwesomeIcon: true
+        }
+      }
+    })
+
+    await flushPromises()
+
+    const collapsedBadge = wrapper.find('[data-testid="collapsed-menu-badge"]')
+    expect(collapsedBadge.exists()).toBe(true)
+    expect(collapsedBadge.text()).toBe('5')
+
+    mockOnHoldCount.value = 120
+    await flushPromises()
+    expect(collapsedBadge.text()).toBe('99+')
+
+    mockOnHoldCount.value = 0
+    await flushPromises()
+    expect(wrapper.find('[data-testid="collapsed-menu-badge"]').exists()).toBe(false)
   })
 })

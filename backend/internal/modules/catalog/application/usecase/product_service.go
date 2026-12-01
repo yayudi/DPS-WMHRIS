@@ -713,9 +713,11 @@ func (s *productServiceImpl) processMassCatalogUpdate(ctx context.Context, jobID
 	}
 
 	// Phase 2: Persist all validated updates atomically inside a single transaction.
+	totalPlanned := len(plannedUpdates)
 	if !isDryRun {
+		utils.ReportJobProgress(ctx, 0, totalPlanned)
 		if err := s.txManager.WithTransaction(ctx, func(txCtx context.Context) error {
-			for _, item := range plannedUpdates {
+			for i, item := range plannedUpdates {
 				if err := s.UpdateProduct(txCtx, userID, item.productID, item.req); err != nil {
 					return apperror.Internal(
 						"master_data.product.err_batch_save_failed",
@@ -724,11 +726,14 @@ func (s *productServiceImpl) processMassCatalogUpdate(ctx context.Context, jobID
 						map[string]any{"row": item.rowNum, "sku": item.sku},
 					)
 				}
+				utils.ReportJobProgress(ctx, i+1, totalPlanned)
 			}
 			return nil
 		}); err != nil {
 			return "", err
 		}
+	} else {
+		utils.ReportJobProgress(ctx, totalPlanned, totalPlanned)
 	}
 
 	successCount := len(plannedUpdates)

@@ -280,7 +280,9 @@ func (s *stockServiceImpl) ProcessBatchMovements(ctx context.Context, req invent
 			return nil
 		}
 
-		for _, item := range resolvedItems {
+		totalItems := len(resolvedItems)
+		utils.ReportJobProgress(ctx, 0, totalItems)
+		for i, item := range resolvedItems {
 			switch reqType {
 			case "TRANSFER", "TRANSFER_MULTI":
 				if item.Quantity <= 0 {
@@ -500,6 +502,7 @@ func (s *stockServiceImpl) ProcessBatchMovements(ctx context.Context, req invent
 			default:
 				return apperror.Validation("wms.stock.err_movement_type_unknown", fmt.Sprintf("Tipe pergerakan tidak dikenali: %s", reqType), map[string]any{"type": reqType})
 			}
+			utils.ReportJobProgress(ctx, i+1, totalItems)
 		}
 
 		return nil
@@ -663,6 +666,7 @@ func (s *stockServiceImpl) ProcessStockImport(ctx context.Context, jobID int, fi
 	}
 
 	if isDryRun {
+		utils.ReportJobProgress(ctx, len(movements), len(movements))
 		summary := i18n.T(ctx, "wms.stock.summary_movement_success", map[string]any{
 			"mode":    "[SIMULASI] ",
 			"success": len(movements),
@@ -697,8 +701,10 @@ func (s *stockServiceImpl) ProcessStockImport(ctx context.Context, jobID int, fi
 func (s *stockServiceImpl) processBatchOpnameTx(ctx context.Context, movements []inventory_dto.StockOpnameItem, userID int) (int, []eventbus.Event, error) {
 	processedCount := 0
 	var pendingEvents []eventbus.Event
+	totalMovements := len(movements)
+	utils.ReportJobProgress(ctx, 0, totalMovements)
 
-	for _, m := range movements {
+	for i, m := range movements {
 		stockTo, err := s.stockRepo.GetStockByLocation(ctx, m.ProductID, m.ToLocationID)
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return 0, nil, err
@@ -710,6 +716,7 @@ func (s *stockServiceImpl) processBatchOpnameTx(ctx context.Context, movements [
 		}
 
 		if currentQty == m.Quantity {
+			utils.ReportJobProgress(ctx, i+1, totalMovements)
 			continue
 		}
 
@@ -763,6 +770,7 @@ func (s *stockServiceImpl) processBatchOpnameTx(ctx context.Context, movements [
 			pendingEvents = append(pendingEvents, *evt)
 		}
 		processedCount++
+		utils.ReportJobProgress(ctx, i+1, totalMovements)
 	}
 
 	return processedCount, pendingEvents, nil
@@ -863,6 +871,7 @@ func (s *stockServiceImpl) ProcessImportBatchInbound(ctx context.Context, jobID 
 	}
 
 	if isDryRun {
+		utils.ReportJobProgress(ctx, len(batchReq.Movements), len(batchReq.Movements))
 		return i18n.T(ctx, "wms.stock.summary_inbound_success", map[string]any{
 			"mode":    "[SIMULASI] ",
 			"success": len(batchReq.Movements),

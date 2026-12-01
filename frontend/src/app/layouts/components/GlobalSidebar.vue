@@ -197,14 +197,23 @@ const menuConfig = computed(() => {
               : 'border-transparent hover:bg-primary/5 hover:text-primary',
             props.isCollapsed ? 'justify-center' : ''
           ]"
-          :title="props.isCollapsed ? menu.label : ''"
+          :title="props.isCollapsed ? (menu.badge && menu.badge > 0 ? `${menu.label} (${menu.badge})` : menu.label) : ''"
         >
           <div class="flex items-center gap-2">
-            <font-awesome-icon
-              :icon="`fa-solid ${menu.icon}`"
-              class="w-5 transition-colors"
-              :class="activeAccordion === menu.id ? 'text-primary' : 'text-text/60 group-hover:text-primary'"
-            />
+            <div class="relative inline-flex items-center justify-center">
+              <font-awesome-icon
+                :icon="`fa-solid ${menu.icon}`"
+                class="w-5 transition-colors"
+                :class="activeAccordion === menu.id ? 'text-primary' : 'text-text/60 group-hover:text-primary'"
+              />
+              <span
+                v-if="menu.badge && menu.badge > 0 && props.isCollapsed"
+                data-testid="collapsed-menu-badge"
+                class="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 flex items-center justify-center text-[9px] font-bold leading-none rounded-full bg-warning text-background shadow-sm"
+              >
+                {{ menu.badge > 99 ? '99+' : menu.badge }}
+              </span>
+            </div>
             <span v-if="!props.isCollapsed" class="font-bold text-sm tracking-wide">{{ menu.label }}</span>
             <span
               v-if="menu.badge && menu.badge > 0 && !props.isCollapsed"

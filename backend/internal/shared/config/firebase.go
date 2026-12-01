@@ -69,7 +69,7 @@ func InitFirebase() {
 	log.Println("[FIREBASE] Admin SDK initialized successfully.")
 }
 
-// resolveConfigFilePath resolves a configuration file path safely across CWD and executable directory.
+// resolveConfigFilePath resolves a configuration file path safely across CWD, parent directory, and executable directory.
 func resolveConfigFilePath(path string) string {
 	if path == "" {
 		return ""
@@ -77,6 +77,12 @@ func resolveConfigFilePath(path string) string {
 	cleanPath := filepath.Clean(path)
 	if _, err := os.Stat(cleanPath); err == nil {
 		return cleanPath
+	}
+	if !filepath.IsAbs(cleanPath) {
+		parentCandidate := filepath.Join("..", cleanPath)
+		if _, err := os.Stat(parentCandidate); err == nil {
+			return parentCandidate
+		}
 	}
 	if execPath, err := os.Executable(); err == nil {
 		candidate := filepath.Join(filepath.Dir(execPath), cleanPath)

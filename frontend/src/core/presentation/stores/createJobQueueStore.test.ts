@@ -86,5 +86,64 @@ describe('createJobQueueStore factory', () => {
     expect(store.pendingCount).toBe(0)
     consoleSpy.mockRestore()
   })
+
+  it('polls while pendingCount > 0 and stops automatically when all jobs finish', async () => {
+    vi.useFakeTimers()
+    try {
+      const mockApi = vi
+        .fn()
+        .mockResolvedValueOnce([{ id: 1, status: 'PENDING' }])
+        .mockResolvedValueOnce([{ id: 1, status: 'PROCESSING' }])
+        .mockResolvedValueOnce([{ id: 1, status: 'COMPLETED' }])
+
+      const useTestStore = createJobQueueStore('test_active_poll', mockApi, 3000)
+      const store = useTestStore()
+
+      await store.fetchJobs()
+      expect(store.pendingCount).toBe(1)
+      expect(mockApi).toHaveBeenCalledTimes(1)
+
+      await vi.advanceTimersByTimeAsync(3000)
+      expect(mockApi).toHaveBeenCalledTimes(2)
+      expect(store.pendingCount).toBe(1)
+
+      await vi.advanceTimersByTimeAsync(3000)
+      expect(mockApi).toHaveBeenCalledTimes(3)
+      expect(store.pendingCount).toBe(0)
+
+      // No further polls after pendingCount drops to 0.
+      await vi.advanceTimersByTimeAsync(9000)
+      expect(mockApi).toHaveBeenCalledTimes(3)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('coalesces overlapping fetchJobs calls without dropping the follow-up signal', async () => {
+    let resolveFirst!: (val: unknown) => void
+    const firstPromise = new Promise(resolve => {
+      resolveFirst = resolve
+    })
+    const mockApi = vi
+      .fn()
+      .mockReturnValueOnce(firstPromise)
+      .mockResolvedValueOnce([{ id: 1, status: 'COMPLETED' }])
+
+    const useTestStore = createJobQueueStore('test_coalesce', mockApi, 0)
+    const store = useTestStore()
+
+    const first = store.fetchJobs()
+    const overlapping = store.fetchJobs()
+    expect(mockApi).toHaveBeenCalledTimes(1)
+
+    resolveFirst([{ id: 1, status: 'PROCESSING' }])
+    await first
+    await overlapping
+    // Flush the queued follow-up fetch scheduled in finally
+    await Promise.resolve()
+
+    expect(mockApi).toHaveBeenCalledTimes(2)
+    expect(store.pendingCount).toBe(0)
+  })
 })
 

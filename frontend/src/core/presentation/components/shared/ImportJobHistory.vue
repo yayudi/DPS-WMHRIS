@@ -181,7 +181,7 @@ onMounted(() => {
   uploadStore.fetchJobs()
 })
 
-useFirebaseSync('BACKGROUND_JOBS', ['IMPORT_COMPLETED', 'IMPORT_FAILED'], () => {
+useFirebaseSync('BACKGROUND_JOBS', ['JOB_PROGRESS', 'IMPORT_COMPLETED', 'IMPORT_FAILED'], () => {
   uploadStore.fetchJobs()
 })
 </script>

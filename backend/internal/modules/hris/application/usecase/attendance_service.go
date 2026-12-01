@@ -295,6 +295,7 @@ func (s *attendanceUseCaseImpl) ProcessImport(ctx context.Context, jobID int, fi
 	log.Printf("Berhasil memparsing %d user dari CSV", len(data))
 
 	if isDryRun {
+		utils.ReportJobProgress(ctx, len(data), len(data))
 		log.Println("Dry run absensi selesai. Tidak ada perubahan yang disimpan.")
 		summary := i18n.T(ctx, "hris.attendance.dry_run_summary", map[string]any{"count": len(data)})
 		if summary == "hris.attendance.dry_run_summary" {
@@ -428,8 +429,10 @@ func (s *attendanceUseCaseImpl) ProcessImport(ctx context.Context, jobID int, fi
 	}
 
 	successCount := 0
+	totalBatches := len(batches)
+	utils.ReportJobProgress(ctx, 0, totalBatches)
 	if err := s.txManager.WithTransaction(ctx, func(txCtx context.Context) error {
-		for _, batch := range batches {
+		for i, batch := range batches {
 			for _, entry := range batch.entries {
 				if err := s.attendanceRepo.UpsertLog(txCtx, entry); err != nil {
 					return apperror.Internal(
@@ -441,6 +444,7 @@ func (s *attendanceUseCaseImpl) ProcessImport(ctx context.Context, jobID int, fi
 				}
 			}
 			successCount++
+			utils.ReportJobProgress(ctx, i+1, totalBatches)
 		}
 		return nil
 	}); err != nil {

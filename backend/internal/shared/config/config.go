@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -45,9 +46,21 @@ type Config struct {
 // AppConfig stores the active loaded application configuration singleton.
 var AppConfig Config
 
-// LoadConfig loads environment variables from .env (if present), validates mandatory secrets, and populates AppConfig.
+// LoadConfig loads environment variables from .env (checking CWD, parent directory, and executable directory),
+// validates mandatory secrets, and populates AppConfig.
 func LoadConfig() {
-	if err := godotenv.Load(); err != nil {
+	candidates := []string{".env", filepath.Join("..", ".env")}
+	if execPath, err := os.Executable(); err == nil {
+		execDir := filepath.Dir(execPath)
+		candidates = append(candidates,
+			filepath.Join(execDir, ".env"),
+			filepath.Join(execDir, "..", ".env"),
+		)
+	}
+
+	if loadedPath := loadDotEnvFromCandidates(candidates); loadedPath != "" {
+		log.Printf("Loaded environment variables from %s", loadedPath)
+	} else {
 		log.Println("No .env file found, relying on environment variables")
 	}
 
@@ -56,6 +69,29 @@ func LoadConfig() {
 		log.Fatal(err)
 	}
 	AppConfig = cfg
+}
+
+func loadDotEnvFromCandidates(candidates []string) string {
+	seen := make(map[string]struct{}, len(candidates))
+	for _, rawPath := range candidates {
+		cleaned := filepath.Clean(strings.TrimSpace(rawPath))
+		if cleaned == "" || cleaned == "." {
+			continue
+		}
+		if _, ok := seen[cleaned]; ok {
+			continue
+		}
+		seen[cleaned] = struct{}{}
+
+		info, err := os.Stat(cleaned)
+		if err != nil || info.IsDir() {
+			continue
+		}
+		if err := godotenv.Load(cleaned); err == nil {
+			return cleaned
+		}
+	}
+	return ""
 }
 
 func loadAndValidateConfig() (Config, error) {

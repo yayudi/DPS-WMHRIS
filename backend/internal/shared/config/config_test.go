@@ -99,6 +99,33 @@ func TestGetEnvAsIntAndParseCSVEnv(t *testing.T) {
 	}
 }
 
+func TestLoadDotEnvFromCandidates(t *testing.T) {
+	t.Run("returns empty when no candidate exists", func(t *testing.T) {
+		if got := loadDotEnvFromCandidates([]string{filepath.Join(t.TempDir(), "missing.env"), ""}); got != "" {
+			t.Fatalf("expected empty path, got %q", got)
+		}
+	})
+
+	t.Run("loads first existing candidate and skips directories", func(t *testing.T) {
+		dir := t.TempDir()
+		envFile := filepath.Join(dir, ".env")
+		if err := os.WriteFile(envFile, []byte("TEST_DOTENV_CANDIDATE=loaded\n"), 0600); err != nil {
+			t.Fatalf("write env: %v", err)
+		}
+		t.Setenv("TEST_DOTENV_CANDIDATE", "")
+		_ = os.Unsetenv("TEST_DOTENV_CANDIDATE")
+
+		got := loadDotEnvFromCandidates([]string{dir, filepath.Join(dir, "nope.env"), envFile, envFile})
+		if got != envFile {
+			t.Fatalf("expected %q, got %q", envFile, got)
+		}
+		if v := os.Getenv("TEST_DOTENV_CANDIDATE"); v != "loaded" {
+			t.Fatalf("expected env var loaded, got %q", v)
+		}
+		_ = os.Unsetenv("TEST_DOTENV_CANDIDATE")
+	})
+}
+
 func TestResolveConfigFilePath(t *testing.T) {
 	if got := resolveConfigFilePath(""); got != "" {
 		t.Errorf("expected empty string, got %q", got)

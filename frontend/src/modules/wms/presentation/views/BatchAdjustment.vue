@@ -72,7 +72,7 @@ async function loadImportHistory(silent = false) {
 }
 
 // Firebase Real-time Event Listener for Import Jobs
-useFirebaseSync('BACKGROUND_JOBS', ['IMPORT_COMPLETED', 'IMPORT_FAILED'], () => {
+useFirebaseSync('BACKGROUND_JOBS', ['JOB_PROGRESS', 'IMPORT_COMPLETED', 'IMPORT_FAILED'], () => {
   loadImportHistory(true)
 })
 

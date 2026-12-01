@@ -212,6 +212,36 @@ func extractLocaleFromJSON(rawJSON *string) string {
 	return i18n.DefaultLocale
 }
 
+func emitBackgroundJobSignal(rootCtx context.Context, firebaseService system_usecase.FirebaseSignalService, action string) {
+	if firebaseService == nil {
+		return
+	}
+	signalCtx, cancel := context.WithTimeout(context.WithoutCancel(rootCtx), jobStatusUpdateTimeout)
+	defer cancel()
+	_ = firebaseService.EmitSharedTaskSignal(signalCtx, "BACKGROUND_JOBS", action)
+}
+
+func newImportProgressReporter(
+	rootCtx context.Context,
+	job *system_domain.ImportJob,
+	jobService system_usecase.JobService,
+	firebaseService system_usecase.FirebaseSignalService,
+) utils.ProgressReportFunc {
+	return utils.NewThrottledProgressReporter(1500*time.Millisecond, func(processed, total int) {
+		progressCtx, cancel := context.WithTimeout(context.WithoutCancel(rootCtx), jobStatusUpdateTimeout)
+		defer cancel()
+
+		if job.JobType != "SYNC_API_KELJA" && jobService != nil {
+			if err := jobService.UpdateImportJobProgress(progressCtx, job.ID, processed, total); err != nil {
+				log.Printf("Failed to update import job %d progress (%d/%d): %v", job.ID, processed, total, err)
+			}
+		}
+		if firebaseService != nil {
+			_ = firebaseService.EmitSharedTaskSignal(progressCtx, "BACKGROUND_JOBS", "JOB_PROGRESS")
+		}
+	})
+}
+
 func processPendingImportJobs(
 	ctx context.Context,
 	txManager database.TransactionManager,
@@ -235,6 +265,8 @@ func processPendingImportJobs(
 
 			locale := extractLocaleFromJSON(job.Options)
 			jobCtx := i18n.WithLocale(ctx, locale)
+			jobCtx = utils.WithJobProgress(jobCtx, newImportProgressReporter(ctx, job, jobService, firebaseService))
+			emitBackgroundJobSignal(ctx, firebaseService, "JOB_PROGRESS")
 
 			// Execute Job
 			var processErr error
@@ -347,6 +379,7 @@ func processPendingExportJobs(
 
 			locale := extractLocaleFromJSON(job.Filters)
 			jobCtx := i18n.WithLocale(ctx, locale)
+			emitBackgroundJobSignal(ctx, firebaseService, "EXPORT_STARTED")
 
 			var processErr error
 			filtersJSON := ""

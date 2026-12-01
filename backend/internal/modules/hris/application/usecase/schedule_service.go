@@ -231,8 +231,10 @@ func (s *scheduleUseCaseImpl) ProcessImport(ctx context.Context, jobID int, file
 	}
 
 	successCount := 0
+	totalSchedules := len(validSchedules)
+	utils.ReportJobProgress(ctx, 0, totalSchedules)
 	if err := s.txManager.WithTransaction(ctx, func(txCtx context.Context) error {
-		for _, sc := range validSchedules {
+		for i, sc := range validSchedules {
 			if err := s.scheduleRepo.Upsert(txCtx, sc.userID, sc.shiftID, sc.date, &createdBy); err != nil {
 				return apperror.Internal(
 					"hris.schedule.err_save_row_failed",
@@ -242,6 +244,7 @@ func (s *scheduleUseCaseImpl) ProcessImport(ctx context.Context, jobID int, file
 				)
 			}
 			successCount++
+			utils.ReportJobProgress(ctx, i+1, totalSchedules)
 		}
 		return nil
 	}); err != nil {

@@ -172,6 +172,8 @@ func (s *mediaServiceImpl) ProcessMediaLinkImport(ctx context.Context, filePath 
 	successCount := 0
 	failCount := 0
 	var errorsList []string
+	totalRecords := len(records)
+	utils.ReportJobProgress(ctx, 0, totalRecords)
 
 	for rowIndex, record := range records {
 		lineNum := rowIndex + 2 // row 1 is the Excel header
@@ -181,6 +183,7 @@ func (s *mediaServiceImpl) ProcessMediaLinkImport(ctx context.Context, filePath 
 
 		if sku == "" || imageRef == "" {
 			errorsList = append(errorsList, fmt.Sprintf("Baris %d dilewati: SKU atau Link kosong", lineNum))
+			utils.ReportJobProgress(ctx, rowIndex+1, totalRecords)
 			continue
 		}
 
@@ -188,6 +191,7 @@ func (s *mediaServiceImpl) ProcessMediaLinkImport(ctx context.Context, filePath 
 		if err != nil || len(products) == 0 {
 			errorsList = append(errorsList, fmt.Sprintf("Baris %d: Produk dengan SKU %s tidak ditemukan", lineNum, sku))
 			failCount++
+			utils.ReportJobProgress(ctx, rowIndex+1, totalRecords)
 			continue
 		}
 		productID := products[0].ID
@@ -203,6 +207,7 @@ func (s *mediaServiceImpl) ProcessMediaLinkImport(ctx context.Context, filePath 
 			if err != nil {
 				errorsList = append(errorsList, fmt.Sprintf("Baris %d: Gagal proses hotlink '%s': %v", lineNum, imageRef, err))
 				failCount++
+				utils.ReportJobProgress(ctx, rowIndex+1, totalRecords)
 				continue
 			}
 			mediaID = mID
@@ -226,6 +231,7 @@ func (s *mediaServiceImpl) ProcessMediaLinkImport(ctx context.Context, filePath 
 		if !found {
 			errorsList = append(errorsList, fmt.Sprintf("Baris %d: Media '%s' tidak ditemukan", lineNum, imageRef))
 			failCount++
+			utils.ReportJobProgress(ctx, rowIndex+1, totalRecords)
 			continue
 		}
 
@@ -235,10 +241,12 @@ func (s *mediaServiceImpl) ProcessMediaLinkImport(ctx context.Context, filePath 
 			if err != nil {
 				errorsList = append(errorsList, fmt.Sprintf("Baris %d: Gagal link media ke produk: %v", lineNum, err))
 				failCount++
+				utils.ReportJobProgress(ctx, rowIndex+1, totalRecords)
 				continue
 			}
 		}
 		successCount++
+		utils.ReportJobProgress(ctx, rowIndex+1, totalRecords)
 	}
 
 	summary := i18n.T(ctx, "settings.media.import_summary", map[string]any{

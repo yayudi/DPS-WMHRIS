@@ -7,6 +7,11 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	system_usecase "github.com/dps-wmhris/backend/internal/modules/system/application/usecase"
+	system_domain "github.com/dps-wmhris/backend/internal/modules/system/domain"
+	"github.com/dps-wmhris/backend/internal/shared/kernel"
+	"github.com/dps-wmhris/backend/internal/shared/utils"
 )
 
 type mockTxManager struct {
@@ -281,5 +286,67 @@ func TestExtractLocaleFromJSON(t *testing.T) {
 	}
 	if got := extractLocaleFromJSON(nil); got == "" {
 		t.Fatalf("expected default locale for nil pointer, got empty")
+	}
+}
+
+type mockWorkerJobService struct {
+	system_usecase.JobService
+	progressCalls []struct {
+		id, processed, total int
+	}
+}
+
+func (m *mockWorkerJobService) UpdateImportJobProgress(ctx context.Context, id int, processed int, total int) error {
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	m.progressCalls = append(m.progressCalls, struct{ id, processed, total int }{id, processed, total})
+	return nil
+}
+
+type mockWorkerFirebaseSignal struct {
+	system_usecase.FirebaseSignalService
+	sharedSignals []string
+}
+
+func (m *mockWorkerFirebaseSignal) EmitSharedTaskSignal(ctx context.Context, permission string, action string) error {
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	m.sharedSignals = append(m.sharedSignals, permission+":"+action)
+	return nil
+}
+
+func TestWorkerStartAndProgressSignals(t *testing.T) {
+	// Cancelled parent ctx proves progress and signal helpers detach via context.WithoutCancel.
+	parentCtx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	fb := &mockWorkerFirebaseSignal{}
+	emitBackgroundJobSignal(parentCtx, fb, "EXPORT_STARTED")
+	if len(fb.sharedSignals) != 1 || fb.sharedSignals[0] != "BACKGROUND_JOBS:EXPORT_STARTED" {
+		t.Fatalf("unexpected start signals: %+v", fb.sharedSignals)
+	}
+
+	jobSvc := &mockWorkerJobService{}
+	job := &system_domain.ImportJob{
+		BaseEntity: kernel.BaseEntity{ID: 77},
+		JobType:    "IMPORT_ATTENDANCE",
+	}
+	report := newImportProgressReporter(parentCtx, job, jobSvc, fb)
+	ctx := utils.WithJobProgress(context.Background(), report)
+
+	utils.ReportJobProgress(ctx, 0, 10)
+	utils.ReportJobProgress(ctx, 5, 10)  // throttled
+	utils.ReportJobProgress(ctx, 10, 10) // terminal: always emitted
+
+	if len(jobSvc.progressCalls) != 2 {
+		t.Fatalf("expected 2 DB progress updates (initial + completion), got %+v", jobSvc.progressCalls)
+	}
+	if jobSvc.progressCalls[0].processed != 0 || jobSvc.progressCalls[1].processed != 10 {
+		t.Fatalf("unexpected progress payloads: %+v", jobSvc.progressCalls)
+	}
+	if len(fb.sharedSignals) != 3 || fb.sharedSignals[1] != "BACKGROUND_JOBS:JOB_PROGRESS" || fb.sharedSignals[2] != "BACKGROUND_JOBS:JOB_PROGRESS" {
+		t.Fatalf("unexpected Firebase signals: %+v", fb.sharedSignals)
 	}
 }
