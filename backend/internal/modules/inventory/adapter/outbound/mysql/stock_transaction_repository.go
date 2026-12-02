@@ -115,10 +115,22 @@ func (r *stockTransactionRepositoryImpl) hydrateMovementsAndLines(ctx context.Co
 
 // GetByID retrieves a StockTransaction aggregate fully hydrated with inv_movements and inv_movement_lines.
 func (r *stockTransactionRepositoryImpl) GetByID(ctx context.Context, id uint) (*domain.StockTransaction, error) {
+	return r.getByID(ctx, id, false)
+}
+
+// GetByIDForUpdate locks and retrieves a StockTransaction aggregate FOR UPDATE inside the active transaction.
+func (r *stockTransactionRepositoryImpl) GetByIDForUpdate(ctx context.Context, id uint) (*domain.StockTransaction, error) {
+	return r.getByID(ctx, id, true)
+}
+
+func (r *stockTransactionRepositoryImpl) getByID(ctx context.Context, id uint, lockForUpdate bool) (*domain.StockTransaction, error) {
 	ext := database.GetExt(ctx, r.db)
 
 	var trx domain.StockTransaction
 	queryTrx := `SELECT id, transaction_number, reference_type, reference_id, assigned_building, status, notes, created_by, created_at, updated_at FROM inv_transactions WHERE id = ?`
+	if lockForUpdate {
+		queryTrx += ` FOR UPDATE`
+	}
 	err := ext.QueryRowxContext(ctx, queryTrx, id).StructScan(&trx)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -199,22 +211,34 @@ func (r *stockTransactionRepositoryImpl) SaveFulfillmentTx(ctx context.Context, 
 
 // GetHeldTransactions retrieves all HOLD_REPLENISHMENT and OUT_OF_STOCK transactions with movements batch-loaded via sqlx.In.
 func (r *stockTransactionRepositoryImpl) GetHeldTransactions(ctx context.Context, building string) ([]domain.StockTransaction, error) {
+	return r.fetchHeldTransactions(ctx, building, false)
+}
+
+// GetHeldTransactionsForUpdate locks held transactions FOR UPDATE in deterministic PK (id ASC) order inside the active TX.
+func (r *stockTransactionRepositoryImpl) GetHeldTransactionsForUpdate(ctx context.Context, building string) ([]domain.StockTransaction, error) {
+	return r.fetchHeldTransactions(ctx, building, true)
+}
+
+func (r *stockTransactionRepositoryImpl) fetchHeldTransactions(ctx context.Context, building string, lockForUpdate bool) ([]domain.StockTransaction, error) {
 	ext := database.GetExt(ctx, r.db)
 	transactions := make([]domain.StockTransaction, 0)
 	var query string
 	var args []any
 
+	orderClause := ` ORDER BY created_at ASC, id ASC`
+	if lockForUpdate {
+		orderClause = ` ORDER BY id ASC FOR UPDATE`
+	}
+
 	if building != "" {
 		query = `SELECT id, transaction_number, reference_type, reference_id, assigned_building, status, notes, created_by, created_at, updated_at
 		         FROM inv_transactions
-		         WHERE status IN (?, ?) AND assigned_building = ?
-		         ORDER BY id ASC`
+		         WHERE status IN (?, ?) AND assigned_building = ?` + orderClause
 		args = []any{domain.TransactionStatusHoldReplenishment, domain.TransactionStatusOutOfStock, building}
 	} else {
 		query = `SELECT id, transaction_number, reference_type, reference_id, assigned_building, status, notes, created_by, created_at, updated_at
 		         FROM inv_transactions
-		         WHERE status IN (?, ?)
-		         ORDER BY id ASC`
+		         WHERE status IN (?, ?)` + orderClause
 		args = []any{domain.TransactionStatusHoldReplenishment, domain.TransactionStatusOutOfStock}
 	}
 
@@ -258,6 +282,30 @@ func (r *stockTransactionRepositoryImpl) GetHeldTransactions(ctx context.Context
 	}
 
 	return transactions, nil
+}
+
+// ReleaseHeldTransactionTx atomically transitions a held inv_transactions row to its new status,
+// returning domain.ErrCannotReleaseNotHeld if the row is no longer in a releasable held status.
+func (r *stockTransactionRepositoryImpl) ReleaseHeldTransactionTx(ctx context.Context, trx *domain.StockTransaction) error {
+	ext := database.GetExt(ctx, r.db)
+	query := `UPDATE inv_transactions SET status = ?, notes = ?, updated_at = NOW() WHERE id = ? AND status IN (?, ?)`
+	res, err := ext.ExecContext(ctx, query, trx.Status, trx.Notes, trx.ID, domain.TransactionStatusHoldReplenishment, domain.TransactionStatusOutOfStock)
+	if err != nil {
+		return err
+	}
+	if affected, aErr := res.RowsAffected(); aErr == nil && affected == 0 {
+		return domain.ErrCannotReleaseNotHeld
+	}
+
+	for _, mov := range trx.Movements {
+		if mov.ID > 0 {
+			if _, err := ext.ExecContext(ctx, `UPDATE inv_movements SET status = ? WHERE id = ?`, mov.Status, mov.ID); err != nil {
+				return err
+			}
+		}
+	}
+
+	return nil
 }
 
 // UpdateTransactionTx updates inv_transactions status/notes and each child inv_movements status inside the active transaction.

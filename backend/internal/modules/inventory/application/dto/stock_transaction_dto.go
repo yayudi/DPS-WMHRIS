@@ -35,3 +35,27 @@ type BatchExecuteResult struct {
 	FailureCount   int      `json:"failure_count"`
 	Errors         []string `json:"errors,omitempty"`
 }
+
+// ReplenishmentQueueFilter holds query filters for the SKU-centric replenishment queue.
+type ReplenishmentQueueFilter struct {
+	Tab         string `form:"tab"`          // ready, shortage, anomaly, blocked
+	Building    string `form:"building"`     // Target warehouse code (or GLOBAL)
+	SourceFloor string `form:"source_floor"` // Source storage floor facet key (e.g. DUTA|4) or building
+	Search      string `form:"search"`       // SKU, product name, or order reference/transaction number
+}
+
+// ReplenishmentTransferRequest defines the payload for single-step STORAGE -> DISPLAY direct transfer with FIFO auto-release.
+type ReplenishmentTransferRequest struct {
+	ProductID       int    `json:"product_id" binding:"required,gt=0"`
+	FromLocationID  int    `json:"from_location_id" binding:"required,gt=0"`
+	ToLocationID    int    `json:"to_location_id" binding:"required,gt=0"`
+	Quantity        int    `json:"quantity" binding:"required,gt=0"`
+	TargetWarehouse string `json:"target_warehouse"`
+	Notes           string `json:"notes"`
+}
+
+// ReplenishmentReconcileRequest defines optional targeting for reconciling zero-deficit held orders.
+type ReplenishmentReconcileRequest struct {
+	ProductID       int    `json:"product_id" binding:"omitempty,gt=0"`
+	TargetWarehouse string `json:"target_warehouse"`
+}

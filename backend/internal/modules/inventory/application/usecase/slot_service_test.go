@@ -111,6 +111,20 @@ func (m *mockSlotRepo) GetSlotsByProductAndLocations(ctx context.Context, produc
 	return res, nil
 }
 
+func (m *mockSlotRepo) GetSlotsByProducts(ctx context.Context, productIDs []int) ([]domain.ProductLocationSlot, error) {
+	wanted := make(map[int]bool, len(productIDs))
+	for _, pid := range productIDs {
+		wanted[pid] = true
+	}
+	res := make([]domain.ProductLocationSlot, 0)
+	for _, s := range m.slots {
+		if wanted[s.ProductID] {
+			res = append(res, *s)
+		}
+	}
+	return res, nil
+}
+
 type mockSlotTrxRepo struct {
 	inventory_port.StockTransactionRepository
 	trxs map[string]*domain.StockTransaction

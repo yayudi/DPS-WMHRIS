@@ -22,3 +22,10 @@ type AvailableLocationStock struct {
 	LocationID        int `db:"location_id" json:"location_id"`
 	AvailableQuantity int `db:"available_quantity" json:"available_quantity"`
 }
+
+// ProductLocationStock represents net available stock for a (product_id, location_id) pair returned by batched queries.
+type ProductLocationStock struct {
+	ProductID         int `db:"product_id" json:"product_id"`
+	LocationID        int `db:"location_id" json:"location_id"`
+	AvailableQuantity int `db:"available_quantity" json:"available_quantity"`
+}

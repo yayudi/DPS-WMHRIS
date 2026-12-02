@@ -43,6 +43,7 @@ type Container struct {
 	StockHandler            *inventory_http.StockHandler
 	StockRequestHandler     *inventory_http.StockRequestHandler
 	StockTransactionHandler *inventory_http.StockTransactionHandler
+	ReplenishmentHandler    *inventory_http.ReplenishmentHandler
 	StockQueryHandler       *inventory_http.StockQueryHandler
 	SlotHandler             *inventory_http.SlotHandler
 	PackageHandler          *catalog_handler.PackageHandler

@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	catalog_domain "github.com/dps-wmhris/backend/internal/modules/catalog/domain"
 	catalog_port "github.com/dps-wmhris/backend/internal/modules/catalog/port"
 	inventory_dto "github.com/dps-wmhris/backend/internal/modules/inventory/application/dto"
 	"github.com/dps-wmhris/backend/internal/modules/inventory/application/usecase"
@@ -47,6 +48,10 @@ func (m *mockTrxRepo) GetByID(ctx context.Context, id uint) (*domain.StockTransa
 	return m.getByIDTrx, nil
 }
 
+func (m *mockTrxRepo) GetByIDForUpdate(ctx context.Context, id uint) (*domain.StockTransaction, error) {
+	return m.getByIDTrx, nil
+}
+
 func (m *mockTrxRepo) GetByReference(ctx context.Context, referenceType, referenceID string) (*domain.StockTransaction, error) {
 	return m.getByRefTrx, nil
 }
@@ -73,6 +78,10 @@ func (m *mockTrxRepo) UpdateTransactionTx(ctx context.Context, trx *domain.Stock
 	m.updateTrxCalled = true
 	m.updatedTrx = trx
 	return nil
+}
+
+func (m *mockTrxRepo) ReleaseHeldTransactionTx(ctx context.Context, trx *domain.StockTransaction) error {
+	return m.UpdateTransactionTx(ctx, trx)
 }
 
 type mockLocRepo struct {
@@ -135,6 +144,18 @@ func (m *mockLocRepo) FindFulfillmentSourceStock(ctx context.Context, productID 
 		return m.availLocsFn(productID, "DISPLAY", "")
 	}
 	return m.availLocs, nil
+}
+
+func (m *mockLocRepo) FindFulfillmentSourceStockForUpdate(ctx context.Context, productIDs []int) (map[int][]domain.AvailableLocationStock, error) {
+	out := make(map[int][]domain.AvailableLocationStock, len(productIDs))
+	for _, pid := range productIDs {
+		locs, err := m.FindFulfillmentSourceStock(ctx, pid)
+		if err != nil {
+			return nil, err
+		}
+		out[pid] = locs
+	}
+	return out, nil
 }
 
 func (m *mockLocRepo) FindReplenishmentCandidateStock(ctx context.Context, productID int) ([]domain.AvailableLocationStock, error) {
@@ -252,7 +273,9 @@ func (m *mockKeljaClient) FetchFulfillmentDetail(ctx context.Context, id int) (*
 
 type mockProductRepo struct {
 	catalog_port.ProductRepository
-	skuMap map[string]int
+	skuMap        map[string]int
+	productsByID  map[int]catalog_domain.Product
+	componentsMap map[int][]catalog_domain.PackageComponent
 }
 
 func (m *mockProductRepo) GetProductIDBySKUTx(ctx context.Context, sku string) (int, error) {
@@ -262,6 +285,40 @@ func (m *mockProductRepo) GetProductIDBySKUTx(ctx context.Context, sku string) (
 		}
 	}
 	return 0, nil
+}
+
+func (m *mockProductRepo) FindByID(_ context.Context, id int) (*catalog_domain.Product, error) {
+	if m.productsByID != nil {
+		if p, ok := m.productsByID[id]; ok {
+			cp := p
+			return &cp, nil
+		}
+	}
+	return nil, nil
+}
+
+func (m *mockProductRepo) GetByIDs(_ context.Context, ids []int) ([]catalog_domain.Product, error) {
+	out := make([]catalog_domain.Product, 0, len(ids))
+	for _, id := range ids {
+		if m.productsByID != nil {
+			if p, ok := m.productsByID[id]; ok {
+				out = append(out, p)
+			}
+		}
+	}
+	return out, nil
+}
+
+func (m *mockProductRepo) GetPackageComponentsByProductIDs(_ context.Context, packageProductIDs []int) (map[int][]catalog_domain.PackageComponent, error) {
+	out := make(map[int][]catalog_domain.PackageComponent, len(packageProductIDs))
+	for _, pid := range packageProductIDs {
+		if m.componentsMap != nil {
+			if comps, ok := m.componentsMap[pid]; ok {
+				out[pid] = comps
+			}
+		}
+	}
+	return out, nil
 }
 
 func TestStockTransactionService_CreateTransaction_GreedyMultiLocationSplit(t *testing.T) {
@@ -276,7 +333,7 @@ func TestStockTransactionService_CreateTransaction_GreedyMultiLocationSplit(t *t
 			},
 		}
 
-		svc := usecase.NewStockTransactionService(txManager, trxRepo, locRepo, nil, nil, nil, nil)
+		svc := usecase.NewStockTransactionService(txManager, trxRepo, locRepo, nil, nil, nil, nil, nil)
 
 		req := inventory_dto.CreateTransactionRequest{
 			ReferenceType:    "ORDER",
@@ -335,7 +392,7 @@ func TestStockTransactionService_CreateTransaction_GreedyMultiLocationSplit(t *t
 			findByIDLoc: &domain.Location{ImmutableEntity: kernel.ImmutableEntity{ID: 201}, Code: "R-STR-01", Building: "BLD-A", Purpose: "STORAGE"},
 		}
 
-		svc := usecase.NewStockTransactionService(txManager, trxRepo, locRepo, nil, nil, nil, nil)
+		svc := usecase.NewStockTransactionService(txManager, trxRepo, locRepo, nil, nil, nil, nil, nil)
 
 		req := inventory_dto.CreateTransactionRequest{
 			ReferenceType:    "ORDER",
@@ -383,7 +440,7 @@ func TestStockTransactionService_CreateTransaction_GreedyMultiLocationSplit(t *t
 			},
 		}
 
-		svc := usecase.NewStockTransactionService(txManager, trxRepo, locRepo, nil, nil, nil, nil)
+		svc := usecase.NewStockTransactionService(txManager, trxRepo, locRepo, nil, nil, nil, nil, nil)
 
 		req := inventory_dto.CreateTransactionRequest{
 			ReferenceType:    "ORDER",
@@ -443,7 +500,7 @@ func TestStockTransactionService_TransactionalOutbox(t *testing.T) {
 		outboxRepo := &mockOutboxRepo{}
 		eb := &mockEventBus{}
 
-		svc := usecase.NewStockTransactionService(txManager, trxRepo, locRepo, outboxRepo, nil, nil, eb)
+		svc := usecase.NewStockTransactionService(txManager, trxRepo, locRepo, outboxRepo, nil, nil, eb, nil)
 
 		req := inventory_dto.ExecuteTransactionRequest{
 			TransactionID: 1,
@@ -508,7 +565,7 @@ func TestStockTransactionService_TransactionalOutbox(t *testing.T) {
 		}
 		eb := &mockEventBus{}
 
-		svc := usecase.NewStockTransactionService(txManager, &mockTrxRepo{}, &mockLocRepo{}, outboxRepo, nil, nil, eb)
+		svc := usecase.NewStockTransactionService(txManager, &mockTrxRepo{}, &mockLocRepo{}, outboxRepo, nil, nil, eb, nil)
 
 		count, err := svc.DispatchPendingOutboxEvents(context.Background())
 		if err != nil {
@@ -559,7 +616,7 @@ func TestStockTransactionService_ReconcileMissingFulfillments(t *testing.T) {
 			},
 		}
 
-		svc := usecase.NewStockTransactionService(txManager, trxRepo, locRepo, nil, keljaClient, productRepo, nil)
+		svc := usecase.NewStockTransactionService(txManager, trxRepo, locRepo, nil, keljaClient, productRepo, nil, nil)
 
 		reconciled, err := svc.ReconcileMissingFulfillments(context.Background())
 		if err != nil {
@@ -598,7 +655,7 @@ func TestStockTransactionService_ReconcileMissingFulfillments(t *testing.T) {
 		}
 		productRepo := &mockProductRepo{}
 
-		svc := usecase.NewStockTransactionService(txManager, trxRepo, locRepo, nil, keljaClient, productRepo, nil)
+		svc := usecase.NewStockTransactionService(txManager, trxRepo, locRepo, nil, keljaClient, productRepo, nil, nil)
 
 		reconciled, err := svc.ReconcileMissingFulfillments(context.Background())
 		if err != nil {
@@ -625,7 +682,7 @@ func TestStockTransactionService_ReconcileMissingFulfillments(t *testing.T) {
 		}
 		productRepo := &mockProductRepo{}
 
-		svc := usecase.NewStockTransactionService(txManager, trxRepo, locRepo, nil, keljaClient, productRepo, nil)
+		svc := usecase.NewStockTransactionService(txManager, trxRepo, locRepo, nil, keljaClient, productRepo, nil, nil)
 
 		reconciled, err := svc.ReconcileMissingFulfillments(context.Background())
 		if err != nil {
@@ -669,7 +726,7 @@ func TestStockTransactionService_BatchExecuteTransactions(t *testing.T) {
 				IsFulfillmentSource: true,
 			},
 		}
-		svc := usecase.NewStockTransactionService(txManager, trxRepo, locRepo, nil, nil, nil, nil)
+		svc := usecase.NewStockTransactionService(txManager, trxRepo, locRepo, nil, nil, nil, nil, nil)
 
 		req := inventory_dto.BatchExecuteTransactionRequest{
 			Items: []inventory_dto.ExecuteTransactionRequest{
@@ -736,7 +793,7 @@ func TestStockTransactionService_GetOnHoldFulfillments(t *testing.T) {
 		}
 
 		trxRepo := &mockTrxRepo{getHeldTrx: heldTrxList}
-		svc := usecase.NewStockTransactionService(txManager, trxRepo, nil, nil, nil, nil, nil)
+		svc := usecase.NewStockTransactionService(txManager, trxRepo, nil, nil, nil, nil, nil, nil)
 
 		summaries, err := svc.GetOnHoldFulfillments(context.Background(), "")
 		if err != nil {
@@ -780,7 +837,7 @@ func TestStockTransactionService_ReleaseHeldFulfillment(t *testing.T) {
 			Status:           domain.TransactionStatusCompleted,
 		}
 		trxRepo := &mockTrxRepo{getByIDTrx: completedTrx}
-		svc := usecase.NewStockTransactionService(txManager, trxRepo, nil, nil, nil, nil, nil)
+		svc := usecase.NewStockTransactionService(txManager, trxRepo, nil, nil, nil, nil, nil, nil)
 
 		_, err := svc.ReleaseHeldFulfillment(context.Background(), 201)
 		if err != domain.ErrCannotReleaseNotHeld {
@@ -808,7 +865,7 @@ func TestStockTransactionService_ReleaseHeldFulfillment(t *testing.T) {
 				{LocationID: 101, AvailableQuantity: 3}, // Only 3 in DISPLAY, needs 8
 			},
 		}
-		svc := usecase.NewStockTransactionService(txManager, trxRepo, locRepo, nil, nil, nil, nil)
+		svc := usecase.NewStockTransactionService(txManager, trxRepo, locRepo, nil, nil, nil, nil, nil)
 
 		_, err := svc.ReleaseHeldFulfillment(context.Background(), 202)
 		if err == nil {
@@ -840,7 +897,7 @@ func TestStockTransactionService_ReleaseHeldFulfillment(t *testing.T) {
 				{LocationID: 102, AvailableQuantity: 5}, // Total 10 in DISPLAY, enough for 8
 			},
 		}
-		svc := usecase.NewStockTransactionService(txManager, trxRepo, locRepo, nil, nil, nil, nil)
+		svc := usecase.NewStockTransactionService(txManager, trxRepo, locRepo, nil, nil, nil, nil, nil)
 
 		released, err := svc.ReleaseHeldFulfillment(context.Background(), 203)
 		if err != nil {
@@ -912,7 +969,7 @@ func TestStockTransactionService_EndToEnd_ManualReplenishmentFlow(t *testing.T) 
 		}
 
 		outboxRepo := &mockOutboxRepo{}
-		svc := usecase.NewStockTransactionService(txManager, trxRepo, locRepo, outboxRepo, nil, nil, nil)
+		svc := usecase.NewStockTransactionService(txManager, trxRepo, locRepo, outboxRepo, nil, nil, nil, nil)
 
 		// 2. Incoming order arrives needing 8 pcs
 		orderReq := inventory_dto.CreateTransactionRequest{
@@ -1020,7 +1077,7 @@ func TestStockTransactionService_Hardening7B2(t *testing.T) {
 				return []domain.AvailableLocationStock{{LocationID: 201, AvailableQuantity: 10}}, nil
 			},
 		}
-		svc := usecase.NewStockTransactionService(txManager, trxRepo, locRepo, nil, nil, nil, nil)
+		svc := usecase.NewStockTransactionService(txManager, trxRepo, locRepo, nil, nil, nil, nil, nil)
 
 		trx, err := svc.CreateTransaction(ctx, inventory_dto.CreateTransactionRequest{
 			ReferenceType: "ORDER",
@@ -1051,7 +1108,7 @@ func TestStockTransactionService_Hardening7B2(t *testing.T) {
 		}
 		trxRepo := &mockTrxRepo{getByIDTrx: existingTrx}
 		locRepo := &mockLocRepo{findByIDErr: sql.ErrNoRows}
-		svc := usecase.NewStockTransactionService(txManager, trxRepo, locRepo, nil, nil, nil, nil)
+		svc := usecase.NewStockTransactionService(txManager, trxRepo, locRepo, nil, nil, nil, nil, nil)
 
 		if err := svc.ExecuteTransaction(ctx, inventory_dto.ExecuteTransactionRequest{
 			TransactionID: 1, MovementID: 10, LocationID: 99, QtyDone: 5,
@@ -1088,7 +1145,7 @@ func TestStockTransactionService_Hardening7B2(t *testing.T) {
 				return nil
 			},
 		}
-		svc := usecase.NewStockTransactionService(txManager, &mockTrxRepo{}, &mockLocRepo{}, outboxRepo, nil, nil, eb)
+		svc := usecase.NewStockTransactionService(txManager, &mockTrxRepo{}, &mockLocRepo{}, outboxRepo, nil, nil, eb, nil)
 
 		dispatched, err := svc.DispatchPendingOutboxEvents(ctx)
 		if err == nil || dispatched != 1 {
@@ -1118,11 +1175,97 @@ func TestStockTransactionService_Hardening7B2(t *testing.T) {
 			},
 		}
 		productRepo := &mockProductRepo{skuMap: map[string]int{"SKU-KNOWN": 42}}
-		svc := usecase.NewStockTransactionService(txManager, trxRepo, locRepo, nil, keljaClient, productRepo, nil)
+		svc := usecase.NewStockTransactionService(txManager, trxRepo, locRepo, nil, keljaClient, productRepo, nil, nil)
 
 		count, err := svc.ReconcileMissingFulfillments(ctx)
 		if err != nil || count != 0 || trxRepo.createdTrx != nil {
 			t.Fatalf("expected partial order skipped cleanly (0 created), got count=%d trx=%v err=%v", count, trxRepo.createdTrx, err)
+		}
+	})
+}
+
+func TestStockTransactionService_CreateTransaction_ExpandsVirtualPackageComponents(t *testing.T) {
+	ctx := context.Background()
+	txManager := &mockTxManager{}
+
+	t.Run("Expands package into component movements and merges duplicate standalone component lines", func(t *testing.T) {
+		trxRepo := &mockTrxRepo{}
+		locRepo := &mockLocRepo{
+			availLocsFn: func(productID int, purpose string, building string) ([]domain.AvailableLocationStock, error) {
+				if purpose == "DISPLAY" && (productID == 201 || productID == 202) {
+					return []domain.AvailableLocationStock{{LocationID: 10, AvailableQuantity: 50}}, nil
+				}
+				return nil, nil
+			},
+		}
+		prodRepo := &mockProductRepo{
+			productsByID: map[int]catalog_domain.Product{
+				100: {BaseEntity: kernel.BaseEntity{ID: 100}, SKU: "LPT0001", Name: "Laptop Paket 1", IsPackage: true},
+				201: {BaseEntity: kernel.BaseEntity{ID: 201}, SKU: "LNT0001", Name: "Sleeve", IsPackage: false},
+			},
+			componentsMap: map[int][]catalog_domain.PackageComponent{
+				100: {
+					{PackageProductID: 100, ComponentProductID: 201, QuantityPerPackage: 1},
+					{PackageProductID: 100, ComponentProductID: 202, QuantityPerPackage: 2},
+				},
+			},
+		}
+
+		svc := usecase.NewStockTransactionService(txManager, trxRepo, locRepo, nil, nil, prodRepo, nil, nil)
+		trx, err := svc.CreateTransaction(ctx, inventory_dto.CreateTransactionRequest{
+			ReferenceType:    "SHOPEE",
+			ReferenceID:      "INV-PKG-001",
+			AssignedBuilding: "A12",
+			Items: []inventory_dto.TransactionItemRequest{
+				{ProductID: 100, TargetQuantity: 2}, // 2x LPT0001 -> 2x LNT0001 + 4x LNT0002
+				{ProductID: 201, TargetQuantity: 1}, // +1x standalone LNT0001 -> merged 3x LNT0001
+			},
+		})
+		if err != nil {
+			t.Fatalf("CreateTransaction package expansion failed: %v", err)
+		}
+		if trx.Status != domain.TransactionStatusReadyToPick {
+			t.Fatalf("expected READY_TO_PICK when component display stock suffices, got %s", trx.Status)
+		}
+		if len(trx.Movements) != 2 {
+			t.Fatalf("expected 2 merged component movements, got %d", len(trx.Movements))
+		}
+		if trx.Movements[0].ProductID != 201 || trx.Movements[0].TargetQuantity != 3 {
+			t.Fatalf("expected first movement ProductID=201 qty=3, got pid=%d qty=%d", trx.Movements[0].ProductID, trx.Movements[0].TargetQuantity)
+		}
+		if trx.Movements[1].ProductID != 202 || trx.Movements[1].TargetQuantity != 4 {
+			t.Fatalf("expected second movement ProductID=202 qty=4, got pid=%d qty=%d", trx.Movements[1].ProductID, trx.Movements[1].TargetQuantity)
+		}
+		if trx.Notes == nil || !strings.Contains(*trx.Notes, "[Expanded packages: LPT0001]") {
+			t.Fatalf("expected expanded package audit tag in notes, got %v", trx.Notes)
+		}
+		if len(locRepo.reservedCalls) != 2 {
+			t.Fatalf("expected 2 component reservations, got %+v", locRepo.reservedCalls)
+		}
+	})
+
+	t.Run("Falls back to parent SKU safely when package has no registered components", func(t *testing.T) {
+		trxRepo := &mockTrxRepo{}
+		locRepo := &mockLocRepo{}
+		prodRepo := &mockProductRepo{
+			productsByID: map[int]catalog_domain.Product{
+				101: {BaseEntity: kernel.BaseEntity{ID: 101}, SKU: "LPT0002", Name: "Unmapped Package", IsPackage: true},
+			},
+			componentsMap: map[int][]catalog_domain.PackageComponent{},
+		}
+
+		svc := usecase.NewStockTransactionService(txManager, trxRepo, locRepo, nil, nil, prodRepo, nil, nil)
+		trx, err := svc.CreateTransaction(ctx, inventory_dto.CreateTransactionRequest{
+			ReferenceType:    "SHOPEE",
+			ReferenceID:      "INV-PKG-EMPTY",
+			AssignedBuilding: "A12",
+			Items:            []inventory_dto.TransactionItemRequest{{ProductID: 101, TargetQuantity: 1}},
+		})
+		if err != nil {
+			t.Fatalf("CreateTransaction should not fail on unmapped package: %v", err)
+		}
+		if len(trx.Movements) != 1 || trx.Movements[0].ProductID != 101 {
+			t.Fatalf("expected fallback parent movement ProductID=101, got %+v", trx.Movements)
 		}
 	})
 }

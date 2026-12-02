@@ -31,6 +31,7 @@ var ProviderSet = wire.NewSet(
 	http.NewStockHandler,
 	http.NewStockRequestHandler,
 	http.NewStockTransactionHandler,
+	http.NewReplenishmentHandler,
 	http.NewStockQueryHandler,
 	http.NewSlotHandler,
 	rabbitmq.NewStockConsumer,
@@ -40,6 +41,7 @@ var ProviderSet = wire.NewSet(
 	usecase.NewStockRequestUseCase,
 	usecase.NewStockUseCase,
 	usecase.NewStockTransactionService,
+	usecase.NewReplenishmentService,
 	usecase.NewStockQueryService,
 	usecase.NewSlotUseCase,
 )

@@ -211,3 +211,29 @@ func (r *slotRepositoryImpl) GetSlotsByProductAndLocations(ctx context.Context, 
 	}
 	return result, nil
 }
+
+// GetSlotsByProducts batch-loads slotting coordinates for multiple product IDs ordered primary-first.
+func (r *slotRepositoryImpl) GetSlotsByProducts(ctx context.Context, productIDs []int) ([]domain.ProductLocationSlot, error) {
+	if len(productIDs) == 0 {
+		return []domain.ProductLocationSlot{}, nil
+	}
+
+	ext := database.GetExt(ctx, r.db)
+	query, args, err := sqlx.In(`
+		SELECT id, product_id, location_id, room, rack, tier, formatted_coordinate, is_primary, updated_by, created_at, updated_at
+		FROM product_location_slots
+		WHERE product_id IN (?)
+		ORDER BY is_primary DESC, id ASC`, productIDs)
+	if err != nil {
+		return nil, err
+	}
+
+	slots := make([]domain.ProductLocationSlot, 0)
+	if err := ext.SelectContext(ctx, &slots, ext.Rebind(query), args...); err != nil {
+		return nil, err
+	}
+	if slots == nil {
+		return []domain.ProductLocationSlot{}, nil
+	}
+	return slots, nil
+}

@@ -88,6 +88,30 @@ func (m *mockProductRepo) ReplacePackageComponents(ctx context.Context, packageP
 	return nil
 }
 
+func (m *mockProductRepo) GetByIDs(ctx context.Context, ids []int) ([]domain.Product, error) {
+	out := make([]domain.Product, 0, len(ids))
+	for _, id := range ids {
+		if m.productsByID != nil {
+			if p, ok := m.productsByID[id]; ok && p != nil {
+				out = append(out, *p)
+			}
+		}
+	}
+	return out, nil
+}
+
+func (m *mockProductRepo) GetPackageComponentsByProductIDs(ctx context.Context, packageProductIDs []int) (map[int][]domain.PackageComponent, error) {
+	out := make(map[int][]domain.PackageComponent, len(packageProductIDs))
+	for _, pid := range packageProductIDs {
+		if m.components != nil {
+			if comps, ok := m.components[pid]; ok {
+				out[pid] = comps
+			}
+		}
+	}
+	return out, nil
+}
+
 func (m *mockProductRepo) GetBySKUs(ctx context.Context, skus []string) ([]domain.Product, error) {
 	var result []domain.Product
 	for _, sku := range skus {

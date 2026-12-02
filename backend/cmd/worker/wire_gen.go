@@ -68,7 +68,7 @@ func InitializeWorker(db *sqlx.DB) (*di.WorkerContainer, error) {
 	stockTransactionRepository := mysql2.NewStockTransactionRepository(db)
 	outboxRepository := mysql2.NewOutboxRepository(db)
 	keljaClient := erp.NewKeljaClient()
-	stockTransactionUseCase := usecase2.NewStockTransactionService(transactionManager, stockTransactionRepository, locationRepository, outboxRepository, keljaClient, productRepository, eventBus)
+	stockTransactionUseCase := usecase2.NewStockTransactionService(transactionManager, stockTransactionRepository, locationRepository, outboxRepository, keljaClient, productRepository, eventBus, firebaseSignalService)
 	workerContainer := &di.WorkerContainer{
 		TxManager:               transactionManager,
 		EventBus:                eventBus,

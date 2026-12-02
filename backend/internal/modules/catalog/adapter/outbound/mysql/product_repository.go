@@ -153,6 +153,54 @@ func (r *productRepositoryImpl) GetBySKUs(ctx context.Context, skus []string) ([
 	return products, nil
 }
 
+// GetByIDs batch-loads product metadata rows matching any of the supplied IDs.
+func (r *productRepositoryImpl) GetByIDs(ctx context.Context, ids []int) ([]domain.Product, error) {
+	if len(ids) == 0 {
+		return []domain.Product{}, nil
+	}
+	products := make([]domain.Product, 0)
+	query, args, err := sqlx.In("SELECT id, sku, name, category_id, price, is_active, is_package, weight, length, width, height, created_at, updated_at FROM products WHERE id IN (?)", ids)
+	if err != nil {
+		return nil, err
+	}
+	ext := database.GetExt(ctx, r.db)
+	query = ext.Rebind(query)
+	if err := ext.SelectContext(ctx, &products, query, args...); err != nil {
+		return nil, err
+	}
+	if products == nil {
+		return []domain.Product{}, nil
+	}
+	return products, nil
+}
+
+// GetPackageComponentsByProductIDs batch-loads BOM component mappings for multiple package product IDs.
+func (r *productRepositoryImpl) GetPackageComponentsByProductIDs(ctx context.Context, packageProductIDs []int) (map[int][]domain.PackageComponent, error) {
+	result := make(map[int][]domain.PackageComponent, len(packageProductIDs))
+	if len(packageProductIDs) == 0 {
+		return result, nil
+	}
+	query, args, err := sqlx.In(`
+		SELECT package_product_id, component_product_id, quantity_per_package
+		FROM package_components
+		WHERE package_product_id IN (?)
+		ORDER BY package_product_id ASC, component_product_id ASC
+	`, packageProductIDs)
+	if err != nil {
+		return nil, err
+	}
+
+	rows := make([]domain.PackageComponent, 0)
+	ext := database.GetExt(ctx, r.db)
+	if err := ext.SelectContext(ctx, &rows, ext.Rebind(query), args...); err != nil {
+		return nil, err
+	}
+	for _, row := range rows {
+		result[row.PackageProductID] = append(result[row.PackageProductID], row)
+	}
+	return result, nil
+}
+
 // ============================================================================
 // READ OPERATIONS (Complex Queries)
 // ============================================================================

@@ -28,7 +28,9 @@ type LocationRepository interface {
 	FindBestStock(ctx context.Context, productID int, qtyNeeded int, purpose string) (*int, error)
 	FindAvailableStockLocations(ctx context.Context, productID int, purpose string, building string) ([]domain.AvailableLocationStock, error)
 	FindFulfillmentSourceStock(ctx context.Context, productID int) ([]domain.AvailableLocationStock, error)
+	FindFulfillmentSourceStockForUpdate(ctx context.Context, productIDs []int) (map[int][]domain.AvailableLocationStock, error)
 	FindReplenishmentCandidateStock(ctx context.Context, productID int) ([]domain.AvailableLocationStock, error)
+	FindAvailableStockByProducts(ctx context.Context, productIDs []int) ([]domain.ProductLocationStock, error)
 	UpdateFulfillmentSourceFlag(ctx context.Context, locationID int, isFulfillmentSource bool) error
 	IncrementStock(ctx context.Context, productID int, locationID int, qty int) error
 	DeductStock(ctx context.Context, productID int, locationID int, qty int) error
@@ -80,10 +82,13 @@ type StockRequestRepository interface {
 type StockTransactionRepository interface {
 	CreateTx(ctx context.Context, trx *domain.StockTransaction) error
 	GetByID(ctx context.Context, id uint) (*domain.StockTransaction, error)
+	GetByIDForUpdate(ctx context.Context, id uint) (*domain.StockTransaction, error)
 	GetByTransactionNo(ctx context.Context, trxNo string) (*domain.StockTransaction, error)
 	GetByReference(ctx context.Context, refType string, refID string) (*domain.StockTransaction, error)
 	GetHeldTransactions(ctx context.Context, building string) ([]domain.StockTransaction, error)
+	GetHeldTransactionsForUpdate(ctx context.Context, building string) ([]domain.StockTransaction, error)
 	UpdateTransactionTx(ctx context.Context, trx *domain.StockTransaction) error
+	ReleaseHeldTransactionTx(ctx context.Context, trx *domain.StockTransaction) error
 	SaveFulfillmentTx(ctx context.Context, trx *domain.StockTransaction) error
 }
 
@@ -117,4 +122,5 @@ type SlotRepository interface {
 	CreateSlotLog(ctx context.Context, log *domain.ProductLocationSlotLog) error
 	GetSlotLogs(ctx context.Context, productID int, locationID int, limit int, offset int) ([]domain.ProductLocationSlotLog, int, error)
 	GetSlotsByProductAndLocations(ctx context.Context, productID int, locationIDs []int) (map[int][]domain.ProductLocationSlot, error)
+	GetSlotsByProducts(ctx context.Context, productIDs []int) ([]domain.ProductLocationSlot, error)
 }

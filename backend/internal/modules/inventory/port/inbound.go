@@ -81,6 +81,13 @@ type StockTransactionUseCase interface {
 	ReleaseHeldFulfillment(ctx context.Context, transactionID uint) (*domain.StockTransaction, error)
 }
 
+// ReplenishmentUseCase defines inbound operations for SKU-centric manual replenishment queueing, atomic transfer, and anomaly reconciliation.
+type ReplenishmentUseCase interface {
+	GetQueue(ctx context.Context, filter inventory_dto.ReplenishmentQueueFilter) (*domain.ReplenishmentQueueResult, error)
+	ExecuteTransfer(ctx context.Context, userID int, req inventory_dto.ReplenishmentTransferRequest) (*domain.ReplenishmentTransferResult, error)
+	ReconcileAnomalies(ctx context.Context, req inventory_dto.ReplenishmentReconcileRequest) (*domain.ReplenishmentReconcileResult, error)
+}
+
 // StockQueryUseCase defines inbound read operations for stock balances.
 type StockQueryUseCase interface {
 	GetStockBalances(ctx context.Context, locationID *int, productID *int) ([]inventory_dto.StockBalanceResponse, error)

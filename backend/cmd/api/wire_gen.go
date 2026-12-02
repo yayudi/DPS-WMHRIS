@@ -99,12 +99,14 @@ func InitializeAPI(db *sqlx.DB) (*di.Container, error) {
 	stockTransactionRepository := mysql3.NewStockTransactionRepository(db)
 	outboxRepository := mysql3.NewOutboxRepository(db)
 	keljaClient := erp.NewKeljaClient()
-	stockTransactionUseCase := usecase3.NewStockTransactionService(transactionManager, stockTransactionRepository, locationRepository, outboxRepository, keljaClient, productRepository, eventBus)
+	stockTransactionUseCase := usecase3.NewStockTransactionService(transactionManager, stockTransactionRepository, locationRepository, outboxRepository, keljaClient, productRepository, eventBus, firebaseSignalService)
 	stockTransactionHandler := http3.NewStockTransactionHandler(stockTransactionUseCase)
+	slotRepository := mysql3.NewSlotRepository(db)
+	replenishmentUseCase := usecase3.NewReplenishmentService(transactionManager, stockTransactionRepository, locationRepository, stockRepository, slotRepository, productRepository, eventBus, firebaseSignalService)
+	replenishmentHandler := http3.NewReplenishmentHandler(replenishmentUseCase)
 	stockQueryRepository := mysql3.NewStockQueryRepository(db)
 	stockQueryUseCase := usecase3.NewStockQueryService(stockQueryRepository)
 	stockQueryHandler := http3.NewStockQueryHandler(stockQueryUseCase)
-	slotRepository := mysql3.NewSlotRepository(db)
 	slotUseCase := usecase3.NewSlotUseCase(transactionManager, slotRepository, stockTransactionRepository, locationRepository, productRepository)
 	slotHandler := http3.NewSlotHandler(slotUseCase)
 	packageHandler := http5.NewPackageHandler(jobService)
@@ -153,6 +155,7 @@ func InitializeAPI(db *sqlx.DB) (*di.Container, error) {
 		StockHandler:            stockHandler,
 		StockRequestHandler:     stockRequestHandler,
 		StockTransactionHandler: stockTransactionHandler,
+		ReplenishmentHandler:    replenishmentHandler,
 		StockQueryHandler:       stockQueryHandler,
 		SlotHandler:             slotHandler,
 		PackageHandler:          packageHandler,
