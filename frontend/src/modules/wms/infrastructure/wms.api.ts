@@ -1,9 +1,16 @@
 import { http } from '@/core/infrastructure/http.client'
+import type { ApiResponse } from '@/core/domain/api.types'
 import type { Product } from '../domain/product.entity'
 import type { WmsFilterParams } from '../domain/wms.types'
 import type { BatchExecuteResult } from '../domain/offline_scan.entity'
-import type { OnHoldFulfillmentSummary, ManualTransferPayload } from '../domain/replenishment.entity'
-import { stockApi } from './stock.api'
+import type {
+  ReplenishmentQueueQuery,
+  ReplenishmentQueueResponse,
+  ReplenishmentReconcilePayload,
+  ReplenishmentReconcileResult,
+  ReplenishmentTransferPayload,
+  ReplenishmentTransferResult
+} from '../domain/replenishment.entity'
 
 export interface ExecutePickingPayload {
   transaction_id: number
@@ -12,22 +19,29 @@ export interface ExecutePickingPayload {
   qty_done: number
 }
 
+interface ProductPaginatedApiResponse extends ApiResponse<Product[]> {
+  total?: number
+}
+
 export const wmsApi = {
   /**
-   * Mengambil produk dari API dengan filter, pagination, dan pencarian di sisi server.
+   * Fetches products with server-side filters, pagination, and search.
    */
-  async fetchProducts(params: WmsFilterParams & Record<string, any>): Promise<{ products: Product[], total: number }> {
+  async fetchProducts(
+    params: WmsFilterParams & Record<string, unknown>
+  ): Promise<{ products: Product[]; total: number }> {
     try {
-      const response = await http.get('/products', { params })
+      const response = (await http.get<Product[]>('/products', { params })) as ProductPaginatedApiResponse
+      if (!response.success) {
+        throw new Error(response.message || 'Gagal memuat data produk')
+      }
       if (response.data && Array.isArray(response.data)) {
         return {
           products: response.data,
-          total: (response as any).total || 0,
+          total: response.total ?? 0
         }
-      } else {
-        console.warn('Struktur data dari API tidak sesuai:', response.data)
-        return { products: [], total: 0 }
       }
+      return { products: [], total: 0 }
     } catch (error) {
       console.error('Gagal mengambil produk dari API:', error)
       throw error
@@ -35,47 +49,78 @@ export const wmsApi = {
   },
 
   /**
-   * Mengeksekusi pengambilan fisik per item secara real-time.
+   * Executes real-time physical picking for a single movement item.
    */
   async executeTransaction(payload: ExecutePickingPayload): Promise<void> {
-    await http.post('/wms/transactions/execute', payload)
+    const response = await http.post<unknown>('/wms/transactions/execute', payload)
+    if (!response.success) {
+      throw new Error(response.message || 'Gagal mengeksekusi transaksi')
+    }
   },
 
   /**
-   * Mengeksekusi batch antrean picking yang tersimpan di offline buffer.
+   * Executes offline picking queue batch synchronization.
    */
   async batchExecuteTransactions(items: ExecutePickingPayload[]): Promise<BatchExecuteResult> {
-    const response = await http.post('/wms/transactions/batch-execute', { items })
-    return response.data as BatchExecuteResult
-  },
-
-  /**
-   * Mengambil antrean pesanan yang ditahan karena defisit stok lantai display.
-   */
-  async fetchOnHoldFulfillments(building?: string): Promise<OnHoldFulfillmentSummary[]> {
-    const params: Record<string, string> = {}
-    if (building && building !== 'ALL') {
-      params.building = building
+    const response = await http.post<BatchExecuteResult>('/wms/transactions/batch-execute', { items })
+    if (!response.success) {
+      throw new Error(response.message || 'Gagal memproses batch picking')
     }
-    const response = await http.get('/wms/fulfillments/on-hold', { params })
-    if (Array.isArray(response.data)) {
-      return response.data
-    }
-    return []
-  },
-
-  /**
-   * Me-release pesanan tertahan setelah lantai display di-replenish secara manual.
-   */
-  async releaseHeldFulfillment(transactionId: number): Promise<any> {
-    const response = await http.post(`/wms/fulfillments/${transactionId}/release`)
     return response.data
   },
 
   /**
-   * Mengeksekusi transfer manual dari lantai STORAGE ke lantai DISPLAY (mendelegasikan ke stockApi).
+   * Fetches SKU-centric replenishment queue rows, tab counts, and filter facets.
    */
-  async transferStock(payload: ManualTransferPayload): Promise<any> {
-    return await stockApi.transferStock(payload)
+  async fetchReplenishmentQueue(params?: ReplenishmentQueueQuery): Promise<ReplenishmentQueueResponse> {
+    const cleanParams: Record<string, string> = {}
+    if (params?.tab) cleanParams.tab = params.tab
+    if (params?.building) cleanParams.building = params.building
+    if (params?.source_floor) cleanParams.source_floor = params.source_floor
+    if (params?.search?.trim()) cleanParams.search = params.search.trim()
+
+    const response = await http.get<ReplenishmentQueueResponse>('/wms/replenishment/queue', {
+      params: cleanParams
+    })
+    if (!response.success) {
+      throw new Error(response.message || 'Gagal memuat antrean replenishment')
+    }
+    return (
+      response.data ?? {
+        items: [],
+        counts: { ready: 0, shortage: 0, anomaly: 0, blocked: 0, actionable_skus: 0, actionable_orders: 0 },
+        target_buildings: [],
+        source_floors: []
+      }
+    )
+  },
+
+  /**
+   * Executes atomic STORAGE -> DISPLAY transfer and triggers FIFO/SLA auto-release.
+   */
+  async executeReplenishmentTransfer(
+    payload: ReplenishmentTransferPayload
+  ): Promise<ReplenishmentTransferResult> {
+    const response = await http.post<ReplenishmentTransferResult>('/wms/replenishment/transfer', payload)
+    if (!response.success) {
+      throw new Error(response.message || 'Gagal memproses transfer stok replenishment')
+    }
+    return response.data
+  },
+
+  /**
+   * Reconciles zero-deficit held orders whose display stock is already fulfillable.
+   */
+  async reconcileReplenishmentAnomalies(
+    payload?: ReplenishmentReconcilePayload
+  ): Promise<ReplenishmentReconcileResult> {
+    const response = await http.post<ReplenishmentReconcileResult>(
+      '/wms/replenishment/reconcile',
+      payload ?? {}
+    )
+    if (!response.success) {
+      throw new Error(response.message || 'Gagal merekonsiliasi antrean anomali')
+    }
+    return response.data
   }
 }

@@ -19,11 +19,15 @@ const SalesSimulationModal = defineAsyncComponent(() => import('@/modules/wms/pr
 
 const route = useRoute()
 
+const SEGMENT_ACRONYMS = {
+  wms: 'WMS'
+}
+
 const formatSegment = segment => {
   if (!segment) return ''
   return segment
     .split('-')
-    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+    .map(word => SEGMENT_ACRONYMS[word.toLowerCase()] ?? word.charAt(0).toUpperCase() + word.slice(1))
     .join(' ')
 }
 

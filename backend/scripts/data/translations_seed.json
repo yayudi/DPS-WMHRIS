@@ -14881,6 +14881,22 @@
   },
   {
     "module": "wms",
+    "key": "replenishment.affected_orders_heading",
+    "translations": {
+      "en-US": "Held Orders for {sku}",
+      "id-ID": "Daftar Order Tertahan untuk {sku}"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.auto_release_hint",
+    "translations": {
+      "en-US": "{count} held order(s) will auto-release after transfer.",
+      "id-ID": "{count} order tertahan akan otomatis dirilis setelah pindah stok."
+    }
+  },
+  {
+    "module": "wms",
     "key": "replenishment.available_pcs",
     "translations": {
       "en-US": "Available: {count} pcs",
@@ -14889,90 +14905,98 @@
   },
   {
     "module": "wms",
+    "key": "replenishment.blocked_other_sku_label",
+    "translations": {
+      "en-US": "Blocked by other SKU",
+      "id-ID": "Blocked by other SKU"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.blocking_skus_prefix",
+    "translations": {
+      "en-US": "Blocked by: {skus}",
+      "id-ID": "Pemblokir: {skus}"
+    }
+  },
+  {
+    "module": "wms",
     "key": "replenishment.btn_deficit",
     "translations": {
       "en-US": "Deficit ({count})",
-      "id-ID": "Defisit ({count})"
+      "id-ID": "Sesuai Defisit ({count})"
     }
   },
   {
     "module": "wms",
     "key": "replenishment.btn_max_floor",
     "translations": {
-      "en-US": "Floor Max ({count})",
-      "id-ID": "Max Lantai ({count})"
+      "en-US": "Source Max ({count})",
+      "id-ID": "Maks. Sumber ({count})"
     }
   },
   {
     "module": "wms",
-    "key": "replenishment.building_label",
+    "key": "replenishment.buffer_hint",
     "translations": {
-      "en-US": "Building:",
-      "id-ID": "Gedung:"
+      "en-US": "Includes +{buffer} pcs buffer for display stock.",
+      "id-ID": "Termasuk buffer +{buffer} pcs untuk stok display."
     }
   },
   {
     "module": "wms",
-    "key": "replenishment.building_name",
+    "key": "replenishment.bulk_print_btn",
     "translations": {
-      "en-US": "Building {bld}",
-      "id-ID": "Gedung {bld}"
+      "en-US": "Print Pick List ({count})",
+      "id-ID": "Cetak Daftar Ambil ({count})"
     }
   },
   {
     "module": "wms",
-    "key": "replenishment.confirm_move_to_display",
+    "key": "replenishment.col_deficit_short",
     "translations": {
-      "en-US": "Confirm Move to Display",
-      "id-ID": "Konfirmasi Pindah ke Display"
+      "en-US": "Deficit",
+      "id-ID": "Defisit"
     }
   },
   {
     "module": "wms",
-    "key": "replenishment.confirm_release",
+    "key": "replenishment.col_demand_short",
     "translations": {
-      "en-US": "Are you sure physical stock for order {ref} is available on DISPLAY floor?",
-      "id-ID": "Apakah Anda yakin stok fisik untuk pesanan {ref} telah tersedia di lantai DISPLAY?"
+      "en-US": "Need",
+      "id-ID": "Butuh"
     }
   },
   {
     "module": "wms",
-    "key": "replenishment.deadline_text",
+    "key": "replenishment.col_display_short",
     "translations": {
-      "en-US": "Dispatch Deadline: {time}",
-      "id-ID": "Batas Kirim: {time}"
+      "en-US": "Display",
+      "id-ID": "Display"
     }
   },
   {
     "module": "wms",
-    "key": "replenishment.deadline_urgent",
+    "key": "replenishment.confirm_move_stock",
     "translations": {
-      "en-US": "Dispatch Deadline: {time} (Urgent)",
-      "id-ID": "Batas Kirim: {time} (Mendesak)"
+      "en-US": "Confirm Move Stock",
+      "id-ID": "Konfirmasi Pindah Stok"
     }
   },
   {
     "module": "wms",
-    "key": "replenishment.deficit_less",
+    "key": "replenishment.drawer_title",
     "translations": {
-      "en-US": "Deficit (Shortage)",
-      "id-ID": "Defisit (Kurang)"
+      "en-US": "Move Stock",
+      "id-ID": "Pindah Stok"
     }
   },
   {
     "module": "wms",
-    "key": "replenishment.display_balance",
+    "key": "replenishment.empty_anomaly_title",
     "translations": {
-      "en-US": "Display Balance",
-      "id-ID": "Saldo Display"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "replenishment.empty_deficits",
-    "translations": {
-      "en-US": "No deficit details recorded for this order.",
-      "id-ID": "Tidak ada rincian defisit terdata untuk pesanan ini."
+      "en-US": "No Allocation Anomalies",
+      "id-ID": "Tidak Ada Anomali Alokasi"
     }
   },
   {
@@ -14985,10 +15009,34 @@
   },
   {
     "module": "wms",
+    "key": "replenishment.empty_filtered_desc",
+    "translations": {
+      "en-US": "Try adjusting target warehouse, source floor, or search keywords.",
+      "id-ID": "Coba ubah filter gudang tujuan, lantai sumber, atau kata kunci pencarian."
+    }
+  },
+  {
+    "module": "wms",
     "key": "replenishment.empty_title",
     "translations": {
-      "en-US": "No Held Orders",
-      "id-ID": "Tidak Ada Pesanan Tertahan"
+      "en-US": "No SKUs Requiring Replenishment",
+      "id-ID": "Tidak Ada SKU Perlu Replenish"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.err_invalid_source_location",
+    "translations": {
+      "en-US": "Source location must be an active non-fulfillment storage location.",
+      "id-ID": "Lokasi asal harus berupa lokasi storage aktif non-fulfillment."
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.err_invalid_target_location",
+    "translations": {
+      "en-US": "Destination location must be an active display/fulfillment location.",
+      "id-ID": "Lokasi tujuan harus berupa lokasi display / fulfillment aktif."
     }
   },
   {
@@ -14997,6 +15045,14 @@
     "translations": {
       "en-US": "Location barcode \"{code}\" not found in the system.",
       "id-ID": "Barcode lokasi \"{code}\" tidak ditemukan dalam sistem."
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.error_exceed_source_stock",
+    "translations": {
+      "en-US": "Quantity exceeds available stock at source location ({max} pcs).",
+      "id-ID": "Qty melebihi stok tersedia di lokasi sumber ({max} pcs)."
     }
   },
   {
@@ -15033,26 +15089,42 @@
   },
   {
     "module": "wms",
-    "key": "replenishment.footer_hint_prefix",
+    "key": "replenishment.error_source_empty_scanned",
     "translations": {
-      "en-US": "Physically move goods to the fulfillment source floor",
-      "id-ID": "Pindahkan fisik barang ke lantai sumber fulfillment"
+      "en-US": "Product stock at location {code} is empty (0 pcs).",
+      "id-ID": "Stok produk di lokasi {code} kosong (0 pcs)."
     }
   },
   {
     "module": "wms",
-    "key": "replenishment.footer_hint_suffix",
+    "key": "replenishment.filter_all_source_floors",
     "translations": {
-      "en-US": "then press the release button below.",
-      "id-ID": "lalu tekan tombol rilis di bawah."
+      "en-US": "All Source Floors",
+      "id-ID": "Semua Lantai Sumber"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.filter_all_targets",
+    "translations": {
+      "en-US": "All Target Warehouses",
+      "id-ID": "Semua Gudang Tujuan"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.filter_source_prefix",
+    "translations": {
+      "en-US": "Source",
+      "id-ID": "Sumber"
     }
   },
   {
     "module": "wms",
     "key": "replenishment.from_storage_label",
     "translations": {
-      "en-US": "From Source Floor (STORAGE)",
-      "id-ID": "Dari Lantai Asal (STORAGE)"
+      "en-US": "From Source Location (STORAGE)",
+      "id-ID": "Dari Lokasi Asal (STORAGE)"
     }
   },
   {
@@ -15073,138 +15145,282 @@
   },
   {
     "module": "wms",
-    "key": "replenishment.move_floor_btn",
+    "key": "replenishment.move_stock_btn",
     "translations": {
-      "en-US": "Move Floor",
-      "id-ID": "Pindah Lantai"
+      "en-US": "Move Stock",
+      "id-ID": "Pindah Stok"
     }
   },
   {
     "module": "wms",
-    "key": "replenishment.must_move_display",
+    "key": "replenishment.no_storage_filter_placeholder",
     "translations": {
-      "en-US": "Must be moved to DISPLAY",
-      "id-ID": "Harus dipindahkan ke DISPLAY"
+      "en-US": "No storage locations",
+      "id-ID": "Tidak ada lokasi storage"
     }
   },
   {
     "module": "wms",
-    "key": "replenishment.no_storage_stock",
+    "key": "replenishment.no_storage_filter_tooltip",
     "translations": {
-      "en-US": "No STORAGE stock in this building",
-      "id-ID": "Tidak ada stok STORAGE di gedung ini"
+      "en-US": "No items on this tab have available storage stock",
+      "id-ID": "Tidak ada SKU pada tab ini yang memiliki stok storage"
     }
   },
   {
     "module": "wms",
-    "key": "replenishment.out_of_stock_badge",
+    "key": "replenishment.order_count_singular",
     "translations": {
-      "en-US": "Total Out of Stock",
-      "id-ID": "Stok Total Kurang"
+      "en-US": "{count} Order",
+      "id-ID": "{count} Order"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.orders_count_label",
+    "translations": {
+      "en-US": "{count} Orders",
+      "id-ID": "{count} Order"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.partial_release_hint",
+    "translations": {
+      "en-US": "Partial transfer: orders release FIFO based on available stock.",
+      "id-ID": "Transfer parsial: order dirilis FIFO sesuai kecukupan stok."
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.print_col_avail",
+    "translations": {
+      "en-US": "Source Stock",
+      "id-ID": "Stok Sumber"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.print_col_coord",
+    "translations": {
+      "en-US": "Rack Coordinate",
+      "id-ID": "Koordinat Rak"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.print_col_pick",
+    "translations": {
+      "en-US": "Pick (Deficit)",
+      "id-ID": "Ambil (Defisit)"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.print_group_header",
+    "translations": {
+      "en-US": "Source Location",
+      "id-ID": "Lokasi Sumber"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.print_popup_blocked",
+    "translations": {
+      "en-US": "Print pop-up blocked by browser. Allow pop-ups to print.",
+      "id-ID": "Pop-up cetak diblokir browser. Izinkan pop-up untuk mencetak."
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.print_title",
+    "translations": {
+      "en-US": "Replenishment Pick List (By Source Location)",
+      "id-ID": "Daftar Ambil Replenishment (Per Lokasi Sumber)"
     }
   },
   {
     "module": "wms",
     "key": "replenishment.qty_to_move",
     "translations": {
-      "en-US": "Quantity to Move (Pcs)",
-      "id-ID": "Jumlah Yang Dipindahkan (Pcs)"
+      "en-US": "Quantity Moved (Pcs)",
+      "id-ID": "Qty Dipindahkan (Pcs)"
     }
   },
   {
     "module": "wms",
-    "key": "replenishment.quick_transfer_title",
+    "key": "replenishment.ready_to_reconcile_label",
     "translations": {
-      "en-US": "Manual Replenishment Transfer",
-      "id-ID": "Transfer Replenishment Manual"
+      "en-US": "Display Stock Sufficient",
+      "id-ID": "Stok Display Cukup"
     }
   },
   {
     "module": "wms",
-    "key": "replenishment.ready_to_replenish",
+    "key": "replenishment.reconcile_all_btn",
     "translations": {
-      "en-US": "Ready to Replenish",
-      "id-ID": "Siap Di-Replenish"
+      "en-US": "Reconcile All",
+      "id-ID": "Reconcile Semua"
     }
   },
   {
     "module": "wms",
-    "key": "replenishment.release_failed",
+    "key": "replenishment.reconcile_blocked_only_toast",
     "translations": {
-      "en-US": "Failed to release order. Ensure DISPLAY stock is sufficient.",
-      "id-ID": "Gagal merilis pesanan. Pastikan stok DISPLAY mencukupi."
+      "en-US": "0 orders released. {skipped} order(s) blocked by other SKUs: {skus}.",
+      "id-ID": "0 order dirilis. {skipped} order diblokir oleh SKU lain: {skus}."
     }
   },
   {
     "module": "wms",
-    "key": "replenishment.release_success",
+    "key": "replenishment.reconcile_btn",
     "translations": {
-      "en-US": "Order {ref} released & allocated to DISPLAY floor successfully!",
-      "id-ID": "Pesanan {ref} berhasil dirilis & dialokasikan ke lantai DISPLAY!"
+      "en-US": "Reconcile",
+      "id-ID": "Reconcile"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.reconcile_confirm_filtered_message",
+    "translations": {
+      "en-US": "Reconcile all eligible held orders across {skus} in Allocation Anomaly? Multi-SKU orders still blocked by another short SKU will stay on hold.",
+      "id-ID": "Rekonsiliasi seluruh order yang memenuhi syarat pada {skus} di Anomali Alokasi? Order multi-SKU yang masih diblokir SKU lain akan tetap ditahan."
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.reconcile_confirm_message",
+    "translations": {
+      "en-US": "Reconcile and release all eligible held orders across {skus} ({orders})? Multi-SKU orders blocked by another short SKU will stay on hold.",
+      "id-ID": "Rekonsiliasi dan rilis seluruh order yang siap dipenuhi pada {skus} ({orders})? Order multi-SKU yang masih diblokir SKU lain akan tetap ditahan."
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.reconcile_confirm_submit",
+    "translations": {
+      "en-US": "Yes, Reconcile",
+      "id-ID": "Ya, Reconcile"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.reconcile_confirm_title",
+    "translations": {
+      "en-US": "Confirm Bulk Reconciliation",
+      "id-ID": "Konfirmasi Rekonsiliasi Massal"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.reconcile_failed",
+    "translations": {
+      "en-US": "Failed to reconcile replenishment queue",
+      "id-ID": "Gagal melakukan rekonsiliasi antrean"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.reconcile_none_toast",
+    "translations": {
+      "en-US": "No anomaly orders ready to release.",
+      "id-ID": "Tidak ada order anomali yang siap dirilis saat ini."
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.reconcile_partial_toast",
+    "translations": {
+      "en-US": "{released} order(s) released. {skipped} still blocked by other SKUs ({skus}).",
+      "id-ID": "{released} order dirilis. {skipped} order tertahan SKU lain ({skus})."
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.reconcile_released_toast",
+    "translations": {
+      "en-US": "{count} orders reconciled and released.",
+      "id-ID": "{count} order berhasil direkonsiliasi dan dirilis."
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.reconcile_success",
+    "translations": {
+      "en-US": "Anomalous orders reconciled successfully.",
+      "id-ID": "Rekonsiliasi order anomali berhasil."
     }
   },
   {
     "module": "wms",
     "key": "replenishment.scan_label",
     "translations": {
-      "en-US": "Scan Barcode / Floor Code (Optional Physical Verification)",
-      "id-ID": "Scan Barcode / Kode Lantai (Opsional untuk Verifikasi Fisik)"
+      "en-US": "Scan Rack Code / Location (Optional)",
+      "id-ID": "Scan Kode Rak / Lokasi (Opsional)"
     }
   },
   {
     "module": "wms",
     "key": "replenishment.scan_placeholder",
     "translations": {
-      "en-US": "Scan barcode or type floor code...",
-      "id-ID": "Scan barcode atau ketik kode lantai..."
-    }
-  },
-  {
-    "module": "wms",
-    "key": "replenishment.search_by_location",
-    "translations": {
-      "en-US": "Source Floor",
-      "id-ID": "Lokasi Sumber"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "replenishment.search_by_order",
-    "translations": {
-      "en-US": "Order No",
-      "id-ID": "No. Order"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "replenishment.search_by_product",
-    "translations": {
-      "en-US": "SKU & Product",
-      "id-ID": "SKU & Produk"
+      "en-US": "Scan or type rack code...",
+      "id-ID": "Scan atau ketik kode rak..."
     }
   },
   {
     "module": "wms",
     "key": "replenishment.search_placeholder",
     "translations": {
-      "en-US": "Search order no, SKU, product name...",
-      "id-ID": "Cari no order, SKU, nama produk..."
+      "en-US": "Search SKU, product name, or invoice no...",
+      "id-ID": "Cari SKU, nama produk, atau nomor invoice..."
     }
   },
   {
     "module": "wms",
     "key": "replenishment.select_from_storage",
     "translations": {
-      "en-US": "Select source floor (STORAGE)",
-      "id-ID": "Pilih lantai asal (STORAGE)"
+      "en-US": "Select source location (STORAGE)",
+      "id-ID": "Pilih lokasi asal (STORAGE)"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.select_min_one_print",
+    "translations": {
+      "en-US": "Select at least 1 SKU to print.",
+      "id-ID": "Pilih minimal 1 SKU untuk dicetak."
     }
   },
   {
     "module": "wms",
     "key": "replenishment.select_to_display",
     "translations": {
-      "en-US": "Select destination floor (DISPLAY)",
-      "id-ID": "Pilih lantai tujuan (DISPLAY)"
+      "en-US": "Select destination location (DISPLAY)",
+      "id-ID": "Pilih lokasi tujuan (DISPLAY)"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.shortfall_pcs",
+    "translations": {
+      "en-US": "Short {count} pcs",
+      "id-ID": "Kurang {count} pcs"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.sku_count_plural",
+    "translations": {
+      "en-US": "{count} SKUs",
+      "id-ID": "{count} SKU"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.sku_count_singular",
+    "translations": {
+      "en-US": "{count} SKU",
+      "id-ID": "{count} SKU"
     }
   },
   {
@@ -15217,42 +15433,50 @@
   },
   {
     "module": "wms",
-    "key": "replenishment.sla_overdue",
+    "key": "replenishment.sla_overdue_days",
     "translations": {
-      "en-US": "Overdue {h}h {m}m",
-      "id-ID": "Terlewat {h}j {m}m"
+      "en-US": "Overdue {d}d",
+      "id-ID": "Terlewat {d}h"
     }
   },
   {
     "module": "wms",
-    "key": "replenishment.sla_remaining",
+    "key": "replenishment.sla_overdue_hours",
     "translations": {
-      "en-US": "Remaining {h}h {m}m",
-      "id-ID": "Sisa {h}j {m}m"
+      "en-US": "Overdue {h}h",
+      "id-ID": "Terlewat {h}j"
     }
   },
   {
     "module": "wms",
-    "key": "replenishment.sort_newest",
+    "key": "replenishment.sla_overdue_mins",
     "translations": {
-      "en-US": "Newest Orders",
-      "id-ID": "Pesanan Terbaru"
+      "en-US": "Overdue {m}m",
+      "id-ID": "Terlewat {m}m"
     }
   },
   {
     "module": "wms",
-    "key": "replenishment.sort_oldest",
+    "key": "replenishment.sla_remaining_days",
     "translations": {
-      "en-US": "Oldest Orders",
-      "id-ID": "Pesanan Terlama"
+      "en-US": "Left {d}d",
+      "id-ID": "Sisa {d}h"
     }
   },
   {
     "module": "wms",
-    "key": "replenishment.sort_urgent",
+    "key": "replenishment.sla_remaining_hours",
     "translations": {
-      "en-US": "Earliest Deadline (Urgent)",
-      "id-ID": "Batas Waktu Terdekat (Mendesak)"
+      "en-US": "Left {h}h",
+      "id-ID": "Sisa {h}j"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.sla_under_2h",
+    "translations": {
+      "en-US": "< 2h",
+      "id-ID": "< 2j"
     }
   },
   {
@@ -15289,58 +15513,82 @@
   },
   {
     "module": "wms",
-    "key": "replenishment.storage_stock_available",
+    "key": "replenishment.storage_zero_label",
     "translations": {
-      "en-US": "STORAGE stock available",
-      "id-ID": "Stok STORAGE tersedia"
+      "en-US": "Storage Stock 0 pcs",
+      "id-ID": "Stok Storage 0 pcs"
     }
   },
   {
     "module": "wms",
-    "key": "replenishment.subtitle",
+    "key": "replenishment.tab_anomaly",
     "translations": {
-      "en-US": "List of held orders requiring manual stock transfer from STORAGE to DISPLAY floor before picking.",
-      "id-ID": "Daftar pesanan tertahan yang membutuhkan pemindahan stok manual dari lantai STORAGE ke lantai DISPLAY sebelum dapat di-pick."
+      "en-US": "Allocation Anomaly",
+      "id-ID": "Anomali Alokasi"
     }
   },
   {
     "module": "wms",
-    "key": "replenishment.target_order",
+    "key": "replenishment.tab_blocked",
     "translations": {
-      "en-US": "Target Order",
-      "id-ID": "Target Order"
+      "en-US": "Blocked by Other SKU",
+      "id-ID": "Tertahan SKU Lain"
     }
   },
   {
     "module": "wms",
-    "key": "replenishment.th_display_stock",
+    "key": "replenishment.tab_ready",
     "translations": {
-      "en-US": "Display Stock",
-      "id-ID": "Stok Display"
+      "en-US": "Ready to Move",
+      "id-ID": "Siap Pindah"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.tab_shortage",
+    "translations": {
+      "en-US": "Low Storage Stock",
+      "id-ID": "Stok Kurang"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.th_balance_deficit",
+    "translations": {
+      "en-US": "Display / Demand / Deficit",
+      "id-ID": "Display / Butuh / Defisit"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.th_orders_sla",
+    "translations": {
+      "en-US": "Orders & Nearest SLA",
+      "id-ID": "Order & SLA Terdekat"
     }
   },
   {
     "module": "wms",
     "key": "replenishment.th_product_sku",
     "translations": {
-      "en-US": "Product / SKU",
-      "id-ID": "Produk / SKU"
+      "en-US": "SKU & Product",
+      "id-ID": "SKU & Produk"
     }
   },
   {
     "module": "wms",
-    "key": "replenishment.th_quick_action",
+    "key": "replenishment.th_source_storage",
     "translations": {
-      "en-US": "Quick Action",
-      "id-ID": "Aksi Cepat"
+      "en-US": "Storage Source",
+      "id-ID": "Sumber Storage"
     }
   },
   {
     "module": "wms",
-    "key": "replenishment.th_suggested_storage",
+    "key": "replenishment.th_target",
     "translations": {
-      "en-US": "Suggested STORAGE Floor Source",
-      "id-ID": "Rekomendasi Lantai STORAGE Sumber"
+      "en-US": "Target",
+      "id-ID": "Tujuan"
     }
   },
   {
@@ -15355,24 +15603,16 @@
     "module": "wms",
     "key": "replenishment.to_display_label",
     "translations": {
-      "en-US": "To Destination Floor (DISPLAY)",
-      "id-ID": "Ke Lantai Tujuan (DISPLAY)"
+      "en-US": "To Destination Location (DISPLAY)",
+      "id-ID": "Ke Lokasi Tujuan (DISPLAY)"
     }
   },
   {
     "module": "wms",
-    "key": "replenishment.total_deficit_units",
+    "key": "replenishment.transfer_blocked_toast",
     "translations": {
-      "en-US": "Total Deficit Units",
-      "id-ID": "Total Defisit Unit"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "replenishment.total_hold_orders",
-    "translations": {
-      "en-US": "Total Hold Orders",
-      "id-ID": "Total Pesanan Hold"
+      "en-US": "{qty} pcs of {sku} moved to {target}. {count} released; {skipped} still blocked by other SKUs ({skus}).",
+      "id-ID": "{qty} pcs {sku} dipindahkan ke {target}. {count} order dirilis; {skipped} tertahan SKU lain ({skus})."
     }
   },
   {
@@ -15381,14 +15621,6 @@
     "translations": {
       "en-US": "Failed to process stock transfer",
       "id-ID": "Gagal memproses transfer stok"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "replenishment.transfer_from_floor_tooltip",
-    "translations": {
-      "en-US": "Click to directly transfer from this floor",
-      "id-ID": "Klik untuk langsung transfer dari lantai ini"
     }
   },
   {
@@ -15409,42 +15641,34 @@
   },
   {
     "module": "wms",
-    "key": "replenishment.urgent_deadline",
+    "key": "replenishment.transfer_released_toast",
     "translations": {
-      "en-US": "Urgent Dispatch Deadline (< 2 Hours)",
-      "id-ID": "Batas Kirim Mendesak (< 2 Jam)"
+      "en-US": "{qty} pcs of {sku} moved to {target}. {count} orders auto-released.",
+      "id-ID": "{qty} pcs {sku} dipindahkan ke {target}. {count} order otomatis dirilis."
     }
   },
   {
     "module": "wms",
-    "key": "replenishment.urgent_priority",
+    "key": "replenishment.transfer_success",
     "translations": {
-      "en-US": "Highest processing priority",
-      "id-ID": "Prioritas utama proses"
+      "en-US": "Replenishment transfer and auto-release completed.",
+      "id-ID": "Transfer replenishment dan rilis otomatis berhasil."
     }
   },
   {
     "module": "wms",
-    "key": "replenishment.verify_release_btn",
+    "key": "replenishment.view_detail_btn",
     "translations": {
-      "en-US": "Verify & Release Order",
-      "id-ID": "Verifikasi & Release Order"
+      "en-US": "View Details",
+      "id-ID": "Lihat Detail"
     }
   },
   {
     "module": "wms",
-    "key": "replenishment.waiting_handling",
+    "key": "replenishment.warehouse_global",
     "translations": {
-      "en-US": "Awaiting floor handling",
-      "id-ID": "Menunggu penanganan lantai"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "replenishment.waiting_replenish_badge",
-    "translations": {
-      "en-US": "Awaiting Floor Replenishment",
-      "id-ID": "Menunggu Replenishment Lantai"
+      "en-US": "Global",
+      "id-ID": "Global"
     }
   },
   {

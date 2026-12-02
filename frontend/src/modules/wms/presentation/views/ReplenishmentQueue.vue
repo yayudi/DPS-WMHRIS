@@ -1,70 +1,189 @@
 <script setup lang="ts">
-import { computed, onMounted, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useMagicKeys } from '@vueuse/core'
 import { useReplenishment } from '../../application/useReplenishment'
 import { useI18n } from '@/core/presentation/composables/useI18n'
+import { useFirebaseSync } from '@/core/presentation/composables/useFirebaseSync'
 import QuickTransferModal from '../components/replenishment/QuickTransferModal.vue'
+import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
 import BasePagination from '@/core/presentation/components/ui/BasePagination.vue'
 import SearchInput from '@/core/presentation/components/ui/SearchInput.vue'
-import TriStateSelect from '@/core/presentation/components/ui/TriStateSelect.vue'
 import BaseSelect from '@/core/presentation/components/ui/BaseSelect.vue'
+import type { ReplenishmentTab } from '../../domain/replenishment.entity'
 
-const { t, d } = useI18n()
+const { t, d, n } = useI18n()
 
 const {
-  filteredFulfillments,
-  paginatedFulfillments,
+  queueItems,
+  paginatedItems,
   pagination,
-  setPage,
-  setPageSize,
+  queueCounts,
+  targetBuildings,
+  sourceFloors,
   allLocations,
   loading,
-  releasingId,
   transferring,
-  selectedBuildings,
-  availableBuildings,
+  reconciling,
+  errorMessage,
+  activeTab,
   searchQuery,
-  searchBy,
-  sortBy,
+  selectedTargetBuilding,
+  selectedSourceFloor,
   hasActiveFilters,
-  resetFilters,
   soundEnabled,
-  isTransferModalOpen,
-  activeTransferContext,
-  stats,
-  loadOnHoldFulfillments,
+  selectedKeys,
+  allVisibleSelected,
+  expandedRowKeys,
+  isTransferDrawerOpen,
+  activeTransferItem,
+  activeTransferSource,
+  loadQueue,
   loadLocations,
-  openQuickTransfer,
-  closeQuickTransfer,
-  submitQuickTransfer,
-  releaseFulfillment,
-  calculateSla
+  setTab,
+  setPage,
+  setPageSize,
+  resetFilters,
+  openTransferDrawer,
+  closeTransferDrawer,
+  submitTransfer,
+  reconcileAnomalies,
+  toggleExpandRow,
+  isRowExpanded,
+  toggleSelectRow,
+  isRowSelected,
+  toggleSelectAll,
+  printBulkPickList,
+  calculateDeadlineSla
 } = useReplenishment()
 
-const searchByOptions = computed(() => [
-  { value: 'all', label: t('common.filter.all') },
-  { value: 'order', label: t('wms.replenishment.search_by_order') },
-  { value: 'product', label: t('wms.replenishment.search_by_product') },
-  { value: 'location', label: t('wms.replenishment.search_by_location') }
+const tabsConfig = computed<Array<{ id: ReplenishmentTab; label: string; count: number }>>(() => [
+  { id: 'ready', label: t('wms.replenishment.tab_ready'), count: queueCounts.value.ready },
+  { id: 'shortage', label: t('wms.replenishment.tab_shortage'), count: queueCounts.value.shortage },
+  { id: 'anomaly', label: t('wms.replenishment.tab_anomaly'), count: queueCounts.value.anomaly },
+  { id: 'blocked', label: t('wms.replenishment.tab_blocked'), count: queueCounts.value.blocked ?? 0 }
 ])
 
-const buildingOptions = computed(() =>
-  availableBuildings.value.map(bld => ({
-    id: bld,
-    label: t('wms.replenishment.building_name', { bld })
+const targetBuildingOptions = computed(() => [
+  { value: '', label: t('wms.replenishment.filter_all_targets') },
+  ...targetBuildings.value.map(bld => ({
+    value: bld,
+    label: bld === 'GLOBAL' ? t('wms.replenishment.warehouse_global') : bld
   }))
+])
+
+const sourceFloorOptions = computed(() => [
+  { value: '', label: t('wms.replenishment.filter_all_source_floors') },
+  ...sourceFloors.value.map(f => ({
+    value: f.key,
+    label: f.label
+  }))
+])
+
+const isReconcileConfirmOpen = ref(false)
+
+const showSelectionColumn = computed(() => activeTab.value === 'ready')
+
+const activeTabSkuCount = computed(() => queueItems.value.length)
+const activeTabOrderCount = computed(() => {
+  const uniqueTxIds = new Set<number>()
+  let fallbackCount = 0
+  for (const item of queueItems.value) {
+    if (Array.isArray(item.affected_orders) && item.affected_orders.length > 0) {
+      for (const ord of item.affected_orders) {
+        uniqueTxIds.add(ord.transaction_id)
+      }
+    } else {
+      fallbackCount += item.affected_order_count
+    }
+  }
+  return uniqueTxIds.size + fallbackCount
+})
+
+const activeTabTotalCount = computed(() => {
+  if (activeTab.value === 'ready') return queueCounts.value.ready
+  if (activeTab.value === 'shortage') return queueCounts.value.shortage
+  if (activeTab.value === 'anomaly') return queueCounts.value.anomaly
+  return queueCounts.value.blocked ?? 0
+})
+
+const isSourceFloorDisabled = computed(() => {
+  if (loading.value || selectedSourceFloor.value) return false
+  if (queueItems.value.length > 0) {
+    return queueItems.value.every(item => item.storage_sources.length === 0)
+  }
+  return activeTabTotalCount.value === 0 || activeTab.value === 'shortage'
+})
+
+function formatSkuCountLabel(count: number): string {
+  return t(
+    count === 1 ? 'wms.replenishment.sku_count_singular' : 'wms.replenishment.sku_count_plural',
+    { count: n(count) }
+  )
+}
+
+function formatOrderCountLabel(count: number): string {
+  return t(
+    count === 1 ? 'wms.replenishment.order_count_singular' : 'wms.replenishment.orders_count_label',
+    { count: n(count) }
+  )
+}
+
+const hasNonBuildingFilters = computed(
+  () => Boolean(searchQuery.value.trim()) || Boolean(selectedSourceFloor.value)
 )
 
-const sortOptions = computed(() => [
-  { value: 'SLA_URGENT', label: t('wms.replenishment.sort_urgent') },
-  { value: 'NEWEST', label: t('wms.replenishment.sort_newest') },
-  { value: 'OLDEST', label: t('wms.replenishment.sort_oldest') }
-])
+const reconcileConfirmDescription = computed(() => {
+  if (!hasNonBuildingFilters.value) {
+    return t('wms.replenishment.reconcile_confirm_message', {
+      skus: formatSkuCountLabel(activeTabSkuCount.value),
+      orders: formatOrderCountLabel(activeTabOrderCount.value)
+    })
+  }
+  return t('wms.replenishment.reconcile_confirm_filtered_message', {
+    skus: formatSkuCountLabel(queueCounts.value.anomaly)
+  })
+})
+
+function openReconcileConfirm(): void {
+  if (reconciling.value || queueCounts.value.anomaly === 0) return
+  isReconcileConfirmOpen.value = true
+}
+
+function closeReconcileConfirm(): void {
+  if (reconciling.value) return
+  isReconcileConfirmOpen.value = false
+}
+
+async function confirmReconcileAll(): Promise<void> {
+  if (reconciling.value) return
+  const payload = selectedTargetBuilding.value
+    ? { target_warehouse: selectedTargetBuilding.value }
+    : undefined
+  await reconcileAnomalies(payload)
+  isReconcileConfirmOpen.value = false
+}
+
+let searchDebounceTimer: ReturnType<typeof setTimeout> | null = null
+
+watch(searchQuery, () => {
+  if (searchDebounceTimer) clearTimeout(searchDebounceTimer)
+  searchDebounceTimer = setTimeout(() => {
+    void loadQueue()
+  }, 220)
+})
+
+watch([selectedTargetBuilding, selectedSourceFloor], () => {
+  void loadQueue()
+})
+
+useFirebaseSync(['WMS_REPLENISHMENT', 'WMS_DASHBOARD'], ['REFRESH_REPLENISHMENT', 'NEW_HOLD', 'REFRESH_STOCK'], () => {
+  void loadQueue({ silent: true })
+})
 
 const { Slash } = useMagicKeys()
 
 watch(Slash, pressed => {
-  if (!pressed || isTransferModalOpen.value) return
+  if (!pressed || isTransferDrawerOpen.value) return
   const active = document.activeElement as HTMLElement | null
   if (
     active &&
@@ -82,160 +201,204 @@ watch(Slash, pressed => {
 })
 
 onMounted(async () => {
-  await Promise.all([loadOnHoldFulfillments(), loadLocations()])
+  await Promise.all([loadQueue(), loadLocations()])
 })
+
+onUnmounted(() => {
+  if (searchDebounceTimer) clearTimeout(searchDebounceTimer)
+  selectedKeys.value = []
+  expandedRowKeys.value = []
+  closeTransferDrawer()
+  isReconcileConfirmOpen.value = false
+})
+
+function handleResetFilters(): void {
+  if (searchDebounceTimer) clearTimeout(searchDebounceTimer)
+  resetFilters()
+  void loadQueue()
+}
 
 function formatDateTime(dtStr: string): string {
   if (!dtStr) return '-'
   try {
-    return d(dtStr, {
-      dateStyle: 'medium',
-      timeStyle: 'short'
-    })
+    return d(dtStr, { dateStyle: 'short', timeStyle: 'short' })
   } catch {
     return dtStr
   }
 }
 
-function getSuggestedBuildings(deficits: any[]): string[] {
-  if (!deficits) return []
-  const set = new Set<string>()
-  for (const d of deficits) {
-    for (const s of d.suggested_sources || []) {
-      if (s.building) set.add(s.building)
-    }
+function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
+  if (level === 'CRITICAL') {
+    return 'border-danger/30 bg-danger/10 text-danger font-semibold'
   }
-  return Array.from(set)
+  if (level === 'WARNING') {
+    return 'border-warning/30 bg-warning/10 text-warning font-semibold'
+  }
+  return 'border-secondary/25 bg-background text-text/75'
 }
 </script>
 
 <template>
-  <div class="p-4 md:p-6 space-y-6 max-w-7xl mx-auto">
-    <!-- Page Header -->
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-      <div>
-        <h1 class="text-2xl font-bold text-text flex items-center gap-2">
-          <font-awesome-icon icon="fa-solid fa-boxes-packing" class="text-primary" />
+  <div class="p-3 md:p-4 space-y-3">
+    <!-- Compact Header Bar -->
+    <header class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-secondary/20">
+      <div class="flex items-center gap-3 min-w-0">
+        <h1 class="text-lg font-bold text-text tracking-tight truncate">
           {{ t('wms.replenishment.title') }}
         </h1>
-        <p class="text-sm text-text/70 mt-1">
-          {{ t('wms.replenishment.subtitle') }}
-        </p>
+        <span
+          data-testid="header-active-summary"
+          class="hidden sm:inline-flex items-center gap-1.5 text-xs text-text/65 tabular-nums border-l border-secondary/25 pl-3"
+        >
+          <span>{{ formatSkuCountLabel(activeTabSkuCount) }}</span>
+          <span>•</span>
+          <span>{{ formatOrderCountLabel(activeTabOrderCount) }}</span>
+        </span>
       </div>
-      <div class="flex items-center gap-2 self-start md:self-auto">
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button
+          v-if="showSelectionColumn && selectedKeys.length > 0"
+          type="button"
+          data-testid="bulk-print-btn"
+          class="px-3 py-1.5 rounded-lg border border-primary/40 bg-primary/10 hover:bg-primary/20 text-primary text-xs font-semibold inline-flex items-center gap-1.5 transition-colors tabular-nums"
+          @click="printBulkPickList()"
+        >
+          <font-awesome-icon icon="fa-solid fa-print" />
+          <span>{{ t('wms.replenishment.bulk_print_btn', { count: selectedKeys.length }) }}</span>
+        </button>
+
         <button
           type="button"
           :class="
             soundEnabled
-              ? 'bg-primary/20 text-primary border-primary/40'
-              : 'bg-secondary/30 text-text/70 border-secondary/40'
+              ? 'border-primary/40 bg-primary/10 text-primary'
+              : 'border-secondary/30 bg-surface text-text/70 hover:text-text'
           "
-          class="px-3.5 py-2 border rounded-xl text-xs font-semibold flex items-center gap-2 transition"
+          class="px-2.5 py-1.5 border rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
           :title="
             soundEnabled ? t('wms.replenishment.sound_active_title') : t('wms.replenishment.sound_inactive_title')
           "
           @click="soundEnabled = !soundEnabled"
         >
           <font-awesome-icon :icon="soundEnabled ? 'fa-solid fa-volume-high' : 'fa-solid fa-volume-xmark'" />
-          <span>{{ soundEnabled ? t('wms.replenishment.sound_active') : t('wms.replenishment.sound_inactive') }}</span>
+          <span class="hidden md:inline">
+            {{ soundEnabled ? t('wms.replenishment.sound_active') : t('wms.replenishment.sound_inactive') }}
+          </span>
         </button>
 
         <button
           type="button"
           :disabled="loading"
-          class="px-4 py-2 bg-secondary/30 hover:bg-secondary/50 text-text rounded-xl text-xs font-semibold flex items-center gap-2 transition disabled:opacity-50"
-          @click="loadOnHoldFulfillments"
+          data-testid="refresh-queue-btn"
+          class="px-3 py-1.5 rounded-lg border border-secondary/30 bg-surface hover:bg-secondary/15 text-text text-xs font-semibold inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
+          @click="loadQueue()"
         >
           <font-awesome-icon icon="fa-solid fa-rotate" :class="{ 'animate-spin': loading }" />
           <span>{{ t('common.btn.refresh') }}</span>
         </button>
       </div>
-    </div>
+    </header>
 
-    <!-- Stats Overview Cards -->
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-      <div class="p-4 bg-surface rounded-2xl border border-secondary/30 shadow-xs">
-        <div class="text-xs text-text/70 font-medium">{{ t('wms.replenishment.total_hold_orders') }}</div>
-        <div class="text-2xl font-extrabold text-text mt-1">{{ stats.total }}</div>
-        <div class="text-[11px] text-text/60 mt-1">{{ t('wms.replenishment.waiting_handling') }}</div>
+    <!-- Operational Tabs + Filter Toolbar -->
+    <div class="space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-secondary/20">
+        <nav class="flex items-center gap-1 -mb-px" role="tablist">
+          <button
+            v-for="tab in tabsConfig"
+            :key="tab.id"
+            type="button"
+            role="tab"
+            :aria-selected="activeTab === tab.id"
+            :data-testid="`tab-${tab.id}`"
+            class="px-3 py-2 text-xs font-semibold border-b-2 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
+            :class="
+              activeTab === tab.id
+                ? 'border-primary text-primary'
+                : 'border-transparent text-text/65 hover:text-text hover:border-secondary/40'
+            "
+            @click="setTab(tab.id)"
+          >
+            <span>{{ tab.label }}</span>
+            <span
+              class="px-1.5 py-0.5 rounded text-[11px] font-bold tabular-nums"
+              :class="activeTab === tab.id ? 'bg-primary/15 text-primary' : 'bg-secondary/15 text-text/75'"
+            >
+              {{ n(tab.count) }}
+            </span>
+          </button>
+        </nav>
+
+        <button
+          v-if="activeTab === 'anomaly' && queueCounts.anomaly > 0"
+          type="button"
+          :disabled="reconciling"
+          data-testid="reconcile-all-btn"
+          class="mb-1.5 px-3 py-1 rounded-lg border border-warning/40 bg-warning/10 hover:bg-warning/20 text-warning text-xs font-semibold inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
+          @click="openReconcileConfirm()"
+        >
+          <font-awesome-icon icon="fa-solid fa-wand-magic-sparkles" :class="{ 'animate-spin': reconciling }" />
+          <span>{{ t('wms.replenishment.reconcile_all_btn') }}</span>
+        </button>
       </div>
 
-      <div class="p-4 bg-surface rounded-2xl border border-danger/30 shadow-xs">
-        <div class="text-xs text-danger font-semibold flex items-center gap-1.5">
-          <span class="w-2 h-2 rounded-full bg-danger animate-pulse"></span>
-          {{ t('wms.replenishment.urgent_deadline') }}
-        </div>
-        <div class="text-2xl font-extrabold text-danger mt-1">{{ stats.criticalCount }}</div>
-        <div class="text-[11px] text-danger/80 mt-1">{{ t('wms.replenishment.urgent_priority') }}</div>
-      </div>
-
-      <div class="p-4 bg-surface rounded-2xl border border-warning/30 shadow-xs">
-        <div class="text-xs text-warning font-semibold">{{ t('wms.replenishment.ready_to_replenish') }}</div>
-        <div class="text-2xl font-extrabold text-warning mt-1">{{ stats.holdCount }}</div>
-        <div class="text-[11px] text-text/60 mt-1">{{ t('wms.replenishment.storage_stock_available') }}</div>
-      </div>
-
-      <div class="p-4 bg-surface rounded-2xl border border-primary/30 shadow-xs">
-        <div class="text-xs text-primary font-semibold">{{ t('wms.replenishment.total_deficit_units') }}</div>
-        <div class="text-2xl font-extrabold text-primary mt-1">{{ stats.totalDeficitUnits }} pcs</div>
-        <div class="text-[11px] text-text/60 mt-1">{{ t('wms.replenishment.must_move_display') }}</div>
-      </div>
-    </div>
-
-    <!-- Filter & Search Toolbar -->
-    <div class="flex flex-col sm:flex-row sm:flex-wrap xl:flex-nowrap sm:items-center justify-between gap-3 w-full">
-      <div class="flex flex-col sm:flex-row sm:flex-wrap xl:flex-nowrap sm:items-center gap-3 w-full sm:w-auto sm:flex-1 min-w-0">
-        <div class="w-full sm:flex-1 sm:min-w-[220px] sm:max-w-md min-w-0">
+      <!-- Filter Controls -->
+      <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+        <div class="w-full sm:flex-1 sm:min-w-[240px] min-w-0">
           <SearchInput
             v-model="searchQuery"
-            v-model:search-by="searchBy"
-            :search-by-options="searchByOptions"
             input-id="global-search-input"
             :placeholder="t('wms.replenishment.search_placeholder')"
           />
         </div>
 
-        <div class="w-full sm:w-auto sm:max-w-[210px] shrink-0">
-          <TriStateSelect
-            v-model="selectedBuildings"
-            :options="buildingOptions"
-            label="label"
-            track-by="id"
-            :placeholder="t('common.filter.all_buildings')"
-            :label-prefix="t('common.label.building')"
-            :searchable="true"
-          />
-        </div>
-
-        <div class="w-full sm:w-auto sm:max-w-[260px] shrink-0">
+        <div class="w-full sm:w-[210px] shrink-0" data-testid="target-building-filter">
           <BaseSelect
-            v-model="sortBy"
-            :options="sortOptions"
-            class="w-full h-[42px]"
-            :class="[sortBy !== 'SLA_URGENT' ? 'ring-1 ring-primary/50 rounded-lg' : '']"
-            :placeholder="t('common.filter.order')"
-            :label-prefix="t('common.filter.order')"
-            :placeholder-values="[]"
+            v-model="selectedTargetBuilding"
+            :options="targetBuildingOptions"
             label="label"
             track-by="value"
+            :label-prefix="t('wms.replenishment.th_target')"
+            :placeholder="t('wms.replenishment.filter_all_targets')"
+            :placeholder-values="[null, '']"
             :searchable="false"
+            clearable
+            clear-value=""
             emit-value
           />
         </div>
-      </div>
 
-      <div class="flex items-center justify-end gap-2 shrink-0 sm:ml-auto">
-        <span
-          class="px-3 h-[42px] inline-flex items-center text-xs font-semibold rounded-lg bg-secondary/10 border border-secondary/20 text-text/70 whitespace-nowrap"
+        <div
+          class="w-full sm:w-[235px] shrink-0"
+          data-testid="source-floor-filter"
+          :title="isSourceFloorDisabled ? t('wms.replenishment.no_storage_filter_tooltip') : undefined"
         >
-          {{ filteredFulfillments.length }} / {{ stats.total }}
-        </span>
+          <BaseSelect
+            v-model="selectedSourceFloor"
+            :options="sourceFloorOptions"
+            label="label"
+            track-by="value"
+            :label-prefix="t('wms.replenishment.filter_source_prefix')"
+            :placeholder="
+              isSourceFloorDisabled
+                ? t('wms.replenishment.no_storage_filter_placeholder')
+                : t('wms.replenishment.filter_all_source_floors')
+            "
+            :placeholder-values="[null, '']"
+            :searchable="true"
+            :disabled="isSourceFloorDisabled"
+            clearable
+            clear-value=""
+            emit-value
+          />
+        </div>
 
         <button
           v-if="hasActiveFilters"
           type="button"
-          @click="resetFilters"
-          class="px-3 h-[42px] text-xs font-semibold rounded-lg border border-secondary/20 text-text/70 hover:text-text hover:bg-secondary/10 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
+          data-testid="reset-filters-btn"
+          class="px-3 h-[42px] text-xs font-semibold rounded-lg border border-secondary/30 bg-surface text-text/75 hover:text-text hover:bg-secondary/15 transition-colors inline-flex items-center justify-center gap-1.5 shrink-0"
+          @click="handleResetFilters"
         >
           <font-awesome-icon icon="fa-solid fa-rotate-left" />
           <span>{{ t('common.btn.reset') }}</span>
@@ -243,251 +406,348 @@ function getSuggestedBuildings(deficits: any[]): string[] {
       </div>
     </div>
 
-    <!-- Fulfillment Cards List -->
-    <div v-if="loading && filteredFulfillments.length === 0" class="py-16 text-center">
-      <div class="inline-block animate-spin text-3xl text-primary mb-2">⟳</div>
-      <div class="text-sm text-text/70">{{ t('wms.replenishment.loading_queue') }}</div>
-    </div>
-
+    <!-- Error State -->
     <div
-      v-else-if="filteredFulfillments.length === 0 && hasActiveFilters"
-      class="py-16 px-4 bg-surface rounded-2xl border border-secondary/20 text-center space-y-3"
+      v-if="errorMessage && queueItems.length === 0"
+      class="px-4 py-6 rounded-lg border border-danger/30 bg-danger/5 flex items-center justify-between gap-3 text-xs"
     >
-      <div class="text-3xl text-text/40">
-        <font-awesome-icon icon="fa-solid fa-magnifying-glass" />
-      </div>
-      <div class="text-base font-bold text-text">{{ t('common.empty.no_data') }}</div>
+      <span class="text-danger font-medium">{{ errorMessage }}</span>
       <button
         type="button"
-        @click="resetFilters"
-        class="px-4 py-2 text-xs font-semibold rounded-lg border border-secondary/30 text-text hover:bg-secondary/10 transition-colors inline-flex items-center gap-1.5"
+        class="px-3 py-1.5 rounded-lg border border-danger/40 text-danger hover:bg-danger/10 font-semibold"
+        @click="loadQueue()"
       >
-        <font-awesome-icon icon="fa-solid fa-rotate-left" />
-        <span>{{ t('common.btn.reset') }}</span>
+        {{ t('common.btn.retry') }}
       </button>
     </div>
 
-    <div
-      v-else-if="filteredFulfillments.length === 0"
-      class="py-16 px-4 bg-surface rounded-2xl border border-secondary/20 text-center space-y-2"
-    >
-      <font-awesome-icon icon="fa-solid fa-check" class="text-4xl text-success" />
-      <div class="text-base font-bold text-text">{{ t('wms.replenishment.empty_title') }}</div>
-      <p class="text-xs text-text/70 max-w-md mx-auto">
-        {{ t('wms.replenishment.empty_desc') }}
-      </p>
-    </div>
+    <!-- High-Density SKU Table -->
+    <div class="border border-secondary/25 rounded-lg bg-surface overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr
+            class="border-b border-secondary/25 bg-background/80 text-[11px] font-semibold uppercase tracking-wide text-text/65"
+          >
+            <th v-if="showSelectionColumn" class="py-2 px-2.5 w-9 text-center">
+              <input
+                type="checkbox"
+                :checked="allVisibleSelected"
+                :disabled="queueItems.length === 0"
+                class="rounded border-secondary/50 accent-primary cursor-pointer"
+                :aria-label="t('common.select.select_all')"
+                @change="toggleSelectAll"
+              />
+            </th>
+            <th class="py-2 px-3">{{ t('wms.replenishment.th_product_sku') }}</th>
+            <th class="py-2 px-2.5 w-24">{{ t('wms.replenishment.th_target') }}</th>
+            <th class="py-2 px-3 whitespace-nowrap">{{ t('wms.replenishment.th_orders_sla') }}</th>
+            <th class="py-2 px-3 whitespace-nowrap">{{ t('wms.replenishment.th_balance_deficit') }}</th>
+            <th class="py-2 px-3">{{ t('wms.replenishment.th_source_storage') }}</th>
+            <th class="py-2 px-3 text-right w-32">{{ t('common.label.actions') }}</th>
+          </tr>
+        </thead>
 
-    <div v-else class="space-y-4">
-      <div
-        v-for="fulfillment in paginatedFulfillments"
-        :key="fulfillment.transaction_id"
-        class="bg-surface rounded-2xl border transition overflow-hidden"
-        :class="{
-          'border-danger/60 shadow-xs shadow-danger/10': calculateSla(fulfillment.created_at).level === 'CRITICAL',
-          'border-warning/50 shadow-xs shadow-warning/5': calculateSla(fulfillment.created_at).level === 'WARNING',
-          'border-secondary/30 hover:border-secondary/60': calculateSla(fulfillment.created_at).level === 'NORMAL'
-        }"
-      >
-        <!-- Card Header -->
-        <div class="p-4 bg-secondary/10 border-b border-secondary/20 flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-3">
-            <span
-              class="font-mono font-bold text-sm text-text px-2.5 py-1 bg-surface rounded-lg border border-secondary/40"
-            >
-              {{ fulfillment.reference_id }}
-            </span>
-            <span class="text-xs px-2 py-0.5 rounded-md bg-secondary/30 font-medium text-text/80">
-              {{ fulfillment.reference_type }}
-            </span>
-            <span
-              v-if="fulfillment.assigned_building"
-              class="text-xs px-2 py-0.5 rounded-md bg-primary/10 border border-primary/20 text-primary font-semibold"
-            >
-              {{ fulfillment.assigned_building }}
-            </span>
-            <span
-              v-else-if="getSuggestedBuildings(fulfillment.deficits).length > 0"
-              class="text-xs px-2 py-0.5 rounded-md bg-primary/10 border border-primary/20 text-primary font-semibold"
-            >
-              {{ getSuggestedBuildings(fulfillment.deficits).join(', ') }}
-            </span>
+        <tbody class="divide-y divide-secondary/15 text-xs">
+          <!-- Loading Skeleton -->
+          <tr v-if="loading && queueItems.length === 0">
+            <td :colspan="showSelectionColumn ? 7 : 6" class="py-12 text-center text-text/65">
+              <span class="inline-block animate-spin text-primary mr-2">⟳</span>
+              <span>{{ t('wms.replenishment.loading_queue') }}</span>
+            </td>
+          </tr>
 
-            <!-- Batas Waktu Urgency Badge -->
-            <span
-              v-if="calculateSla(fulfillment.created_at).level === 'CRITICAL'"
-              class="text-xs px-2.5 py-0.5 rounded-full bg-danger/15 border border-danger/30 text-danger font-bold flex items-center gap-1.5 animate-pulse"
-            >
-              <font-awesome-icon icon="fa-solid fa-triangle-exclamation" />
-              <span>{{
-                t('wms.replenishment.deadline_urgent', { time: calculateSla(fulfillment.created_at).formattedText })
-              }}</span>
-            </span>
-            <span
-              v-else-if="calculateSla(fulfillment.created_at).level === 'WARNING'"
-              class="text-xs px-2.5 py-0.5 rounded-full bg-warning/15 border border-warning/30 text-warning font-semibold flex items-center gap-1.5"
-            >
-              <font-awesome-icon icon="fa-solid fa-clock" />
-              <span>{{
-                t('wms.replenishment.deadline_text', { time: calculateSla(fulfillment.created_at).formattedText })
-              }}</span>
-            </span>
-            <span v-else class="text-xs px-2 py-0.5 rounded-md bg-secondary/20 text-text/70 border border-secondary/30">
-              <span>{{
-                t('wms.replenishment.deadline_text', { time: calculateSla(fulfillment.created_at).formattedText })
-              }}</span>
-            </span>
-          </div>
+          <!-- Empty State -->
+          <tr v-else-if="queueItems.length === 0">
+            <td :colspan="showSelectionColumn ? 7 : 6" class="py-12 px-4 text-center">
+              <div class="text-sm font-semibold text-text">
+                {{
+                  hasActiveFilters
+                    ? t('common.empty.no_data')
+                    : activeTab === 'anomaly'
+                      ? t('wms.replenishment.empty_anomaly_title')
+                      : t('wms.replenishment.empty_title')
+                }}
+              </div>
+              <div class="text-xs text-text/65 mt-1">
+                {{ hasActiveFilters ? t('wms.replenishment.empty_filtered_desc') : t('wms.replenishment.empty_desc') }}
+              </div>
+            </td>
+          </tr>
 
-          <div class="flex items-center gap-3">
-            <span
-              v-if="fulfillment.status === 'HOLD_REPLENISHMENT'"
-              class="text-xs px-2.5 py-1 rounded-full bg-warning/15 border border-warning/30 text-warning font-semibold flex items-center gap-1.5"
-            >
-              <span class="w-1.5 h-1.5 rounded-full bg-warning"></span>
-              {{ t('wms.replenishment.waiting_replenish_badge') }}
-            </span>
-            <span
-              v-else-if="fulfillment.status === 'OUT_OF_STOCK'"
-              class="text-xs px-2.5 py-1 rounded-full bg-danger/15 border border-danger/30 text-danger font-semibold flex items-center gap-1.5"
-            >
-              <span class="w-1.5 h-1.5 rounded-full bg-danger"></span>
-              {{ t('wms.replenishment.out_of_stock_badge') }}
-            </span>
-            <span v-else class="text-xs px-2 py-0.5 rounded bg-secondary/30 text-text/70">
-              {{ fulfillment.status }}
-            </span>
+          <!-- Data Rows -->
+          <template v-for="item in paginatedItems" :key="item.key">
+            <tr class="hover:bg-secondary/5 transition-colors align-middle" :data-testid="`sku-row-${item.sku}`">
+              <!-- Selection Checkbox -->
+              <td v-if="showSelectionColumn" class="py-2 px-2.5 text-center">
+                <input
+                  type="checkbox"
+                  :checked="isRowSelected(item.key)"
+                  class="rounded border-secondary/50 accent-primary cursor-pointer"
+                  :aria-label="item.sku"
+                  @change="toggleSelectRow(item.key)"
+                />
+              </td>
 
-            <span class="text-xs text-text/60">
-              {{ formatDateTime(fulfillment.created_at) }}
-            </span>
-          </div>
-        </div>
+              <!-- Compact 2-Line SKU + Product Name -->
+              <td class="py-2 px-3 max-w-[260px]">
+                <div class="font-mono font-bold text-text tabular-nums leading-tight truncate">
+                  {{ item.sku }}
+                </div>
+                <div class="text-[11px] text-text/70 leading-tight truncate mt-0.5" :title="item.product_name">
+                  {{ item.product_name || '-' }}
+                </div>
+              </td>
 
-        <!-- Deficit Breakdown Table -->
-        <div class="p-4 overflow-x-auto">
-          <table class="w-full text-left text-xs">
-            <thead>
-              <tr class="text-text/60 border-b border-secondary/20 pb-2">
-                <th class="py-2 font-semibold">{{ t('wms.replenishment.th_product_sku') }}</th>
-                <th class="py-2 text-center font-semibold">{{ t('wms.replenishment.target_order') }}</th>
-                <th class="py-2 text-center font-semibold">{{ t('wms.replenishment.th_display_stock') }}</th>
-                <th class="py-2 text-center font-semibold text-danger">{{ t('wms.replenishment.deficit_less') }}</th>
-                <th class="py-2 font-semibold">{{ t('wms.replenishment.th_suggested_storage') }}</th>
-                <th class="py-2 text-right font-semibold">{{ t('wms.replenishment.th_quick_action') }}</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-secondary/10">
-              <tr v-if="!fulfillment.deficits || fulfillment.deficits.length === 0">
-                <td colspan="6" class="py-4 text-center text-text/60 italic">
-                  {{ t('wms.replenishment.empty_deficits') }}
-                </td>
-              </tr>
-              <tr v-for="deficit in fulfillment.deficits" :key="deficit.product_id" class="hover:bg-secondary/5">
-                <!-- Product / SKU -->
-                <td class="py-3 pr-3">
-                  <div class="font-mono font-bold text-primary">{{ deficit.sku || 'SKU-' + deficit.product_id }}</div>
-                  <div class="text-text font-medium text-xs mt-0.5">{{ deficit.product_name }}</div>
-                </td>
+              <!-- Target Warehouse -->
+              <td class="py-2 px-2.5">
+                <span
+                  class="px-1.5 py-0.5 rounded border border-secondary/30 bg-background font-mono font-semibold text-[11px] text-text tabular-nums"
+                >
+                  {{
+                    item.target_warehouse === 'GLOBAL' ? t('wms.replenishment.warehouse_global') : item.target_warehouse
+                  }}
+                </span>
+              </td>
 
-                <!-- Target Qty -->
-                <td class="py-3 px-2 text-center font-semibold text-text">{{ deficit.target_quantity }} pcs</td>
-
-                <!-- Display Qty -->
-                <td class="py-3 px-2 text-center text-text/80 font-medium">
-                  {{ deficit.display_available_quantity }} pcs
-                </td>
-
-                <!-- Deficit Qty -->
-                <td class="py-3 px-2 text-center font-bold text-danger">-{{ deficit.deficit_quantity }} pcs</td>
-
-                <!-- Suggested Sources -->
-                <td class="py-3 px-2">
-                  <div
-                    v-if="deficit.suggested_sources && deficit.suggested_sources.length > 0"
-                    class="flex flex-wrap gap-1.5"
+              <!-- Order Count & Humanized SLA Trigger -->
+              <td class="py-2 px-3 whitespace-nowrap">
+                <button
+                  type="button"
+                  :data-testid="`expand-orders-${item.sku}`"
+                  class="inline-flex items-center gap-1.5 text-left hover:text-primary transition-colors group rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 focus-visible:ring-offset-1"
+                  @click="toggleExpandRow(item.key)"
+                >
+                  <span
+                    class="font-semibold text-text group-hover:text-primary tabular-nums underline decoration-secondary/40 underline-offset-2"
                   >
-                    <button
-                      v-for="source in deficit.suggested_sources"
-                      :key="source.location_id"
-                      type="button"
-                      class="px-2 py-1 rounded bg-secondary/20 hover:bg-secondary/40 border border-secondary/30 flex items-center gap-1.5 transition text-[11px]"
-                      :title="t('wms.replenishment.transfer_from_floor_tooltip')"
-                      @click="openQuickTransfer(fulfillment, deficit, source)"
-                    >
-                      <span class="font-mono font-bold text-text">{{ source.location_code }}</span>
-                      <span class="text-success font-semibold">({{ source.available_quantity }} pcs)</span>
-                    </button>
-                  </div>
-                  <span v-else class="text-[11px] text-danger/80 italic">
-                    {{ t('wms.replenishment.no_storage_stock') }}
+                    {{ formatOrderCountLabel(item.affected_order_count) }}
                   </span>
-                </td>
-
-                <!-- Action button -->
-                <td class="py-3 pl-3 text-right">
-                  <button
-                    type="button"
-                    class="px-3 py-1.5 bg-primary/10 hover:bg-primary/20 text-primary border border-primary/30 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition"
-                    @click="openQuickTransfer(fulfillment, deficit)"
+                  <span
+                    class="px-1.5 py-0.5 rounded border text-[11px] tabular-nums"
+                    :class="
+                      slaBadgeClass(calculateDeadlineSla(item.earliest_deadline || item.earliest_created_at).level)
+                    "
                   >
-                    <font-awesome-icon icon="fa-solid fa-truck-ramp-box" />
-                    <span>{{ t('wms.replenishment.move_floor_btn') }}</span>
-                  </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+                    {{ calculateDeadlineSla(item.earliest_deadline || item.earliest_created_at).formattedText }}
+                  </span>
+                  <font-awesome-icon
+                    icon="fa-solid fa-chevron-down"
+                    class="text-[10px] text-text/45 transition-transform duration-150"
+                    :class="{ 'rotate-180': isRowExpanded(item.key) }"
+                  />
+                </button>
+              </td>
 
-        <!-- Card Footer Actions -->
-        <div
-          class="p-3 px-4 bg-secondary/5 border-t border-secondary/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
-        >
-          <div class="text-[11px] text-text/70 flex items-center gap-1.5">
-            <font-awesome-icon icon="fa-solid fa-circle-info" class="text-primary/70" />
-            <span>
-              {{ t('wms.replenishment.footer_hint_prefix')
-              }}<strong v-if="fulfillment.assigned_building">
-                ({{ t('wms.replenishment.building_name', { bld: fulfillment.assigned_building }) }})</strong
-              >, {{ t('wms.replenishment.footer_hint_suffix') }}
-            </span>
-          </div>
+              <!-- Display vs Demand vs Deficit -->
+              <td class="py-2 px-3 whitespace-nowrap tabular-nums">
+                <div class="text-text/80 leading-tight">
+                  <span>{{ t('wms.replenishment.col_display_short') }} {{ n(item.display_available_qty) }}</span>
+                  <span class="mx-1 text-text/40">•</span>
+                  <span>{{ t('wms.replenishment.col_demand_short') }} {{ n(item.total_held_qty) }}</span>
+                </div>
+                <div class="leading-tight mt-0.5 flex items-center gap-1.5 flex-wrap">
+                  <span v-if="item.deficit_qty > 0" class="font-bold text-danger">
+                    {{ t('wms.replenishment.shortfall_pcs', { count: n(item.deficit_qty) }) }}
+                  </span>
+                  <span v-else-if="item.status === 'blocked' || item.is_blocked_only" class="font-semibold text-warning">
+                    {{ t('wms.replenishment.blocked_other_sku_label') }}
+                  </span>
+                  <span v-else class="font-semibold text-success">
+                    {{ t('wms.replenishment.ready_to_reconcile_label') }}
+                  </span>
+                  <span
+                    v-if="(item.blocked_order_count ?? 0) > 0 && item.status === 'anomaly'"
+                    class="px-1.5 py-0.2 rounded border border-warning/30 bg-warning/10 text-warning text-[10px] font-medium"
+                  >
+                    +{{ item.blocked_order_count }} blocked
+                  </span>
+                </div>
+                <div
+                  v-if="(item.blocking_skus?.length ?? 0) > 0 && item.deficit_qty === 0"
+                  class="text-[10px] text-text/65 font-mono truncate max-w-[220px]"
+                  :title="item.blocking_skus?.join(', ')"
+                >
+                  {{ t('wms.replenishment.blocking_skus_prefix', { skus: item.blocking_skus?.join(', ') ?? '' }) }}
+                </div>
+              </td>
 
-          <div class="flex items-center gap-2 self-end sm:self-auto">
-            <button
-              type="button"
-              :disabled="releasingId === fulfillment.transaction_id"
-              class="px-4 py-2 bg-success hover:bg-success/90 text-white rounded-xl text-xs font-bold inline-flex items-center gap-2 shadow-sm transition disabled:opacity-50"
-              @click="releaseFulfillment(fulfillment)"
-            >
-              <span v-if="releasingId === fulfillment.transaction_id" class="animate-spin">⟳</span>
-              <font-awesome-icon v-else icon="fa-solid fa-check" />
-              <span>{{ t('wms.replenishment.verify_release_btn') }}</span>
-            </button>
-          </div>
-        </div>
-      </div>
+              <!-- Primary Recommended Storage Source -->
+              <td class="py-2 px-3">
+                <div v-if="item.storage_sources.length > 0" class="space-y-0.5">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="font-mono font-semibold text-text">
+                      {{ item.storage_sources[0].location_code }}
+                    </span>
+                    <span class="text-text/80 font-medium tabular-nums">
+                      ({{ n(item.storage_sources[0].available_quantity) }} pcs)
+                    </span>
+                    <span v-if="item.storage_sources.length > 1" class="text-[11px] text-text/60 tabular-nums">
+                      +{{ item.storage_sources.length - 1 }}
+                    </span>
+                    <span
+                      v-if="item.status === 'shortage' && item.is_partial"
+                      class="px-1.5 py-0.2 rounded border border-warning/30 bg-warning/10 text-warning text-[10px] font-semibold"
+                    >
+                      {{ t('common.status.partial') }}
+                    </span>
+                  </div>
+                  <div
+                    v-if="item.storage_sources[0].primary_coordinate"
+                    class="text-[11px] text-text/60 font-mono truncate max-w-[220px]"
+                  >
+                    {{ item.storage_sources[0].primary_coordinate }}
+                  </div>
+                </div>
+                <span v-else class="text-text/55 tabular-nums">
+                  {{ t('wms.replenishment.storage_zero_label') }}
+                </span>
+              </td>
+
+              <!-- Single Decisive Action -->
+              <td class="py-2 px-3 text-right whitespace-nowrap">
+                <button
+                  v-if="item.status === 'blocked' || item.is_blocked_only"
+                  type="button"
+                  disabled
+                  :data-testid="`reconcile-disabled-btn-${item.sku}`"
+                  :title="t('wms.replenishment.blocking_skus_prefix', { skus: item.blocking_skus?.join(', ') ?? '-' })"
+                  class="px-2.5 py-1 rounded-md border border-secondary/30 bg-background text-text/45 font-semibold text-xs cursor-not-allowed opacity-65"
+                >
+                  {{ t('wms.replenishment.reconcile_btn') }}
+                </button>
+                <button
+                  v-else-if="item.status === 'anomaly'"
+                  type="button"
+                  :disabled="reconciling"
+                  :data-testid="`reconcile-btn-${item.sku}`"
+                  class="px-2.5 py-1 rounded-md border border-warning/40 bg-warning/10 hover:bg-warning/20 text-warning font-semibold text-xs transition-colors disabled:opacity-50"
+                  @click="
+                    reconcileAnomalies({
+                      product_id: item.product_id,
+                      target_warehouse: item.target_warehouse
+                    })
+                  "
+                >
+                  {{ t('wms.replenishment.reconcile_btn') }}
+                </button>
+                <button
+                  v-else-if="item.total_storage_qty > 0"
+                  type="button"
+                  :data-testid="`move-stock-btn-${item.sku}`"
+                  class="px-3 py-1 rounded-md bg-primary hover:bg-primary/90 text-white font-semibold text-xs transition-colors"
+                  @click="openTransferDrawer(item)"
+                >
+                  {{ t('wms.replenishment.move_stock_btn') }}
+                </button>
+                <button
+                  v-else
+                  type="button"
+                  :data-testid="`detail-btn-${item.sku}`"
+                  class="px-2.5 py-1 rounded-md border border-secondary/35 bg-background hover:bg-secondary/15 text-text/75 font-medium text-xs transition-colors"
+                  @click="toggleExpandRow(item.key)"
+                >
+                  {{ t('wms.replenishment.view_detail_btn') }}
+                </button>
+              </td>
+            </tr>
+
+            <!-- Expandable Affected Orders Row -->
+            <tr v-if="isRowExpanded(item.key)" :data-testid="`expanded-orders-${item.sku}`" class="bg-background/60">
+              <td :colspan="showSelectionColumn ? 7 : 6" class="px-6 py-2.5 border-t border-secondary/15">
+                <div class="text-[11px] font-semibold text-text/65 uppercase tracking-wide mb-1.5">
+                  {{ t('wms.replenishment.affected_orders_heading', { sku: item.sku }) }}
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-1.5">
+                  <div
+                    v-for="ord in item.affected_orders"
+                    :key="ord.transaction_id"
+                    class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded border border-secondary/20 bg-surface text-xs tabular-nums"
+                  >
+                    <div class="min-w-0">
+                      <span class="font-mono font-semibold text-text">{{ ord.reference_id }}</span>
+                      <span class="ml-1.5 text-[11px] text-text/55 font-mono">({{ ord.transaction_no }})</span>
+                      <div
+                        v-if="ord.is_blocked_by_other_sku && (ord.blocking_skus?.length ?? 0) > 0"
+                        class="text-[10px] text-warning font-mono truncate mt-0.5"
+                      >
+                        {{ t('wms.replenishment.blocking_skus_prefix', { skus: ord.blocking_skus?.join(', ') ?? '' }) }}
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                      <span class="font-bold text-text">{{ n(ord.qty) }} pcs</span>
+                      <span
+                        class="px-1.5 py-0.5 rounded border text-[10px]"
+                        :class="slaBadgeClass(calculateDeadlineSla(ord.deadline).level)"
+                        :title="formatDateTime(ord.deadline)"
+                      >
+                        {{ calculateDeadlineSla(ord.deadline).formattedText }}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
     </div>
 
-    <!-- Pagination -->
-    <div v-if="filteredFulfillments.length > 0" class="pt-2">
+    <!-- Compact Pagination -->
+    <div v-if="queueItems.length > 0" class="pt-1">
       <BasePagination
         :pagination="pagination"
-        :limit-options="[5, 10, 20, 50]"
+        :limit-options="[15, 30, 50, 100]"
         @change-page="setPage"
         @update:limit="setPageSize"
       />
     </div>
 
-    <!-- Quick Transfer Modal -->
+    <!-- Single-Step SKU Replenishment Drawer -->
     <QuickTransferModal
-      :show="isTransferModalOpen"
-      :context="activeTransferContext"
+      :show="isTransferDrawerOpen"
+      :item="activeTransferItem"
+      :initial-source="activeTransferSource"
       :locations="allLocations"
       :loading="transferring"
-      @close="closeQuickTransfer"
-      @confirm="submitQuickTransfer"
+      @close="closeTransferDrawer"
+      @confirm="submitTransfer"
     />
+
+    <!-- Reconcile All Confirmation Modal -->
+    <BaseModal
+      :show="isReconcileConfirmOpen"
+      :title="t('wms.replenishment.reconcile_confirm_title')"
+      max-width="max-w-md"
+      @close="closeReconcileConfirm"
+    >
+      <p class="text-sm text-text/85 leading-relaxed" data-testid="reconcile-confirm-message">
+        {{ reconcileConfirmDescription }}
+      </p>
+      <template #footer>
+        <button
+          type="button"
+          :disabled="reconciling"
+          data-testid="cancel-reconcile-confirm-btn"
+          class="px-3 py-1.5 rounded-lg border border-secondary/35 bg-surface hover:bg-secondary/15 text-text text-xs font-semibold transition-colors disabled:opacity-50"
+          @click="closeReconcileConfirm"
+        >
+          {{ t('common.btn.cancel') }}
+        </button>
+        <button
+          type="button"
+          :disabled="reconciling"
+          data-testid="confirm-reconcile-all-btn"
+          class="px-3.5 py-1.5 rounded-lg bg-warning hover:bg-warning/90 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors disabled:opacity-60"
+          @click="confirmReconcileAll"
+        >
+          <font-awesome-icon
+            v-if="reconciling"
+            icon="fa-solid fa-spinner"
+            class="animate-spin"
+          />
+          <span>{{ t('wms.replenishment.reconcile_confirm_submit') }}</span>
+        </button>
+      </template>
+    </BaseModal>
   </div>
 </template>
