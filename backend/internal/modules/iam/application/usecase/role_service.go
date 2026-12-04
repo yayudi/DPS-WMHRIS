@@ -1,15 +1,18 @@
+// Package usecase implements the application business logic for the IAM bounded context.
 package usecase
 
 import (
 	"context"
-	"errors"
 	"log"
 	"strconv"
 
 	iam_dto "github.com/dps-wmhris/backend/internal/modules/iam/application/dto"
+	"github.com/dps-wmhris/backend/internal/modules/iam/domain"
 	"github.com/dps-wmhris/backend/internal/modules/iam/port"
+	"github.com/dps-wmhris/backend/internal/shared/apperror"
 	"github.com/dps-wmhris/backend/internal/shared/database"
 	"github.com/dps-wmhris/backend/internal/shared/eventbus"
+	"github.com/dps-wmhris/backend/internal/shared/middleware"
 )
 
 type roleServiceImpl struct {
@@ -18,6 +21,7 @@ type roleServiceImpl struct {
 	eventBus  eventbus.EventBus
 }
 
+// NewRoleUseCase constructs a RoleUseCase implementation backed by a TransactionManager, RoleRepository, and EventBus.
 func NewRoleUseCase(txManager database.TransactionManager, roleRepo port.RoleRepository, eventBus eventbus.EventBus) port.RoleUseCase {
 	return &roleServiceImpl{
 		txManager: txManager,
@@ -39,36 +43,32 @@ func (s *roleServiceImpl) GetRolePermissions(ctx context.Context, roleID int) ([
 }
 
 func (s *roleServiceImpl) UpdateRolePermissions(ctx context.Context, roleID int, req iam_dto.AssignPermissionsRequest, userID int, ip, userAgent string) error {
+	uniquePermIDs := deduplicatePositiveIDs(req.PermissionIDs)
+
 	err := s.txManager.WithTransaction(ctx, func(ctx context.Context) error {
-		err := s.roleRepo.DeleteRolePermissions(ctx, roleID)
-		if err != nil {
+		if err := s.roleRepo.DeleteRolePermissions(ctx, roleID); err != nil {
 			return err
 		}
-
-		err = s.roleRepo.InsertRolePermissions(ctx, roleID, req.PermissionIDs)
-		if err != nil {
-			return err
-		}
-
-		return nil
+		return s.roleRepo.InsertRolePermissions(ctx, roleID, uniquePermIDs)
 	})
-
 	if err != nil {
 		if database.IsForeignKeyViolation(err) {
-			return errors.New("Role atau Permission ID tidak valid.")
+			return apperror.Validation("settings.roles.invalid_role_or_permission", "Role atau Permission ID tidak valid.")
 		}
 		return err
 	}
 
-	// Logging
+	// Invalidate in-memory RBAC permission cache so updated permissions take effect immediately.
+	middleware.ClearPermissionCache(roleID)
+
 	if errLog := eventbus.PublishAuditLog(ctx, s.eventBus, eventbus.AuditLogInput{
 		UserID:     userID,
 		Action:     "UPDATE",
 		TargetType: "ROLE",
 		TargetID:   strconv.Itoa(roleID),
-		Changes: map[string]interface{}{
+		Changes: map[string]any{
 			"note":            "Updated Role Permissions",
-			"permissionCount": len(req.PermissionIDs),
+			"permissionCount": len(uniquePermIDs),
 		},
 		IP:        ip,
 		UserAgent: userAgent,
@@ -83,7 +83,7 @@ func (s *roleServiceImpl) CreateRole(ctx context.Context, req iam_dto.CreateRole
 	roleID, err := s.roleRepo.CreateRole(ctx, req.Name, req.Description)
 	if err != nil {
 		if database.IsDuplicateKey(err) {
-			return 0, errors.New("Nama peran sudah digunakan.")
+			return 0, apperror.Conflict("settings.roles.name_in_use", "Nama peran sudah digunakan.")
 		}
 		return 0, err
 	}
@@ -93,7 +93,7 @@ func (s *roleServiceImpl) CreateRole(ctx context.Context, req iam_dto.CreateRole
 		Action:     "CREATE",
 		TargetType: "ROLE",
 		TargetID:   strconv.Itoa(roleID),
-		Changes: map[string]interface{}{
+		Changes: map[string]any{
 			"name":        req.Name,
 			"description": req.Description,
 		},
@@ -110,12 +110,12 @@ func (s *roleServiceImpl) UpdateRole(ctx context.Context, roleID int, req iam_dt
 	isUpdated, err := s.roleRepo.UpdateRole(ctx, roleID, req.Name, req.Description)
 	if err != nil {
 		if database.IsDuplicateKey(err) {
-			return errors.New("Nama peran sudah digunakan.")
+			return apperror.Conflict("settings.roles.name_in_use", "Nama peran sudah digunakan.")
 		}
 		return err
 	}
 	if !isUpdated {
-		return errors.New("peran tidak ditemukan")
+		return apperror.NotFound("settings.roles.role_not_found", "peran tidak ditemukan")
 	}
 
 	if errLog := eventbus.PublishAuditLog(ctx, s.eventBus, eventbus.AuditLogInput{
@@ -123,7 +123,7 @@ func (s *roleServiceImpl) UpdateRole(ctx context.Context, roleID int, req iam_dt
 		Action:     "UPDATE",
 		TargetType: "ROLE",
 		TargetID:   strconv.Itoa(roleID),
-		Changes: map[string]interface{}{
+		Changes: map[string]any{
 			"name":        req.Name,
 			"description": req.Description,
 		},
@@ -137,13 +137,22 @@ func (s *roleServiceImpl) UpdateRole(ctx context.Context, roleID int, req iam_dt
 }
 
 func (s *roleServiceImpl) DeleteRole(ctx context.Context, roleID int, userID int, ip, userAgent string) error {
+	if roleID == domain.SuperAdminRoleID {
+		return apperror.Forbidden("settings.roles.cannot_delete_superadmin", "Peran Super Admin tidak dapat dihapus.")
+	}
+
 	isDeleted, err := s.roleRepo.DeleteRole(ctx, roleID)
 	if err != nil {
-		return err // ER_ROW_IS_REFERENCED_2 handling needed later
+		if database.IsForeignKeyViolation(err) {
+			return apperror.Conflict("settings.roles.role_in_use", "Peran tidak dapat dihapus karena masih digunakan oleh pengguna.")
+		}
+		return err
 	}
 	if !isDeleted {
-		return errors.New("peran tidak ditemukan")
+		return apperror.NotFound("settings.roles.role_not_found", "peran tidak ditemukan")
 	}
+
+	middleware.ClearPermissionCache(roleID)
 
 	if errLog := eventbus.PublishAuditLog(ctx, s.eventBus, eventbus.AuditLogInput{
 		UserID:     userID,
@@ -158,4 +167,22 @@ func (s *roleServiceImpl) DeleteRole(ctx context.Context, roleID int, userID int
 	}
 
 	return nil
+}
+
+func deduplicatePositiveIDs(ids []int) []int {
+	if len(ids) == 0 {
+		return nil
+	}
+	seen := make(map[int]struct{}, len(ids))
+	result := make([]int, 0, len(ids))
+	for _, id := range ids {
+		if id <= 0 {
+			continue
+		}
+		if _, exists := seen[id]; !exists {
+			seen[id] = struct{}{}
+			result = append(result, id)
+		}
+	}
+	return result
 }

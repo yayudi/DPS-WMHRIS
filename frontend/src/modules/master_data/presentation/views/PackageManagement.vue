@@ -4,6 +4,7 @@ import { ref, watch, computed, onMounted } from 'vue'
 import { useFirebaseSync } from '@/core/presentation/composables/useFirebaseSync'
 import { useMagicKeys, refDebounced } from '@vueuse/core'
 import { useToast } from '@/core/presentation/composables/useToast'
+import { useI18n } from '@/core/presentation/composables/useI18n'
 import { usePackages } from '../../application/usePackages'
 import { useProducts } from '../../application/useProducts'
 import { productApi } from '@/modules/master_data/infrastructure/product.api'
@@ -13,15 +14,16 @@ import PackageTable from '@/modules/master_data/presentation/components/products
 import PackageBatchEditModal from '@/modules/master_data/presentation/components/products/PackageBatchEditModal.vue'
 import BaseFilterPanel from '@/core/presentation/components/ui/BaseFilterPanel.vue'
 import BaseSwitch from '@/core/presentation/components/ui/BaseSwitch.vue'
+import SearchInput from '@/core/presentation/components/ui/SearchInput.vue'
 import { useInlineSave } from '@/core/presentation/composables/useInlineSave'
 import { useDownloadStore } from '@/core/presentation/stores/downloadStore'
-import { useMobile } from '@/core/presentation/composables/useMobile'
+import { useUploadStore } from '@/core/presentation/stores/uploadStore'
 import BasePagination from '@/core/presentation/components/ui/BasePagination.vue'
 import { usePagination } from '@/core/presentation/composables/usePagination'
 import { useCatalogManagement } from '../composables/useCatalogManagement'
 
 const { toast } = useToast()
-const { isMobile } = useMobile()
+const { t } = useI18n()
 
 // --- CATALOG COMPOSABLE ---
 const {
@@ -62,6 +64,11 @@ const toggleSelectAll = () => baseToggleSelectAll(products.value)
 const products = ref([])
 const debouncedSearchQuery = refDebounced(searchQuery, 300)
 const packageTableRef = ref(null)
+
+const searchByOptions = computed(() => [
+  { value: 'name', label: t('common.label.name') },
+  { value: 'sku', label: t('common.label.sku') }
+])
 
 const {
   dirtyProducts,
@@ -105,25 +112,35 @@ const searchParams = computed(() => ({
 
 const { usePackageSearchQuery, exportPackages, uploadPackageUpdate } = usePackages()
 const { deleteProduct: apiDeleteProduct, bulkAction: apiBulkAction } = useProducts()
-
 const { data: productsData, isLoading: loading, refetch: fetchProducts } = usePackageSearchQuery(searchParams)
 
 watch(
   productsData,
   resData => {
-    if (resData) {
+    console.log('[PackageManagement] API response received:', resData)
+    if (Array.isArray(resData)) {
+      products.value = resData
+      totalProducts.value = resData.length
+    } else if (resData) {
       products.value = resData.data || resData.products || []
-      totalProducts.value = resData.meta?.total || resData.total || 0
+      totalProducts.value = resData.meta?.total ?? resData.total ?? products.value.length
     } else {
       products.value = []
       totalProducts.value = 0
     }
+    console.log('[PackageManagement] Parsed state:', {
+      packagesCount: products.value.length,
+      totalPackages: totalProducts.value,
+      sampleFirstRow: products.value[0] || null
+    })
   },
   { immediate: true }
 )
 
 const downloadStore = useDownloadStore()
+const uploadStore = useUploadStore()
 const isExporting = ref(false)
+const isImporting = ref(false)
 
 // --- HANDLERS ---
 
@@ -164,7 +181,7 @@ const handleExport = async ({ format }) => {
     const response = await exportPackages(params)
 
     if (response?.success) {
-      toast('Permintaan export paket diterima.', 'success')
+      toast(response?.message || t('common.status.success'), 'success')
       downloadStore.notifyNewJob()
     }
   } catch (err) {
@@ -176,13 +193,17 @@ const handleExport = async ({ format }) => {
 
 const handleImport = async formData => {
   // Use new endpoint for packages
+  isImporting.value = true
   try {
     await uploadPackageUpdate(formData)
-    toast('File paket diunggah. Cek menu Logs/Laporan untuk status.', 'info')
+    toast(t('master_data.package.upload_info'), 'info')
+    uploadStore.notifyNewJob()
     showBatchEditModal.value = false
     fetchProducts()
   } catch (err) {
     console.error(err)
+  } finally {
+    isImporting.value = false
   }
 }
 const handleProductSaved = () => {
@@ -240,23 +261,20 @@ watch(Slash, pressed => {
           <BaseFilterPanel>
             <template #search>
               <div class="flex flex-col sm:flex-row items-center gap-4 w-full">
-                <div class="relative flex-1 w-full">
-                  <input
-                    id="global-search-input"
-                    v-model="searchQuery"
-                    type="text"
-                    placeholder="Cari nama paket atau SKU (Tekan / )"
-                    class="min-w-[450px] w-full h-[40px] pl-10 pr-4 py-2 bg-background border border-secondary rounded-lg focus:outline-none focus:border-primary text-sm shadow-sm"
-                    :class="isMobile ? 'mb-4 mr-4' : 'm-0'"
-                  />
-                  <font-awesome-icon icon="fa-solid fa-search" class="absolute left-3 top-2.5 text-text/40" />
-                </div>
+                <SearchInput
+                  v-model="searchQuery"
+                  v-model:search-by="searchBy"
+                  :search-by-options="searchByOptions"
+                  input-id="global-search-input"
+                  :placeholder="`${t('common.btn.search')} ${searchBy === 'sku' ? t('master_data.package.sku') : t('common.label.package_name')}...`"
+                  class="flex-1 w-full sm:min-w-[320px] lg:min-w-[420px]"
+                />
                 <div class="flex items-center gap-2 w-full sm:w-auto">
                   <BaseSwitch
                     :model-value="filterStatus === 'archived'"
                     @update:model-value="val => (filterStatus = val ? 'archived' : 'active')"
-                    left-label="Aktif"
-                    right-label="Arsip"
+                    :left-label="t('common.status.active')"
+                    :right-label="t('common.status.archived')"
                     class="w-full sm:w-auto"
                   />
                 </div>
@@ -271,7 +289,7 @@ watch(Slash, pressed => {
               class="px-5 py-2 bg-danger hover:bg-danger/90 text-secondary rounded-xl font-medium flex items-center gap-2 transition-all hover:scale-105 active:scale-95 disabled:opacity-50 disabled:hover:scale-100"
             >
               <font-awesome-icon icon="fa-solid fa-times" />
-              <span class="hidden sm:inline">Batal</span>
+              <span class="hidden sm:inline">{{ t('common.btn.cancel') }}</span>
             </button>
 
             <button
@@ -282,7 +300,7 @@ watch(Slash, pressed => {
             >
               <font-awesome-icon v-if="isSavingInline" icon="fa-solid fa-spinner" spin class="mr-2" />
               <font-awesome-icon v-else icon="fa-solid fa-save" class="mr-2" />
-              Simpan Semua ({{ dirtyProducts.size }})
+              {{ t('common.btn.save') }} ({{ dirtyProducts.size }})
             </button>
 
             <button
@@ -291,7 +309,7 @@ watch(Slash, pressed => {
               title="Edit paket secara massal (Export & Import)"
             >
               <font-awesome-icon icon="fa-solid fa-pen-to-square" />
-              <span class="hidden sm:inline">Batch Edit</span>
+              <span class="hidden sm:inline">{{ t('master_data.package.btn_batch_edit') }}</span>
             </button>
 
             <button
@@ -299,7 +317,7 @@ watch(Slash, pressed => {
               class="px-5 py-2 bg-primary hover:bg-primary/90 text-secondary rounded-xl font-bold flex items-center gap-2 transition-all hover:scale-105 active:scale-95 disabled:opacity-50 disabled:hover:scale-100"
             >
               <font-awesome-icon icon="fa-solid fa-plus" />
-              <span>Buat Paket</span>
+              <span>{{ t('master_data.package.btn_create') }}</span>
             </button>
           </div>
         </div>
@@ -348,7 +366,7 @@ watch(Slash, pressed => {
             <span class="bg-primary/10 text-primary w-6 h-6 flex items-center justify-center rounded-full text-xs">{{
               selectionCount
             }}</span>
-            <span>Dipilih</span>
+            <span>{{ t('master_data.package.selected_count') }}</span>
           </div>
           <div class="flex items-center gap-3">
             <button
@@ -358,7 +376,7 @@ watch(Slash, pressed => {
               :disabled="isProcessingBulk"
             >
               <font-awesome-icon icon="fa-solid fa-rotate-left" :spin="isProcessingBulk" />
-              Pulihkan
+              {{ t('master_data.context_menu.restore_product') }}
             </button>
             <button
               v-else
@@ -367,13 +385,13 @@ watch(Slash, pressed => {
               :disabled="isProcessingBulk"
             >
               <font-awesome-icon icon="fa-solid fa-box-archive" :spin="isProcessingBulk" />
-              Arsipkan
+              {{ t('master_data.context_menu.archive_product') }}
             </button>
           </div>
           <button
             @click="selectedIds.clear()"
             class="ml-2 text-text/40 hover:text-text text-xl leading-none"
-            title="Batalkan Pilihan"
+            :title="t('common.btn.cancel')"
           >
             &times;
           </button>
@@ -392,7 +410,7 @@ watch(Slash, pressed => {
       <PackageBatchEditModal
         :is-open="showBatchEditModal"
         :is-exporting="isExporting"
-        :is-importing="false"
+        :is-importing="isImporting"
         @close="showBatchEditModal = false"
         @export="handleExport"
         @import="handleImport"

@@ -1,17 +1,20 @@
 <script setup lang="ts">
 import { ref, onMounted, watch } from 'vue'
+import { useMagicKeys } from '@vueuse/core'
 import { dayjs } from '@/core/utils/time' // Can be refactored later
 import DateRangeFilter from '@/core/presentation/components/ui/DateRangeFilter.vue'
-import FilterToggle from '@/core/presentation/components/ui/FilterToggle.vue'
+import SearchInput from '@/core/presentation/components/ui/SearchInput.vue'
 import BaseSkeleton from '@/core/presentation/components/ui/BaseSkeleton.vue'
 import BasePagination from '@/core/presentation/components/ui/BasePagination.vue'
 import TriStateSelect from '@/core/presentation/components/ui/TriStateSelect.vue'
 import { useMobile } from '@/core/presentation/composables/useMobile'
 import { usePagination } from '@/core/presentation/composables/usePagination'
+import { useI18n } from '@/core/infrastructure/localization'
 import { useLogs } from '../../application/useLogs'
 import type { LogFilter } from '../../domain/log.entity'
 
 const { isMobile } = useMobile()
+const { t } = useI18n()
 const { logs, total, isLoading, fetchLogs } = useLogs()
 
 const search = ref('')
@@ -29,18 +32,19 @@ const {
 })
 
 // Filters
-const actionFilter = ref({ include: [], exclude: [] })
-const targetFilter = ref({ include: [], exclude: [] })
+const actionFilter = ref<{ include: string[]; exclude: string[] }>({ include: [], exclude: [] })
+const targetFilter = ref<{ include: string[]; exclude: string[] }>({ include: [], exclude: [] })
 
 const startDate = ref<string | null>(null)
 const endDate = ref<string | null>(null)
-const showFilters = ref(false)
 
 const actionOptions = [
   { id: 'CREATE', label: 'CREATE' },
   { id: 'UPDATE', label: 'UPDATE' },
   { id: 'DELETE', label: 'DELETE' },
-  { id: 'LOGIN', label: 'LOGIN' }
+  { id: 'LOGIN', label: 'LOGIN' },
+  { id: 'UPDATE_FULFILLMENT_SOURCE', label: 'UPDATE_FULFILLMENT_SOURCE' },
+  { id: 'UPDATE_LOCALIZATION', label: 'UPDATE_LOCALIZATION' }
 ]
 
 const targetOptions = [
@@ -48,7 +52,12 @@ const targetOptions = [
   { id: 'USER', label: 'USER' },
   { id: 'ROLE', label: 'ROLE' },
   { id: 'LOCATION', label: 'LOCATION' },
-  { id: 'SETTING', label: 'SETTING' }
+  { id: 'CATEGORY', label: 'CATEGORY' },
+  { id: 'SETTING', label: 'SETTING' },
+  { id: 'SALES_CHANNEL', label: 'SALES_CHANNEL' },
+  { id: 'PAPER_SIZE', label: 'PAPER_SIZE' },
+  { id: 'STICKER_TEMPLATE', label: 'STICKER_TEMPLATE' },
+  { id: 'localization_locales', label: 'localization_locales' }
 ]
 
 const loadLogs = async () => {
@@ -108,52 +117,70 @@ watch([page, limit], () => {
 onMounted(() => {
   loadLogs()
 })
+
+const { Slash } = useMagicKeys()
+watch(Slash, pressed => {
+  if (pressed) {
+    setTimeout(() => {
+      const el = document.getElementById('global-search-input')
+      if (el) el.focus()
+    }, 10)
+  }
+})
 </script>
 
 <template>
   <div class="px-6">
-    <div class="flex flex-col sm:flex-row items-center justify-end gap-4 w-full mb-4">
-      <FilterToggle v-model="showFilters" />
-      <button
-        @click="loadLogs"
-        class="bg-primary/10 text-primary px-4 py-2 rounded-lg hover:bg-primary/20 transition-colors"
-      >
-        <font-awesome-icon icon="fa-solid fa-rotate-right" :spin="isLoading" />
-        Refresh
-      </button>
-    </div>
+    <div class="flex flex-col sm:flex-row sm:flex-wrap xl:flex-nowrap sm:items-center justify-between gap-3 w-full mb-4">
+      <div class="flex flex-col sm:flex-row sm:flex-wrap xl:flex-nowrap sm:items-center gap-3 w-full sm:w-auto sm:flex-1 min-w-0">
+        <div class="w-full sm:flex-1 sm:min-w-[180px] sm:max-w-xs min-w-0">
+          <SearchInput
+            v-model="search"
+            input-id="global-search-input"
+            :placeholder="t('settings.log.search_placeholder')"
+          />
+        </div>
 
-    <!-- Filters -->
-    <div
-      v-show="showFilters"
-      class="animate-fade-in-down bg-secondary/50 rounded-xl shadow-sm border border-secondary/20 p-4 mb-6 flex flex-wrap gap-4"
-    >
-      <div class="flex-1 min-w-[200px]">
-        <input
-          v-model="search"
-          placeholder="Cari ID Target..."
-          class="w-full px-4 py-2 bg-background border border-secondary/30 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary outline-none text-text"
-        />
+        <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 w-full sm:w-auto shrink-0">
+          <DateRangeFilter
+            v-model:startDate="startDate"
+            v-model:endDate="endDate"
+            class="w-full sm:w-auto shrink-0"
+          />
+
+          <div class="w-full sm:w-auto sm:max-w-[190px] shrink-0">
+            <TriStateSelect
+              v-model="actionFilter"
+              :options="actionOptions"
+              label="label"
+              track-by="id"
+              :placeholder="t('settings.log.all_actions')"
+              :label-prefix="t('common.label.action')"
+              :searchable="true"
+            />
+          </div>
+
+          <div class="w-full sm:w-auto sm:max-w-[190px] shrink-0">
+            <TriStateSelect
+              v-model="targetFilter"
+              :options="targetOptions"
+              label="label"
+              track-by="id"
+              :placeholder="t('settings.log.all_types')"
+              :label-prefix="t('settings.log.col_target')"
+              :searchable="true"
+            />
+          </div>
+        </div>
       </div>
 
-      <DateRangeFilter v-model:startDate="startDate" v-model:endDate="endDate" />
-
-      <TriStateSelect
-        v-model="actionFilter"
-        :options="actionOptions"
-        label="label"
-        track="id"
-        placeholder="Semua Aksi"
-        class="min-w-[150px]"
-      />
-      <TriStateSelect
-        v-model="targetFilter"
-        :options="targetOptions"
-        label="label"
-        track="id"
-        placeholder="Semua Tipe"
-        class="min-w-[150px]"
-      />
+      <button
+        @click="loadLogs"
+        class="bg-primary/10 text-primary text-sm font-semibold px-4 h-[42px] rounded-lg hover:bg-primary/20 transition-colors flex items-center justify-center gap-2 shrink-0 whitespace-nowrap sm:ml-auto"
+      >
+        <font-awesome-icon icon="fa-solid fa-rotate-right" :spin="isLoading" />
+        <span>{{ t('common.btn.refresh') }}</span>
+      </button>
     </div>
 
     <!-- Table & Pagination Card -->
@@ -169,12 +196,12 @@ onMounted(() => {
               <th
                 class="px-6 py-3 sticky left-0 z-30 bg-background/95 backdrop-blur-md border-b border-secondary/10 shadow-[4px_0_8px_-4px_rgba(0,0,0,0.05)] w-[180px]"
               >
-                Waktu
+                {{ t('settings.log.col_time') }}
               </th>
-              <th class="px-6 py-3 border-b border-secondary/10 w-[200px]">User</th>
-              <th class="px-6 py-3 border-b border-secondary/10 w-[120px]">Aksi</th>
-              <th class="px-6 py-3 border-b border-secondary/10 w-[180px]">Target</th>
-              <th class="px-6 py-3 border-b border-secondary/10">Perubahan</th>
+              <th class="px-6 py-3 border-b border-secondary/10 w-[200px]">{{ t('common.label.user') }}</th>
+              <th class="px-6 py-3 border-b border-secondary/10 w-[120px]">{{ t('common.label.action') }}</th>
+              <th class="px-6 py-3 border-b border-secondary/10 w-[180px]">{{ t('settings.log.col_target') }}</th>
+              <th class="px-6 py-3 border-b border-secondary/10">{{ t('settings.log.col_changes') }}</th>
             </tr>
           </thead>
           <tbody class="relative" :class="isMobile ? 'block' : 'divide-y divide-secondary/5'">
@@ -190,7 +217,7 @@ onMounted(() => {
             </template>
 
             <tr v-else-if="logs.length === 0" key="empty">
-              <td colspan="5" class="py-12 text-center text-text/50 italic">Tidak ada log aktivitas ditemukan.</td>
+              <td colspan="5" class="py-12 text-center text-text/50 italic">{{ t('settings.log.no_logs') }}</td>
             </tr>
 
             <tr
@@ -212,7 +239,7 @@ onMounted(() => {
                     : 'px-6 py-4 sticky left-0 z-20 shadow-[4px_0_8px_-4px_rgba(0,0,0,0.05)]'
                 "
               >
-                <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">Waktu</span>
+                <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">{{ t('settings.log.col_time') }}</span>
                 <div class="flex flex-col" :class="isMobile ? 'items-end' : ''">
                   <span class="font-bold text-sm text-text">{{ formatDate(log.created_at) }}</span>
                   <span class="text-[10px] text-text/40">{{ log.ip_address || '-' }}</span>
@@ -221,7 +248,7 @@ onMounted(() => {
               <td
                 :class="isMobile ? 'flex justify-between items-center py-2 border-b border-secondary/10' : 'px-6 py-4'"
               >
-                <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">User</span>
+                <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">{{ t('common.label.user') }}</span>
                 <div class="flex flex-col" :class="isMobile ? 'items-end' : ''">
                   <span class="font-bold text-sm">{{ log.nickname || log.username || 'System' }}</span>
                   <span class="text-xs text-text/50">{{ log.role || 'N/A' }}</span>
@@ -230,7 +257,7 @@ onMounted(() => {
               <td
                 :class="isMobile ? 'flex justify-between items-center py-2 border-b border-secondary/10' : 'px-6 py-4'"
               >
-                <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">Aksi</span>
+                <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">{{ t('common.label.action') }}</span>
                 <span
                   class="px-2 py-1 rounded text-[10px] font-bold uppercase tracking-wide border"
                   :class="{
@@ -238,7 +265,7 @@ onMounted(() => {
                     'bg-warning/10 text-warning border-warning/20': log.action === 'UPDATE',
                     'bg-danger/10 text-danger border-danger/20': log.action === 'DELETE',
                     'bg-accent/10 text-accent border-accent/20': log.action === 'LOGIN',
-                    'bg-secondary/10 text-secondary border-secondary/20': log.action === 'OTHER'
+                    'bg-secondary/15 text-text/80 border-secondary/30': !['CREATE', 'UPDATE', 'DELETE', 'LOGIN'].includes(log.action)
                   }"
                 >
                   {{ log.action }}
@@ -247,7 +274,7 @@ onMounted(() => {
               <td
                 :class="isMobile ? 'flex justify-between items-center py-2 border-b border-secondary/10' : 'px-6 py-4'"
               >
-                <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">Target</span>
+                <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">{{ t('settings.log.col_target') }}</span>
                 <div class="flex flex-col" :class="isMobile ? 'items-end' : ''">
                   <span class="font-bold text-xs text-primary bg-primary/5 px-2 py-0.5 rounded w-fit mb-1">{{
                     log.target_type
@@ -264,7 +291,7 @@ onMounted(() => {
                 <span
                   v-if="isMobile"
                   class="text-text/60 text-xs uppercase font-semibold block mb-2 border-b border-secondary/10 pb-2"
-                  >Perubahan</span
+                  >{{ t('settings.log.col_changes') }}</span
                 >
                 <div v-if="log.changes" class="space-y-1">
                   <div
@@ -295,7 +322,7 @@ onMounted(() => {
                     </div>
                   </div>
                 </div>
-                <span v-else class="text-text/30 italic text-xs">- No details -</span>
+                <span v-else class="text-text/30 italic text-xs">{{ t('settings.log.no_details') }}</span>
               </td>
             </tr>
           </tbody>

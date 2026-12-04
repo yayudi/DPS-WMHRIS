@@ -5,7 +5,8 @@
 Thumbs.db
 .env
 .env.*
-.env.example
+!.env.example
+!**/.env.example
 *.log
 npm-debug.log*
 yarn-debug.log*
@@ -31,6 +32,7 @@ coverage/
 .nyc_output/
 build/
 .cache/
+*.tsbuildinfo
 scratch/
 scratch_*
 bundle-stats.*
@@ -48,6 +50,9 @@ gosec*
 # IDE & EDITORS
 # ===================================================================
 .idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
 *.swp
 *.swo
 *.sublime-workspace
@@ -96,8 +101,6 @@ graphify-out
 /backend/*.exe
 /backend/tmp_build*
 /backend/wmhris
-/backend/api
-/backend/worker
 /backend/bin/
 
 # PHP & Legacy
@@ -109,6 +112,8 @@ graphify-out
 /backend/logs/
 /backend/tmp/
 /backend/storage/
+/storage/
+storage/
 
 # Configs
 /backend/config/config.js
@@ -183,5 +188,7 @@ firebase/*.json
 *.sql.gz
 /*dump*.sql
 /*backup*.sql
+backend/scripts/*preview*.csv
+backend/scripts/migration_*.csv
 docs/
 documents/

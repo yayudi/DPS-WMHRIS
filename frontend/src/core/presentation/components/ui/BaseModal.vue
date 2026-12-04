@@ -2,8 +2,10 @@
 import { watch } from 'vue'
 import { useMagicKeys } from '@vueuse/core'
 import { useMobile } from '@/core/presentation/composables/useMobile'
+import { useI18n } from '@/core/presentation/composables/useI18n'
 
 const { isMobile } = useMobile()
+const { t } = useI18n()
 
 const props = defineProps({
   show: {
@@ -20,6 +22,10 @@ const props = defineProps({
   },
   height: {
     type: String
+  },
+  zIndexClass: {
+    type: String,
+    default: 'z-[7000]'
   }
 })
 
@@ -47,8 +53,8 @@ watch(Escape, pressed => {
     <div
       v-if="show"
       @click.self="emit('close')"
-      class="fixed inset-0 bg-text bg-opacity-60 flex justify-center z-[99999] transition-all duration-300"
-      :class="isMobile ? 'items-end p-0' : 'items-center p-4'"
+      class="fixed inset-0 bg-text bg-opacity-60 flex justify-center transition-all duration-300"
+      :class="[zIndexClass, isMobile ? 'items-end p-0' : 'items-center p-4']"
     >
       <!-- Panel Modal -->
       <div
@@ -59,7 +65,7 @@ watch(Escape, pressed => {
         <div class="p-4 flex justify-between items-center shrink-0">
           <h3 class="font-bold text-text text-lg">
             <!-- Slot untuk judul kustom jika diperlukan -->
-            <slot name="title">{{ title }}</slot>
+            <slot name="title">{{ title === 'Judul Modal' ? t('common.modal.title') : title }}</slot>
           </h3>
           <button
             @click="emit('close')"

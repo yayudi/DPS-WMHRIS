@@ -144,9 +144,7 @@ const menuConfig = computed(() => {
       )
     }
     if (auth.hasPermission('system.localization.manage')) {
-      settingItems.push(
-        { to: '/settings/localization', label: t('nav.localization') || 'Bahasa & Lokalisasi', icon: 'fa-language' }
-      )
+      settingItems.push({ to: '/settings/localization', label: t('nav.localization'), icon: 'fa-language' })
     }
 
     menus.push({
@@ -171,11 +169,11 @@ const menuConfig = computed(() => {
       @click="$emit('toggle')"
       class="h-[60px] flex items-center shrink-0 border-b border-secondary/20 transition-all hover:bg-secondary/10"
       :class="props.isCollapsed ? 'justify-center px-0' : 'px-6'"
-      title="Toggle Sidebar"
+      :title="t('nav.toggle_sidebar')"
     >
       <img
         src="/android-chrome-512x512.png"
-        alt="WMS Logo"
+        :alt="t('nav.logo_alt')"
         class="h-8 object-contain transition-all duration-300"
         :class="props.isCollapsed ? 'w-8' : 'w-10'"
       />
@@ -188,29 +186,38 @@ const menuConfig = computed(() => {
 
     <!-- Navigation Area -->
     <nav class="flex-1 overflow-y-auto custom-scrollbar py-4 flex flex-col gap-1">
-      <div v-for="menu in menuConfig" :key="menu.id" class="px-1 md:px-3">
+      <div v-for="menu in menuConfig" :key="menu.id" class="px-1 md:px-2">
         <!-- Accordion Header -->
         <button
           @click="toggleAccordion(menu.id)"
-          class="flex items-center w-full justify-between p-3 rounded-xl transition-all duration-200 border gap-2"
+          class="group flex items-center w-full justify-between p-3 rounded-xl transition-all duration-200 border gap-2"
           :class="[
             activeAccordion === menu.id
-              ? 'border-primary text-primary bg-primary/5'
-              : 'border-transparent hover:bg-secondary/10 hover:text-primary',
+              ? 'border-primary text-primary bg-primary/10'
+              : 'border-transparent hover:bg-primary/5 hover:text-primary',
             props.isCollapsed ? 'justify-center' : ''
           ]"
-          :title="props.isCollapsed ? menu.label : ''"
+          :title="props.isCollapsed ? (menu.badge && menu.badge > 0 ? `${menu.label} (${menu.badge})` : menu.label) : ''"
         >
           <div class="flex items-center gap-2">
-            <font-awesome-icon
-              :icon="`fa-solid ${menu.icon}`"
-              class="w-5"
-              :class="activeAccordion === menu.id ? 'text-primary' : 'text-text/60'"
-            />
+            <div class="relative inline-flex items-center justify-center">
+              <font-awesome-icon
+                :icon="`fa-solid ${menu.icon}`"
+                class="w-5 transition-colors"
+                :class="activeAccordion === menu.id ? 'text-primary' : 'text-text/60 group-hover:text-primary'"
+              />
+              <span
+                v-if="menu.badge && menu.badge > 0 && props.isCollapsed"
+                data-testid="collapsed-menu-badge"
+                class="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 flex items-center justify-center text-[9px] font-bold leading-none rounded-full bg-warning text-background shadow-sm"
+              >
+                {{ menu.badge > 99 ? '99+' : menu.badge }}
+              </span>
+            </div>
             <span v-if="!props.isCollapsed" class="font-bold text-sm tracking-wide">{{ menu.label }}</span>
             <span
               v-if="menu.badge && menu.badge > 0 && !props.isCollapsed"
-              class="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-warning text-white"
+              class="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-warning text-background"
             >
               {{ menu.badge }}
             </span>
@@ -233,7 +240,7 @@ const menuConfig = computed(() => {
             :key="item.to"
             :to="item.to"
             class="sub-nav-item flex items-center justify-between gap-2"
-            active-class="active"
+            exact-active-class="active"
           >
             <div class="flex items-center gap-3">
               <font-awesome-icon v-if="item.icon" :icon="`fa-solid ${item.icon}`" class="w-4 text-center opacity-70" />

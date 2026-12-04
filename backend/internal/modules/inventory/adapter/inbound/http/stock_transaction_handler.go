@@ -1,109 +1,120 @@
 package http
 
 import (
-	inventory_dto "github.com/dps-wmhris/backend/internal/modules/inventory/application/dto"
-	inventory_port "github.com/dps-wmhris/backend/internal/modules/inventory/port"
-	"github.com/dps-wmhris/backend/internal/shared/middleware"
-	"github.com/dps-wmhris/backend/internal/shared/utils"
-
 	"net/http"
 	"strconv"
+	"strings"
 
+	inventory_dto "github.com/dps-wmhris/backend/internal/modules/inventory/application/dto"
+	inventory_port "github.com/dps-wmhris/backend/internal/modules/inventory/port"
+	"github.com/dps-wmhris/backend/internal/shared/utils"
 	"github.com/gin-gonic/gin"
 )
 
+// StockTransactionHandler exposes HTTP endpoints for fulfillment transaction creation, picking, holds, and release.
 type StockTransactionHandler struct {
 	trxService inventory_port.StockTransactionUseCase
 }
 
+// NewStockTransactionHandler creates a new StockTransactionHandler.
 func NewStockTransactionHandler(trxService inventory_port.StockTransactionUseCase) *StockTransactionHandler {
 	return &StockTransactionHandler{trxService: trxService}
 }
 
+// CreateTransaction creates a new fulfillment transaction with greedy display reservation or replenishment hold.
 func (h *StockTransactionHandler) CreateTransaction(c *gin.Context) {
-	req_ptr, ok := utils.BindAndValidate[inventory_dto.CreateTransactionRequest](c)
+	if _, ok := utils.RequireUserID(c); !ok {
+		return
+	}
+
+	reqPtr, ok := utils.BindAndValidate[inventory_dto.CreateTransactionRequest](c)
 	if !ok {
 		return
 	}
-	req := *req_ptr
+	req := *reqPtr
 
 	trx, err := h.trxService.CreateTransaction(c.Request.Context(), req)
 	if err != nil {
-		utils.ErrorResponse(c, http.StatusInternalServerError, err.Error(), "CREATE_TRANSACTION_ERROR")
+		utils.HandleDomainError(c, err)
 		return
 	}
 
-	utils.SuccessResponse(c, http.StatusCreated, "Berhasil membuat draft transaksi", trx)
+	utils.SuccessResponse(c, http.StatusCreated, "wms.transaction.draft_success", trx)
 }
 
+// ExecuteTransaction records a single physical pick scan and deducts stock atomically.
 func (h *StockTransactionHandler) ExecuteTransaction(c *gin.Context) {
-	req_ptr, ok := utils.BindAndValidate[inventory_dto.ExecuteTransactionRequest](c)
+	userID, ok := utils.RequireUserID(c)
 	if !ok {
 		return
 	}
-	req := *req_ptr
 
-	userID := middleware.GetUserID(c)
-	if userID == 0 {
-		utils.ErrorResponse(c, http.StatusUnauthorized, "Tidak ada sesi pengguna yang valid", "")
+	reqPtr, ok := utils.BindAndValidate[inventory_dto.ExecuteTransactionRequest](c)
+	if !ok {
+		return
+	}
+	req := *reqPtr
+
+	if err := h.trxService.ExecuteTransaction(c.Request.Context(), req, uint(userID)); err != nil {
+		utils.HandleDomainError(c, err)
 		return
 	}
 
-	err := h.trxService.ExecuteTransaction(c.Request.Context(), req, uint(userID))
-	if err != nil {
-		utils.ErrorResponse(c, http.StatusBadRequest, err.Error(), "EXECUTE_PICKING_ERROR")
-		return
-	}
-
-	utils.SuccessResponse(c, http.StatusOK, "Berhasil mengeksekusi pengambilan fisik", nil)
+	utils.SuccessResponse(c, http.StatusOK, "wms.transaction.pick_success", nil)
 }
 
+// BatchExecuteTransactions executes multiple physical picking scans sequentially and returns per-item outcomes.
 func (h *StockTransactionHandler) BatchExecuteTransactions(c *gin.Context) {
-	req_ptr, ok := utils.BindAndValidate[inventory_dto.BatchExecuteTransactionRequest](c)
+	userID, ok := utils.RequireUserID(c)
 	if !ok {
 		return
 	}
-	req := *req_ptr
 
-	userID := middleware.GetUserID(c)
-	if userID == 0 {
-		utils.ErrorResponse(c, http.StatusUnauthorized, "Tidak ada sesi pengguna yang valid", "")
+	reqPtr, ok := utils.BindAndValidate[inventory_dto.BatchExecuteTransactionRequest](c)
+	if !ok {
 		return
 	}
+	req := *reqPtr
 
 	result, err := h.trxService.BatchExecuteTransactions(c.Request.Context(), req, uint(userID))
 	if err != nil {
-		utils.ErrorResponse(c, http.StatusBadRequest, err.Error(), "BATCH_EXECUTE_ERROR")
+		utils.HandleDomainError(c, err)
 		return
 	}
 
-	utils.SuccessResponse(c, http.StatusOK, "Berhasil mengeksekusi batch sinkronisasi picking", result)
+	utils.SuccessResponse(c, http.StatusOK, "wms.transaction.batch_sync_success", result)
 }
 
+// GetOnHoldFulfillments lists all fulfillment transactions currently in HOLD_REPLENISHMENT or OUT_OF_STOCK status.
 func (h *StockTransactionHandler) GetOnHoldFulfillments(c *gin.Context) {
-	building := c.Query("building")
+	building := strings.TrimSpace(c.Query("building"))
 	fulfillments, err := h.trxService.GetOnHoldFulfillments(c.Request.Context(), building)
 	if err != nil {
-		utils.ErrorResponse(c, http.StatusInternalServerError, err.Error(), "GET_ON_HOLD_FULFILLMENTS_ERROR")
+		utils.HandleDomainError(c, err)
 		return
 	}
 
-	utils.SuccessResponse(c, http.StatusOK, "Berhasil memuat data fulfillment on-hold", fulfillments)
+	utils.SuccessDataResponse(c, http.StatusOK, fulfillments)
 }
 
+// ReleaseHeldFulfillment re-validates display availability and reserves stock to release a held order for picking.
 func (h *StockTransactionHandler) ReleaseHeldFulfillment(c *gin.Context) {
+	if _, ok := utils.RequireUserID(c); !ok {
+		return
+	}
+
 	idStr := c.Param("id")
 	id, err := strconv.ParseUint(idStr, 10, 32)
-	if err != nil {
-		utils.ErrorResponse(c, http.StatusBadRequest, "ID transaksi tidak valid", "INVALID_ID")
+	if err != nil || id == 0 {
+		utils.ErrorResponse(c, http.StatusBadRequest, "errors.validation_error", "INVALID_ID")
 		return
 	}
 
 	trx, err := h.trxService.ReleaseHeldFulfillment(c.Request.Context(), uint(id))
 	if err != nil {
-		utils.ErrorResponse(c, http.StatusBadRequest, err.Error(), "RELEASE_FULFILLMENT_ERROR")
+		utils.HandleDomainError(c, err)
 		return
 	}
 
-	utils.SuccessResponse(c, http.StatusOK, "Fulfillment berhasil dirilis dan stok display berhasil di-reserve", trx)
+	utils.SuccessResponse(c, http.StatusOK, "wms.transaction.release_success", trx)
 }

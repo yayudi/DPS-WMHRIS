@@ -1,8 +1,15 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { computed, onMounted, watch } from 'vue'
+import { useMagicKeys } from '@vueuse/core'
 import { useReplenishment } from '../../application/useReplenishment'
+import { useI18n } from '@/core/presentation/composables/useI18n'
 import QuickTransferModal from '../components/replenishment/QuickTransferModal.vue'
 import BasePagination from '@/core/presentation/components/ui/BasePagination.vue'
+import SearchInput from '@/core/presentation/components/ui/SearchInput.vue'
+import TriStateSelect from '@/core/presentation/components/ui/TriStateSelect.vue'
+import BaseSelect from '@/core/presentation/components/ui/BaseSelect.vue'
+
+const { t, d } = useI18n()
 
 const {
   filteredFulfillments,
@@ -14,10 +21,13 @@ const {
   loading,
   releasingId,
   transferring,
-  selectedBuilding,
+  selectedBuildings,
   availableBuildings,
   searchQuery,
+  searchBy,
   sortBy,
+  hasActiveFilters,
+  resetFilters,
   soundEnabled,
   isTransferModalOpen,
   activeTransferContext,
@@ -31,6 +41,46 @@ const {
   calculateSla
 } = useReplenishment()
 
+const searchByOptions = computed(() => [
+  { value: 'all', label: t('common.filter.all') },
+  { value: 'order', label: t('wms.replenishment.search_by_order') },
+  { value: 'product', label: t('wms.replenishment.search_by_product') },
+  { value: 'location', label: t('wms.replenishment.search_by_location') }
+])
+
+const buildingOptions = computed(() =>
+  availableBuildings.value.map(bld => ({
+    id: bld,
+    label: t('wms.replenishment.building_name', { bld })
+  }))
+)
+
+const sortOptions = computed(() => [
+  { value: 'SLA_URGENT', label: t('wms.replenishment.sort_urgent') },
+  { value: 'NEWEST', label: t('wms.replenishment.sort_newest') },
+  { value: 'OLDEST', label: t('wms.replenishment.sort_oldest') }
+])
+
+const { Slash } = useMagicKeys()
+
+watch(Slash, pressed => {
+  if (!pressed || isTransferModalOpen.value) return
+  const active = document.activeElement as HTMLElement | null
+  if (
+    active &&
+    (active.tagName === 'INPUT' ||
+      active.tagName === 'TEXTAREA' ||
+      active.tagName === 'SELECT' ||
+      active.isContentEditable)
+  ) {
+    return
+  }
+  setTimeout(() => {
+    const el = document.getElementById('global-search-input')
+    if (el) el.focus()
+  }, 10)
+})
+
 onMounted(async () => {
   await Promise.all([loadOnHoldFulfillments(), loadLocations()])
 })
@@ -38,8 +88,7 @@ onMounted(async () => {
 function formatDateTime(dtStr: string): string {
   if (!dtStr) return '-'
   try {
-    const d = new Date(dtStr)
-    return d.toLocaleString('id-ID', {
+    return d(dtStr, {
       dateStyle: 'medium',
       timeStyle: 'short'
     })
@@ -67,11 +116,10 @@ function getSuggestedBuildings(deficits: any[]): string[] {
       <div>
         <h1 class="text-2xl font-bold text-text flex items-center gap-2">
           <font-awesome-icon icon="fa-solid fa-boxes-packing" class="text-primary" />
-          Antrean Manual Replenishment
+          {{ t('wms.replenishment.title') }}
         </h1>
         <p class="text-sm text-text/70 mt-1">
-          Daftar pesanan tertahan yang membutuhkan pemindahan stok manual dari lantai STORAGE ke lantai DISPLAY sebelum dapat
-          di-pick.
+          {{ t('wms.replenishment.subtitle') }}
         </p>
       </div>
       <div class="flex items-center gap-2 self-start md:self-auto">
@@ -83,11 +131,13 @@ function getSuggestedBuildings(deficits: any[]): string[] {
               : 'bg-secondary/30 text-text/70 border-secondary/40'
           "
           class="px-3.5 py-2 border rounded-xl text-xs font-semibold flex items-center gap-2 transition"
-          :title="soundEnabled ? 'Alert suara aktif' : 'Alert suara nonaktif'"
+          :title="
+            soundEnabled ? t('wms.replenishment.sound_active_title') : t('wms.replenishment.sound_inactive_title')
+          "
           @click="soundEnabled = !soundEnabled"
         >
           <font-awesome-icon :icon="soundEnabled ? 'fa-solid fa-volume-high' : 'fa-solid fa-volume-xmark'" />
-          <span>{{ soundEnabled ? 'Suara Aktif' : 'Suara Senyap' }}</span>
+          <span>{{ soundEnabled ? t('wms.replenishment.sound_active') : t('wms.replenishment.sound_inactive') }}</span>
         </button>
 
         <button
@@ -97,7 +147,7 @@ function getSuggestedBuildings(deficits: any[]): string[] {
           @click="loadOnHoldFulfillments"
         >
           <font-awesome-icon icon="fa-solid fa-rotate" :class="{ 'animate-spin': loading }" />
-          <span>Segarkan Data</span>
+          <span>{{ t('common.btn.refresh') }}</span>
         </button>
       </div>
     </div>
@@ -105,87 +155,126 @@ function getSuggestedBuildings(deficits: any[]): string[] {
     <!-- Stats Overview Cards -->
     <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
       <div class="p-4 bg-surface rounded-2xl border border-secondary/30 shadow-xs">
-        <div class="text-xs text-text/70 font-medium">Total Pesanan Hold</div>
+        <div class="text-xs text-text/70 font-medium">{{ t('wms.replenishment.total_hold_orders') }}</div>
         <div class="text-2xl font-extrabold text-text mt-1">{{ stats.total }}</div>
-        <div class="text-[11px] text-text/60 mt-1">Menunggu penanganan lantai</div>
+        <div class="text-[11px] text-text/60 mt-1">{{ t('wms.replenishment.waiting_handling') }}</div>
       </div>
 
       <div class="p-4 bg-surface rounded-2xl border border-danger/30 shadow-xs">
         <div class="text-xs text-danger font-semibold flex items-center gap-1.5">
           <span class="w-2 h-2 rounded-full bg-danger animate-pulse"></span>
-          Batas Kirim Mendesak (&lt; 2 Jam)
+          {{ t('wms.replenishment.urgent_deadline') }}
         </div>
         <div class="text-2xl font-extrabold text-danger mt-1">{{ stats.criticalCount }}</div>
-        <div class="text-[11px] text-danger/80 mt-1">Prioritas utama proses</div>
+        <div class="text-[11px] text-danger/80 mt-1">{{ t('wms.replenishment.urgent_priority') }}</div>
       </div>
 
       <div class="p-4 bg-surface rounded-2xl border border-warning/30 shadow-xs">
-        <div class="text-xs text-warning font-semibold">Siap Di-Replenish</div>
+        <div class="text-xs text-warning font-semibold">{{ t('wms.replenishment.ready_to_replenish') }}</div>
         <div class="text-2xl font-extrabold text-warning mt-1">{{ stats.holdCount }}</div>
-        <div class="text-[11px] text-text/60 mt-1">Stok STORAGE tersedia</div>
+        <div class="text-[11px] text-text/60 mt-1">{{ t('wms.replenishment.storage_stock_available') }}</div>
       </div>
 
       <div class="p-4 bg-surface rounded-2xl border border-primary/30 shadow-xs">
-        <div class="text-xs text-primary font-semibold">Total Defisit Unit</div>
+        <div class="text-xs text-primary font-semibold">{{ t('wms.replenishment.total_deficit_units') }}</div>
         <div class="text-2xl font-extrabold text-primary mt-1">{{ stats.totalDeficitUnits }} pcs</div>
-        <div class="text-[11px] text-text/60 mt-1">Harus dipindahkan ke DISPLAY</div>
+        <div class="text-[11px] text-text/60 mt-1">{{ t('wms.replenishment.must_move_display') }}</div>
       </div>
     </div>
 
     <!-- Filter & Search Toolbar -->
-    <div
-      class="flex flex-col md:flex-row items-center justify-between gap-3 p-3 bg-surface rounded-xl border border-secondary/30"
-    >
-      <div class="flex flex-wrap items-center gap-3 w-full md:w-auto">
-        <div class="flex items-center gap-2">
-          <span class="text-xs font-medium text-text/70">Gedung:</span>
-          <select
-            v-model="selectedBuilding"
-            class="px-3 py-1.5 bg-background border border-secondary/40 text-text rounded-lg text-xs font-medium focus:outline-none focus:border-primary"
-            @change="loadOnHoldFulfillments"
-          >
-            <option value="ALL">Semua Gedung</option>
-            <option v-for="bld in availableBuildings" :key="bld" :value="bld">Gedung {{ bld }}</option>
-          </select>
+    <div class="flex flex-col sm:flex-row sm:flex-wrap xl:flex-nowrap sm:items-center justify-between gap-3 w-full">
+      <div class="flex flex-col sm:flex-row sm:flex-wrap xl:flex-nowrap sm:items-center gap-3 w-full sm:w-auto sm:flex-1 min-w-0">
+        <div class="w-full sm:flex-1 sm:min-w-[220px] sm:max-w-md min-w-0">
+          <SearchInput
+            v-model="searchQuery"
+            v-model:search-by="searchBy"
+            :search-by-options="searchByOptions"
+            input-id="global-search-input"
+            :placeholder="t('wms.replenishment.search_placeholder')"
+          />
         </div>
 
-        <div class="flex items-center gap-2">
-          <span class="text-xs font-medium text-text/70">Urutkan:</span>
-          <select
+        <div class="w-full sm:w-auto sm:max-w-[210px] shrink-0">
+          <TriStateSelect
+            v-model="selectedBuildings"
+            :options="buildingOptions"
+            label="label"
+            track-by="id"
+            :placeholder="t('common.filter.all_buildings')"
+            :label-prefix="t('common.label.building')"
+            :searchable="true"
+          />
+        </div>
+
+        <div class="w-full sm:w-auto sm:max-w-[260px] shrink-0">
+          <BaseSelect
             v-model="sortBy"
-            class="px-3 py-1.5 bg-background border border-secondary/40 text-text rounded-lg text-xs font-medium focus:outline-none focus:border-primary"
-          >
-            <option value="SLA_URGENT">Batas Waktu Terdekat (Mendesak)</option>
-            <option value="NEWEST">Pesanan Terbaru</option>
-            <option value="OLDEST">Pesanan Terlama</option>
-          </select>
+            :options="sortOptions"
+            class="w-full h-[42px]"
+            :class="[sortBy !== 'SLA_URGENT' ? 'ring-1 ring-primary/50 rounded-lg' : '']"
+            :placeholder="t('common.filter.order')"
+            :label-prefix="t('common.filter.order')"
+            :placeholder-values="[]"
+            label="label"
+            track-by="value"
+            :searchable="false"
+            emit-value
+          />
         </div>
       </div>
 
-      <div class="w-full md:w-72">
-        <input
-          v-model="searchQuery"
-          type="text"
-          placeholder="Cari no order, SKU, nama produk..."
-          class="w-full px-3 py-1.5 bg-background border border-secondary/40 text-text rounded-lg text-xs placeholder:text-text/40 focus:outline-none focus:border-primary"
-        />
+      <div class="flex items-center justify-end gap-2 shrink-0 sm:ml-auto">
+        <span
+          class="px-3 h-[42px] inline-flex items-center text-xs font-semibold rounded-lg bg-secondary/10 border border-secondary/20 text-text/70 whitespace-nowrap"
+        >
+          {{ filteredFulfillments.length }} / {{ stats.total }}
+        </span>
+
+        <button
+          v-if="hasActiveFilters"
+          type="button"
+          @click="resetFilters"
+          class="px-3 h-[42px] text-xs font-semibold rounded-lg border border-secondary/20 text-text/70 hover:text-text hover:bg-secondary/10 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
+        >
+          <font-awesome-icon icon="fa-solid fa-rotate-left" />
+          <span>{{ t('common.btn.reset') }}</span>
+        </button>
       </div>
     </div>
 
     <!-- Fulfillment Cards List -->
     <div v-if="loading && filteredFulfillments.length === 0" class="py-16 text-center">
       <div class="inline-block animate-spin text-3xl text-primary mb-2">⟳</div>
-      <div class="text-sm text-text/70">Memuat data antrean replenishment...</div>
+      <div class="text-sm text-text/70">{{ t('wms.replenishment.loading_queue') }}</div>
+    </div>
+
+    <div
+      v-else-if="filteredFulfillments.length === 0 && hasActiveFilters"
+      class="py-16 px-4 bg-surface rounded-2xl border border-secondary/20 text-center space-y-3"
+    >
+      <div class="text-3xl text-text/40">
+        <font-awesome-icon icon="fa-solid fa-magnifying-glass" />
+      </div>
+      <div class="text-base font-bold text-text">{{ t('common.empty.no_data') }}</div>
+      <button
+        type="button"
+        @click="resetFilters"
+        class="px-4 py-2 text-xs font-semibold rounded-lg border border-secondary/30 text-text hover:bg-secondary/10 transition-colors inline-flex items-center gap-1.5"
+      >
+        <font-awesome-icon icon="fa-solid fa-rotate-left" />
+        <span>{{ t('common.btn.reset') }}</span>
+      </button>
     </div>
 
     <div
       v-else-if="filteredFulfillments.length === 0"
       class="py-16 px-4 bg-surface rounded-2xl border border-secondary/20 text-center space-y-2"
     >
-      <div class="text-4xl text-success">✓</div>
-      <div class="text-base font-bold text-text">Tidak Ada Pesanan Tertahan</div>
+      <font-awesome-icon icon="fa-solid fa-check" class="text-4xl text-success" />
+      <div class="text-base font-bold text-text">{{ t('wms.replenishment.empty_title') }}</div>
       <p class="text-xs text-text/70 max-w-md mx-auto">
-        Seluruh pesanan fulfillment memiliki stok lantai DISPLAY yang cukup atau antrean telah selesai diproses.
+        {{ t('wms.replenishment.empty_desc') }}
       </p>
     </div>
 
@@ -230,17 +319,23 @@ function getSuggestedBuildings(deficits: any[]): string[] {
               class="text-xs px-2.5 py-0.5 rounded-full bg-danger/15 border border-danger/30 text-danger font-bold flex items-center gap-1.5 animate-pulse"
             >
               <font-awesome-icon icon="fa-solid fa-triangle-exclamation" />
-              <span>Batas Kirim: {{ calculateSla(fulfillment.created_at).formattedText }} (Mendesak)</span>
+              <span>{{
+                t('wms.replenishment.deadline_urgent', { time: calculateSla(fulfillment.created_at).formattedText })
+              }}</span>
             </span>
             <span
               v-else-if="calculateSla(fulfillment.created_at).level === 'WARNING'"
               class="text-xs px-2.5 py-0.5 rounded-full bg-warning/15 border border-warning/30 text-warning font-semibold flex items-center gap-1.5"
             >
               <font-awesome-icon icon="fa-solid fa-clock" />
-              <span>Batas Kirim: {{ calculateSla(fulfillment.created_at).formattedText }}</span>
+              <span>{{
+                t('wms.replenishment.deadline_text', { time: calculateSla(fulfillment.created_at).formattedText })
+              }}</span>
             </span>
             <span v-else class="text-xs px-2 py-0.5 rounded-md bg-secondary/20 text-text/70 border border-secondary/30">
-              <span>Batas Kirim: {{ calculateSla(fulfillment.created_at).formattedText }}</span>
+              <span>{{
+                t('wms.replenishment.deadline_text', { time: calculateSla(fulfillment.created_at).formattedText })
+              }}</span>
             </span>
           </div>
 
@@ -250,14 +345,14 @@ function getSuggestedBuildings(deficits: any[]): string[] {
               class="text-xs px-2.5 py-1 rounded-full bg-warning/15 border border-warning/30 text-warning font-semibold flex items-center gap-1.5"
             >
               <span class="w-1.5 h-1.5 rounded-full bg-warning"></span>
-              Menunggu Replenishment Lantai
+              {{ t('wms.replenishment.waiting_replenish_badge') }}
             </span>
             <span
               v-else-if="fulfillment.status === 'OUT_OF_STOCK'"
               class="text-xs px-2.5 py-1 rounded-full bg-danger/15 border border-danger/30 text-danger font-semibold flex items-center gap-1.5"
             >
               <span class="w-1.5 h-1.5 rounded-full bg-danger"></span>
-              Stok Total Kurang
+              {{ t('wms.replenishment.out_of_stock_badge') }}
             </span>
             <span v-else class="text-xs px-2 py-0.5 rounded bg-secondary/30 text-text/70">
               {{ fulfillment.status }}
@@ -274,18 +369,18 @@ function getSuggestedBuildings(deficits: any[]): string[] {
           <table class="w-full text-left text-xs">
             <thead>
               <tr class="text-text/60 border-b border-secondary/20 pb-2">
-                <th class="py-2 font-semibold">Produk / SKU</th>
-                <th class="py-2 text-center font-semibold">Target Order</th>
-                <th class="py-2 text-center font-semibold">Stok Display</th>
-                <th class="py-2 text-center font-semibold text-danger">Defisit (Kurang)</th>
-                <th class="py-2 font-semibold">Rekomendasi Lantai STORAGE Sumber</th>
-                <th class="py-2 text-right font-semibold">Aksi Cepat</th>
+                <th class="py-2 font-semibold">{{ t('wms.replenishment.th_product_sku') }}</th>
+                <th class="py-2 text-center font-semibold">{{ t('wms.replenishment.target_order') }}</th>
+                <th class="py-2 text-center font-semibold">{{ t('wms.replenishment.th_display_stock') }}</th>
+                <th class="py-2 text-center font-semibold text-danger">{{ t('wms.replenishment.deficit_less') }}</th>
+                <th class="py-2 font-semibold">{{ t('wms.replenishment.th_suggested_storage') }}</th>
+                <th class="py-2 text-right font-semibold">{{ t('wms.replenishment.th_quick_action') }}</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-secondary/10">
               <tr v-if="!fulfillment.deficits || fulfillment.deficits.length === 0">
                 <td colspan="6" class="py-4 text-center text-text/60 italic">
-                  Tidak ada rincian defisit terdata untuk pesanan ini.
+                  {{ t('wms.replenishment.empty_deficits') }}
                 </td>
               </tr>
               <tr v-for="deficit in fulfillment.deficits" :key="deficit.product_id" class="hover:bg-secondary/5">
@@ -317,14 +412,16 @@ function getSuggestedBuildings(deficits: any[]): string[] {
                       :key="source.location_id"
                       type="button"
                       class="px-2 py-1 rounded bg-secondary/20 hover:bg-secondary/40 border border-secondary/30 flex items-center gap-1.5 transition text-[11px]"
-                      title="Klik untuk langsung transfer dari lantai ini"
+                      :title="t('wms.replenishment.transfer_from_floor_tooltip')"
                       @click="openQuickTransfer(fulfillment, deficit, source)"
                     >
                       <span class="font-mono font-bold text-text">{{ source.location_code }}</span>
                       <span class="text-success font-semibold">({{ source.available_quantity }} pcs)</span>
                     </button>
                   </div>
-                  <span v-else class="text-[11px] text-danger/80 italic"> Tidak ada stok STORAGE di gedung ini </span>
+                  <span v-else class="text-[11px] text-danger/80 italic">
+                    {{ t('wms.replenishment.no_storage_stock') }}
+                  </span>
                 </td>
 
                 <!-- Action button -->
@@ -335,7 +432,7 @@ function getSuggestedBuildings(deficits: any[]): string[] {
                     @click="openQuickTransfer(fulfillment, deficit)"
                   >
                     <font-awesome-icon icon="fa-solid fa-truck-ramp-box" />
-                    <span>Pindah Lantai</span>
+                    <span>{{ t('wms.replenishment.move_floor_btn') }}</span>
                   </button>
                 </td>
               </tr>
@@ -350,9 +447,10 @@ function getSuggestedBuildings(deficits: any[]): string[] {
           <div class="text-[11px] text-text/70 flex items-center gap-1.5">
             <font-awesome-icon icon="fa-solid fa-circle-info" class="text-primary/70" />
             <span>
-              Pindahkan fisik barang ke lantai sumber fulfillment<strong v-if="fulfillment.assigned_building">
-                (Gedung {{ fulfillment.assigned_building }})</strong
-              >, lalu tekan tombol rilis di bawah.
+              {{ t('wms.replenishment.footer_hint_prefix')
+              }}<strong v-if="fulfillment.assigned_building">
+                ({{ t('wms.replenishment.building_name', { bld: fulfillment.assigned_building }) }})</strong
+              >, {{ t('wms.replenishment.footer_hint_suffix') }}
             </span>
           </div>
 
@@ -365,7 +463,7 @@ function getSuggestedBuildings(deficits: any[]): string[] {
             >
               <span v-if="releasingId === fulfillment.transaction_id" class="animate-spin">⟳</span>
               <font-awesome-icon v-else icon="fa-solid fa-check" />
-              <span>Verifikasi & Release Order</span>
+              <span>{{ t('wms.replenishment.verify_release_btn') }}</span>
             </button>
           </div>
         </div>

@@ -4,6 +4,7 @@ import {
   formatNumber,
   formatTags,
   formatFileName,
+  isZipArchiveFile,
   getDynamicColorClass,
   getLocationPurposeColorClass,
   getLocationBuildingColorClass
@@ -117,9 +118,19 @@ describe('formatters utility', () => {
       expect(formatFileName(null, 'EXPORT')).toBe('Memproses file...')
     })
 
-    it('strips 13-digit timestamp prefix if present', () => {
-      const result = formatFileName('downloads/1788406595673-stock_report.xlsx', 'STOCK_REPORT')
-      expect(result).toBe('stock_report.xlsx')
+    it('strips 13-digit timestamp prefix for both xlsx and zip files', () => {
+      expect(formatFileName('downloads/1788406595673-stock_report.xlsx', 'STOCK_REPORT')).toBe('stock_report.xlsx')
+      expect(formatFileName('exports/1788406595673-batch_log_export.zip', 'BATCH_LOG_EXPORT')).toBe('batch_log_export.zip')
+    })
+  })
+
+  describe('isZipArchiveFile', () => {
+    it('detects .zip files regardless of casing or query params', () => {
+      expect(isZipArchiveFile('exports/1788406595673-batch_log.zip')).toBe(true)
+      expect(isZipArchiveFile('https://r2.example.test/batch_log.ZIP?X-Amz-Signature=abc')).toBe(true)
+      expect(isZipArchiveFile('exports/1788406595673-batch_log.xlsx')).toBe(false)
+      expect(isZipArchiveFile(null)).toBe(false)
+      expect(isZipArchiveFile('')).toBe(false)
     })
   })
 })

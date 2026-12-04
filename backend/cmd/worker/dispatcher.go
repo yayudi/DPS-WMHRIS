@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"log"
+	"runtime/debug"
 	"sync"
 	"time"
 
@@ -76,6 +77,11 @@ func dispatchJobs[J any](
 		go func(targetJob *J) {
 			defer wg.Done()
 			defer func() { <-sem }()
+			defer func() {
+				if r := recover(); r != nil {
+					log.Printf("[%s] CRITICAL: Unhandled panic recovered in worker goroutine: %v\n%s", cfg.Name, r, debug.Stack())
+				}
+			}()
 
 			if ctx.Err() != nil {
 				return

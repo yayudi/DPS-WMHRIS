@@ -4,6 +4,7 @@ import { localizationApi } from '@/core/infrastructure/localization.api'
 import { authApi } from '@/modules/auth/infrastructure/auth.api'
 import { getBaselineDictionary } from '@/core/domain/defaultDictionaries'
 import { DEFAULT_LOCALE, type LocaleItem, type UserPreference } from '@/core/domain/localization.types'
+import { setDayjsLocale } from '@/core/utils/time'
 
 function getInitialLocale(): string {
   if (typeof localStorage === 'undefined') return DEFAULT_LOCALE
@@ -110,6 +111,8 @@ export const useLocaleStore = defineStore('locale', () => {
     if (isInitialized.value) return
     isInitialized.value = true
 
+    setDayjsLocale(currentLocale.value)
+
     await Promise.all([
       fetchLocales(),
       fetchDictionary(currentLocale.value)
@@ -123,6 +126,7 @@ export const useLocaleStore = defineStore('locale', () => {
     if (!newLocale || newLocale === currentLocale.value) return
 
     currentLocale.value = newLocale
+    setDayjsLocale(newLocale)
     if (typeof localStorage !== 'undefined') {
       localStorage.setItem('user_locale', newLocale)
     }
@@ -148,6 +152,21 @@ export const useLocaleStore = defineStore('locale', () => {
         // Abaikan jika user belum terautentikasi (guest)
       }
     }
+  }
+
+  /**
+   * Mengganti bahasa aktif secara bergiliran sesuai daftar bahasa yang tersedia.
+   */
+  async function cycleLocale(): Promise<LocaleItem | null> {
+    const list = availableLocales.value
+    if (list.length < 2) return null
+
+    const currentIndex = list.findIndex(loc => loc.code === currentLocale.value)
+    const nextLocale = list[(currentIndex + 1) % list.length]
+    if (!nextLocale || nextLocale.code === currentLocale.value) return null
+
+    await setLocale(nextLocale.code)
+    return nextLocale
   }
 
   /**
@@ -185,6 +204,7 @@ export const useLocaleStore = defineStore('locale', () => {
     fetchDictionary,
     fetchLocales,
     setLocale,
+    cycleLocale,
     syncUserPreferences,
     resetPreferences
   }

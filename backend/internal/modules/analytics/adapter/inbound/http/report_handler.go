@@ -1,51 +1,50 @@
+// Package http provides Gin HTTP handlers for the analytics bounded context.
 package http
 
 import (
-	system_dto "github.com/dps-wmhris/backend/internal/modules/system/application/dto"
-
-	"encoding/json"
+	"database/sql"
+	"errors"
 	"net/http"
 
-	analytics_usecase "github.com/dps-wmhris/backend/internal/modules/analytics/application/usecase"
-	system_mysql "github.com/dps-wmhris/backend/internal/modules/system/adapter/outbound/mysql"
-	system_usecase "github.com/dps-wmhris/backend/internal/modules/system/application/usecase"
-	"github.com/dps-wmhris/backend/internal/shared/middleware"
+	analytics_dto "github.com/dps-wmhris/backend/internal/modules/analytics/application/dto"
+	analytics_port "github.com/dps-wmhris/backend/internal/modules/analytics/port"
+	system_dto "github.com/dps-wmhris/backend/internal/modules/system/application/dto"
+	system_port "github.com/dps-wmhris/backend/internal/modules/system/port"
 	"github.com/dps-wmhris/backend/internal/shared/utils"
 	"github.com/gin-gonic/gin"
 )
 
+// ReportHandler handles HTTP endpoints for stock report exports, export job listing/downloads, and report filters.
 type ReportHandler struct {
-	reportService  analytics_usecase.ReportService
-	jobService     system_usecase.JobService
-	storageService system_usecase.StorageService
-	jobRepo        system_mysql.JobRepository
+	reportService  analytics_port.ReportService
+	jobService     system_port.JobService
+	storageService system_port.StorageService
 }
 
-func NewReportHandler(reportService analytics_usecase.ReportService, jobService system_usecase.JobService, storageService system_usecase.StorageService, jobRepo system_mysql.JobRepository) *ReportHandler {
+// NewReportHandler constructs a ReportHandler wired to analytics and system inbound ports.
+func NewReportHandler(reportService analytics_port.ReportService, jobService system_port.JobService, storageService system_port.StorageService) *ReportHandler {
 	return &ReportHandler{
 		reportService:  reportService,
 		jobService:     jobService,
 		storageService: storageService,
-		jobRepo:        jobRepo,
 	}
 }
 
+// RequestStockReport enqueues an asynchronous stock report Excel export job for the authenticated user.
 func (h *ReportHandler) RequestStockReport(c *gin.Context) {
-	userID := middleware.GetUserID(c)
-	if userID == 0 {
-		utils.ErrorResponse(c, http.StatusUnauthorized, "Tidak ada sesi pengguna", "")
+	userID, ok := utils.RequireUserID(c)
+	if !ok {
 		return
 	}
 
-	var filters map[string]interface{}
-	if err := c.ShouldBindJSON(&filters); err != nil {
-		filters = make(map[string]interface{})
+	var filter analytics_dto.StockReportFilter
+	_ = c.ShouldBindJSON(&filter) // Empty or null JSON body safely defaults to unfiltered export
+
+	filtersStr, err := filter.ToFilterJSON()
+	if err != nil {
+		utils.HandleDomainError(c, err)
+		return
 	}
-
-	filters["exportType"] = "STOCK_REPORT" // force exportType in filters
-
-	filtersBytes, _ := json.Marshal(filters)
-	filtersStr := string(filtersBytes)
 
 	req := system_dto.CreateExportJobRequest{
 		UserID:  userID,
@@ -55,38 +54,33 @@ func (h *ReportHandler) RequestStockReport(c *gin.Context) {
 
 	jobID, err := h.jobService.CreateExportJob(c.Request.Context(), req)
 	if err != nil {
-		utils.ErrorResponse(c, http.StatusInternalServerError, err.Error(), "")
+		utils.HandleDomainError(c, err)
 		return
 	}
 
-	utils.RawResponse(c, http.StatusAccepted, gin.H{
-		"message": "Permintaan ekspor diterima. Laporan sedang dibuat.",
-		"jobId":   jobID,
-	})
+	utils.JobCreatedResponse(c, http.StatusAccepted, "analytics.report.export_requested", jobID)
 }
 
+// GetUserExportJobs lists the authenticated user's recent report export jobs.
 func (h *ReportHandler) GetUserExportJobs(c *gin.Context) {
-	userID := middleware.GetUserID(c)
-	if userID == 0 {
-		utils.ErrorResponse(c, http.StatusUnauthorized, "Tidak ada sesi pengguna", "")
+	userID, ok := utils.RequireUserID(c)
+	if !ok {
 		return
 	}
 
 	jobs, err := h.reportService.GetUserExportJobs(c.Request.Context(), userID)
 	if err != nil {
-		utils.ErrorResponse(c, http.StatusInternalServerError, err.Error(), "")
+		utils.HandleDomainError(c, err)
 		return
 	}
 
 	utils.SuccessDataResponse(c, http.StatusOK, jobs)
 }
 
-// DownloadExportJob menghasilkan presigned URL untuk mendownload file export,
-// lalu redirect browser ke URL tersebut. URL expire setelah 5 menit.
+// DownloadExportJob generates a short-lived presigned download URL for a completed export job owned by the caller and redirects to it.
 func (h *ReportHandler) DownloadExportJob(c *gin.Context) {
-	userID := middleware.GetUserID(c)
-	if userID == 0 {
-		utils.ErrorResponse(c, http.StatusUnauthorized, "Tidak ada sesi pengguna", "")
+	userID, ok := utils.RequireUserID(c)
+	if !ok {
 		return
 	}
 
@@ -95,36 +89,44 @@ func (h *ReportHandler) DownloadExportJob(c *gin.Context) {
 		return
 	}
 
-	job, err := h.jobRepo.GetExportJobByID(c.Request.Context(), jobID)
+	job, err := h.jobService.GetExportJobByID(c.Request.Context(), jobID)
 	if err != nil {
-		utils.ErrorResponse(c, http.StatusNotFound, "Job tidak ditemukan", "")
+		if errors.Is(err, sql.ErrNoRows) {
+			utils.LocalizedError(c, http.StatusNotFound, "system.jobs.not_found", nil, "NOT_FOUND")
+			return
+		}
+		utils.HandleDomainError(c, err)
+		return
+	}
+	if job == nil {
+		utils.LocalizedError(c, http.StatusNotFound, "system.jobs.not_found", nil, "NOT_FOUND")
 		return
 	}
 
-	// Pastikan user hanya bisa download job miliknya
 	if job.UserID != userID {
-		utils.ErrorResponse(c, http.StatusForbidden, "Anda tidak memiliki akses ke job ini", "")
+		utils.LocalizedError(c, http.StatusForbidden, "errors.forbidden", nil, "FORBIDDEN")
 		return
 	}
 
 	if job.Status != "COMPLETED" || job.FilePath == nil || *job.FilePath == "" {
-		utils.ErrorResponse(c, http.StatusBadRequest, "File belum tersedia untuk diunduh", "")
+		utils.LocalizedError(c, http.StatusBadRequest, "analytics.report.err_file_not_ready", nil, "NOT_READY")
 		return
 	}
 
 	presignedURL, err := h.storageService.GeneratePresignedDownloadUrl(c.Request.Context(), *job.FilePath)
 	if err != nil {
-		utils.ErrorResponse(c, http.StatusInternalServerError, "Gagal membuat link download", "")
+		utils.LocalizedError(c, http.StatusInternalServerError, "analytics.report.err_download_link_failed", nil, "INTERNAL_ERROR")
 		return
 	}
 
 	c.Redirect(http.StatusFound, presignedURL)
 }
 
+// FetchReportFilters returns available buildings, purposes, and purpose-to-building filter metadata.
 func (h *ReportHandler) FetchReportFilters(c *gin.Context) {
 	filters, err := h.reportService.GetReportFilters(c.Request.Context())
 	if err != nil {
-		utils.ErrorResponse(c, http.StatusInternalServerError, err.Error(), "")
+		utils.HandleDomainError(c, err)
 		return
 	}
 

@@ -1,50 +1,56 @@
 package http
 
 import (
-	system_dto "github.com/dps-wmhris/backend/internal/modules/system/application/dto"
-
-	system_usecase "github.com/dps-wmhris/backend/internal/modules/system/application/usecase"
-
-	"encoding/json"
-	"fmt"
 	"net/http"
+	"os"
 
 	inventory_dto "github.com/dps-wmhris/backend/internal/modules/inventory/application/dto"
-
 	inventory_port "github.com/dps-wmhris/backend/internal/modules/inventory/port"
+	system_dto "github.com/dps-wmhris/backend/internal/modules/system/application/dto"
+	system_port "github.com/dps-wmhris/backend/internal/modules/system/port"
 	"github.com/dps-wmhris/backend/internal/shared/middleware"
 	"github.com/dps-wmhris/backend/internal/shared/utils"
 	"github.com/gin-gonic/gin"
 )
 
+const maxBatchLogExportSpanDays = 366
+
+// StockHandler exposes HTTP endpoints for stock transfers, adjustments, batch operations, logs, templates, and async imports/exports.
 type StockHandler struct {
 	stockService inventory_port.StockUseCase
-	jobService   system_usecase.JobService
+	jobService   system_port.JobService
 }
 
-func NewStockHandler(stockService inventory_port.StockUseCase, jobService system_usecase.JobService) *StockHandler {
+// NewStockHandler creates a new StockHandler.
+func NewStockHandler(stockService inventory_port.StockUseCase, jobService system_port.JobService) *StockHandler {
 	return &StockHandler{
 		stockService: stockService,
 		jobService:   jobService,
 	}
 }
 
+// ImportBatchInbound queues an asynchronous batch stock inbound Excel import job.
 func (h *StockHandler) ImportBatchInbound(c *gin.Context) {
+	userID, ok := utils.RequireUserID(c)
+	if !ok {
+		return
+	}
+
 	savedPath, origName, ok := utils.SaveImportUpload(c, "file", "stock")
 	if !ok {
 		return
 	}
 
-	userID := middleware.GetUserID(c)
-	notes := c.PostForm("notes")
-	finalNotes := "Batch Stock Inbound"
-	if notes != "" {
-		finalNotes += " | " + notes
-	}
+	jobType, finalNotes, isDryRun := utils.ParseImportJobMeta(
+		c,
+		"IMPORT_STOCK_INBOUND",
+		"Batch Stock Inbound",
+		"Simulasi Batch Stock Inbound",
+	)
 
 	req := system_dto.CreateImportJobRequest{
 		UserID:           userID,
-		JobType:          "IMPORT_STOCK_INBOUND",
+		JobType:          jobType,
 		OriginalFilename: origName,
 		FilePath:         savedPath,
 		Notes:            &finalNotes,
@@ -52,36 +58,41 @@ func (h *StockHandler) ImportBatchInbound(c *gin.Context) {
 
 	jobID, err := h.jobService.CreateImportJob(c.Request.Context(), req)
 	if err != nil {
-		utils.ErrorResponse(c, http.StatusInternalServerError, err.Error(), "INTERNAL_ERROR")
+		_ = os.Remove(savedPath)
+		utils.HandleDomainError(c, err)
 		return
 	}
 
-	utils.SuccessResponse(c, http.StatusOK, "File inbound masuk antrian.", jobID)
+	msg := "File inbound masuk antrian."
+	if isDryRun {
+		msg = "Simulasi validasi inbound berjalan..."
+	}
+	utils.JobCreatedResponse(c, http.StatusOK, msg, jobID)
 }
 
+// GetAllStocks returns all current stock rows across non-deleted products and locations.
 func (h *StockHandler) GetAllStocks(c *gin.Context) {
 	stocks, err := h.stockService.GetAllStocks(c.Request.Context())
 	if err != nil {
-		utils.ErrorResponse(c, http.StatusInternalServerError, err.Error(), "")
+		utils.HandleDomainError(c, err)
 		return
 	}
 	utils.SuccessDataResponse(c, http.StatusOK, stocks)
 }
 
+// TransferStock transfers stock quantity for one product from an origin location to a destination location.
 func (h *StockHandler) TransferStock(c *gin.Context) {
-	req_ptr, ok := utils.BindAndValidate[inventory_dto.TransferStockRequest](c)
+	userID, ok := utils.RequireUserID(c)
 	if !ok {
 		return
 	}
-	req := *req_ptr
 
-	userID := middleware.GetUserID(c)
-	if userID == 0 {
-		utils.ErrorResponse(c, http.StatusUnauthorized, "Tidak ada sesi pengguna", "")
+	reqPtr, ok := utils.BindAndValidate[inventory_dto.TransferStockRequest](c)
+	if !ok {
 		return
 	}
+	req := *reqPtr
 
-	// Membungkus panggilan ke MoveStock
 	moveReq := inventory_dto.MoveStockRequest{
 		ProductID:      req.ProductID,
 		Quantity:       req.Quantity,
@@ -92,27 +103,26 @@ func (h *StockHandler) TransferStock(c *gin.Context) {
 	}
 
 	if err := h.stockService.MoveStock(c.Request.Context(), userID, moveReq); err != nil {
-		utils.ErrorResponse(c, http.StatusInternalServerError, err.Error(), "")
+		utils.HandleDomainError(c, err)
 		return
 	}
 
-	utils.SuccessResponse(c, http.StatusOK, "Transfer stok berhasil.", nil)
+	utils.SuccessResponse(c, http.StatusOK, "wms.stock.transfer_success", nil)
 }
 
+// AdjustStock applies a positive or negative stock adjustment at a single location.
 func (h *StockHandler) AdjustStock(c *gin.Context) {
-	req_ptr, ok := utils.BindAndValidate[inventory_dto.AdjustStockRequest](c)
+	userID, ok := utils.RequireUserID(c)
 	if !ok {
 		return
 	}
-	req := *req_ptr
 
-	userID := middleware.GetUserID(c)
-	if userID == 0 {
-		utils.ErrorResponse(c, http.StatusUnauthorized, "Tidak ada sesi pengguna", "")
+	reqPtr, ok := utils.BindAndValidate[inventory_dto.AdjustStockRequest](c)
+	if !ok {
 		return
 	}
+	req := *reqPtr
 
-	// Konversi input logic berdasarkan type
 	movementType := "ADJUST_PLUS"
 	qty := req.Quantity
 	var fromLocationID, toLocationID *int
@@ -134,12 +144,12 @@ func (h *StockHandler) AdjustStock(c *gin.Context) {
 		toLocationID = &req.LocationID
 	} else if qty < 0 {
 		fromLocationID = &req.LocationID
+		movementType = "ADJUST_MINUS"
 	} else {
-		utils.ErrorResponse(c, http.StatusBadRequest, "Quantity tidak boleh 0", "")
+		utils.ErrorResponse(c, http.StatusBadRequest, "wms.stock.err_qty_not_zero", "VALIDATION_ERROR")
 		return
 	}
 
-	// abs the quantity for moveReq because MoveStock expects positive quantity
 	absQty := qty
 	if absQty < 0 {
 		absQty = -absQty
@@ -155,95 +165,101 @@ func (h *StockHandler) AdjustStock(c *gin.Context) {
 	}
 
 	if err := h.stockService.MoveStock(c.Request.Context(), userID, moveReq); err != nil {
-		utils.ErrorResponse(c, http.StatusInternalServerError, err.Error(), "")
+		utils.HandleDomainError(c, err)
 		return
 	}
 
-	utils.SuccessResponse(c, http.StatusOK, "Penyesuaian stok berhasil.", nil)
+	utils.SuccessResponse(c, http.StatusOK, "wms.stock.adjustment_success", nil)
 }
 
+// BatchProcess executes a batch of stock movements atomically.
 func (h *StockHandler) BatchProcess(c *gin.Context) {
-	req_ptr, ok := utils.BindAndValidate[inventory_dto.BatchProcessRequest](c)
+	userID, ok := utils.RequireUserID(c)
 	if !ok {
 		return
 	}
-	req := *req_ptr
 
-	userID := middleware.GetUserID(c)
+	reqPtr, ok := utils.BindAndValidate[inventory_dto.BatchProcessRequest](c)
+	if !ok {
+		return
+	}
+	req := *reqPtr
 	userRoleID := middleware.GetRoleID(c)
 
-	err := h.stockService.ProcessBatchMovements(c.Request.Context(), req, userID, userRoleID)
-	if err != nil {
-		utils.ErrorResponse(c, http.StatusInternalServerError, err.Error(), "")
+	if err := h.stockService.ProcessBatchMovements(c.Request.Context(), req, userID, userRoleID); err != nil {
+		utils.HandleDomainError(c, err)
 		return
 	}
 
-	utils.RawResponse(c, http.StatusOK, gin.H{"success": true, "message": fmt.Sprintf("Batch %s berhasil.", req.Type)})
+	utils.SuccessResponse(c, http.StatusOK, "wms.stock.batch_transfer_success", nil)
 }
 
+// GetMovementTypes returns distinct movement types available for log filtering.
 func (h *StockHandler) GetMovementTypes(c *gin.Context) {
 	types, err := h.stockService.GetMovementTypes(c.Request.Context())
 	if err != nil {
-		utils.RawResponse(c, http.StatusInternalServerError, gin.H{"success": false, "message": "Gagal mengambil tipe pergerakan stok", "error": err.Error()})
+		utils.HandleDomainError(c, err)
 		return
 	}
 	utils.SuccessDataResponse(c, http.StatusOK, types)
 }
 
+// GetBatchLogs returns paginated stock movement logs within a required date range.
 func (h *StockHandler) GetBatchLogs(c *gin.Context) {
-	filter_ptr, ok := utils.BindQueryAndValidate[inventory_dto.BatchLogFilter](c)
+	filterPtr, ok := utils.BindQueryAndValidate[inventory_dto.BatchLogFilter](c)
 	if !ok {
 		return
 	}
-	filter := *filter_ptr
+	filter := *filterPtr
 
-	// Set default start/end dates if not provided
 	if filter.StartDate == "" || filter.EndDate == "" {
-		utils.ErrorResponse(c, http.StatusBadRequest, "Tanggal mulai dan selesai harus diisi", "")
+		utils.ErrorResponse(c, http.StatusBadRequest, "wms.investigation.err_date_range", "VALIDATION_ERROR")
 		return
 	}
 
 	result, err := h.stockService.GetBatchLogs(c.Request.Context(), filter)
 	if err != nil {
-		utils.ErrorResponse(c, http.StatusInternalServerError, "Gagal mengambil log stok: "+err.Error(), "")
+		utils.HandleDomainError(c, err)
 		return
 	}
 
 	utils.PaginatedResponse(c, http.StatusOK, result.Data, result.Page, result.Limit, result.Total, result.TotalPages)
 }
 
+// GetStockHistory returns paginated movement history for one product.
 func (h *StockHandler) GetStockHistory(c *gin.Context) {
 	var filter inventory_dto.StockHistoryFilter
 	if err := c.ShouldBindUri(&filter); err != nil {
-		utils.ErrorResponse(c, http.StatusBadRequest, "ID produk tidak valid: "+err.Error(), "VALIDATION_ERROR")
+		utils.ErrorResponse(c, http.StatusBadRequest, "errors.validation_error", "VALIDATION_ERROR")
 		return
 	}
 	if err := c.ShouldBindQuery(&filter); err != nil {
-		utils.ErrorResponse(c, http.StatusBadRequest, "Filter tidak valid: "+err.Error(), "VALIDATION_ERROR")
+		utils.ErrorResponse(c, http.StatusBadRequest, "errors.validation_error", "VALIDATION_ERROR")
 		return
 	}
 
 	result, err := h.stockService.GetStockHistory(c.Request.Context(), filter)
 	if err != nil {
-		utils.ErrorResponse(c, http.StatusInternalServerError, "Gagal mengambil riwayat stok: "+err.Error(), "")
+		utils.HandleDomainError(c, err)
 		return
 	}
 
 	utils.PaginatedResponse(c, http.StatusOK, result.Data, result.Page, result.Limit, result.Total, result.TotalPages)
 }
 
+// BatchTransfer transfers multiple SKUs between a single origin and destination location atomically.
 func (h *StockHandler) BatchTransfer(c *gin.Context) {
-	req_ptr, ok := utils.BindAndValidate[inventory_dto.BatchTransferRequest](c)
+	userID, ok := utils.RequireUserID(c)
 	if !ok {
 		return
 	}
-	req := *req_ptr
-	userID := middleware.GetUserID(c)
-	roleID := middleware.GetRoleID(c)
-	if userID == 0 {
-		utils.ErrorResponse(c, http.StatusUnauthorized, "Unauthorized", "")
+
+	reqPtr, ok := utils.BindAndValidate[inventory_dto.BatchTransferRequest](c)
+	if !ok {
 		return
 	}
+	req := *reqPtr
+	roleID := middleware.GetRoleID(c)
 
 	processReq := inventory_dto.BatchProcessRequest{
 		Type:           "TRANSFER",
@@ -252,40 +268,38 @@ func (h *StockHandler) BatchTransfer(c *gin.Context) {
 		Movements:      req.Movements,
 	}
 
-	err := h.stockService.ProcessBatchMovements(c.Request.Context(), processReq, userID, roleID)
-	if err != nil {
-		utils.ErrorResponse(c, http.StatusBadRequest, err.Error(), "")
+	if err := h.stockService.ProcessBatchMovements(c.Request.Context(), processReq, userID, roleID); err != nil {
+		utils.HandleDomainError(c, err)
 		return
 	}
-	utils.SuccessResponse(c, http.StatusOK, "Batch transfer berhasil.", nil)
+	utils.SuccessResponse(c, http.StatusOK, "wms.stock.batch_transfer_success", nil)
 }
 
+// RequestBatchLogExport queues an asynchronous stock movement batch log export job.
 func (h *StockHandler) RequestBatchLogExport(c *gin.Context) {
-	req_ptr, ok := utils.BindAndValidate[inventory_dto.BatchLogExportRequest](c)
+	userID, ok := utils.RequireUserID(c)
 	if !ok {
 		return
 	}
-	req := *req_ptr
-	userID := middleware.GetUserID(c)
-	if userID == 0 {
-		utils.ErrorResponse(c, http.StatusUnauthorized, "Unauthorized", "")
+
+	reqPtr, ok := utils.BindAndValidate[inventory_dto.BatchLogExportRequest](c)
+	if !ok {
+		return
+	}
+	req := *reqPtr
+
+	if _, _, err := utils.ValidateISODateRange(req.StartDate, req.EndDate, utils.DateRangeOptions{
+		MaxSpanDays: maxBatchLogExportSpanDays,
+	}); err != nil {
+		utils.HandleDomainError(c, err)
 		return
 	}
 
-	filterMap := map[string]interface{}{
-		"startDate":           req.StartDate,
-		"endDate":             req.EndDate,
-		"productName":         req.ProductName,
-		"movementType":        req.MovementType,
-		"sourceLocation":      req.SourceLocation,
-		"destinationLocation": req.DestinationLocation,
-		"notes":               req.Notes,
-		"format":              req.Format,
-		"exportName":          req.ExportName,
+	filterStr, err := req.ToFilterJSON()
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusInternalServerError, "errors.internal_error", "INTERNAL_ERROR")
+		return
 	}
-
-	filterJSON, _ := json.Marshal(filterMap)
-	filterStr := string(filterJSON)
 
 	jobReq := system_dto.CreateExportJobRequest{
 		UserID:  userID,
@@ -295,41 +309,41 @@ func (h *StockHandler) RequestBatchLogExport(c *gin.Context) {
 
 	jobID, err := h.jobService.CreateExportJob(c.Request.Context(), jobReq)
 	if err != nil {
-		utils.ErrorResponse(c, http.StatusInternalServerError, err.Error(), "")
+		utils.HandleDomainError(c, err)
 		return
 	}
 
-	utils.SuccessResponse(c, http.StatusAccepted, "Permintaan ekspor batch log diterima. File sedang diproses.", jobID)
+	utils.JobCreatedResponse(c, http.StatusAccepted, "wms.stock.batch_log_export_queued", jobID)
 }
 
+// GetInboundTemplate downloads the Excel template for batch stock inbound imports.
 func (h *StockHandler) GetInboundTemplate(c *gin.Context) {
 	f, err := h.stockService.GenerateInboundTemplate(c.Request.Context())
 	if err != nil {
-		utils.ErrorResponse(c, http.StatusInternalServerError, err.Error(), "")
+		utils.HandleDomainError(c, err)
 		return
 	}
+	defer func() { _ = f.Close() }()
 
-	c.Header("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-	c.Header("Content-Disposition", "attachment; filename=Template_Inbound_Stok.xlsx")
-	_ = f.Write(c.Writer) // #nosec G104
+	utils.WriteExcelResponse(c, f, "Template_Inbound_Stok.xlsx")
 }
 
+// DownloadAdjustmentTemplate downloads the Excel template for stock opname/adjustment imports.
 func (h *StockHandler) DownloadAdjustmentTemplate(c *gin.Context) {
 	f, err := h.stockService.GenerateAdjustmentTemplate(c.Request.Context())
 	if err != nil {
-		utils.ErrorResponse(c, http.StatusInternalServerError, err.Error(), "")
+		utils.HandleDomainError(c, err)
 		return
 	}
+	defer func() { _ = f.Close() }()
 
-	c.Header("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-	c.Header("Content-Disposition", "attachment; filename=Template_Adjustment_Stok.xlsx")
-	_ = f.Write(c.Writer) // #nosec G104
+	utils.WriteExcelResponse(c, f, "Template_Adjustment_Stok.xlsx")
 }
 
+// RequestAdjustmentUpload queues an asynchronous stock opname/adjustment Excel import job.
 func (h *StockHandler) RequestAdjustmentUpload(c *gin.Context) {
-	userID := middleware.GetUserID(c)
-	if userID == 0 {
-		utils.ErrorResponse(c, http.StatusUnauthorized, "Unauthorized", "")
+	userID, ok := utils.RequireUserID(c)
+	if !ok {
 		return
 	}
 
@@ -338,18 +352,12 @@ func (h *StockHandler) RequestAdjustmentUpload(c *gin.Context) {
 		return
 	}
 
-	isDryRun := c.PostForm("dryRun") == "true"
-	jobType := "ADJUST_STOCK"
-	msg := "File adjustment masuk antrian."
-	notes := "Stock Opname"
-	if isDryRun {
-		jobType = "ADJUST_STOCK_DRY_RUN"
-		msg = "Simulasi validasi stok berjalan..."
-		notes = "Simulasi Stock Opname"
-	}
-	if userNotes := c.PostForm("notes"); userNotes != "" {
-		notes = userNotes
-	}
+	jobType, notes, isDryRun := utils.ParseImportJobMeta(
+		c,
+		"ADJUST_STOCK",
+		"Stock Opname",
+		"Simulasi Stock Opname",
+	)
 
 	req := system_dto.CreateImportJobRequest{
 		UserID:           userID,
@@ -361,13 +369,14 @@ func (h *StockHandler) RequestAdjustmentUpload(c *gin.Context) {
 
 	jobID, err := h.jobService.CreateImportJob(c.Request.Context(), req)
 	if err != nil {
-		utils.ErrorResponse(c, http.StatusInternalServerError, err.Error(), "")
+		_ = os.Remove(savedPath)
+		utils.HandleDomainError(c, err)
 		return
 	}
 
-	utils.RawResponse(c, http.StatusOK, gin.H{
-		"success": true,
-		"message": msg,
-		"jobId":   jobID,
-	})
+	msg := "File adjustment masuk antrian."
+	if isDryRun {
+		msg = "Simulasi validasi stok berjalan..."
+	}
+	utils.JobCreatedResponse(c, http.StatusOK, msg, jobID)
 }

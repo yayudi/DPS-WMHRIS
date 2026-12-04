@@ -5,7 +5,7 @@
       <div class="bg-primary/10 text-primary p-4 rounded-lg text-sm border border-primary/20">
         <slot name="instructions">
           <p class="font-bold mb-2 flex items-center gap-2">
-            <font-awesome-icon icon="fa-solid fa-file-csv" /> Panduan Import:
+            <font-awesome-icon icon="fa-solid fa-file-csv" /> {{ t('core.import.guide_title') }}
           </p>
           <ul class="list-disc list-inside opacity-90 space-y-1">
             <li v-for="item in instructions" :key="item">{{ item }}</li>
@@ -13,7 +13,7 @@
         </slot>
         <div v-if="templateUrl" class="mt-3 pt-3 border-t border-primary/20">
           <button @click="downloadTemplate" class="font-bold hover:underline inline-flex items-center gap-1">
-            <font-awesome-icon icon="fa-solid fa-download" /> Download Template
+            <font-awesome-icon icon="fa-solid fa-download" /> {{ t('core.import.download_template') }}
           </button>
         </div>
       </div>
@@ -40,7 +40,7 @@
           <div
             class="mt-4 px-4 py-1.5 bg-background rounded-full text-xs font-bold text-text/70 border border-secondary/20 shadow-sm group-hover:text-primary group-hover:border-primary/30 transition-colors"
           >
-            Klik untuk mengganti file
+            {{ t('core.import.click_to_replace') }}
           </div>
         </div>
 
@@ -53,8 +53,8 @@
               class="text-4xl group-hover:-translate-y-1 transition-transform"
             />
           </div>
-          <p class="font-bold text-text text-lg mb-1">Pilih File atau Drag & Drop</p>
-          <p class="text-sm text-text/50 font-medium">Mendukung format file {{ accept }}</p>
+          <p class="font-bold text-text text-lg mb-1">{{ t('core.import.drag_and_drop') }}</p>
+          <p class="text-sm text-text/50 font-medium">{{ t('core.import.supported_formats') }} {{ accept }}</p>
         </div>
       </div>
 
@@ -63,11 +63,11 @@
 
       <!-- Notes -->
       <div>
-        <label class="block text-sm font-bold text-text mb-1.5">Catatan <span class="text-text/40 font-normal">(opsional)</span></label>
+        <label class="block text-sm font-bold text-text mb-1.5">{{ t('common.label.notes') }} <span class="text-text/40 font-normal">{{ t('common.label.optional') }}</span></label>
         <textarea
           v-model="userNotes"
           rows="2"
-          placeholder="Tulis catatan untuk upload ini..."
+          :placeholder="t('core.import.notes_placeholder')"
           class="w-full px-3 py-2 border border-secondary/30 rounded-lg bg-background text-text text-sm outline-none focus:border-primary transition-colors resize-none placeholder:text-text/30"
         ></textarea>
       </div>
@@ -81,14 +81,14 @@
       <!-- Jobs History -->
       <div v-if="jobType" class="pt-4 border-t border-secondary/20">
         <h4 class="font-bold text-text mb-3 flex items-center justify-between">
-          <span>Riwayat Proses</span>
+          <span>{{ t('core.import.process_history') }}</span>
         </h4>
 
         <div v-if="isLoadingJobs && jobs.length === 0" class="flex justify-center py-4">
           <font-awesome-icon icon="fa-solid fa-spinner" spin class="text-primary text-xl" />
         </div>
         <div v-else-if="jobs.length === 0" class="text-center py-6 bg-secondary/10 rounded-lg">
-          <p class="text-sm text-text/50">Belum ada riwayat unggahan.</p>
+          <p class="text-sm text-text/50">{{ t('core.import.no_history') }}</p>
         </div>
         <div v-else class="space-y-3">
           <div
@@ -107,8 +107,8 @@
           >
             <div class="flex justify-between items-start">
               <div>
-                <div class="font-bold text-sm text-text">{{ job.originalFilename || 'File Upload' }}</div>
-                <div class="text-xs text-text/60">{{ formatDate(job.createdAt) }}</div>
+                <div class="font-bold text-sm text-text">{{ job.originalFilename || job.original_filename || t('core.import.file_upload') }}</div>
+                <div class="text-xs text-text/60">{{ formatDate(job.createdAt || job.created_at) }}</div>
               </div>
               <div>
                 <span
@@ -116,54 +116,55 @@
                   class="px-2 py-1 text-[10px] font-bold uppercase tracking-wider rounded-md bg-secondary/20 text-text/70 border border-secondary/30 flex items-center gap-1.5"
                 >
                   <font-awesome-icon icon="fa-solid fa-hourglass-half" />
-                  Menunggu
+                  {{ t('common.status.pending') }}
                 </span>
                 <span
                   v-else-if="job.status === 'PROCESSING'"
                   class="px-2 py-1 text-[10px] font-bold uppercase tracking-wider rounded-md bg-primary/10 text-primary border border-primary/30 flex items-center gap-1.5 animate-pulse"
                 >
                   <font-awesome-icon icon="fa-solid fa-spinner" spin />
-                  Memproses
+                  {{ t('common.status.processing') }}
                 </span>
                 <span
                   v-else-if="job.status === 'COMPLETED'"
                   class="px-2 py-1 text-[10px] font-bold uppercase tracking-wider rounded-md bg-success/10 text-success border border-success/30 flex items-center gap-1.5"
                 >
                   <font-awesome-icon icon="fa-solid fa-check-circle" />
-                  Selesai
+                  {{ t('common.status.completed') }}
                 </span>
                 <span
                   v-else-if="job.status === 'COMPLETED_WITH_ERRORS'"
                   class="px-2 py-1 text-[10px] font-bold uppercase tracking-wider rounded-md bg-warning/10 text-warning border border-warning/30 flex items-center gap-1.5"
                 >
                   <font-awesome-icon icon="fa-solid fa-triangle-exclamation" />
-                  Parsial
+                  {{ t('common.status.partial') }}
                 </span>
                 <span
                   v-else-if="['ERROR', 'FAILED'].includes(job.status)"
                   class="px-2 py-1 text-[10px] font-bold uppercase tracking-wider rounded-md bg-danger/10 text-danger border border-danger/30 flex items-center gap-1.5"
                 >
                   <font-awesome-icon icon="fa-solid fa-circle-exclamation" />
-                  Gagal
+                  {{ t('common.status.failed') }}
                 </span>
               </div>
             </div>
 
             <div
-              v-if="job.summary"
+              v-if="job.summary || job.log_summary"
               class="text-xs text-text/80 bg-background/50 p-2 rounded border border-secondary/10"
             >
-              {{ job.summary }}
+              {{ job.summary || job.log_summary }}
             </div>
 
             <!-- Jika error, download log -->
-            <div v-if="job.status === 'ERROR' && job.errorLog" class="mt-1">
+            <div v-if="['ERROR', 'FAILED', 'COMPLETED_WITH_ERRORS'].includes(job.status) && getErrorUrl(job)" class="mt-1">
               <a
-                :href="job.errorLog"
+                :href="getErrorUrl(job)"
+                target="_blank"
                 download
                 class="text-xs text-danger hover:underline inline-flex items-center gap-1"
               >
-                <font-awesome-icon icon="fa-solid fa-file-excel" /> Download Log Error
+                <font-awesome-icon icon="fa-solid fa-file-excel" /> {{ t('core.import.download_error_log') }}
               </a>
             </div>
           </div>
@@ -178,7 +179,7 @@
           @click="close"
           class="px-4 py-2 rounded-lg font-medium text-text opacity-70 hover:opacity-100 hover:bg-secondary/10 transition-all"
         >
-          Batal
+          {{ t('common.btn.cancel') }}
         </button>
         <button
           @click="upload"
@@ -187,7 +188,7 @@
         >
           <font-awesome-icon v-if="isUploading" icon="fa-solid fa-spinner" spin />
           <font-awesome-icon v-else icon="fa-solid fa-file-import" />
-          <span>{{ isUploading ? 'Mengunggah...' : 'Mulai Import' }}</span>
+          <span>{{ isUploading ? t('common.status.uploading') : t('core.import.start_import') }}</span>
         </button>
       </div>
     </template>
@@ -202,6 +203,7 @@ import { useToast } from '@/core/presentation/composables/useToast'
 import { useDownload } from '@/core/presentation/composables/useDownload'
 import { useUpload } from '@/core/presentation/composables/useUpload'
 import { formatDate } from '@/core/utils/formatters'
+import { useI18n } from '@/core/presentation/composables/useI18n'
 
 const props = defineProps({
   isOpen: Boolean,
@@ -213,10 +215,11 @@ const props = defineProps({
   additionalData: { type: Object, default: () => ({}) },
   instructions: { type: Array, default: () => ['Gunakan Template Excel yang disediakan'] },
   accept: { type: String, default: '.xlsx, .xls, .csv' },
-  jobType: { type: String, default: '' } // Contoh: 'LINK_MEDIA_EXCEL'
+  jobType: { type: [String, Array], default: '' } // Contoh: 'LINK_MEDIA_EXCEL' atau ['BATCH_EDIT_PRODUCT', 'BATCH_EDIT_PRODUCT_DRY_RUN']
 })
 
 const emit = defineEmits(['close', 'success'])
+const { t } = useI18n()
 const { toast } = useToast()
 const { downloadFile } = useDownload()
 const { uploadFile } = useUpload()
@@ -228,10 +231,33 @@ const isUploading = ref(false)
 const errorMessage = ref('')
 const userNotes = ref('')
 
+const effectiveJobTypes = computed(() => {
+  if (!props.jobType) return []
+  return Array.isArray(props.jobType) ? props.jobType : [props.jobType]
+})
+
 const isLoadingJobs = computed(() => uploadStore.jobs.length === 0 && !uploadStore.isExpanded)
 const jobs = computed(() => {
-  return uploadStore.jobs.filter(j => j.jobType === props.jobType).slice(0, 5)
+  if (effectiveJobTypes.value.length === 0) return []
+  return uploadStore.jobs
+    .filter(j => effectiveJobTypes.value.includes(j.jobType || j.job_type))
+    .slice(0, 5)
 })
+
+const getErrorUrl = job => {
+  try {
+    const raw = job.error_log || job.errorLog
+    if (!raw) return null
+    if (typeof raw === 'string' && (raw.startsWith('http') || raw.startsWith('/'))) return raw
+    const log = typeof raw === 'string' ? JSON.parse(raw) : raw
+    if (!log?.download_url) return null
+    let baseUrl = import.meta.env.VITE_API_BASE_URL || ''
+    baseUrl = baseUrl.replace(/\/api$/, '').replace(/\/$/, '')
+    return `${baseUrl}${log.download_url}`
+  } catch {
+    return null
+  }
+}
 
 const downloadTemplate = async () => {
   if (!props.templateUrl) return
@@ -271,8 +297,8 @@ const upload = async () => {
     if (res.data && res.data.success !== false) {
       toast(res.data.message || 'File berhasil diunggah. Proses import berjalan di background.', 'success')
       emit('success')
-      if (props.jobType) fetchJobs()
-      else close()
+      uploadStore.notifyNewJob()
+      if (effectiveJobTypes.value.length === 0) close()
     } else {
       errorMessage.value = res.data.message || 'Gagal mengunggah file.'
     }
@@ -285,7 +311,7 @@ const upload = async () => {
 }
 
 const fetchJobs = async () => {
-  if (!props.isOpen || !props.jobType) return
+  if (!props.isOpen || effectiveJobTypes.value.length === 0) return
   await uploadStore.fetchJobs()
 }
 
@@ -295,7 +321,7 @@ watch(
     if (newVal) {
       selectedFile.value = null
       errorMessage.value = ''
-      if (props.jobType && uploadStore.jobs.length === 0) {
+      if (effectiveJobTypes.value.length > 0) {
         fetchJobs()
       }
     }

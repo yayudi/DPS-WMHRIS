@@ -27,7 +27,7 @@ import (
 	http4 "github.com/dps-wmhris/backend/internal/modules/misc/adapter/inbound/http"
 	mysql4 "github.com/dps-wmhris/backend/internal/modules/misc/adapter/outbound/mysql"
 	usecase4 "github.com/dps-wmhris/backend/internal/modules/misc/application/usecase"
-	"github.com/dps-wmhris/backend/internal/modules/system/adapter/inbound/event"
+	"github.com/dps-wmhris/backend/internal/modules/system"
 	"github.com/dps-wmhris/backend/internal/modules/system/adapter/inbound/http"
 	"github.com/dps-wmhris/backend/internal/modules/system/adapter/outbound/mysql"
 	"github.com/dps-wmhris/backend/internal/modules/system/application/usecase"
@@ -38,15 +38,15 @@ import (
 // Injectors from wire.go:
 
 func InitializeAPI(db *sqlx.DB) (*di.Container, error) {
+	eventBus, err := di.ProvideEventBus()
+	if err != nil {
+		return nil, err
+	}
 	systemLogRepository := mysql.NewSystemLogRepository(db)
 	systemLogService := usecase.NewSystemLogService(systemLogRepository)
 	systemLogHandler := http.NewSystemLogHandler(systemLogService)
 	transactionManager := database.NewTransactionManager(db)
 	roleRepository := mysql2.NewRoleRepository(db)
-	eventBus, err := di.ProvideEventBus()
-	if err != nil {
-		return nil, err
-	}
 	roleUseCase := usecase2.NewRoleUseCase(transactionManager, roleRepository, eventBus)
 	roleHandler := http2.NewRoleHandler(roleUseCase)
 	userRepository := mysql2.NewUserRepository(db)
@@ -57,14 +57,14 @@ func InitializeAPI(db *sqlx.DB) (*di.Container, error) {
 	adminUserUseCase := usecase2.NewAdminUserUseCase(transactionManager, adminUserRepository, roleRepository, eventBus)
 	adminUserHandler := http2.NewAdminUserHandler(adminUserUseCase)
 	salesChannelRepository := mysql3.NewSalesChannelRepository(db)
-	salesChannelService := usecase3.NewSalesChannelService(transactionManager, salesChannelRepository, eventBus)
-	salesChannelHandler := http3.NewSalesChannelHandler(salesChannelService)
+	salesChannelUseCase := usecase3.NewSalesChannelService(transactionManager, salesChannelRepository, eventBus)
+	salesChannelHandler := http3.NewSalesChannelHandler(salesChannelUseCase)
 	paperSizeRepository := mysql4.NewPaperSizeRepository(db)
-	paperSizeService := usecase4.NewPaperSizeService(transactionManager, paperSizeRepository, eventBus)
-	paperSizeHandler := http4.NewPaperSizeHandler(paperSizeService)
+	paperSizeUseCase := usecase4.NewPaperSizeService(transactionManager, paperSizeRepository, eventBus)
+	paperSizeHandler := http4.NewPaperSizeHandler(paperSizeUseCase)
 	stickerTemplateRepository := mysql4.NewStickerTemplateRepository(db)
-	stickerTemplateService := usecase4.NewStickerTemplateService(transactionManager, stickerTemplateRepository, eventBus)
-	stickerTemplateHandler := http4.NewStickerTemplateHandler(stickerTemplateService)
+	stickerTemplateUseCase := usecase4.NewStickerTemplateService(transactionManager, stickerTemplateRepository, eventBus)
+	stickerTemplateHandler := http4.NewStickerTemplateHandler(stickerTemplateUseCase)
 	notificationRepository := mysql.NewNotificationRepository(db)
 	firebaseSignalService := usecase.NewFirebaseSignalService()
 	notificationService := usecase.NewNotificationService(transactionManager, notificationRepository, firebaseSignalService)
@@ -79,12 +79,11 @@ func InitializeAPI(db *sqlx.DB) (*di.Container, error) {
 	mediaService := usecase.NewMediaService(transactionManager, mediaRepository, productRepository, storageService)
 	mediaHandler := http.NewMediaHandler(mediaService, storageService, jobService)
 	localizationRepository := mysql.NewLocalizationRepository(db)
-	localizationUseCase := usecase.NewLocalizationService(localizationRepository, transactionManager, eventBus)
+	localizationUseCase := system.ProvideLocalizationUseCase(localizationRepository, transactionManager, eventBus)
 	localizationHandler := http.NewLocalizationHandler(localizationUseCase)
 	categoryRepository := mysql5.NewCategoryRepository(db)
-	categoryUseCase := usecase5.NewCategoryUseCase(categoryRepository)
+	categoryUseCase := usecase5.NewCategoryUseCase(transactionManager, categoryRepository)
 	categoryHandler := http5.NewCategoryHandler(categoryUseCase)
-	logListener := event.NewLogListener(systemLogService)
 	productAuditRepository := mysql5.NewProductAuditRepository(db)
 	productUseCase := usecase5.NewProductUseCase(transactionManager, productRepository, productAuditRepository, categoryRepository)
 	productHandler := http5.NewProductHandler(productUseCase, jobService)
@@ -120,20 +119,51 @@ func InitializeAPI(db *sqlx.DB) (*di.Container, error) {
 	statsHandler := http6.NewStatsHandler(statsService)
 	reportRepository := mysql6.NewReportRepository(db)
 	reportService := usecase6.NewReportService(reportRepository)
-	reportHandler := http6.NewReportHandler(reportService, jobService, storageService, jobRepository)
+	reportHandler := http6.NewReportHandler(reportService, jobService, storageService)
 	statisticRepository := mysql6.NewStatisticRepository(db)
-	statisticService := usecase6.NewStatisticService(statisticRepository, jobRepository)
+	statisticService := usecase6.NewStatisticService(statisticRepository, jobService)
 	statisticHandler := http6.NewStatisticHandler(statisticService)
 	shiftRepository := mysql7.NewShiftRepository(db)
 	shiftUseCase := usecase7.NewShiftUseCase(transactionManager, shiftRepository)
 	shiftHandler := http7.NewShiftHandler(shiftUseCase)
 	scheduleRepository := mysql7.NewScheduleRepository(db)
-	scheduleUseCase := usecase7.NewScheduleUseCase(scheduleRepository, shiftRepository, userRepository)
+	scheduleUseCase := usecase7.NewScheduleUseCase(transactionManager, scheduleRepository, shiftRepository, userRepository)
 	scheduleHandler := http7.NewScheduleHandler(scheduleUseCase, jobService)
 	attendanceRepository := mysql7.NewAttendanceRepository(db)
 	settingRepository := mysql.NewSettingRepository(db)
-	attendanceUseCase := usecase7.NewAttendanceUseCase(attendanceRepository, userRepository, shiftRepository, scheduleRepository, settingRepository)
+	attendanceUseCase := usecase7.NewAttendanceUseCase(transactionManager, attendanceRepository, userRepository, shiftRepository, scheduleRepository, settingRepository)
 	attendanceHandler := http7.NewAttendanceHandler(attendanceUseCase, jobService)
-	container := di.NewContainer(systemLogHandler, roleHandler, userHandler, adminUserHandler, salesChannelHandler, paperSizeHandler, stickerTemplateHandler, notificationHandler, jobHandler, uploadHandler, mediaHandler, localizationHandler, categoryHandler, eventBus, logListener, productHandler, locationHandler, stockHandler, stockRequestHandler, stockTransactionHandler, stockQueryHandler, slotHandler, packageHandler, returnHandler, investigationHandler, statsHandler, reportHandler, statisticHandler, shiftHandler, scheduleHandler, attendanceHandler)
+	container := &di.Container{
+		EventBus:                eventBus,
+		SystemLogHandler:        systemLogHandler,
+		RoleHandler:             roleHandler,
+		UserHandler:             userHandler,
+		AdminUserHandler:        adminUserHandler,
+		SalesChannelHandler:     salesChannelHandler,
+		PaperSizeHandler:        paperSizeHandler,
+		StickerTemplateHandler:  stickerTemplateHandler,
+		NotificationHandler:     notificationHandler,
+		JobHandler:              jobHandler,
+		UploadHandler:           uploadHandler,
+		MediaHandler:            mediaHandler,
+		LocalizationHandler:     localizationHandler,
+		CategoryHandler:         categoryHandler,
+		ProductHandler:          productHandler,
+		LocationHandler:         locationHandler,
+		StockHandler:            stockHandler,
+		StockRequestHandler:     stockRequestHandler,
+		StockTransactionHandler: stockTransactionHandler,
+		StockQueryHandler:       stockQueryHandler,
+		SlotHandler:             slotHandler,
+		PackageHandler:          packageHandler,
+		ReturnHandler:           returnHandler,
+		InvestigationHandler:    investigationHandler,
+		StatsHandler:            statsHandler,
+		ReportHandler:           reportHandler,
+		StatisticHandler:        statisticHandler,
+		ShiftHandler:            shiftHandler,
+		ScheduleHandler:         scheduleHandler,
+		AttendanceHandler:       attendanceHandler,
+	}
 	return container, nil
 }

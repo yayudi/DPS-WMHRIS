@@ -74,6 +74,81 @@ func TestParseIntParam(t *testing.T) {
 	}
 }
 
+func TestRequireUserID(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	tests := []struct {
+		name       string
+		setupCtx   func(c *gin.Context)
+		expectID   int
+		expectOk   bool
+		expectCode int
+	}{
+		{
+			name: "Valid integer user ID",
+			setupCtx: func(c *gin.Context) {
+				c.Set(ContextUserIDKey, 42)
+			},
+			expectID:   42,
+			expectOk:   true,
+			expectCode: http.StatusOK,
+		},
+		{
+			name: "Valid float64 user ID",
+			setupCtx: func(c *gin.Context) {
+				c.Set(ContextUserIDKey, float64(99))
+			},
+			expectID:   99,
+			expectOk:   true,
+			expectCode: http.StatusOK,
+		},
+		{
+			name: "Zero user ID",
+			setupCtx: func(c *gin.Context) {
+				c.Set(ContextUserIDKey, 0)
+			},
+			expectID:   0,
+			expectOk:   false,
+			expectCode: http.StatusUnauthorized,
+		},
+		{
+			name:       "Missing user ID",
+			setupCtx:   func(c *gin.Context) {},
+			expectID:   0,
+			expectOk:   false,
+			expectCode: http.StatusUnauthorized,
+		},
+		{
+			name: "Non-numeric user ID",
+			setupCtx: func(c *gin.Context) {
+				c.Set(ContextUserIDKey, "not-an-id")
+			},
+			expectID:   0,
+			expectOk:   false,
+			expectCode: http.StatusUnauthorized,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			w := httptest.NewRecorder()
+			c, _ := gin.CreateTestContext(w)
+			tt.setupCtx(c)
+
+			id, ok := RequireUserID(c)
+			if ok != tt.expectOk {
+				t.Errorf("RequireUserID() ok = %v, want %v", ok, tt.expectOk)
+			}
+			if id != tt.expectID {
+				t.Errorf("RequireUserID() id = %v, want %v", id, tt.expectID)
+			}
+			if !tt.expectOk && w.Code != tt.expectCode {
+				t.Errorf("RequireUserID() status code = %v, want %v", w.Code, tt.expectCode)
+			}
+		})
+	}
+}
+
 func TestParsePagination(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
@@ -342,5 +417,45 @@ func TestBindAndValidate(t *testing.T) {
 			t.Errorf("expected Name 'test-item', got %q", val.Name)
 		}
 	})
+}
+
+func TestJobCreatedResponse(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	w := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(w)
+
+	JobCreatedResponse(c, http.StatusAccepted, "Job created successfully", 42)
+
+	if w.Code != http.StatusAccepted {
+		t.Fatalf("expected status %d, got %d", http.StatusAccepted, w.Code)
+	}
+
+	var body struct {
+		Success bool   `json:"success"`
+		Message string `json:"message"`
+		JobID   int    `json:"jobId"`
+		Data    struct {
+			JobIDUpper int `json:"jobId"`
+			JobIDSnake int `json:"job_id"`
+		} `json:"data"`
+	}
+
+	if err := json.Unmarshal(w.Body.Bytes(), &body); err != nil {
+		t.Fatalf("failed to unmarshal response: %v", err)
+	}
+
+	if !body.Success {
+		t.Errorf("expected success true, got false")
+	}
+	if body.Message != "Job created successfully" {
+		t.Errorf("expected message 'Job created successfully', got %q", body.Message)
+	}
+	if body.JobID != 42 {
+		t.Errorf("expected root jobId 42, got %d", body.JobID)
+	}
+	if body.Data.JobIDUpper != 42 || body.Data.JobIDSnake != 42 {
+		t.Errorf("expected data.jobId and data.job_id to be 42, got upper=%d, snake=%d", body.Data.JobIDUpper, body.Data.JobIDSnake)
+	}
 }
 

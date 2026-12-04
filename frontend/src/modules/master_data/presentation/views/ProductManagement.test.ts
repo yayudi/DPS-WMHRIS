@@ -3,7 +3,7 @@ import { mount } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
 import { VueQueryPlugin } from '@tanstack/vue-query'
 import ProductManagement from '@/modules/master_data/presentation/views/ProductManagement.vue'
-import axios from '@/core/infrastructure/http.client'
+import { http } from '@/core/infrastructure/http.client'
 
 vi.mock('@/core/infrastructure/http.client', () => {
   const instance = {
@@ -11,10 +11,11 @@ vi.mock('@/core/infrastructure/http.client', () => {
     post: vi.fn(),
     put: vi.fn(),
     delete: vi.fn(),
+    blob: vi.fn(),
+    upload: vi.fn(),
     defaults: { baseURL: 'http://localhost:3000/api' }
   }
   return {
-    default: instance,
     http: instance
   }
 })
@@ -29,15 +30,19 @@ vi.mock('@/modules/master_data/presentation/components/stickers/StickerGenerator
 
 import { ref } from 'vue'
 
-vi.mock('@vueuse/core', () => ({
-  useMagicKeys: () => ({
-    Alt_N: ref(false),
-    Alt_A: ref(false),
-    Alt_R: ref(false),
-    Slash: ref(false),
-  }),
-  useMediaQuery: () => ref(false)
-}))
+vi.mock('@vueuse/core', async importOriginal => {
+  const actual = await importOriginal<typeof import('@vueuse/core')>()
+  return {
+    ...actual,
+    useMagicKeys: () => ({
+      Alt_N: ref(false),
+      Alt_A: ref(false),
+      Alt_R: ref(false),
+      Slash: ref(false)
+    }),
+    useMediaQuery: () => ref(false)
+  }
+})
 
 // Mock ResizeObserver for some components (e.g., masonry or charts)
 globalThis.ResizeObserver = class ResizeObserver {
@@ -53,19 +58,17 @@ describe('ProductManagement.vue', () => {
 
   it('renders and fetches data correctly', async () => {
     // Mock the API response for products
-    axios.get.mockImplementation(async (url) => {
+    ;(http.get as any).mockImplementation(async (url: string) => {
       if (url === '/products') {
         return {
-          data: {
-            success: true,
-            data: [
-              { id: 1, name: 'Produk A', sku: 'SKU-001', price: 10000, is_active: true }
-            ],
-            meta: { total: 1, last_page: 1 }
-          }
+          success: true,
+          data: [
+            { id: 1, name: 'Produk A', sku: 'SKU-001', price: 10000, is_active: true }
+          ],
+          meta: { total: 1, last_page: 1 }
         }
       }
-      return { data: {} }
+      return {}
     })
 
     const wrapper = mount(ProductManagement, {
@@ -105,7 +108,7 @@ describe('ProductManagement.vue', () => {
     const masterStore = (await import('@/modules/master_data/application/masterData.store')).useMasterDataStore()
     masterStore.getCategories = vi.fn().mockResolvedValue([{ id: 1, name: 'Kategori 1' }])
 
-    expect(axios.get).toHaveBeenCalledWith('/products', expect.any(Object))
+    expect(http.get).toHaveBeenCalledWith('/products', expect.any(Object))
 
     // Cek komponen child dipanggil dengan properti yang benar (karena di-stub, kita cek attr/props)
     const table = wrapper.findComponent({ name: 'ProductTable' })

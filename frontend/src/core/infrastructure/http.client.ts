@@ -37,6 +37,7 @@ instance.interceptors.request.use(
     // Attach current active locale for backend context
     const userLocale = localStorage.getItem('user_locale') || 'id-ID'
     config.headers['X-User-Locale'] = userLocale
+    config.headers['Accept-Language'] = userLocale
 
     if (config.data instanceof FormData || config.responseType === 'blob') {
       config.timeout = 80000
@@ -179,6 +180,7 @@ export const http = {
 }
 
 /**
- * @deprecated Gunakan named export { http } untuk unwrap res.data otomatis dan type safety.
+ * Raw Axios instance internal HANYA untuk kebutuhan unit testing interceptor di http.client.test.ts.
+ * JANGAN diimpor di modul aplikasi atau domain apapun.
  */
-export default instance
+export const _rawInstanceForTestingOnly = instance

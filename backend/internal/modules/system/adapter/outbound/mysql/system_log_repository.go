@@ -1,28 +1,28 @@
 package mysql
 
 import (
-	database "github.com/dps-wmhris/backend/internal/shared/database"
-
 	"context"
+	"encoding/json"
 	"strings"
+	"time"
 
 	system_dto "github.com/dps-wmhris/backend/internal/modules/system/application/dto"
-
 	system_domain "github.com/dps-wmhris/backend/internal/modules/system/domain"
+	"github.com/dps-wmhris/backend/internal/modules/system/port"
+	database "github.com/dps-wmhris/backend/internal/shared/database"
 	"github.com/dps-wmhris/backend/internal/shared/utils"
 	"github.com/jmoiron/sqlx"
 )
 
-type SystemLogRepository interface {
-	Create(ctx context.Context, log *system_domain.SystemLog) error
-	GetLogs(ctx context.Context, req system_dto.GetSystemLogsRequest) (utils.PaginatedResult[system_dto.SystemLogResponse], error)
-}
+// SystemLogRepository aliases the hexagonal outbound port for backward compatibility.
+type SystemLogRepository = port.SystemLogRepository
 
 type systemLogRepositoryImpl struct {
 	db *sqlx.DB
 }
 
-func NewSystemLogRepository(db *sqlx.DB) SystemLogRepository {
+// NewSystemLogRepository constructs a MySQL-backed SystemLogRepository.
+func NewSystemLogRepository(db *sqlx.DB) port.SystemLogRepository {
 	return &systemLogRepositoryImpl{db: db}
 }
 
@@ -48,22 +48,61 @@ func (r *systemLogRepositoryImpl) Create(ctx context.Context, log *system_domain
 	return err
 }
 
-func buildTriStateWhere(column string, filterValue string, conditions *[]string, params *[]interface{}) {
+type triStateFilter struct {
+	Include []string `json:"include"`
+	Exclude []string `json:"exclude"`
+}
+
+func nonEmptyTrimmed(values []string) []string {
+	out := make([]string, 0, len(values))
+	for _, v := range values {
+		if trimmed := strings.TrimSpace(v); trimmed != "" {
+			out = append(out, trimmed)
+		}
+	}
+	return out
+}
+
+func normalizeDateBound(raw, daySuffix string) (string, bool) {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return "", false
+	}
+	if _, err := time.Parse("2006-01-02", trimmed); err == nil {
+		return trimmed + " " + daySuffix, true
+	}
+	if _, err := time.Parse("2006-01-02 15:04:05", trimmed); err == nil {
+		return trimmed, true
+	}
+	return "", false
+}
+
+func buildTriStateWhere(column string, filterValue string, conditions *[]string, params *[]any) {
+	filterValue = strings.TrimSpace(filterValue)
 	if filterValue == "" || filterValue == "all" || filterValue == "All" {
 		return
 	}
-	// For simplicity, we just handle comma separated values as IN clauses if needed
-	// The node.js code handled JSON format for include/exclude. We will assume simple string match for now,
-	// or IN clause if comma separated.
-	if strings.Contains(filterValue, "{") {
-		// Fallback for JSON strings if sent by frontend
+
+	if strings.HasPrefix(filterValue, "{") {
+		var ts triStateFilter
+		if err := json.Unmarshal([]byte(filterValue), &ts); err == nil {
+			if include := nonEmptyTrimmed(ts.Include); len(include) > 0 {
+				*conditions = append(*conditions, column+" IN (?)")
+				*params = append(*params, include)
+			}
+			if exclude := nonEmptyTrimmed(ts.Exclude); len(exclude) > 0 {
+				*conditions = append(*conditions, column+" NOT IN (?)")
+				*params = append(*params, exclude)
+			}
+		}
 		return
 	}
 
 	if strings.Contains(filterValue, ",") {
-		parts := strings.Split(filterValue, ",")
-		*conditions = append(*conditions, column+" IN (?)")
-		*params = append(*params, parts)
+		if parts := nonEmptyTrimmed(strings.Split(filterValue, ",")); len(parts) > 0 {
+			*conditions = append(*conditions, column+" IN (?)")
+			*params = append(*params, parts)
+		}
 	} else {
 		*conditions = append(*conditions, column+" = ?")
 		*params = append(*params, filterValue)
@@ -72,12 +111,12 @@ func buildTriStateWhere(column string, filterValue string, conditions *[]string,
 
 func (r *systemLogRepositoryImpl) GetLogs(ctx context.Context, req system_dto.GetSystemLogsRequest) (utils.PaginatedResult[system_dto.SystemLogResponse], error) {
 	conditions := []string{"1=1"}
-	var params []interface{}
+	var params []any
 
-	if req.Search != "" {
-		conditions = append(conditions, "(l.target_id LIKE ? OR l.changes LIKE ?)")
-		searchStr := "%" + req.Search + "%"
-		params = append(params, searchStr, searchStr)
+	if search := strings.TrimSpace(req.Search); search != "" {
+		conditions = append(conditions, "(l.target_id LIKE ? OR l.changes LIKE ? OR u.username LIKE ? OR u.nickname LIKE ?)")
+		searchStr := "%" + search + "%"
+		params = append(params, searchStr, searchStr, searchStr, searchStr)
 	}
 
 	buildTriStateWhere("l.action", req.Action, &conditions, &params)
@@ -88,14 +127,14 @@ func (r *systemLogRepositoryImpl) GetLogs(ctx context.Context, req system_dto.Ge
 		params = append(params, req.UserID)
 	}
 
-	if req.StartDate != "" {
+	if startBound, ok := normalizeDateBound(req.StartDate, "00:00:00"); ok {
 		conditions = append(conditions, "l.created_at >= ?")
-		params = append(params, req.StartDate+" 00:00:00")
+		params = append(params, startBound)
 	}
 
-	if req.EndDate != "" {
+	if endBound, ok := normalizeDateBound(req.EndDate, "23:59:59"); ok {
 		conditions = append(conditions, "l.created_at <= ?")
-		params = append(params, req.EndDate+" 23:59:59")
+		params = append(params, endBound)
 	}
 
 	whereSql := strings.Join(conditions, " AND ")

@@ -1,50 +1,46 @@
 package http
 
 import (
-	system_dto "github.com/dps-wmhris/backend/internal/modules/system/application/dto"
-
 	"encoding/json"
 	"net/http"
 	"os"
-	"path/filepath"
-	"strings"
 
-	system_usecase "github.com/dps-wmhris/backend/internal/modules/system/application/usecase"
-
-	"github.com/dps-wmhris/backend/internal/shared/middleware"
+	system_dto "github.com/dps-wmhris/backend/internal/modules/system/application/dto"
+	system_port "github.com/dps-wmhris/backend/internal/modules/system/port"
 	"github.com/dps-wmhris/backend/internal/shared/utils"
 	"github.com/gin-gonic/gin"
 )
 
+// PackageHandler exposes HTTP endpoints for asynchronous package export and bulk update jobs.
 type PackageHandler struct {
-	jobService system_usecase.JobService
+	jobService system_port.JobService
 }
 
-func NewPackageHandler(jobService system_usecase.JobService) *PackageHandler {
+// NewPackageHandler creates a new PackageHandler.
+func NewPackageHandler(jobService system_port.JobService) *PackageHandler {
 	return &PackageHandler{jobService: jobService}
 }
 
+// ExportPackages queues an asynchronous export job for package products.
 func (h *PackageHandler) ExportPackages(c *gin.Context) {
-	format := c.DefaultQuery("format", "xlsx")
-	search := c.Query("search")
-	searchBy := c.Query("searchBy")
-	status := c.Query("status")
-
-	userID := middleware.GetUserID(c)
-	if userID == 0 {
-		utils.ErrorResponse(c, http.StatusUnauthorized, "Tidak ada sesi pengguna", "")
+	userID, ok := utils.RequireUserID(c)
+	if !ok {
 		return
 	}
 
-	filtersMap := map[string]interface{}{
+	filtersMap := map[string]any{
 		"exportType": "EXPORT_PACKAGES",
-		"format":     format,
-		"search":     search,
-		"searchBy":   searchBy,
-		"status":     status,
+		"format":     c.DefaultQuery("format", "xlsx"),
+		"search":     c.Query("search"),
+		"searchBy":   c.Query("searchBy"),
+		"status":     c.Query("status"),
 	}
 
-	filtersBytes, _ := json.Marshal(filtersMap)
+	filtersBytes, err := json.Marshal(filtersMap)
+	if err != nil {
+		utils.HandleDomainError(c, err)
+		return
+	}
 	filtersStr := string(filtersBytes)
 
 	req := system_dto.CreateExportJobRequest{
@@ -55,23 +51,17 @@ func (h *PackageHandler) ExportPackages(c *gin.Context) {
 
 	jobID, err := h.jobService.CreateExportJob(c.Request.Context(), req)
 	if err != nil {
-		utils.ErrorResponse(c, http.StatusInternalServerError, err.Error(), "")
+		utils.HandleDomainError(c, err)
 		return
 	}
 
-	utils.RawResponse(c, http.StatusOK, gin.H{
-		"success": true,
-		"message": "Export job created successfully",
-		"data": map[string]interface{}{
-			"jobId": jobID,
-		},
-	})
+	utils.JobCreatedResponse(c, http.StatusOK, "master_data.package.export_job_queued", jobID)
 }
 
+// ImportPackagesBatch queues an asynchronous bulk package update or dry-run job.
 func (h *PackageHandler) ImportPackagesBatch(c *gin.Context) {
-	userID := middleware.GetUserID(c)
-	if userID == 0 {
-		utils.ErrorResponse(c, http.StatusUnauthorized, "Tidak ada sesi pengguna", "")
+	userID, ok := utils.RequireUserID(c)
+	if !ok {
 		return
 	}
 
@@ -80,17 +70,16 @@ func (h *PackageHandler) ImportPackagesBatch(c *gin.Context) {
 		return
 	}
 
-	ext := strings.ToLower(filepath.Ext(origName))
-	if ext != ".xlsx" && ext != ".xls" && ext != ".csv" {
-		_ = os.Remove(savedPath)
-		utils.ErrorResponse(c, http.StatusBadRequest, "Format file tidak didukung", "")
-		return
-	}
+	jobType, notes, _ := utils.ParseImportJobMeta(
+		c,
+		"IMPORT_PACKAGES",
+		"Batch Package Update",
+		"Simulasi Batch Package Update",
+	)
 
-	notes := "Batch Package Update"
 	req := system_dto.CreateImportJobRequest{
 		UserID:           userID,
-		JobType:          "IMPORT_PACKAGES",
+		JobType:          jobType,
 		OriginalFilename: origName,
 		FilePath:         savedPath,
 		Notes:            &notes,
@@ -98,15 +87,10 @@ func (h *PackageHandler) ImportPackagesBatch(c *gin.Context) {
 
 	jobID, err := h.jobService.CreateImportJob(c.Request.Context(), req)
 	if err != nil {
-		utils.ErrorResponse(c, http.StatusInternalServerError, err.Error(), "")
+		_ = os.Remove(savedPath)
+		utils.HandleDomainError(c, err)
 		return
 	}
 
-	utils.RawResponse(c, http.StatusOK, gin.H{
-		"success": true,
-		"message": "Import job created successfully",
-		"data": map[string]interface{}{
-			"jobId": jobID,
-		},
-	})
+	utils.JobCreatedResponse(c, http.StatusOK, "master_data.package.import_job_queued", jobID)
 }

@@ -1,6 +1,7 @@
 import { ref, computed, watch } from 'vue'
 import { useToast } from '@/core/presentation/composables/useToast'
 import { swalConfirm } from '@/core/presentation/composables/useSweetAlert'
+import { useI18n } from '@/core/presentation/composables/useI18n'
 import { wmsApi } from '../infrastructure/wms.api'
 import { stockApi } from '../infrastructure/stock.api'
 import type {
@@ -12,6 +13,8 @@ import type {
 import type { StockLocation } from '../domain/stock.entity'
 
 export type SlaUrgencyLevel = 'CRITICAL' | 'WARNING' | 'NORMAL'
+export type ReplenishmentSearchBy = 'all' | 'order' | 'product' | 'location'
+export type TriStateFilter = { include: string[]; exclude: string[] }
 
 export interface SlaInfo {
   remainingMinutes: number
@@ -26,8 +29,9 @@ const allLocations = ref<StockLocation[]>([])
 const loading = ref(false)
 const releasingId = ref<number | null>(null)
 const transferring = ref(false)
-const selectedBuilding = ref('ALL')
+const selectedBuildings = ref<TriStateFilter>({ include: [], exclude: [] })
 const searchQuery = ref('')
+const searchBy = ref<ReplenishmentSearchBy>('all')
 const sortBy = ref<'SLA_URGENT' | 'NEWEST' | 'OLDEST'>('SLA_URGENT')
 const soundEnabled = ref(false)
 
@@ -42,8 +46,9 @@ const activeTransferContext = ref<{
 const SLA_LIMIT_MINUTES = 24 * 60
 
 export function calculateSla(createdAtStr: string): SlaInfo {
+  const { t } = useI18n()
   if (!createdAtStr) {
-    return { remainingMinutes: SLA_LIMIT_MINUTES, level: 'NORMAL', formattedText: '> 6 Jam', isOverdue: false }
+    return { remainingMinutes: SLA_LIMIT_MINUTES, level: 'NORMAL', formattedText: t('wms.replenishment.sla_more_than_six_hours'), isOverdue: false }
   }
 
   const createdTime = new Date(createdAtStr).getTime()
@@ -64,11 +69,11 @@ export function calculateSla(createdAtStr: string): SlaInfo {
     const overdueMin = Math.abs(remainingMinutes)
     const hours = Math.floor(overdueMin / 60)
     const mins = overdueMin % 60
-    formattedText = `Terlewat ${hours}j ${mins}m`
+    formattedText = t('wms.replenishment.sla_overdue', { h: hours, m: mins })
   } else {
     const hours = Math.floor(remainingMinutes / 60)
     const mins = remainingMinutes % 60
-    formattedText = `Sisa ${hours}j ${mins}m`
+    formattedText = t('wms.replenishment.sla_remaining', { h: hours, m: mins })
   }
 
   return { remainingMinutes, level, formattedText, isOverdue }
@@ -109,13 +114,12 @@ export function playAudioAlert(type: 'critical' | 'success' = 'critical') {
 
 export function useReplenishment() {
   const { toast } = useToast()
+  const { t } = useI18n()
 
   async function loadOnHoldFulfillments() {
     loading.value = true
     try {
-      const data = await wmsApi.fetchOnHoldFulfillments(
-        selectedBuilding.value === 'ALL' ? undefined : selectedBuilding.value
-      )
+      const data = await wmsApi.fetchOnHoldFulfillments()
       const previousCount = fulfillments.value.length
       fulfillments.value = data
 
@@ -124,7 +128,7 @@ export function useReplenishment() {
         playAudioAlert('critical')
       }
     } catch (err: any) {
-      toast(err.message || 'Gagal memuat antrean replenishment', 'error')
+      toast(err.message || t('wms.replenishment.load_failed'), 'error')
     } finally {
       loading.value = false
     }
@@ -156,8 +160,8 @@ export function useReplenishment() {
   async function submitQuickTransfer(payload: ManualTransferPayload): Promise<boolean> {
     transferring.value = true
     try {
-      await wmsApi.transferStock(payload)
-      toast('Transfer stok ke lantai DISPLAY berhasil dilakukan', 'success')
+      const res = await wmsApi.transferStock(payload)
+      toast(res?.message || t('common.status.success'), 'success')
       if (soundEnabled.value) {
         playAudioAlert('success')
       }
@@ -165,7 +169,7 @@ export function useReplenishment() {
       await Promise.all([loadOnHoldFulfillments(), loadLocations()])
       return true
     } catch (err: any) {
-      toast(err.message || 'Gagal memproses transfer stok', 'error')
+      toast(err.message || t('wms.replenishment.transfer_failed'), 'error')
       return false
     } finally {
       transferring.value = false
@@ -174,7 +178,7 @@ export function useReplenishment() {
 
   async function releaseFulfillment(fulfillment: OnHoldFulfillmentSummary) {
     const isConfirmed = await swalConfirm(
-      `Apakah Anda yakin stok fisik untuk pesanan ${fulfillment.reference_id} telah tersedia di lantai DISPLAY?`
+      t('wms.replenishment.confirm_release', { ref: fulfillment.reference_id })
     )
     if (!isConfirmed) return
 
@@ -182,7 +186,7 @@ export function useReplenishment() {
     try {
       await wmsApi.releaseHeldFulfillment(fulfillment.transaction_id)
       toast(
-        `Pesanan ${fulfillment.reference_id} berhasil dirilis & dialokasikan ke lantai DISPLAY!`,
+        t('wms.replenishment.release_success', { ref: fulfillment.reference_id }),
         'success'
       )
       if (soundEnabled.value) {
@@ -192,31 +196,86 @@ export function useReplenishment() {
         f => f.transaction_id !== fulfillment.transaction_id
       )
     } catch (err: any) {
-      toast(err.message || 'Gagal merilis pesanan. Pastikan stok DISPLAY mencukupi.', 'error')
+      toast(err.message || t('wms.replenishment.release_failed'), 'error')
     } finally {
       releasingId.value = null
     }
   }
 
+  function getFulfillmentBuildings(f: OnHoldFulfillmentSummary): string[] {
+    if (f.assigned_building) return [f.assigned_building]
+    const set = new Set<string>()
+    for (const d of f.deficits || []) {
+      for (const s of d.suggested_sources || []) {
+        if (s.building) set.add(s.building)
+      }
+    }
+    return Array.from(set)
+  }
+
+  const hasActiveFilters = computed(
+    () =>
+      Boolean(searchQuery.value.trim()) ||
+      searchBy.value !== 'all' ||
+      selectedBuildings.value.include.length > 0 ||
+      selectedBuildings.value.exclude.length > 0 ||
+      sortBy.value !== 'SLA_URGENT'
+  )
+
+  function resetFilters() {
+    searchQuery.value = ''
+    searchBy.value = 'all'
+    selectedBuildings.value = { include: [], exclude: [] }
+    sortBy.value = 'SLA_URGENT'
+    currentPage.value = 1
+  }
+
   const filteredFulfillments = computed(() => {
     let list = [...fulfillments.value]
 
-    if (selectedBuilding.value !== 'ALL') {
-      list = list.filter(f => f.assigned_building === selectedBuilding.value)
+    const { include, exclude } = selectedBuildings.value
+    if (include.length > 0 || exclude.length > 0) {
+      list = list.filter(f => {
+        const blds = getFulfillmentBuildings(f)
+        if (include.length > 0 && !blds.some(b => include.includes(b))) return false
+        if (exclude.length > 0 && blds.some(b => exclude.includes(b))) return false
+        return true
+      })
     }
 
     const q = searchQuery.value.trim().toLowerCase()
     if (q) {
       list = list.filter(f => {
+        if (searchBy.value === 'order') {
+          return (
+            (f.reference_id || '').toLowerCase().includes(q) ||
+            (f.transaction_no || '').toLowerCase().includes(q)
+          )
+        }
+        if (searchBy.value === 'product') {
+          return (f.deficits || []).some(
+            d =>
+              (d.sku || '').toLowerCase().includes(q) ||
+              (d.product_name || '').toLowerCase().includes(q)
+          )
+        }
+        if (searchBy.value === 'location') {
+          return (f.deficits || []).some(d =>
+            (d.suggested_sources || []).some(s => (s.location_code || '').toLowerCase().includes(q))
+          )
+        }
+
         const matchOrder =
-          f.reference_id.toLowerCase().includes(q) ||
-          f.transaction_no.toLowerCase().includes(q) ||
-          f.assigned_building.toLowerCase().includes(q)
+          (f.reference_id || '').toLowerCase().includes(q) ||
+          (f.transaction_no || '').toLowerCase().includes(q) ||
+          (f.assigned_building || '').toLowerCase().includes(q)
         if (matchOrder) return true
 
-        return f.deficits.some(d =>
-          d.sku.toLowerCase().includes(q) ||
-          d.product_name.toLowerCase().includes(q)
+        return (f.deficits || []).some(
+          d =>
+            (d.sku || '').toLowerCase().includes(q) ||
+            (d.product_name || '').toLowerCase().includes(q) ||
+            (d.suggested_sources || []).some(s => (s.location_code || '').toLowerCase().includes(q))
         )
       })
     }
@@ -241,6 +300,11 @@ export function useReplenishment() {
     const set = new Set<string>()
     fulfillments.value.forEach(f => {
       if (f.assigned_building) set.add(f.assigned_building)
+      for (const d of f.deficits || []) {
+        for (const s of d.suggested_sources || []) {
+          if (s.building) set.add(s.building)
+        }
+      }
     })
     allLocations.value.forEach(l => {
       if (l.building) set.add(l.building)
@@ -253,9 +317,13 @@ export function useReplenishment() {
   const currentPage = ref(1)
   const pageSize = ref(10)
 
-  watch([searchQuery, selectedBuilding, sortBy], () => {
-    currentPage.value = 1
-  })
+  watch(
+    [searchQuery, searchBy, selectedBuildings, sortBy],
+    () => {
+      currentPage.value = 1
+    },
+    { deep: true }
+  )
 
   function setPage(page: number) {
     currentPage.value = page
@@ -322,10 +390,13 @@ export function useReplenishment() {
     loading,
     releasingId,
     transferring,
-    selectedBuilding,
+    selectedBuildings,
     availableBuildings,
     searchQuery,
+    searchBy,
     sortBy,
+    hasActiveFilters,
+    resetFilters,
     soundEnabled,
     isTransferModalOpen,
     activeTransferContext,

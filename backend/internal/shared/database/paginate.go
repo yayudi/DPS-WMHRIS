@@ -3,10 +3,19 @@ package database
 import (
 	"context"
 	"fmt"
+	"regexp"
 	"strings"
 
 	"github.com/jmoiron/sqlx"
 )
+
+var reTrailingOrderBy = regexp.MustCompile(`(?i)\s+ORDER\s+BY\s+[^()]+$`)
+
+// StripOrderByForCount menghapus klausa ORDER BY di level terluar query untuk mengoptimalkan SELECT COUNT(*),
+// mencegah MySQL melakukan filesort/temporary table pada query hitung total data.
+func StripOrderByForCount(query string) string {
+	return reTrailingOrderBy.ReplaceAllString(strings.TrimSpace(query), "")
+}
 
 // PaginatedResult merepresentasikan struktur data respon generik untuk paginasi.
 type PaginatedResult[T any] struct {
@@ -21,7 +30,7 @@ type PaginatedResult[T any] struct {
 // Secara internal otomatis menggunakan transaksi aktif dari context jika tersedia (via GetExt),
 // atau fallback ke koneksi database utama.
 // baseQuery tidak boleh mengandung klausa LIMIT/OFFSET di bagian akhir.
-func FetchPaginated[T any](ctx context.Context, db *sqlx.DB, baseQuery string, page, limit int, args ...interface{}) (PaginatedResult[T], error) {
+func FetchPaginated[T any](ctx context.Context, db *sqlx.DB, baseQuery string, page, limit int, args ...any) (PaginatedResult[T], error) {
 	if page < 1 {
 		page = 1
 	}
@@ -31,8 +40,9 @@ func FetchPaginated[T any](ctx context.Context, db *sqlx.DB, baseQuery string, p
 
 	ext := GetExt(ctx, db)
 
-	// 1. Hitung total data keseluruhan menggunakan subquery
-	countQuery := fmt.Sprintf("SELECT COUNT(*) FROM (%s) AS sub_q", baseQuery)
+	// 1. Hitung total data keseluruhan menggunakan subquery tanpa ORDER BY terluar (hindari disk filesort)
+	countBaseQuery := StripOrderByForCount(baseQuery)
+	countQuery := fmt.Sprintf("SELECT COUNT(*) FROM (%s) AS sub_q", countBaseQuery)
 	var total int
 	err := ext.GetContext(ctx, &total, countQuery, args...)
 	if err != nil {
@@ -50,10 +60,12 @@ func FetchPaginated[T any](ctx context.Context, db *sqlx.DB, baseQuery string, p
 		}, nil
 	}
 
-	// 2. Ambil data dengan LIMIT dan OFFSET
+	// 2. Ambil data dengan LIMIT dan OFFSET (kloning slice args agar tidak memutasi backing array milik caller)
 	offset := (page - 1) * limit
 	paginatedQuery := fmt.Sprintf("%s LIMIT ? OFFSET ?", strings.TrimSpace(baseQuery))
-	fetchArgs := append(args, limit, offset)
+	fetchArgs := make([]any, 0, len(args)+2)
+	fetchArgs = append(fetchArgs, args...)
+	fetchArgs = append(fetchArgs, limit, offset)
 
 	var data []T
 	err = ext.SelectContext(ctx, &data, paginatedQuery, fetchArgs...)
