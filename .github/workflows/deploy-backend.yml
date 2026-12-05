@@ -64,8 +64,8 @@ jobs:
           host: ${{ env.ENV_TARGET == 'prod' && secrets.VPS_IP || secrets.DEV_VPS_IP }}
           username: ${{ env.ENV_TARGET == 'prod' && secrets.VPS_USERNAME || secrets.DEV_VPS_USERNAME }}
           key: ${{ env.ENV_TARGET == 'prod' && secrets.SSH_PRIVATE_KEY || secrets.DEV_SSH_PRIVATE_KEY }}
-          script_stop: true
           script: |
+            set -e
             if [ "${{ env.ENV_TARGET }}" = "prod" ]; then
               cd wms-service-prod
               if [ -n "${{ secrets.WMS_ENV_PROD }}" ]; then
@@ -76,6 +76,11 @@ jobs:
               if [ -n "${{ secrets.WMS_ENV_DEV }}" ]; then
                 echo "${{ secrets.WMS_ENV_DEV }}" > .env
               fi
+            fi
+
+            if grep -Eq '^ENV=local[[:space:]]*$' .env; then
+              echo "Error: ENV=local is not allowed on VPS. Update GitHub Secret WMS_ENV_${{ env.ENV_TARGET }}."
+              exit 1
             fi
 
             chmod +x api worker
