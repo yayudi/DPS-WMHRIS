@@ -145,14 +145,13 @@ async function saveNewImages() {
   loading.value = true
   try {
     const data = await uploadMediaToR2(
-      mediaApi,
       selectedImages.value,
       fileTitles.value,
       props.defaultTags.length > 0 ? props.defaultTags : [],
       []
-    );
+    )
 
-    if (data && (data.success || data.id)) {
+    if (Array.isArray(data) && data.length > 0) {
       toast(t('master_data.media.upload_success_count', { count: selectedImages.value.length }), 'success')
       selectedImages.value = []
       fileTitles.value = []
@@ -161,12 +160,12 @@ async function saveNewImages() {
       await fetchImages()
     }
   } catch (error) {
-    console.error(error) // Auto-added to prevent unused var
+    console.error(error)
     const errData = error.response?.data
     if (errData?.error_code === 'DUPLICATE_MEDIA') {
       toast(t('core.media.duplicate_warning', { message: errData.message }), 'warning')
-    } else {
-      console.error(error)
+    } else if (!errData || typeof errData !== 'object') {
+      toast(error.message || t('master_data.media.upload_partial_failed'), 'error')
     }
   } finally {
     loading.value = false

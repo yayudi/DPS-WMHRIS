@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	firebase "firebase.google.com/go/v4"
+	firebase_auth "firebase.google.com/go/v4/auth"
 	"firebase.google.com/go/v4/db"
 	"google.golang.org/api/option"
 )
@@ -18,6 +19,9 @@ var (
 
 	// FirebaseDB holds the initialized Firebase Realtime Database client singleton.
 	FirebaseDB *db.Client
+
+	// FirebaseAuth holds the initialized Firebase Admin Auth client singleton for minting custom tokens.
+	FirebaseAuth *firebase_auth.Client
 
 	// IsFirebaseInitialized indicates whether Firebase RTDB was configured and connected at startup.
 	IsFirebaseInitialized bool
@@ -61,6 +65,13 @@ func InitFirebase() {
 	if err != nil {
 		log.Printf("[FIREBASE] Error initializing RTDB client: %v\n", err)
 		return
+	}
+
+	authClient, err := app.Auth(ctx)
+	if err != nil {
+		log.Printf("[FIREBASE] Error initializing Auth client: %v\n", err)
+	} else {
+		FirebaseAuth = authClient
 	}
 
 	FirebaseApp = app

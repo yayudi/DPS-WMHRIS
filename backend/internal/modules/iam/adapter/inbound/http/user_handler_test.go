@@ -14,13 +14,15 @@ import (
 	iam_http "github.com/dps-wmhris/backend/internal/modules/iam/adapter/inbound/http"
 	iam_dto "github.com/dps-wmhris/backend/internal/modules/iam/application/dto"
 	"github.com/dps-wmhris/backend/internal/modules/iam/domain"
+	"github.com/dps-wmhris/backend/internal/shared/apperror"
 	"github.com/dps-wmhris/backend/internal/shared/middleware"
 	"github.com/gin-gonic/gin"
 )
 
 type mockUserUseCase struct {
-	loginFunc             func(ctx context.Context, req iam_dto.LoginRequest) (*iam_dto.LoginResponse, error)
-	getProfileFunc        func(ctx context.Context, userID int) (*iam_dto.UserProfile, error)
+	loginFunc              func(ctx context.Context, req iam_dto.LoginRequest) (*iam_dto.LoginResponse, error)
+	issueFirebaseTokenFunc func(ctx context.Context, userID int) (*iam_dto.FirebaseTokenResponse, error)
+	getProfileFunc         func(ctx context.Context, userID int) (*iam_dto.UserProfile, error)
 	updateProfileFunc     func(ctx context.Context, userID int, req iam_dto.UpdateProfileRequest, ip, ua string) (*iam_dto.UserProfile, error)
 	getMyLocationsFunc    func(ctx context.Context, userID int) ([]iam_dto.UserLocationResponse, error)
 	getPreferencesFunc    func(ctx context.Context, userID int) (*iam_dto.UserPreferenceDTO, error)
@@ -30,6 +32,13 @@ type mockUserUseCase struct {
 func (m *mockUserUseCase) Login(ctx context.Context, req iam_dto.LoginRequest) (*iam_dto.LoginResponse, error) {
 	if m.loginFunc != nil {
 		return m.loginFunc(ctx, req)
+	}
+	return nil, nil
+}
+
+func (m *mockUserUseCase) IssueFirebaseToken(ctx context.Context, userID int) (*iam_dto.FirebaseTokenResponse, error) {
+	if m.issueFirebaseTokenFunc != nil {
+		return m.issueFirebaseTokenFunc(ctx, userID)
 	}
 	return nil, nil
 }
@@ -80,6 +89,7 @@ func setupUserRouter(handler *iam_http.UserHandler, authUserID int) *gin.Engine 
 	})
 	r.GET("/user/preferences", handler.GetPreferences)
 	r.PUT("/user/preferences", handler.UpdatePreferences)
+	r.POST("/auth/firebase-token", handler.GetFirebaseToken)
 	return r
 }
 
@@ -186,6 +196,69 @@ func TestUserHandler_GetPreferences_Success(t *testing.T) {
 	if !strings.Contains(w.Body.String(), "Asia/Jakarta") {
 		t.Errorf("expected timezone Asia/Jakarta in response, got %s", w.Body.String())
 	}
+}
+
+func TestUserHandler_GetFirebaseToken(t *testing.T) {
+	t.Run("returns 401 when unauthenticated", func(t *testing.T) {
+		handler := iam_http.NewUserHandler(&mockUserUseCase{})
+		router := setupUserRouter(handler, 0)
+
+		req, _ := http.NewRequest(http.MethodPost, "/auth/firebase-token", nil)
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, req)
+
+		if w.Code != http.StatusUnauthorized {
+			t.Errorf("expected 401, got %d", w.Code)
+		}
+	})
+
+	t.Run("returns 200 with Cache-Control no-store and data.token", func(t *testing.T) {
+		mockUC := &mockUserUseCase{
+			issueFirebaseTokenFunc: func(ctx context.Context, userID int) (*iam_dto.FirebaseTokenResponse, error) {
+				if userID != 2147483651 {
+					t.Errorf("expected userID 2147483651, got %d", userID)
+				}
+				return &iam_dto.FirebaseTokenResponse{Token: "signed-firebase-custom-token"}, nil
+			},
+		}
+		handler := iam_http.NewUserHandler(mockUC)
+		router := setupUserRouter(handler, 2147483651)
+
+		req, _ := http.NewRequest(http.MethodPost, "/auth/firebase-token", nil)
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, req)
+
+		if w.Code != http.StatusOK {
+			t.Fatalf("expected 200, got %d: %s", w.Code, w.Body.String())
+		}
+		if cc := w.Header().Get("Cache-Control"); cc != "no-store" {
+			t.Errorf("expected Cache-Control 'no-store', got %q", cc)
+		}
+		if !strings.Contains(w.Body.String(), "signed-firebase-custom-token") {
+			t.Errorf("expected token in body, got %s", w.Body.String())
+		}
+	})
+
+	t.Run("returns 503 when Firebase Auth is unavailable", func(t *testing.T) {
+		mockUC := &mockUserUseCase{
+			issueFirebaseTokenFunc: func(ctx context.Context, userID int) (*iam_dto.FirebaseTokenResponse, error) {
+				return nil, apperror.New("FIREBASE_UNAVAILABLE", "errors.service_unavailable", "Layanan real-time Firebase tidak tersedia", http.StatusServiceUnavailable)
+			},
+		}
+		handler := iam_http.NewUserHandler(mockUC)
+		router := setupUserRouter(handler, 42)
+
+		req, _ := http.NewRequest(http.MethodPost, "/auth/firebase-token", nil)
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, req)
+
+		if w.Code != http.StatusServiceUnavailable {
+			t.Fatalf("expected 503, got %d: %s", w.Code, w.Body.String())
+		}
+		if !strings.Contains(w.Body.String(), "FIREBASE_UNAVAILABLE") {
+			t.Errorf("expected FIREBASE_UNAVAILABLE code, got %s", w.Body.String())
+		}
+	})
 }
 
 func strPtr(s string) *string {

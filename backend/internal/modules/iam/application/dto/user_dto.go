@@ -13,6 +13,11 @@ type LoginResponse struct {
 	UserInfo UserProfile `json:"user_info"`
 }
 
+// FirebaseTokenResponse contains a short-lived Firebase Custom Auth token for RTDB subscriptions.
+type FirebaseTokenResponse struct {
+	Token string `json:"token"`
+}
+
 // UserProfile represents the authenticated user's profile, permissions, and preferences.
 type UserProfile struct {
 	ID          int                `json:"id"`

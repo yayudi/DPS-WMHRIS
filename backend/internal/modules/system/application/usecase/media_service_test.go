@@ -82,6 +82,12 @@ func (m *mockMediaProductRepo) Restore(ctx context.Context, id int) error { retu
 func (m *mockMediaProductRepo) ReplacePackageComponents(ctx context.Context, packageProductID int, components []catalog_domain.PackageComponent) error {
 	return nil
 }
+func (m *mockMediaProductRepo) GetByIDs(ctx context.Context, ids []int) ([]catalog_domain.Product, error) {
+	return nil, nil
+}
+func (m *mockMediaProductRepo) GetPackageComponentsByProductIDs(ctx context.Context, packageProductIDs []int) (map[int][]catalog_domain.PackageComponent, error) {
+	return map[int][]catalog_domain.PackageComponent{}, nil
+}
 
 type mockStorageService struct{}
 func (m *mockStorageService) GeneratePresignedUploadUrl(ctx context.Context, filename string, mimeType string, folder string) (string, string, string, error) { return "", "", "", nil }

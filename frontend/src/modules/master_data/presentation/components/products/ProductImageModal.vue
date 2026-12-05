@@ -109,6 +109,7 @@ const handlePaste = async event => {
     validFiles.forEach(file => {
       file.preview = URL.createObjectURL(file)
       selectedImages.value.push(file)
+      fileTitles.value.push(stripExtension(file.name))
     })
   }
 }
@@ -217,7 +218,7 @@ async function saveNewImages() {
   try {
     const data = await uploadMediaToR2(selectedImages.value, fileTitles.value, tags, [props.productData.id])
 
-    if (data && (data.success || data.id)) {
+    if (Array.isArray(data) && data.length > 0) {
       toast(t('master_data.media.upload_success_count', { count: selectedImages.value.length }), 'success')
       selectedImages.value = []
       fileTitles.value = []
@@ -229,12 +230,18 @@ async function saveNewImages() {
       }, 1500)
     }
   } catch (error) {
-    console.error(error) // Auto-added to prevent unused var
+    console.error(error)
     const errData = error.response?.data
     if (errData?.error_code === 'DUPLICATE_MEDIA') {
-      toast(t('master_data.media.duplicate_warning', { message: errData.message, id: errData.duplicateOf }), 'warning')
-    } else {
-      console.error(error)
+      toast(
+        t('master_data.media.duplicate_warning', {
+          message: errData.message,
+          id: errData.duplicate ?? errData.duplicateOf
+        }),
+        'warning'
+      )
+    } else if (!errData || typeof errData !== 'object') {
+      toast(error.message || t('master_data.media.upload_partial_failed'), 'error')
     }
   } finally {
     loading.value = false

@@ -4,6 +4,7 @@ import { authApi } from '../infrastructure/auth.api'
 import type { AuthUser } from '../domain/user.entity'
 import { triggerPwaUpdate, isPwaUpdateAvailable } from '@/core/presentation/composables/usePwaUpdate'
 import { useLocaleStore } from '@/core/presentation/stores/localeStore'
+import { signOutFirebase } from '@/core/infrastructure/firebase'
 
 export const useAuthStore = defineStore('auth', () => {
   // Coba muat user dari local storage saat inisialisasi
@@ -33,6 +34,7 @@ export const useAuthStore = defineStore('auth', () => {
     localStorage.removeItem('authUser')
     user.value = null
     useLocaleStore().resetPreferences()
+    void signOutFirebase()
   }
 
   function logout() {

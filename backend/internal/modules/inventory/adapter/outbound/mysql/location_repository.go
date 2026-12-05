@@ -5,10 +5,13 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
+	"sort"
 
 	inventory_dto "github.com/dps-wmhris/backend/internal/modules/inventory/application/dto"
 	"github.com/dps-wmhris/backend/internal/modules/inventory/domain"
 	inventory_port "github.com/dps-wmhris/backend/internal/modules/inventory/port"
+	"github.com/dps-wmhris/backend/internal/shared/apperror"
 	"github.com/dps-wmhris/backend/internal/shared/database"
 	"github.com/jmoiron/sqlx"
 )
@@ -189,6 +192,86 @@ func (r *locationRepositoryImpl) FindReplenishmentCandidateStock(ctx context.Con
 	return results, nil
 }
 
+// FindAvailableStockByProducts returns net available stock (> 0) for multiple products across all active locations.
+func (r *locationRepositoryImpl) FindAvailableStockByProducts(ctx context.Context, productIDs []int) ([]domain.ProductLocationStock, error) {
+	if len(productIDs) == 0 {
+		return []domain.ProductLocationStock{}, nil
+	}
+	query, args, err := sqlx.In(`
+		SELECT sl.product_id, sl.location_id, (sl.quantity - sl.reserved_quantity) AS available_quantity
+		FROM stock_locations sl
+		JOIN locations l ON sl.location_id = l.id
+		WHERE sl.product_id IN (?)
+		  AND l.is_active = 1
+		  AND l.deleted_at IS NULL
+		  AND (sl.quantity - sl.reserved_quantity) > 0
+		ORDER BY sl.product_id ASC, (sl.quantity - sl.reserved_quantity) DESC, sl.location_id ASC
+	`, productIDs)
+	if err != nil {
+		return nil, err
+	}
+
+	results := make([]domain.ProductLocationStock, 0)
+	ext := database.GetExt(ctx, r.db)
+	if err := ext.SelectContext(ctx, &results, ext.Rebind(query), args...); err != nil {
+		return nil, err
+	}
+	if results == nil {
+		return []domain.ProductLocationStock{}, nil
+	}
+	return results, nil
+}
+
+// FindFulfillmentSourceStockForUpdate locks active fulfillment-source stock_locations rows FOR UPDATE
+// in deterministic (product_id, location_id) order to prevent concurrent double-reservation races.
+func (r *locationRepositoryImpl) FindFulfillmentSourceStockForUpdate(ctx context.Context, productIDs []int) (map[int][]domain.AvailableLocationStock, error) {
+	grouped := make(map[int][]domain.AvailableLocationStock, len(productIDs))
+	if len(productIDs) == 0 {
+		return grouped, nil
+	}
+	query, args, err := sqlx.In(`
+		SELECT sl.product_id, sl.location_id, (sl.quantity - sl.reserved_quantity) AS available_quantity
+		FROM stock_locations sl
+		JOIN locations l ON sl.location_id = l.id
+		WHERE sl.product_id IN (?)
+		  AND l.is_fulfillment_source = 1
+		  AND l.is_active = 1
+		  AND l.deleted_at IS NULL
+		ORDER BY sl.product_id ASC, sl.location_id ASC
+		FOR UPDATE
+	`, productIDs)
+	if err != nil {
+		return nil, err
+	}
+
+	rows := make([]domain.ProductLocationStock, 0)
+	ext := database.GetExt(ctx, r.db)
+	if err := ext.SelectContext(ctx, &rows, ext.Rebind(query), args...); err != nil {
+		return nil, err
+	}
+
+	for _, row := range rows {
+		if row.AvailableQuantity <= 0 {
+			continue
+		}
+		grouped[row.ProductID] = append(grouped[row.ProductID], domain.AvailableLocationStock{
+			LocationID:        row.LocationID,
+			AvailableQuantity: row.AvailableQuantity,
+		})
+	}
+	for pid := range grouped {
+		slice := grouped[pid]
+		sort.SliceStable(slice, func(i, j int) bool {
+			if slice[i].AvailableQuantity != slice[j].AvailableQuantity {
+				return slice[i].AvailableQuantity > slice[j].AvailableQuantity
+			}
+			return slice[i].LocationID < slice[j].LocationID
+		})
+		grouped[pid] = slice
+	}
+	return grouped, nil
+}
+
 // UpdateFulfillmentSourceFlag toggles is_fulfillment_source for a non-deleted location.
 func (r *locationRepositoryImpl) UpdateFulfillmentSourceFlag(ctx context.Context, locationID int, isFulfillmentSource bool) error {
 	query := `UPDATE locations SET is_fulfillment_source = ? WHERE id = ? AND deleted_at IS NULL`
@@ -223,12 +306,21 @@ func (r *locationRepositoryImpl) DeductStock(ctx context.Context, productID int,
 	return err
 }
 
-// ReserveStock increments reserved_quantity at a product/location pair inside the active transaction.
+// ReserveStock atomically increments reserved_quantity at a product/location pair when unreserved stock suffices.
 func (r *locationRepositoryImpl) ReserveStock(ctx context.Context, productID int, locationID int, qty int) error {
-	query := `UPDATE stock_locations SET reserved_quantity = reserved_quantity + ? WHERE product_id = ? AND location_id = ?`
+	query := `UPDATE stock_locations SET reserved_quantity = reserved_quantity + ? WHERE product_id = ? AND location_id = ? AND (quantity - reserved_quantity) >= ?`
 	ext := database.GetExt(ctx, r.db)
-	_, err := ext.ExecContext(ctx, query, qty, productID, locationID)
-	return err
+	res, err := ext.ExecContext(ctx, query, qty, productID, locationID, qty)
+	if err != nil {
+		return err
+	}
+	if affected, aErr := res.RowsAffected(); aErr == nil && affected == 0 {
+		return apperror.Validation(
+			"wms.stock.err_insufficient_stock",
+			fmt.Sprintf("Stok tidak mencukupi untuk reservasi produk %d di lokasi %d", productID, locationID),
+		)
+	}
+	return nil
 }
 
 // ReleaseStock decrements reserved_quantity clamped at zero to prevent negative reservations.

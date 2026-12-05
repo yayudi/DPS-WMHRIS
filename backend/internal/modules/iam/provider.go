@@ -2,6 +2,7 @@
 package iam
 
 import (
+	iam_firebase "github.com/dps-wmhris/backend/internal/modules/iam/adapter/outbound/firebase"
 	"github.com/dps-wmhris/backend/internal/modules/iam/adapter/inbound/http"
 	"github.com/dps-wmhris/backend/internal/modules/iam/adapter/outbound/mysql"
 	"github.com/dps-wmhris/backend/internal/modules/iam/application/usecase"
@@ -10,6 +11,7 @@ import (
 
 // ProviderSet provides all repositories, use cases, and HTTP handlers for the IAM module.
 var ProviderSet = wire.NewSet(
+	iam_firebase.NewFirebaseTokenProvider,
 	mysql.NewAdminUserRepository,
 	mysql.NewRoleRepository,
 	mysql.NewUserRepository,

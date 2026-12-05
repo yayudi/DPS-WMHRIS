@@ -151,7 +151,6 @@ const { data: productsData, isLoading: loading, refetch: fetchProducts } = usePr
 watch(
   productsData,
   resData => {
-    console.log('[ProductManagement] API response received:', resData)
     if (Array.isArray(resData)) {
       products.value = resData
       totalProducts.value = resData.length
@@ -162,11 +161,6 @@ watch(
       products.value = []
       totalProducts.value = 0
     }
-    console.log('[ProductManagement] Parsed state:', {
-      productsCount: products.value.length,
-      totalProducts: totalProducts.value,
-      sampleFirstRow: products.value[0] || null
-    })
   },
   { immediate: true }
 )
@@ -292,9 +286,7 @@ const handleImageSaved = () => {
 const fetchCategories = async () => {
   try {
     const categories = await masterStore.getCategories()
-    categoryOptions.value = Array.isArray(categories)
-      ? categories.map(c => ({ id: c.id, label: c.name }))
-      : []
+    categoryOptions.value = Array.isArray(categories) ? categories.map(c => ({ id: c.id, label: c.name })) : []
   } catch (err) {
     console.error('Gagal memuat kategori', err)
   }

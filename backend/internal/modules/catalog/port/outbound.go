@@ -26,6 +26,8 @@ type ProductRepository interface {
 	Update(ctx context.Context, product *domain.Product) error
 	ReplacePackageComponents(ctx context.Context, packageProductID int, components []domain.PackageComponent) error
 	GetBySKUs(ctx context.Context, skus []string) ([]domain.Product, error)
+	GetByIDs(ctx context.Context, ids []int) ([]domain.Product, error)
+	GetPackageComponentsByProductIDs(ctx context.Context, packageProductIDs []int) (map[int][]domain.PackageComponent, error)
 	GetProductIDBySKUTx(ctx context.Context, sku string) (int, error)
 	CreateProductTx(ctx context.Context, product *domain.Product) (int, error)
 

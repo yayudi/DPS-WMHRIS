@@ -30,7 +30,7 @@ func TestUserPreference_GetAndUpdate(t *testing.T) {
 	}
 
 	// Mock minimal dependencies
-	service := usecase.NewUserUseCase(nil, nil, prefRepo, nil)
+	service := usecase.NewUserUseCase(nil, nil, prefRepo, nil, nil)
 	ctx := context.Background()
 
 	// 1. GetPreferences for user with no record -> should return defaults
@@ -76,7 +76,7 @@ func TestUserPreference_ValidationErrors(t *testing.T) {
 	prefRepo := &mockUserPrefRepo{
 		prefs: make(map[int]*domain.UserPreference),
 	}
-	service := usecase.NewUserUseCase(nil, nil, prefRepo, nil)
+	service := usecase.NewUserUseCase(nil, nil, prefRepo, nil, nil)
 	ctx := context.Background()
 
 	// 1. Invalid locale
@@ -149,7 +149,7 @@ func TestUserPreference_ProfileAlwaysIncludesDefaultPreferences(t *testing.T) {
 		prefs: make(map[int]*domain.UserPreference),
 	}
 	userRepo := &mockUserRepo{}
-	service := usecase.NewUserUseCase(nil, userRepo, prefRepo, nil)
+	service := usecase.NewUserUseCase(nil, userRepo, prefRepo, nil, nil)
 	ctx := context.Background()
 
 	// GetProfile for a user with NO existing record in user_preferences table

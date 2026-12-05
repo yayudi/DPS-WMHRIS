@@ -2,8 +2,13 @@
 package domain
 
 import (
+	"errors"
+
 	"github.com/dps-wmhris/backend/internal/shared/kernel"
 )
+
+// ErrFirebaseAuthUnavailable indicates Firebase Admin Auth is not initialized or configured.
+var ErrFirebaseAuthUnavailable = errors.New("firebase auth client is not initialized")
 
 // User represents an application account in the users table.
 type User struct {

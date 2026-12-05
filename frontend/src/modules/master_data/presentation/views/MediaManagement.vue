@@ -405,8 +405,8 @@ const executeBulkUpload = async () => {
         uploadProgress.value = `Memproses & Mengunggah ${i + chunk.length} dari ${selectedFiles.value.length} aset... (${progress}%)`
       })
 
-      if (!result.success) {
-        throw result
+      if (!Array.isArray(result) || result.length === 0) {
+        throw new Error(t('master_data.media.upload_partial_failed'))
       }
     }
   } catch (err) {

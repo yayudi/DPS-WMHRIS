@@ -1,10 +1,23 @@
-import { ref, onUnmounted, getCurrentInstance } from 'vue';
-import { ref as dbRef, onValue, off } from 'firebase/database';
-import { firebaseDb } from '@/core/infrastructure/firebase';
+import { ref, onUnmounted, getCurrentInstance, type Ref } from 'vue'
+import { ref as dbRef, onValue, off, type DatabaseReference } from 'firebase/database'
+import { firebaseDb } from '@/core/infrastructure/firebase'
+import { ensureFirebaseAuth } from '@/core/infrastructure/firebaseAuth'
 
 const STALE_SNAPSHOT_THRESHOLD_MS = 15000
 
-const isFreshSignal = (data: Record<string, unknown> | null, mountedAtMs: number): boolean => {
+export interface FirebaseSignalPayload {
+  action?: string
+  last_updated?: number
+  [key: string]: unknown
+}
+
+export interface FirebaseListenerHandle {
+  isListening: Ref<boolean>
+  startListening: () => Promise<void>
+  stopListening: () => void
+}
+
+const isFreshSignal = (data: FirebaseSignalPayload | null, mountedAtMs: number): boolean => {
   if (!data || !data.action) return false
   const lastUpdated = typeof data.last_updated === 'number' ? data.last_updated : null
   if (lastUpdated !== null && lastUpdated < mountedAtMs - STALE_SNAPSHOT_THRESHOLD_MS) {
@@ -13,95 +26,120 @@ const isFreshSignal = (data: Record<string, unknown> | null, mountedAtMs: number
   return true
 }
 
+const sanitizePathSegment = (raw: string | number): string =>
+  String(raw).trim().replace(/[.#$[\]/\\]/g, '_')
+
 /**
- * Composable untuk mendengarkan sinyal real-time dari Firebase
- * @param {string} userId - ID User yang sedang login
- * @param {Array<string>} permissions - Array permission milik user
- * @param {Function} onSignalReceived - Callback yang dipanggil saat ada sinyal masuk
+ * Composable for subscribing to real-time Firebase RTDB user and permission signals.
  */
-export const useFirebaseListener = (userId, permissions = [], onSignalReceived) => {
-  const isListening = ref(false);
-  let userSignalRef = null;
-  let permissionRefs = [];
+export const useFirebaseListener = (
+  userId: string | number | null | undefined,
+  permissions: string[] = [],
+  onSignalReceived: (data: FirebaseSignalPayload) => void
+): FirebaseListenerHandle => {
+  const isListening = ref(false)
+  let userSignalRef: DatabaseReference | null = null
+  let permissionRefs: DatabaseReference[] = []
+  let activeSession = 0
 
-  const startListening = () => {
-    if (!userId) return;
-    const mountedAtMs = Date.now();
-    
-    // Listen for personal user signals
-    const safeUserId = String(userId).replace(/[.#$[\]]/g, '_');
-    userSignalRef = dbRef(firebaseDb, `signals/users/${safeUserId}`);
-    onValue(
-      userSignalRef,
-      (snapshot) => {
-        const data = snapshot.val();
-        if (isFreshSignal(data, mountedAtMs)) {
-          onSignalReceived(data);
-        }
-      },
-      (err) => {
-        console.warn('[useFirebaseListener] User signal subscription error:', err);
-      }
-    );
-
-    // Listen for shared task signals based on permissions
-    if (permissions && Array.isArray(permissions)) {
-      permissions.forEach(permission => {
-        const safePermission = permission.replace(/[.#$[\]]/g, '_');
-        const pRef = dbRef(firebaseDb, `signals/permissions/${safePermission}`);
-        onValue(
-          pRef,
-          (snapshot) => {
-            const data = snapshot.val();
-            if (isFreshSignal(data, mountedAtMs)) {
-              onSignalReceived(data);
-            }
-          },
-          (err) => {
-            console.warn(`[useFirebaseListener] Permission (${safePermission}) subscription error:`, err);
-          }
-        );
-        permissionRefs.push(pRef);
-      });
-    }
-
-    isListening.value = true;
-  };
-
-  const stopListening = () => {
-    if (!isListening.value && !userSignalRef && permissionRefs.length === 0) return;
-
+  const detachListeners = (): void => {
     if (userSignalRef) {
       try {
-        off(userSignalRef);
+        off(userSignalRef)
       } catch (err) {
-        console.warn('[useFirebaseListener] Failed to detach user signal listener:', err);
+        console.warn('[useFirebaseListener] Failed to detach user signal listener:', err)
       }
-      userSignalRef = null;
+      userSignalRef = null
     }
 
     permissionRefs.forEach(pRef => {
       try {
-        off(pRef);
+        off(pRef)
       } catch (err) {
-        console.warn('[useFirebaseListener] Failed to detach permission listener:', err);
+        console.warn('[useFirebaseListener] Failed to detach permission listener:', err)
       }
-    });
-    permissionRefs = [];
+    })
+    permissionRefs = []
+    isListening.value = false
+  }
 
-    isListening.value = false;
-  };
+  const startListening = async (): Promise<void> => {
+    if (!firebaseDb || userId === null || userId === undefined || String(userId).trim() === '') {
+      return
+    }
 
-  // Otomatis stop listening saat komponen di-unmount jika berada dalam lifecycle setup
+    const session = ++activeSession
+    detachListeners()
+
+    const safeUserId = sanitizePathSegment(userId)
+    if (!safeUserId) {
+      return
+    }
+
+    const authenticated = await ensureFirebaseAuth(safeUserId)
+    if (!authenticated || session !== activeSession) {
+      return
+    }
+
+    const mountedAtMs = Date.now()
+
+    // Listen for personal user signals
+    userSignalRef = dbRef(firebaseDb, `signals/users/${safeUserId}`)
+    onValue(
+      userSignalRef,
+      snapshot => {
+        const data = snapshot.val() as FirebaseSignalPayload | null
+        if (isFreshSignal(data, mountedAtMs) && data) {
+          onSignalReceived(data)
+        }
+      },
+      err => {
+        console.warn('[useFirebaseListener] User signal subscription error:', err)
+      }
+    )
+
+    // Listen for shared task signals based on permissions
+    if (Array.isArray(permissions)) {
+      permissions.forEach(permission => {
+        if (!firebaseDb) return
+        const safePermission = sanitizePathSegment(permission)
+        if (!safePermission) return
+
+        const pRef = dbRef(firebaseDb, `signals/permissions/${safePermission}`)
+        onValue(
+          pRef,
+          snapshot => {
+            const data = snapshot.val() as FirebaseSignalPayload | null
+            if (isFreshSignal(data, mountedAtMs) && data) {
+              onSignalReceived(data)
+            }
+          },
+          err => {
+            console.warn(`[useFirebaseListener] Permission (${safePermission}) subscription error:`, err)
+          }
+        )
+        permissionRefs.push(pRef)
+      })
+    }
+
+    isListening.value = true
+  }
+
+  const stopListening = (): void => {
+    activeSession += 1
+    if (!isListening.value && !userSignalRef && permissionRefs.length === 0) return
+    detachListeners()
+  }
+
   if (getCurrentInstance()) {
     onUnmounted(() => {
-      stopListening();
-    });
+      stopListening()
+    })
   }
 
   return {
     isListening,
     startListening,
     stopListening
-  };
-};
+  }
+}

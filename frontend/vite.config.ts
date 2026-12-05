@@ -56,6 +56,7 @@ const CHUNK_MAP = new Map<string, string>(
     firebase: [
       'firebase',
       '@firebase/app',
+      '@firebase/auth',
       '@firebase/database',
       '@firebase/util',
       '@firebase/component',

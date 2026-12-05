@@ -64,6 +64,7 @@ jobs:
           host: ${{ env.ENV_TARGET == 'prod' && secrets.VPS_IP || secrets.DEV_VPS_IP }}
           username: ${{ env.ENV_TARGET == 'prod' && secrets.VPS_USERNAME || secrets.DEV_VPS_USERNAME }}
           key: ${{ env.ENV_TARGET == 'prod' && secrets.SSH_PRIVATE_KEY || secrets.DEV_SSH_PRIVATE_KEY }}
+          script_stop: true
           script: |
             if [ "${{ env.ENV_TARGET }}" = "prod" ]; then
               cd wms-service-prod
@@ -80,8 +81,8 @@ jobs:
             chmod +x api worker
 
             docker compose down
-            docker compose up -d --remove-orphans
+            ENV_FILE=./.env docker compose up -d --remove-orphans
 
-            # Cleanup file sisa scp dan docker image dangling
-            rm -f /tmp/*.tar.gz
+            # Cleanup temporary scp tarballs and dangling docker images
+            find /tmp -maxdepth 1 -name '*.tar.gz' -delete 2>/dev/null || true
             docker image prune -f

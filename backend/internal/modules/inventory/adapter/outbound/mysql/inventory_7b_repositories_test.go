@@ -160,14 +160,108 @@ func TestStockTransactionRepository_HydratesLinesPersistsStatusAndBatchesHeld(t 
 		t.Fatalf("SaveFulfillmentTx must insert line and update trx + movement statuses, got %+v", st.recorded)
 	}
 
-	// 4. GetHeldTransactions batch-loads movements via IN (?) (2 queries total, no N+1)
+	// 4. GetHeldTransactions batch-loads movements via IN (?) (2 queries total, no N+1) and sorts by created_at ASC, id ASC
 	st.recorded = nil
 	held, err := repo.GetHeldTransactions(ctx, "")
 	if err != nil || len(held) != 1 || len(held[0].Movements) != 1 {
 		t.Fatalf("GetHeldTransactions failed: len=%d err=%v", len(held), err)
 	}
-	if len(st.recorded) != 2 || !strings.Contains(st.recorded[1].query, "WHERE transaction_id IN (?)") {
-		t.Fatalf("GetHeldTransactions must batch-load movements via IN (?), got %+v", st.recorded)
+	if len(st.recorded) != 2 || !strings.Contains(st.recorded[0].query, "ORDER BY created_at ASC, id ASC") || !strings.Contains(st.recorded[1].query, "WHERE transaction_id IN (?)") {
+		t.Fatalf("GetHeldTransactions must order FIFO by created_at ASC, id ASC and batch-load movements via IN (?), got %+v", st.recorded)
+	}
+
+	// 5. GetHeldTransactionsForUpdate locks held rows FOR UPDATE in deterministic PK (id ASC) order inside TX
+	st.recorded = nil
+	heldLocked, err := repo.GetHeldTransactionsForUpdate(ctx, "")
+	if err != nil || len(heldLocked) != 1 {
+		t.Fatalf("GetHeldTransactionsForUpdate failed: len=%d err=%v", len(heldLocked), err)
+	}
+	if !strings.Contains(st.recorded[0].query, "ORDER BY id ASC FOR UPDATE") {
+		t.Fatalf("expected deterministic PK FOR UPDATE lock query, got: %s", st.recorded[0].query)
+	}
+
+	// 6. GetByIDForUpdate locks single transaction FOR UPDATE
+	st.recorded = nil
+	lockedTrx, err := repo.GetByIDForUpdate(ctx, 1)
+	if err != nil || lockedTrx == nil || lockedTrx.ID != 1 {
+		t.Fatalf("GetByIDForUpdate failed: %+v err=%v", lockedTrx, err)
+	}
+	if !strings.Contains(st.recorded[0].query, "WHERE id = ? FOR UPDATE") {
+		t.Fatalf("GetByIDForUpdate missing FOR UPDATE clause: %s", st.recorded[0].query)
+	}
+
+	// 7. ReleaseHeldTransactionTx guards held statuses atomically and returns ErrCannotReleaseNotHeld on 0 rows affected
+	st.recorded = nil
+	trx.Status = domain.TransactionStatusReadyToPick
+	if err := repo.ReleaseHeldTransactionTx(ctx, trx); err != nil {
+		t.Fatalf("ReleaseHeldTransactionTx failed: %v", err)
+	}
+	if !strings.Contains(st.recorded[0].query, "WHERE id = ? AND status IN (?, ?)") {
+		t.Fatalf("ReleaseHeldTransactionTx missing held-status guard: %s", st.recorded[0].query)
+	}
+	st.execFn = func(_ string, _ []driver.NamedValue) (driver.Result, error) {
+		return invStubResult{rowsAffected: 0}, nil
+	}
+	if err := repo.ReleaseHeldTransactionTx(ctx, trx); err != domain.ErrCannotReleaseNotHeld {
+		t.Fatalf("expected ErrCannotReleaseNotHeld when 0 rows affected, got %v", err)
+	}
+}
+
+func TestLocationRepository_FindAvailableStockByProducts(t *testing.T) {
+	st := &invStubState{
+		execFn: func(_ string, _ []driver.NamedValue) (driver.Result, error) {
+			return invStubResult{rowsAffected: 1}, nil
+		},
+		queryFn: func(_ string, _ []driver.NamedValue) (driver.Rows, error) {
+			return &invStubRows{
+				cols: []string{"product_id", "location_id", "available_quantity"},
+				data: [][]driver.Value{{int64(10), int64(201), int64(50)}, {int64(10), int64(202), int64(80)}},
+			}, nil
+		},
+	}
+
+	db := openInventoryStubDB(t, st)
+	repo := NewLocationRepository(db)
+	ctx := context.Background()
+
+	empty, err := repo.FindAvailableStockByProducts(ctx, nil)
+	if err != nil || len(empty) != 0 || len(st.recorded) != 0 {
+		t.Fatalf("expected zero SQL queries for empty productIDs, got len=%d err=%v", len(st.recorded), err)
+	}
+
+	rows, err := repo.FindAvailableStockByProducts(ctx, []int{10, 20})
+	if err != nil || len(rows) != 2 || rows[0].AvailableQuantity != 50 {
+		t.Fatalf("FindAvailableStockByProducts failed: %+v err=%v", rows, err)
+	}
+	q := st.recorded[0].query
+	if !strings.Contains(q, "l.is_active = 1") || !strings.Contains(q, "l.deleted_at IS NULL") || !strings.Contains(q, "(sl.quantity - sl.reserved_quantity) > 0") {
+		t.Fatalf("FindAvailableStockByProducts query missing required guards: %s", q)
+	}
+
+	// Verify FindFulfillmentSourceStockForUpdate locks deterministically by (product_id, location_id) FOR UPDATE and sorts greedy desc
+	st.recorded = nil
+	lockedMap, err := repo.FindFulfillmentSourceStockForUpdate(ctx, []int{10})
+	if err != nil || len(lockedMap[10]) != 2 || lockedMap[10][0].LocationID != 202 {
+		t.Fatalf("FindFulfillmentSourceStockForUpdate failed to sort greedy desc: %+v err=%v", lockedMap, err)
+	}
+	lockQ := st.recorded[0].query
+	if !strings.Contains(lockQ, "l.is_fulfillment_source = 1") || !strings.Contains(lockQ, "ORDER BY sl.product_id ASC, sl.location_id ASC") || !strings.Contains(lockQ, "FOR UPDATE") {
+		t.Fatalf("FindFulfillmentSourceStockForUpdate missing lock/order clauses: %s", lockQ)
+	}
+
+	// Verify ReserveStock guards unreserved balance atomically
+	st.recorded = nil
+	if err := repo.ReserveStock(ctx, 10, 201, 5); err != nil {
+		t.Fatalf("ReserveStock failed: %v", err)
+	}
+	if !strings.Contains(st.recorded[0].query, "(quantity - reserved_quantity) >= ?") {
+		t.Fatalf("ReserveStock missing atomic balance guard: %s", st.recorded[0].query)
+	}
+	st.execFn = func(_ string, _ []driver.NamedValue) (driver.Result, error) {
+		return invStubResult{rowsAffected: 0}, nil
+	}
+	if err := repo.ReserveStock(ctx, 10, 201, 999); err == nil {
+		t.Fatalf("expected error when ReserveStock affects 0 rows due to insufficient unreserved stock")
 	}
 }
 

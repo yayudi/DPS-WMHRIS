@@ -70,6 +70,22 @@ func (m *fullMockUserRepo) UpdateProfile(ctx context.Context, userID int, nickna
 	return nil
 }
 
+type mockFirebaseTokenProvider struct {
+	token      string
+	err        error
+	lastUID    string
+	lastClaims map[string]any
+}
+
+func (m *mockFirebaseTokenProvider) CreateCustomToken(_ context.Context, uid string, claims map[string]any) (string, error) {
+	m.lastUID = uid
+	m.lastClaims = claims
+	if m.err != nil {
+		return "", m.err
+	}
+	return m.token, nil
+}
+
 func TestUserUseCase_LoginAndProfile_Resilience(t *testing.T) {
 	origSecret := config.AppConfig.JWTSecret
 	config.AppConfig.JWTSecret = "test-login-secret"
@@ -91,7 +107,7 @@ func TestUserUseCase_LoginAndProfile_Resilience(t *testing.T) {
 
 	userRepo := &fullMockUserRepo{user: activeUser}
 	// Inject a failing preference repository to verify Login does NOT nil-pointer panic on pref.Locale!
-	uc := usecase.NewUserUseCase(&stubTxManager{}, userRepo, &failingPrefRepo{}, nil)
+	uc := usecase.NewUserUseCase(&stubTxManager{}, userRepo, &failingPrefRepo{}, nil, nil)
 
 	t.Run("Login succeeds and falls back to default preferences when preference repo fails", func(t *testing.T) {
 		res, err := uc.Login(context.Background(), iam_dto.LoginRequest{
@@ -142,6 +158,90 @@ func TestUserUseCase_LoginAndProfile_Resilience(t *testing.T) {
 		}
 		if prof.Nickname != "Budi Lead" || len(prof.Permissions) != 1 || prof.Preferences == nil {
 			t.Errorf("expected full UserProfile after UpdateProfile, got %+v", prof)
+		}
+	})
+}
+
+func TestUserUseCase_IssueFirebaseToken(t *testing.T) {
+	activeUser := &domain.User{
+		Username: "budi",
+		Nickname: "Budi Gudang",
+		IsActive: true,
+		RoleID:   2,
+	}
+	activeUser.ID = 21
+
+	t.Run("mints custom token with string uid and bounded role claims", func(t *testing.T) {
+		userRepo := &fullMockUserRepo{user: activeUser}
+		fbProvider := &mockFirebaseTokenProvider{token: "fb-custom-token"}
+		uc := usecase.NewUserUseCase(&stubTxManager{}, userRepo, &failingPrefRepo{}, nil, fbProvider)
+
+		res, err := uc.IssueFirebaseToken(context.Background(), 21)
+		if err != nil {
+			t.Fatalf("expected no error, got %v", err)
+		}
+		if res == nil || res.Token != "fb-custom-token" {
+			t.Fatalf("unexpected token response: %+v", res)
+		}
+		if fbProvider.lastUID != "21" {
+			t.Errorf("expected UID '21', got %q", fbProvider.lastUID)
+		}
+		if fbProvider.lastClaims["role_id"] != 2 || fbProvider.lastClaims["is_admin"] != false {
+			t.Errorf("unexpected claims: %+v", fbProvider.lastClaims)
+		}
+	})
+
+	t.Run("rejects invalid or missing user with 401", func(t *testing.T) {
+		userRepo := &fullMockUserRepo{user: activeUser}
+		uc := usecase.NewUserUseCase(&stubTxManager{}, userRepo, &failingPrefRepo{}, nil, &mockFirebaseTokenProvider{token: "t"})
+
+		for _, id := range []int{0, 999} {
+			_, err := uc.IssueFirebaseToken(context.Background(), id)
+			var appErr *apperror.AppError
+			if !errors.As(err, &appErr) || appErr.HTTPStatus != http.StatusUnauthorized {
+				t.Fatalf("expected 401 for userID=%d, got %v", id, err)
+			}
+		}
+	})
+
+	t.Run("rejects inactive user with 403", func(t *testing.T) {
+		inactiveUser := *activeUser
+		inactiveUser.IsActive = false
+		userRepo := &fullMockUserRepo{user: &inactiveUser}
+		uc := usecase.NewUserUseCase(&stubTxManager{}, userRepo, &failingPrefRepo{}, nil, &mockFirebaseTokenProvider{token: "t"})
+
+		_, err := uc.IssueFirebaseToken(context.Background(), 21)
+		var appErr *apperror.AppError
+		if !errors.As(err, &appErr) || appErr.HTTPStatus != http.StatusForbidden {
+			t.Fatalf("expected 403 for inactive user, got %v", err)
+		}
+	})
+
+	t.Run("returns 503 FIREBASE_UNAVAILABLE when provider is nil or uninitialized", func(t *testing.T) {
+		userRepo := &fullMockUserRepo{user: activeUser}
+
+		ucNil := usecase.NewUserUseCase(&stubTxManager{}, userRepo, &failingPrefRepo{}, nil, nil)
+		_, err := ucNil.IssueFirebaseToken(context.Background(), 21)
+		var appErr *apperror.AppError
+		if !errors.As(err, &appErr) || appErr.HTTPStatus != http.StatusServiceUnavailable || appErr.Code != "FIREBASE_UNAVAILABLE" {
+			t.Fatalf("expected 503 FIREBASE_UNAVAILABLE for nil provider, got %v", err)
+		}
+
+		ucUninit := usecase.NewUserUseCase(&stubTxManager{}, userRepo, &failingPrefRepo{}, nil, &mockFirebaseTokenProvider{err: domain.ErrFirebaseAuthUnavailable})
+		_, err = ucUninit.IssueFirebaseToken(context.Background(), 21)
+		if !errors.As(err, &appErr) || appErr.HTTPStatus != http.StatusServiceUnavailable || appErr.Code != "FIREBASE_UNAVAILABLE" {
+			t.Fatalf("expected 503 FIREBASE_UNAVAILABLE for uninitialized auth, got %v", err)
+		}
+	})
+
+	t.Run("returns 500 on unexpected signing failure", func(t *testing.T) {
+		userRepo := &fullMockUserRepo{user: activeUser}
+		uc := usecase.NewUserUseCase(&stubTxManager{}, userRepo, &failingPrefRepo{}, nil, &mockFirebaseTokenProvider{err: errors.New("signing error")})
+
+		_, err := uc.IssueFirebaseToken(context.Background(), 21)
+		var appErr *apperror.AppError
+		if !errors.As(err, &appErr) || appErr.HTTPStatus != http.StatusInternalServerError {
+			t.Fatalf("expected 500 on signing failure, got %v", err)
 		}
 	})
 }

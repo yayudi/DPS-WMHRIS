@@ -1,0 +1,20 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "signals": {
+      "users": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": false
+        }
+      },
+      "permissions": {
+        "$channel": {
+          ".read": "auth != null",
+          ".write": false
+        }
+      }
+    }
+  }
+}

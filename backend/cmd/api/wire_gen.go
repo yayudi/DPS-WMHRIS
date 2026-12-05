@@ -18,6 +18,7 @@ import (
 	mysql7 "github.com/dps-wmhris/backend/internal/modules/hris/adapter/outbound/mysql"
 	usecase7 "github.com/dps-wmhris/backend/internal/modules/hris/application/usecase"
 	http2 "github.com/dps-wmhris/backend/internal/modules/iam/adapter/inbound/http"
+	"github.com/dps-wmhris/backend/internal/modules/iam/adapter/outbound/firebase"
 	mysql2 "github.com/dps-wmhris/backend/internal/modules/iam/adapter/outbound/mysql"
 	usecase2 "github.com/dps-wmhris/backend/internal/modules/iam/application/usecase"
 	http3 "github.com/dps-wmhris/backend/internal/modules/inventory/adapter/inbound/http"
@@ -51,7 +52,8 @@ func InitializeAPI(db *sqlx.DB) (*di.Container, error) {
 	roleHandler := http2.NewRoleHandler(roleUseCase)
 	userRepository := mysql2.NewUserRepository(db)
 	userPreferenceRepository := mysql2.NewUserPreferenceRepository(db)
-	userUseCase := usecase2.NewUserUseCase(transactionManager, userRepository, userPreferenceRepository, eventBus)
+	firebaseTokenProvider := firebase.NewFirebaseTokenProvider()
+	userUseCase := usecase2.NewUserUseCase(transactionManager, userRepository, userPreferenceRepository, eventBus, firebaseTokenProvider)
 	userHandler := http2.NewUserHandler(userUseCase)
 	adminUserRepository := mysql2.NewAdminUserRepository(db)
 	adminUserUseCase := usecase2.NewAdminUserUseCase(transactionManager, adminUserRepository, roleRepository, eventBus)
@@ -99,12 +101,14 @@ func InitializeAPI(db *sqlx.DB) (*di.Container, error) {
 	stockTransactionRepository := mysql3.NewStockTransactionRepository(db)
 	outboxRepository := mysql3.NewOutboxRepository(db)
 	keljaClient := erp.NewKeljaClient()
-	stockTransactionUseCase := usecase3.NewStockTransactionService(transactionManager, stockTransactionRepository, locationRepository, outboxRepository, keljaClient, productRepository, eventBus)
+	stockTransactionUseCase := usecase3.NewStockTransactionService(transactionManager, stockTransactionRepository, locationRepository, outboxRepository, keljaClient, productRepository, eventBus, firebaseSignalService)
 	stockTransactionHandler := http3.NewStockTransactionHandler(stockTransactionUseCase)
+	slotRepository := mysql3.NewSlotRepository(db)
+	replenishmentUseCase := usecase3.NewReplenishmentService(transactionManager, stockTransactionRepository, locationRepository, stockRepository, slotRepository, productRepository, eventBus, firebaseSignalService)
+	replenishmentHandler := http3.NewReplenishmentHandler(replenishmentUseCase)
 	stockQueryRepository := mysql3.NewStockQueryRepository(db)
 	stockQueryUseCase := usecase3.NewStockQueryService(stockQueryRepository)
 	stockQueryHandler := http3.NewStockQueryHandler(stockQueryUseCase)
-	slotRepository := mysql3.NewSlotRepository(db)
 	slotUseCase := usecase3.NewSlotUseCase(transactionManager, slotRepository, stockTransactionRepository, locationRepository, productRepository)
 	slotHandler := http3.NewSlotHandler(slotUseCase)
 	packageHandler := http5.NewPackageHandler(jobService)
@@ -153,6 +157,7 @@ func InitializeAPI(db *sqlx.DB) (*di.Container, error) {
 		StockHandler:            stockHandler,
 		StockRequestHandler:     stockRequestHandler,
 		StockTransactionHandler: stockTransactionHandler,
+		ReplenishmentHandler:    replenishmentHandler,
 		StockQueryHandler:       stockQueryHandler,
 		SlotHandler:             slotHandler,
 		PackageHandler:          packageHandler,

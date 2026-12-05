@@ -29,6 +29,7 @@ func registerRoutes(r *gin.Engine, db *sqlx.DB, container *di.Container) {
 	stockHandler := container.StockHandler
 	stockRequestHandler := container.StockRequestHandler
 	stockTransactionHandler := container.StockTransactionHandler
+	replenishmentHandler := container.ReplenishmentHandler
 	stockQueryHandler := container.StockQueryHandler
 	slotHandler := container.SlotHandler
 	packageHandler := container.PackageHandler
@@ -67,6 +68,8 @@ func registerRoutes(r *gin.Engine, db *sqlx.DB, container *di.Container) {
 		protected := api.Group("/")
 		protected.Use(middleware.AuthMiddleware())
 		{
+			protected.POST("/auth/firebase-token", userHandler.GetFirebaseToken)
+
 			// User
 			user := protected.Group("/user")
 			{
@@ -116,6 +119,9 @@ func registerRoutes(r *gin.Engine, db *sqlx.DB, container *di.Container) {
 				wms.POST("/transactions/batch-execute", stockTransactionHandler.BatchExecuteTransactions)
 				wms.GET("/fulfillments/on-hold", stockTransactionHandler.GetOnHoldFulfillments)
 				wms.POST("/fulfillments/:id/release", stockTransactionHandler.ReleaseHeldFulfillment)
+				wms.GET("/replenishment/queue", replenishmentHandler.GetQueue)
+				wms.POST("/replenishment/transfer", replenishmentHandler.ExecuteTransfer)
+				wms.POST("/replenishment/reconcile", replenishmentHandler.ReconcileAnomalies)
 			}
 
 			// Locational Metadata Slotting
