@@ -64,6 +64,7 @@ jobs:
           host: ${{ env.ENV_TARGET == 'prod' && secrets.VPS_IP || secrets.DEV_VPS_IP }}
           username: ${{ env.ENV_TARGET == 'prod' && secrets.VPS_USERNAME || secrets.DEV_VPS_USERNAME }}
           key: ${{ env.ENV_TARGET == 'prod' && secrets.SSH_PRIVATE_KEY || secrets.DEV_SSH_PRIVATE_KEY }}
+          script_stop: true
           script: |
             set -e
             if [ "${{ env.ENV_TARGET }}" = "prod" ]; then
