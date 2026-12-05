@@ -25,6 +25,13 @@ export interface AffectedOrderSummary {
   blocking_skus?: string[]
 }
 
+export interface BlockingSKUDetail {
+  sku: string
+  status: ReplenishmentTab
+  deficit_qty: number
+  total_storage_qty: number
+}
+
 export interface ReplenishmentSKUItem {
   key: string
   product_id: number
@@ -42,6 +49,7 @@ export interface ReplenishmentSKUItem {
   releasable_order_count?: number
   blocked_order_count?: number
   blocking_skus?: string[]
+  blocking_sku_details?: BlockingSKUDetail[]
   earliest_created_at: string
   earliest_deadline: string
   affected_orders: AffectedOrderSummary[]

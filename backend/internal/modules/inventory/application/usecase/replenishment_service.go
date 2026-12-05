@@ -629,6 +629,7 @@ func (s *replenishmentService) GetQueue(ctx context.Context, filter inventory_dt
 		}
 	}
 
+	enrichBlockingSKUDetails(allItems)
 	sortReplenishmentItems(allItems, time.Now())
 
 	// Build sorted global facets
@@ -1282,4 +1283,72 @@ func parseReplenishmentTimestamp(raw string) (time.Time, bool) {
 func parseOptionalPositiveInt(raw string) (int, bool) {
 	v, err := strconv.Atoi(strings.TrimSpace(raw))
 	return v, err == nil && v > 0
+}
+
+func blockingDetailPriority(d domain.BlockingSKUDetail) int {
+	switch d.Status {
+	case domain.ReplenishmentTabReady:
+		return 0
+	case domain.ReplenishmentTabShortage:
+		if d.TotalStorageQty > 0 {
+			return 1
+		}
+		return 3
+	case domain.ReplenishmentTabAnomaly:
+		return 2
+	default:
+		return 4
+	}
+}
+
+func enrichBlockingSKUDetails(allItems []domain.ReplenishmentSKUItem) {
+	if len(allItems) == 0 {
+		return
+	}
+
+	bySKUWarehouse := make(map[string]domain.BlockingSKUDetail, len(allItems))
+	bySKU := make(map[string]domain.BlockingSKUDetail, len(allItems))
+
+	for _, item := range allItems {
+		detail := domain.BlockingSKUDetail{
+			SKU:             item.SKU,
+			Status:          item.Status,
+			DeficitQty:      item.DeficitQty,
+			TotalStorageQty: item.TotalStorageQty,
+		}
+		bySKUWarehouse[item.SKU+"::"+item.TargetWarehouse] = detail
+
+		existing, ok := bySKU[item.SKU]
+		if !ok || blockingDetailPriority(detail) < blockingDetailPriority(existing) ||
+			(blockingDetailPriority(detail) == blockingDetailPriority(existing) && detail.DeficitQty > existing.DeficitQty) {
+			bySKU[item.SKU] = detail
+		}
+	}
+
+	for i := range allItems {
+		if len(allItems[i].BlockingSKUs) == 0 {
+			continue
+		}
+		details := make([]domain.BlockingSKUDetail, 0, len(allItems[i].BlockingSKUs))
+		for _, blockerSKU := range allItems[i].BlockingSKUs {
+			if matched, ok := bySKUWarehouse[blockerSKU+"::"+allItems[i].TargetWarehouse]; ok {
+				details = append(details, matched)
+			} else if matched, ok := bySKU[blockerSKU]; ok {
+				details = append(details, matched)
+			} else {
+				details = append(details, domain.BlockingSKUDetail{
+					SKU:    blockerSKU,
+					Status: domain.ReplenishmentTabShortage,
+				})
+			}
+		}
+		sort.SliceStable(details, func(a, b int) bool {
+			pa, pb := blockingDetailPriority(details[a]), blockingDetailPriority(details[b])
+			if pa != pb {
+				return pa < pb
+			}
+			return details[a].SKU < details[b].SKU
+		})
+		allItems[i].BlockingSKUDetails = details
+	}
 }

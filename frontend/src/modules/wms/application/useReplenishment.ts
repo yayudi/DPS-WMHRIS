@@ -18,6 +18,23 @@ import type {
 
 export type SlaUrgencyLevel = 'CRITICAL' | 'WARNING' | 'NORMAL'
 
+export type ReplenishmentSortKey =
+  | 'sku'
+  | 'target'
+  | 'orders'
+  | 'sla'
+  | 'demand'
+  | 'status_metric'
+  | 'storage'
+
+export type ReplenishmentSortDirection = 'asc' | 'desc'
+
+export interface BlockerJumpResult {
+  found: boolean
+  targetTab?: ReplenishmentTab
+  matchedKey?: string
+}
+
 const MINUTES_PER_HOUR = 60
 const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR
 
@@ -93,6 +110,87 @@ export function sortReplenishmentItems(
   })
 }
 
+function getBlockedSKUCount(item: ReplenishmentSKUItem): number {
+  if (item.blocking_sku_details && item.blocking_sku_details.length > 0) {
+    return item.blocking_sku_details.length
+  }
+  return item.blocking_skus?.length ?? 0
+}
+
+function getReadyBlockerCount(item: ReplenishmentSKUItem): number {
+  if (!item.blocking_sku_details) return 0
+  return item.blocking_sku_details.filter(detail => detail.status === 'ready').length
+}
+
+function getStatusSortMetric(item: ReplenishmentSKUItem): number {
+  if (item.status === 'anomaly') {
+    if (typeof item.releasable_order_count === 'number') {
+      return Math.max(0, item.releasable_order_count)
+    }
+    return Math.max(0, item.affected_order_count - (item.blocked_order_count ?? 0))
+  }
+  if (item.status === 'blocked' || item.is_blocked_only) {
+    return getBlockedSKUCount(item)
+  }
+  return item.deficit_qty
+}
+
+/**
+ * Sorts replenishment queue items by the selected column header and direction
+ * with deterministic SKU + target warehouse tie-breakers.
+ */
+export function sortReplenishmentByColumn(
+  items: ReplenishmentSKUItem[],
+  key: ReplenishmentSortKey,
+  direction: ReplenishmentSortDirection,
+  nowMs: number = Date.now()
+): ReplenishmentSKUItem[] {
+  const factor = direction === 'asc' ? 1 : -1
+
+  return [...items].sort((a, b) => {
+    let diff = 0
+    switch (key) {
+      case 'sku':
+        diff = a.sku.localeCompare(b.sku, undefined, { numeric: true, sensitivity: 'base' })
+        break
+      case 'target':
+        diff = a.target_warehouse.localeCompare(b.target_warehouse)
+        break
+      case 'orders':
+        diff = a.affected_order_count - b.affected_order_count
+        break
+      case 'sla':
+        diff =
+          getSlaSortRank(a.earliest_deadline || a.earliest_created_at, nowMs).targetMs -
+          getSlaSortRank(b.earliest_deadline || b.earliest_created_at, nowMs).targetMs
+        break
+      case 'demand':
+        diff = a.total_held_qty - b.total_held_qty
+        if (diff === 0) {
+          diff = a.display_available_qty - b.display_available_qty
+        }
+        break
+      case 'status_metric':
+        diff = getStatusSortMetric(a) - getStatusSortMetric(b)
+        if (diff === 0 && (a.status === 'blocked' || a.is_blocked_only) && (b.status === 'blocked' || b.is_blocked_only)) {
+          diff = getReadyBlockerCount(a) - getReadyBlockerCount(b)
+        }
+        break
+      case 'storage':
+        diff = a.total_storage_qty - b.total_storage_qty
+        break
+    }
+
+    if (diff !== 0) {
+      return diff * factor
+    }
+
+    const skuTie = a.sku.localeCompare(b.sku)
+    if (skuTie !== 0) return skuTie
+    return a.target_warehouse.localeCompare(b.target_warehouse)
+  })
+}
+
 export interface SlaInfo {
   remainingMinutes: number
   level: SlaUrgencyLevel
@@ -141,6 +239,8 @@ const activeTab = ref<ReplenishmentTab>('ready')
 const searchQuery = ref('')
 const selectedTargetBuilding = ref('')
 const selectedSourceFloor = ref('')
+const sortKey = ref<ReplenishmentSortKey | null>(null)
+const sortDirection = ref<ReplenishmentSortDirection | null>(null)
 const soundEnabled = ref(false)
 
 const currentPage = ref(1)
@@ -472,22 +572,134 @@ export function useReplenishment() {
     }
   }
 
+  function resetSort(): void {
+    sortKey.value = null
+    sortDirection.value = null
+  }
+
+  function getDefaultSortDirection(key: ReplenishmentSortKey): ReplenishmentSortDirection {
+    if (key === 'orders' || key === 'demand' || key === 'status_metric' || key === 'storage') {
+      return 'desc'
+    }
+    return 'asc'
+  }
+
+  function toggleSort(key: ReplenishmentSortKey): void {
+    const initialDir = getDefaultSortDirection(key)
+    if (sortKey.value !== key) {
+      sortKey.value = key
+      sortDirection.value = initialDir
+    } else if (sortDirection.value === initialDir) {
+      sortDirection.value = initialDir === 'asc' ? 'desc' : 'asc'
+    } else {
+      resetSort()
+    }
+    currentPage.value = 1
+  }
+
   function setTab(tab: ReplenishmentTab): void {
     if (activeTab.value === tab) return
     activeTab.value = tab
     if (tab === 'shortage' && selectedSourceFloor.value) {
       selectedSourceFloor.value = ''
     }
+    resetSort()
     currentPage.value = 1
     selectedKeys.value = []
     expandedRowKeys.value = []
     void loadQueue()
   }
 
+  function jumpTargetPriority(item: ReplenishmentSKUItem): number {
+    if (item.status === 'ready') return 0
+    if (item.status === 'shortage') return item.total_storage_qty > 0 ? 1 : 2
+    if (item.status === 'anomaly') return 3
+    return 4
+  }
+
+  async function jumpToBlockerSKU(
+    blockerSku: string,
+    targetWarehouse?: string
+  ): Promise<BlockerJumpResult> {
+    const trimmedSku = blockerSku.trim()
+    if (!trimmedSku) {
+      return { found: false }
+    }
+
+    const seq = ++latestQueueRequestSeq
+    loading.value = true
+    errorMessage.value = null
+
+    try {
+      const building = targetWarehouse?.trim() || undefined
+      const res = await wmsApi.fetchReplenishmentQueue({
+        tab: 'all',
+        search: trimmedSku,
+        building
+      })
+      if (seq !== latestQueueRequestSeq) {
+        return { found: false }
+      }
+
+      const skuLower = trimmedSku.toLowerCase()
+      const exactMatches = (res.items ?? []).filter(item => item.sku.toLowerCase() === skuLower)
+      if (exactMatches.length === 0) {
+        toast(t('wms.replenishment.blocker_resolved_toast', { sku: trimmedSku }), 'info')
+        await loadQueue()
+        return { found: false }
+      }
+
+      const sortedMatches = [...exactMatches].sort((a, b) => {
+        if (building) {
+          const aExactWh = a.target_warehouse === building ? 0 : 1
+          const bExactWh = b.target_warehouse === building ? 0 : 1
+          if (aExactWh !== bExactWh) return aExactWh - bExactWh
+        }
+        return jumpTargetPriority(a) - jumpTargetPriority(b)
+      })
+      const matched = sortedMatches[0]
+
+      activeTab.value = matched.status
+      searchQuery.value = trimmedSku
+      selectedTargetBuilding.value = building ?? ''
+      selectedSourceFloor.value = ''
+      resetSort()
+      currentPage.value = 1
+      selectedKeys.value = []
+      expandedRowKeys.value = []
+
+      applyQueuePayload(
+        {
+          ...res,
+          items: (res.items ?? []).filter(i => i.status === matched.status)
+        },
+        false
+      )
+
+      return {
+        found: true,
+        targetTab: matched.status,
+        matchedKey: matched.key
+      }
+    } catch (err: unknown) {
+      if (seq === latestQueueRequestSeq) {
+        const msg = extractErrorMessage(err, t('wms.replenishment.load_failed'))
+        errorMessage.value = msg
+        toast(msg, 'error')
+      }
+      return { found: false }
+    } finally {
+      if (seq === latestQueueRequestSeq) {
+        loading.value = false
+      }
+    }
+  }
+
   function resetFilters(): void {
     searchQuery.value = ''
     selectedTargetBuilding.value = ''
     selectedSourceFloor.value = ''
+    resetSort()
     currentPage.value = 1
     selectedKeys.value = []
     expandedRowKeys.value = []
@@ -680,9 +892,16 @@ export function useReplenishment() {
     }
   })
 
+  const sortedItems = computed(() => {
+    if (!sortKey.value || !sortDirection.value) {
+      return queueItems.value
+    }
+    return sortReplenishmentByColumn(queueItems.value, sortKey.value, sortDirection.value)
+  })
+
   const paginatedItems = computed(() => {
     const start = (currentPage.value - 1) * pageSize.value
-    return queueItems.value.slice(start, start + pageSize.value)
+    return sortedItems.value.slice(start, start + pageSize.value)
   })
 
   function setPage(page: number): void {
@@ -798,6 +1017,8 @@ export function useReplenishment() {
     searchQuery,
     selectedTargetBuilding,
     selectedSourceFloor,
+    sortKey,
+    sortDirection,
     hasActiveFilters,
     soundEnabled,
     selectedKeys,
@@ -812,6 +1033,9 @@ export function useReplenishment() {
     loadOnHoldFulfillments,
     loadLocations,
     setTab,
+    jumpToBlockerSKU,
+    toggleSort,
+    resetSort,
     setPage,
     setPageSize,
     resetFilters,

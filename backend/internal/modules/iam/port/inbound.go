@@ -10,6 +10,7 @@ import (
 // UserUseCase defines authentication, self-service profile, and personal preference operations.
 type UserUseCase interface {
 	Login(ctx context.Context, req iam_dto.LoginRequest) (*iam_dto.LoginResponse, error)
+	IssueFirebaseToken(ctx context.Context, userID int) (*iam_dto.FirebaseTokenResponse, error)
 	GetProfile(ctx context.Context, userID int) (*iam_dto.UserProfile, error)
 	UpdateProfile(ctx context.Context, userID int, req iam_dto.UpdateProfileRequest, ip, userAgent string) (*iam_dto.UserProfile, error)
 	GetMyLocations(ctx context.Context, userID int) ([]iam_dto.UserLocationResponse, error)

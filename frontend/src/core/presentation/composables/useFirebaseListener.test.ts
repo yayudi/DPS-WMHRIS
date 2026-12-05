@@ -2,28 +2,34 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 const mockOnValue = vi.fn()
 const mockOff = vi.fn()
-const mockDbRef = vi.fn((_db, path) => ({ path }))
+const mockDbRef = vi.fn((_db: unknown, path: string) => ({ path }))
+const mockEnsureFirebaseAuth = vi.fn()
 
 vi.mock('firebase/database', () => ({
-  ref: (...args: any[]) => mockDbRef(...args),
-  onValue: (...args: any[]) => mockOnValue(...args),
-  off: (...args: any[]) => mockOff(...args)
+  ref: (db: unknown, path: string) => mockDbRef(db, path),
+  onValue: (...args: unknown[]) => mockOnValue(...args),
+  off: (...args: unknown[]) => mockOff(...args)
 }))
 
 vi.mock('@/core/infrastructure/firebase', () => ({
   firebaseDb: {}
 }))
 
-import { useFirebaseListener } from './useFirebaseListener'
+vi.mock('@/core/infrastructure/firebaseAuth', () => ({
+  ensureFirebaseAuth: (...args: unknown[]) => mockEnsureFirebaseAuth(...args)
+}))
+
+import { useFirebaseListener, type FirebaseSignalPayload } from './useFirebaseListener'
 
 describe('useFirebaseListener', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    mockEnsureFirebaseAuth.mockResolvedValue(true)
   })
 
-  it('ignores stale initial snapshots (>15s old), delivers fresh signals, and logs subscription errors', () => {
-    const callbacks: Record<string, { next: Function; err: Function }> = {}
-    mockOnValue.mockImplementation((targetRef, nextCb, errCb) => {
+  it('authenticates first, ignores stale initial snapshots (>15s old), delivers fresh signals, and logs subscription errors', async () => {
+    const callbacks: Record<string, { next: (snap: { val: () => FirebaseSignalPayload | null }) => void; err: (e: Error) => void }> = {}
+    mockOnValue.mockImplementation((targetRef: { path: string }, nextCb, errCb) => {
       callbacks[targetRef.path] = { next: nextCb, err: errCb }
     })
 
@@ -31,7 +37,10 @@ describe('useFirebaseListener', () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
 
     const listener = useFirebaseListener(42, ['BACKGROUND_JOBS'], onSignal)
-    listener.startListening()
+    await listener.startListening()
+
+    expect(mockEnsureFirebaseAuth).toHaveBeenCalledWith('42')
+    expect(listener.isListening.value).toBe(true)
 
     const permChannel = callbacks['signals/permissions/BACKGROUND_JOBS']
     expect(permChannel).toBeDefined()
@@ -54,6 +63,39 @@ describe('useFirebaseListener', () => {
 
     listener.stopListening()
     expect(mockOff).toHaveBeenCalledTimes(2)
+    expect(listener.isListening.value).toBe(false)
     warnSpy.mockRestore()
+  })
+
+  it('does not attach RTDB listeners when Firebase Auth fails', async () => {
+    mockEnsureFirebaseAuth.mockResolvedValue(false)
+    const onSignal = vi.fn()
+
+    const listener = useFirebaseListener(42, ['MASTER_DATA'], onSignal)
+    await listener.startListening()
+
+    expect(mockEnsureFirebaseAuth).toHaveBeenCalledWith('42')
+    expect(mockOnValue).not.toHaveBeenCalled()
+    expect(listener.isListening.value).toBe(false)
+  })
+
+  it('cancels subscription if stopListening is called while Firebase Auth is still resolving', async () => {
+    let resolveAuth: (ok: boolean) => void = () => {}
+    mockEnsureFirebaseAuth.mockImplementation(
+      () =>
+        new Promise<boolean>(resolve => {
+          resolveAuth = resolve
+        })
+    )
+
+    const listener = useFirebaseListener(42, ['MASTER_DATA'], vi.fn())
+    const startPromise = listener.startListening()
+
+    listener.stopListening()
+    resolveAuth(true)
+    await startPromise
+
+    expect(mockOnValue).not.toHaveBeenCalled()
+    expect(listener.isListening.value).toBe(false)
   })
 })

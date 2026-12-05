@@ -2,7 +2,9 @@ package usecase
 
 import (
 	"context"
+	"errors"
 	"log"
+	"net/http"
 	"strconv"
 	"strings"
 	"time"
@@ -21,10 +23,11 @@ import (
 )
 
 type userServiceImpl struct {
-	txManager    database.TransactionManager
-	userRepo     port.UserRepository
-	userPrefRepo port.UserPreferenceRepository
-	eventBus     eventbus.EventBus
+	txManager             database.TransactionManager
+	userRepo              port.UserRepository
+	userPrefRepo          port.UserPreferenceRepository
+	eventBus              eventbus.EventBus
+	firebaseTokenProvider port.FirebaseTokenProvider
 }
 
 // NewUserUseCase constructs a UserUseCase implementation for authentication, profile, and preferences.
@@ -33,12 +36,14 @@ func NewUserUseCase(
 	userRepo port.UserRepository,
 	userPrefRepo port.UserPreferenceRepository,
 	eventBus eventbus.EventBus,
+	firebaseTokenProvider port.FirebaseTokenProvider,
 ) port.UserUseCase {
 	return &userServiceImpl{
-		txManager:    txManager,
-		userRepo:     userRepo,
-		userPrefRepo: userPrefRepo,
-		eventBus:     eventBus,
+		txManager:             txManager,
+		userRepo:              userRepo,
+		userPrefRepo:          userPrefRepo,
+		eventBus:              eventBus,
+		firebaseTokenProvider: firebaseTokenProvider,
 	}
 }
 
@@ -124,6 +129,42 @@ func (s *userServiceImpl) Login(ctx context.Context, req iam_dto.LoginRequest) (
 			Preferences: prefDTO,
 		},
 	}, nil
+}
+
+// IssueFirebaseToken mints a short-lived Firebase Custom Auth token scoped to the authenticated user's ID and role.
+func (s *userServiceImpl) IssueFirebaseToken(ctx context.Context, userID int) (*iam_dto.FirebaseTokenResponse, error) {
+	if userID <= 0 {
+		return nil, apperror.Unauthorized("errors.unauthorized", "sesi tidak valid")
+	}
+
+	user, err := s.userRepo.FindByID(ctx, userID)
+	if err != nil || user == nil {
+		return nil, apperror.Unauthorized("errors.unauthorized", "akun tidak ditemukan atau tidak aktif")
+	}
+
+	if !user.IsActive {
+		return nil, apperror.Forbidden("auth.login.account_inactive", "akun tidak aktif")
+	}
+
+	if s.firebaseTokenProvider == nil {
+		return nil, apperror.New("FIREBASE_UNAVAILABLE", "errors.service_unavailable", "Layanan real-time Firebase tidak tersedia", http.StatusServiceUnavailable)
+	}
+
+	uid := strconv.Itoa(user.ID)
+	claims := map[string]any{
+		"role_id":  user.RoleID,
+		"is_admin": user.RoleID == domain.SuperAdminRoleID,
+	}
+
+	token, err := s.firebaseTokenProvider.CreateCustomToken(ctx, uid, claims)
+	if err != nil {
+		if errors.Is(err, domain.ErrFirebaseAuthUnavailable) {
+			return nil, apperror.New("FIREBASE_UNAVAILABLE", "errors.service_unavailable", "Layanan real-time Firebase tidak tersedia", http.StatusServiceUnavailable)
+		}
+		return nil, apperror.Internal("auth.firebase.token_failed", "gagal membuat token autentikasi real-time", err)
+	}
+
+	return &iam_dto.FirebaseTokenResponse{Token: token}, nil
 }
 
 func (s *userServiceImpl) GetProfile(ctx context.Context, userID int) (*iam_dto.UserProfile, error) {

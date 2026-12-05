@@ -14905,10 +14905,66 @@
   },
   {
     "module": "wms",
+    "key": "replenishment.blocked_count_badge",
+    "translations": {
+      "en-US": "{count} blocked",
+      "id-ID": "{count} tertahan"
+    }
+  },
+  {
+    "module": "wms",
     "key": "replenishment.blocked_other_sku_label",
     "translations": {
       "en-US": "Blocked by other SKU",
       "id-ID": "Blocked by other SKU"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.blocker_chip_tooltip",
+    "translations": {
+      "en-US": "{sku} • Short {deficit} pcs • Storage {storage} pcs — Click to jump",
+      "id-ID": "{sku} • Kurang {deficit} pcs • Storage {storage} pcs — Klik untuk menuju SKU"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.blocker_chip_tooltip_simple",
+    "translations": {
+      "en-US": "Jump to blocking SKU {sku}",
+      "id-ID": "Menuju SKU pemblokir {sku}"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.blocker_jump_back_btn",
+    "translations": {
+      "en-US": "Back to {sku}",
+      "id-ID": "Kembali ke {sku}"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.blocker_jump_banner",
+    "translations": {
+      "en-US": "Inspecting blocker {blocker} from {source} ({tab})",
+      "id-ID": "Meninjau pemblokir {blocker} dari {source} ({tab})"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.blocker_resolved_toast",
+    "translations": {
+      "en-US": "SKU {sku} is no longer blocking orders. Queue refreshed.",
+      "id-ID": "SKU {sku} sudah tidak lagi memblokir order. Antrean diperbarui."
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.blocking_skus_label",
+    "translations": {
+      "en-US": "Blocked by:",
+      "id-ID": "Pemblokir:"
     }
   },
   {
@@ -15353,6 +15409,14 @@
   },
   {
     "module": "wms",
+    "key": "replenishment.releasable_count_label",
+    "translations": {
+      "en-US": "{count} releasable",
+      "id-ID": "{count} siap rilis"
+    }
+  },
+  {
+    "module": "wms",
     "key": "replenishment.scan_label",
     "translations": {
       "en-US": "Scan Rack Code / Location (Optional)",
@@ -15561,6 +15625,46 @@
   },
   {
     "module": "wms",
+    "key": "replenishment.th_blocking_skus",
+    "translations": {
+      "en-US": "Blocking SKUs",
+      "id-ID": "SKU Pemblokir"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.th_deficit",
+    "translations": {
+      "en-US": "Deficit",
+      "id-ID": "Defisit"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.th_display_demand",
+    "translations": {
+      "en-US": "Display / Demand",
+      "id-ID": "Display / Butuh"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.th_nearest_sla",
+    "translations": {
+      "en-US": "Nearest SLA",
+      "id-ID": "SLA Terdekat"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.th_orders",
+    "translations": {
+      "en-US": "Orders",
+      "id-ID": "Order"
+    }
+  },
+  {
+    "module": "wms",
     "key": "replenishment.th_orders_sla",
     "translations": {
       "en-US": "Orders & Nearest SLA",
@@ -15581,6 +15685,14 @@
     "translations": {
       "en-US": "Storage Source",
       "id-ID": "Sumber Storage"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.th_status",
+    "translations": {
+      "en-US": "Status",
+      "id-ID": "Status"
     }
   },
   {

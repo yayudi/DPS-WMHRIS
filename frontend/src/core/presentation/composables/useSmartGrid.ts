@@ -37,7 +37,7 @@ export function useSmartGrid({
     columns,
     getCoreRowModel: createCoreRowModel()
   }
-  
+
   if (tableFeatures) {
     tableOptions.features = tableFeatures
   }
@@ -76,22 +76,16 @@ export function useSmartGrid({
   // Padding for virtual scrolling wrapper
   const paddingTop = computed(() => (virtualRows.value.length > 0 ? virtualRows.value[0]?.start || 0 : 0))
   const paddingBottom = computed(() =>
-    virtualRows.value.length > 0
-      ? totalSize.value - (virtualRows.value[virtualRows.value.length - 1]?.end || 0)
-      : 0
+    virtualRows.value.length > 0 ? totalSize.value - (virtualRows.value[virtualRows.value.length - 1]?.end || 0) : 0
   )
 
   // 3. Infinite Scroll Watcher
   watch(
     virtualRows,
-    (newRows) => {
+    newRows => {
       if (newRows.length > 0) {
         const lastRow = newRows[newRows.length - 1]
-        if (
-          lastRow.index >= data.value.length - 3 &&
-          hasNextPage?.value &&
-          !isFetchingNextPage?.value
-        ) {
+        if (lastRow.index >= data.value.length - 3 && hasNextPage?.value && !isFetchingNextPage?.value) {
           if (onFetchMore) onFetchMore()
         }
       }

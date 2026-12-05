@@ -1,10 +1,13 @@
-import { mount, flushPromises } from '@vue/test-utils'
+import { mount, flushPromises, enableAutoUnmount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+
+enableAutoUnmount(afterEach)
 import ReplenishmentQueue from '@/modules/wms/presentation/views/ReplenishmentQueue.vue'
 import {
   buildGroupedPickList,
   calculateDeadlineSla,
+  sortReplenishmentByColumn,
   sortReplenishmentItems,
   useReplenishment
 } from '@/modules/wms/application/useReplenishment'
@@ -255,6 +258,14 @@ function buildSampleSKUItems(): ReplenishmentSKUItem[] {
       is_blocked_only: true,
       blocked_order_count: 1,
       blocking_skus: ['SKU-READY-01'],
+      blocking_sku_details: [
+        {
+          sku: 'SKU-READY-01',
+          status: 'ready',
+          deficit_qty: 13,
+          total_storage_qty: 1000
+        }
+      ],
       affected_order_count: 1,
       earliest_created_at: new Date(now - 3 * hourMs).toISOString(),
       earliest_deadline: new Date(now + 18 * hourMs).toISOString(),
@@ -392,14 +403,19 @@ describe('ReplenishmentQueue.vue (SKU-Centric Anti-Slop)', () => {
     expect(wrapper.get('[data-testid="tab-blocked"]').text()).toContain('1')
 
     // High-density SKU row content + humanized SLA
+    expect(wrapper.get('[data-testid="th-orders"]').text()).toBe('Order')
+    expect(wrapper.get('[data-testid="th-nearest-sla"]').text()).toBe('SLA Terdekat')
+    expect(wrapper.get('[data-testid="th-display-demand"]').text()).toBe('Display / Butuh')
+    expect(wrapper.get('[data-testid="th-deficit-status"]').text()).toBe('Defisit')
     const readyRow = wrapper.get('[data-testid="sku-row-SKU-READY-01"]')
     expect(readyRow.text()).toContain('SKU-READY-01')
     expect(readyRow.text()).toContain('A12')
-    expect(readyRow.text()).toContain('2 Order')
-    expect(readyRow.text()).toContain('Terlewat 34h')
+    expect(readyRow.get('[data-testid="expand-orders-SKU-READY-01"]').text()).toBe('2 Order')
+    expect(readyRow.get('[data-testid="sla-badge-SKU-READY-01"]').text()).toBe('Terlewat 34h')
     expect(readyRow.text()).not.toContain('815j')
-    expect(readyRow.text()).toContain('Display 2')
-    expect(readyRow.text()).toContain('Butuh 15')
+    const stockRatio = readyRow.get('[data-testid="stock-ratio-SKU-READY-01"]')
+    expect(stockRatio.text().replace(/\s+/g, '')).toBe('2/15')
+    expect(stockRatio.attributes('title')).toBe('Display 2 • Butuh 15')
     expect(readyRow.text()).toContain('Kurang 13 pcs')
     expect(readyRow.text()).toContain('DUTA - 4')
     expect(readyRow.text()).toContain('Pindah Stok')
@@ -450,8 +466,9 @@ describe('ReplenishmentQueue.vue (SKU-Centric Anti-Slop)', () => {
     )
     const zeroRow = wrapper.get('[data-testid="sku-row-SKU-SHORT-ZERO"]')
     expect(zeroRow.text()).toContain('Stok Storage 0 pcs')
-    expect(zeroRow.text()).toContain('Lihat Detail')
+    expect(zeroRow.text()).not.toContain('Lihat Detail')
     expect(zeroRow.text()).not.toContain('Pindah Stok')
+    expect(wrapper.find('[data-testid="th-actions"]').exists()).toBe(false)
 
     await wrapper.get('[data-testid="tab-ready"]').trigger('click')
     await flushPromises()
@@ -569,7 +586,7 @@ describe('ReplenishmentQueue.vue (SKU-Centric Anti-Slop)', () => {
     expect(mockToast).toHaveBeenCalledWith('1 order berhasil direkonsiliasi dan dirilis.', 'success')
   })
 
-  it('separates co-item blocked SKUs into Blocked tab, disables reconcile button, and excludes them from onHoldCount', async () => {
+  it('separates co-item blocked SKUs into Blocked tab, hides Actions column, and excludes them from onHoldCount', async () => {
     const wrapper = mountReplenishment()
     await flushPromises()
 
@@ -579,20 +596,28 @@ describe('ReplenishmentQueue.vue (SKU-Centric Anti-Slop)', () => {
     await wrapper.get('[data-testid="tab-blocked"]').trigger('click')
     await flushPromises()
 
+    expect(wrapper.find('[data-testid="th-actions"]').exists()).toBe(false)
+    expect(wrapper.findAll('thead th')).toHaveLength(7)
+    expect(wrapper.get('[data-testid="th-deficit-status"]').text()).toBe('SKU Pemblokir')
+
     const blockedRow = wrapper.get('[data-testid="sku-row-SKU-BLOCKED"]')
-    expect(blockedRow.text()).toContain('Blocked by other SKU')
-    expect(blockedRow.text()).toContain('Pemblokir: SKU-READY-01')
+    expect(blockedRow.text()).not.toContain('Blocked by other SKU')
+    expect(blockedRow.text()).not.toContain('Pemblokir:')
 
     expect(wrapper.find('[data-testid="reconcile-btn-SKU-BLOCKED"]').exists()).toBe(false)
-    const disabledBtn = wrapper.get('[data-testid="reconcile-disabled-btn-SKU-BLOCKED"]')
-    expect((disabledBtn.element as HTMLButtonElement).disabled).toBe(true)
+    expect(wrapper.find('[data-testid="reconcile-disabled-btn-SKU-BLOCKED"]').exists()).toBe(false)
+
+    const chip = blockedRow.get('[data-testid="blocker-chip-SKU-BLOCKED-SKU-READY-01"]')
+    expect(chip.text()).toBe('SKU-READY-01')
+    expect(chip.classes()).toContain('text-primary')
 
     await wrapper.get('[data-testid="expand-orders-SKU-BLOCKED"]').trigger('click')
     await flushPromises()
 
     const expanded = wrapper.get('[data-testid="expanded-orders-SKU-BLOCKED"]')
     expect(expanded.text()).toContain('INV/2026/006')
-    expect(expanded.text()).toContain('Pemblokir: SKU-READY-01')
+    expect(expanded.text()).toContain('Pemblokir:')
+    expect(expanded.get('[data-testid="order-blocker-chip-6-SKU-READY-01"]').text()).toBe('SKU-READY-01')
   })
 
   it('shows partial warning toast with blocking SKUs when reconcile releases some orders and skips blocked orders', async () => {
@@ -917,5 +942,650 @@ describe('ReplenishmentQueue.vue (SKU-Centric Anti-Slop)', () => {
     await wrapper.get('[data-testid="tab-shortage"]').trigger('click')
     await flushPromises()
     expect(repl.selectedSourceFloor.value).toBe('')
+  })
+
+  it('expands and collapses on full row click while ignoring action buttons, checkboxes, and text selection', async () => {
+    const wrapper = mountReplenishment()
+    await flushPromises()
+
+    const row = wrapper.get('[data-testid="sku-row-SKU-READY-01"]')
+    const expandBtn = wrapper.get('[data-testid="expand-orders-SKU-READY-01"]')
+
+    expect(wrapper.find('[data-testid="expanded-orders-SKU-READY-01"]').exists()).toBe(false)
+    expect(expandBtn.attributes('aria-expanded')).toBe('false')
+
+    // Clicking the row toggles expand open
+    await row.trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="expanded-orders-SKU-READY-01"]').exists()).toBe(true)
+    expect(expandBtn.attributes('aria-expanded')).toBe('true')
+
+    // Clicking the semantic expand button toggles cleanly once (no double-toggle)
+    await expandBtn.trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="expanded-orders-SKU-READY-01"]').exists()).toBe(false)
+
+    // Clicking checkbox must not expand row
+    const checkbox = row.get('input[type="checkbox"]')
+    await checkbox.trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="expanded-orders-SKU-READY-01"]').exists()).toBe(false)
+
+    // Clicking Move Stock action button must not expand row
+    await wrapper.get('[data-testid="move-stock-btn-SKU-READY-01"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="expanded-orders-SKU-READY-01"]').exists()).toBe(false)
+
+    // Selecting/highlighting SKU text must not expand row
+    const getSelectionSpy = vi.spyOn(window, 'getSelection').mockReturnValue({
+      toString: () => 'SKU-READY-01'
+    } as Selection)
+    await row.trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="expanded-orders-SKU-READY-01"]').exists()).toBe(false)
+    getSelectionSpy.mockRestore()
+  })
+
+  it('copies SKU and expanded invoice number to clipboard without toggling row expansion', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(window, 'isSecureContext', { value: true, configurable: true })
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true
+    })
+
+    const wrapper = mountReplenishment()
+    await flushPromises()
+
+    // Copy SKU from main row must copy SKU and NOT expand the row
+    await wrapper.get('[data-testid="copy-sku-SKU-READY-01"]').trigger('click')
+    await flushPromises()
+    expect(writeText).toHaveBeenCalledWith('SKU-READY-01')
+    expect(wrapper.find('[data-testid="expanded-orders-SKU-READY-01"]').exists()).toBe(false)
+    expect(mockToast).toHaveBeenCalledWith('SKU SKU-READY-01 berhasil disalin ke clipboard!', 'success')
+
+    // Expand row, then copy invoice number from expanded order card
+    await wrapper.get('[data-testid="sku-row-SKU-READY-01"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="expanded-orders-SKU-READY-01"]').exists()).toBe(true)
+
+    await wrapper.get('[data-testid="copy-invoice-1"]').trigger('click')
+    await flushPromises()
+    expect(writeText).toHaveBeenCalledWith('INV/2026/001')
+    expect(wrapper.find('[data-testid="expanded-orders-SKU-READY-01"]').exists()).toBe(true)
+    expect(mockToast).toHaveBeenCalledWith('INV/2026/001 berhasil disalin ke clipboard!', 'success')
+  })
+
+  it('hides Actions column on zero-storage shortage tab and shows muted placeholder for zero-storage rows on mixed shortage tab', async () => {
+    const wrapper = mountReplenishment()
+    await flushPromises()
+
+    // Ready tab shows Actions header
+    expect(wrapper.find('[data-testid="th-actions"]').exists()).toBe(true)
+
+    // Default shortage tab only has SKU-SHORT-ZERO (total_storage_qty = 0) -> Actions column hidden
+    await wrapper.get('[data-testid="tab-shortage"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="th-actions"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="detail-btn-SKU-SHORT-ZERO"]').exists()).toBe(false)
+    expect(wrapper.findAll('thead th')).toHaveLength(7)
+    expect(wrapper.get('[data-testid="th-deficit-status"]').text()).toBe('Defisit')
+
+    // Clicking the row expands orders with colspan matching the 7 visible columns
+    await wrapper.get('[data-testid="sku-row-SKU-SHORT-ZERO"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-testid="expanded-orders-SKU-SHORT-ZERO"] td').attributes('colspan')).toBe('7')
+
+    // Mixed shortage response: one partial-storage SKU (Move Stock) + one zero-storage SKU (muted placeholder)
+    const zeroShortage = buildSampleSKUItems().find(item => item.sku === 'SKU-SHORT-ZERO')!
+    const partialShortage: ReplenishmentSKUItem = {
+      ...zeroShortage,
+      key: '31::A12',
+      product_id: 31,
+      sku: 'SKU-SHORT-PARTIAL',
+      product_name: 'Partial Storage Valve',
+      total_storage_qty: 2,
+      is_partial: true,
+      storage_sources: [
+        {
+          location_id: 201,
+          location_code: 'A12-S2',
+          building: 'A12',
+          floor: 2,
+          purpose: 'WAREHOUSE',
+          available_quantity: 2,
+          primary_coordinate: 'R1 - B2 - T1'
+        }
+      ]
+    }
+    await wrapper.get('[data-testid="tab-ready"]').trigger('click')
+    await flushPromises()
+
+    vi.mocked(wmsApi.fetchReplenishmentQueue).mockResolvedValueOnce({
+      items: [partialShortage, zeroShortage],
+      counts: { ready: 2, shortage: 2, anomaly: 1, blocked: 1, actionable_skus: 4, actionable_orders: 4 },
+      facets: {
+        target_buildings: ['A12'],
+        source_floors: [{ key: 'A12::2', label: 'A12 • Lt 2', building: 'A12', floor: 2 }]
+      }
+    })
+
+    await wrapper.get('[data-testid="tab-shortage"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="th-actions"]').exists()).toBe(true)
+    expect(wrapper.findAll('thead th')).toHaveLength(8)
+    expect(wrapper.find('[data-testid="move-stock-btn-SKU-SHORT-PARTIAL"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="detail-btn-SKU-SHORT-ZERO"]').exists()).toBe(false)
+
+    // Clicking the muted placeholder cell on zero-storage row still expands the row
+    const noActionMarker = wrapper.get('[data-testid="no-action-SKU-SHORT-ZERO"]')
+    expect(noActionMarker.text()).toBe('—')
+    await noActionMarker.trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="expanded-orders-SKU-SHORT-ZERO"]').exists()).toBe(true)
+  })
+
+  it('displays explicit releasable and blocked order split instead of misleading +N blocked badge on partially blocked anomaly SKUs', async () => {
+    const baseAnomaly = buildSampleSKUItems().find(item => item.sku === 'SKU-ANOMALY')!
+    const partialAnomaly: ReplenishmentSKUItem = {
+      ...baseAnomaly,
+      key: '41::A12',
+      product_id: 41,
+      sku: 'LNT0011',
+      product_name: 'Valve Partial Anomaly',
+      affected_order_count: 7,
+      releasable_order_count: 4,
+      blocked_order_count: 3,
+      blocking_skus: ['SKU-SHORT-01']
+    }
+
+    const wrapper = mountReplenishment()
+    await flushPromises()
+
+    vi.mocked(wmsApi.fetchReplenishmentQueue).mockResolvedValueOnce({
+      items: [partialAnomaly, baseAnomaly],
+      counts: { ready: 2, shortage: 1, anomaly: 2, blocked: 1, actionable_skus: 3, actionable_orders: 3 },
+      facets: { target_buildings: ['A12'], source_floors: [] }
+    })
+
+    await wrapper.get('[data-testid="tab-anomaly"]').trigger('click')
+    await flushPromises()
+
+    const partialRow = wrapper.get('[data-testid="sku-row-LNT0011"]')
+    expect(partialRow.text()).toContain('7 Order')
+    expect(partialRow.get('[data-testid="releasable-count-LNT0011"]').text()).toBe('4 siap rilis')
+    expect(partialRow.get('[data-testid="blocked-count-LNT0011"]').text()).toBe('3 tertahan')
+    expect(partialRow.text()).not.toContain('+3')
+
+    const cleanRow = wrapper.get('[data-testid="sku-row-SKU-ANOMALY"]')
+    expect(cleanRow.text()).toContain('Stok Display Cukup')
+    expect(cleanRow.find('[data-testid="blocked-count-SKU-ANOMALY"]').exists()).toBe(false)
+  })
+
+  it('renders status-colored blocker chips with inline +N overflow cap and full chips in expanded order card', async () => {
+    const baseBlocked = buildSampleSKUItems().find(item => item.sku === 'SKU-BLOCKED')!
+    const multiBlockerItem: ReplenishmentSKUItem = {
+      ...baseBlocked,
+      key: '51::A12',
+      product_id: 51,
+      sku: 'SKU-MULTI-BLK',
+      blocking_skus: ['BLK-PARTIAL', 'BLK-READY', 'BLK-ZERO-1', 'BLK-ZERO-2'],
+      blocking_sku_details: [
+        { sku: 'BLK-READY', status: 'ready', deficit_qty: 4, total_storage_qty: 20 },
+        { sku: 'BLK-PARTIAL', status: 'shortage', deficit_qty: 5, total_storage_qty: 2 },
+        { sku: 'BLK-ZERO-1', status: 'shortage', deficit_qty: 3, total_storage_qty: 0 },
+        { sku: 'BLK-ZERO-2', status: 'shortage', deficit_qty: 1, total_storage_qty: 0 }
+      ],
+      affected_orders: [
+        {
+          ...baseBlocked.affected_orders[0],
+          transaction_id: 51,
+          blocking_skus: ['BLK-READY', 'BLK-PARTIAL', 'BLK-ZERO-1', 'BLK-ZERO-2']
+        }
+      ]
+    }
+
+    const wrapper = mountReplenishment()
+    await flushPromises()
+
+    vi.mocked(wmsApi.fetchReplenishmentQueue).mockResolvedValueOnce({
+      items: [multiBlockerItem],
+      counts: { ready: 2, shortage: 1, anomaly: 1, blocked: 1, actionable_skus: 3, actionable_orders: 3 },
+      target_buildings: ['A12'],
+      source_floors: []
+    })
+
+    await wrapper.get('[data-testid="tab-blocked"]').trigger('click')
+    await flushPromises()
+
+    const row = wrapper.get('[data-testid="sku-row-SKU-MULTI-BLK"]')
+    expect(row.get('[data-testid="blocker-chip-SKU-MULTI-BLK-BLK-READY"]').classes()).toContain('text-primary')
+    expect(row.get('[data-testid="blocker-chip-SKU-MULTI-BLK-BLK-PARTIAL"]').classes()).toContain('text-warning')
+    expect(row.get('[data-testid="blocker-chip-SKU-MULTI-BLK-BLK-ZERO-1"]').classes()).toContain('text-danger')
+    expect(row.find('[data-testid="blocker-chip-SKU-MULTI-BLK-BLK-ZERO-2"]').exists()).toBe(false)
+    expect(row.get('[data-testid="blocker-overflow-SKU-MULTI-BLK"]').text()).toBe('+1')
+
+    await row.trigger('click')
+    await flushPromises()
+
+    const expanded = wrapper.get('[data-testid="expanded-orders-SKU-MULTI-BLK"]')
+    expect(expanded.find('[data-testid="order-blocker-chip-51-BLK-READY"]').exists()).toBe(true)
+    expect(expanded.find('[data-testid="order-blocker-chip-51-BLK-PARTIAL"]').exists()).toBe(true)
+    expect(expanded.find('[data-testid="order-blocker-chip-51-BLK-ZERO-1"]').exists()).toBe(true)
+    expect(expanded.find('[data-testid="order-blocker-chip-51-BLK-ZERO-2"]').exists()).toBe(true)
+  })
+
+  it('auto-routes to blocker SKU tab with highlight, return breadcrumb, and stale-blocker handling without double fetching', async () => {
+    const wrapper = mountReplenishment()
+    await flushPromises()
+
+    await wrapper.get('[data-testid="tab-blocked"]').trigger('click')
+    await flushPromises()
+
+    const callsBeforeJump = vi.mocked(wmsApi.fetchReplenishmentQueue).mock.calls.length
+
+    // 1. Click blocker chip SKU-READY-01 -> queries tab: 'all' once, routes to ready tab, highlights row
+    await wrapper.get('[data-testid="blocker-chip-SKU-BLOCKED-SKU-READY-01"]').trigger('click')
+    await flushPromises()
+    await new Promise(resolve => setTimeout(resolve, 260))
+    await flushPromises()
+
+    expect(vi.mocked(wmsApi.fetchReplenishmentQueue).mock.calls.length).toBe(callsBeforeJump + 1)
+    expect(wmsApi.fetchReplenishmentQueue).toHaveBeenLastCalledWith({
+      tab: 'all',
+      search: 'SKU-READY-01',
+      building: 'A12'
+    })
+
+    const { activeTab, searchQuery, selectedTargetBuilding, selectedSourceFloor } = useReplenishment()
+    expect(activeTab.value).toBe('ready')
+    expect(searchQuery.value).toBe('SKU-READY-01')
+    expect(selectedTargetBuilding.value).toBe('A12')
+    expect(wrapper.get('[data-testid="sku-row-SKU-READY-01"]').classes()).toContain('ring-primary/50')
+    expect(wrapper.get('[data-testid="blocker-jump-banner"]').text()).toContain('SKU-READY-01')
+    expect(wrapper.get('[data-testid="blocker-jump-banner"]').text()).toContain('SKU-BLOCKED')
+
+    // Click return button -> restores blocked tab and clears jump search/building without double fetch
+    const callsBeforeReturn = vi.mocked(wmsApi.fetchReplenishmentQueue).mock.calls.length
+    await wrapper.get('[data-testid="blocker-jump-back-btn"]').trigger('click')
+    await flushPromises()
+    await new Promise(resolve => setTimeout(resolve, 260))
+    await flushPromises()
+
+    expect(vi.mocked(wmsApi.fetchReplenishmentQueue).mock.calls.length).toBe(callsBeforeReturn + 1)
+    expect(activeTab.value).toBe('blocked')
+    expect(searchQuery.value).toBe('')
+    expect(selectedTargetBuilding.value).toBe('')
+    expect(wrapper.find('[data-testid="blocker-jump-banner"]').exists()).toBe(false)
+
+    // 2. Click blocker chip whose live status is shortage -> auto-routes to shortage tab & clears source floor
+    const baseBlocked = buildSampleSKUItems().find(item => item.sku === 'SKU-BLOCKED')!
+    const blockedByShortage: ReplenishmentSKUItem = {
+      ...baseBlocked,
+      key: '52::A12',
+      product_id: 52,
+      sku: 'SKU-BLK-SHORT',
+      blocking_skus: ['SKU-SHORT-ZERO', 'SKU-GONE'],
+      blocking_sku_details: [
+        { sku: 'SKU-SHORT-ZERO', status: 'shortage', deficit_qty: 4, total_storage_qty: 0 },
+        { sku: 'SKU-GONE', status: 'shortage', deficit_qty: 2, total_storage_qty: 0 }
+      ]
+    }
+    vi.mocked(wmsApi.fetchReplenishmentQueue).mockResolvedValueOnce({
+      items: [blockedByShortage],
+      counts: { ready: 2, shortage: 1, anomaly: 1, blocked: 1, actionable_skus: 3, actionable_orders: 3 },
+      target_buildings: ['A12'],
+      source_floors: [{ key: 'DUTA|4', building: 'DUTA', floor: 4, label: 'DUTA - Lt. 4' }]
+    })
+    selectedSourceFloor.value = 'DUTA|4'
+    await flushPromises()
+
+    await wrapper.get('[data-testid="blocker-chip-SKU-BLK-SHORT-SKU-SHORT-ZERO"]').trigger('click')
+    await flushPromises()
+
+    expect(activeTab.value).toBe('shortage')
+    expect(selectedSourceFloor.value).toBe('')
+    expect(wrapper.get('[data-testid="sku-row-SKU-SHORT-ZERO"]').classes()).toContain('ring-primary/50')
+
+    // Return, then click resolved blocker SKU-GONE (no longer in queue) -> shows info toast and stays on blocked tab
+    await wrapper.get('[data-testid="blocker-jump-back-btn"]').trigger('click')
+    await flushPromises()
+
+    vi.mocked(wmsApi.fetchReplenishmentQueue).mockResolvedValueOnce({
+      items: [blockedByShortage],
+      counts: { ready: 2, shortage: 1, anomaly: 1, blocked: 1, actionable_skus: 3, actionable_orders: 3 },
+      target_buildings: ['A12'],
+      source_floors: []
+    })
+    await wrapper.get('[data-testid="refresh-queue-btn"]').trigger('click')
+    await flushPromises()
+
+    await wrapper.get('[data-testid="blocker-chip-SKU-BLK-SHORT-SKU-GONE"]').trigger('click')
+    await flushPromises()
+
+    expect(mockToast).toHaveBeenCalledWith(
+      'SKU SKU-GONE sudah tidak lagi memblokir order. Antrean diperbarui.',
+      'info'
+    )
+    expect(activeTab.value).toBe('blocked')
+    expect(wrapper.find('[data-testid="blocker-jump-banner"]').exists()).toBe(false)
+  })
+
+  it('supports 3-state client-side sortable columns, resets sort on tab change, and exposes pure column sort helpers', async () => {
+    const wrapper = mountReplenishment()
+    await flushPromises()
+
+    const rowSkus = () =>
+      wrapper
+        .findAll('tbody tr[data-testid^="sku-row-"]')
+        .map(row => row.attributes('data-testid')?.replace('sku-row-', ''))
+
+    // Default SLA order: SKU-READY-01 (overdue 34d) before SKU-READY-02 (< 2h)
+    expect(rowSkus()).toEqual(['SKU-READY-01', 'SKU-READY-02'])
+    expect(wrapper.get('[data-testid="th-orders"]').attributes('aria-sort')).toBe('none')
+
+    // Click Orders: desc -> asc -> none
+    await wrapper.get('[data-testid="sort-orders"]').trigger('click')
+    expect(wrapper.get('[data-testid="th-orders"]').attributes('aria-sort')).toBe('descending')
+    expect(rowSkus()).toEqual(['SKU-READY-01', 'SKU-READY-02'])
+
+    await wrapper.get('[data-testid="sort-orders"]').trigger('click')
+    expect(wrapper.get('[data-testid="th-orders"]').attributes('aria-sort')).toBe('ascending')
+    expect(rowSkus()).toEqual(['SKU-READY-02', 'SKU-READY-01'])
+
+    await wrapper.get('[data-testid="sort-orders"]').trigger('click')
+    expect(wrapper.get('[data-testid="th-orders"]').attributes('aria-sort')).toBe('none')
+    expect(rowSkus()).toEqual(['SKU-READY-01', 'SKU-READY-02'])
+
+    // Click SKU: asc -> desc -> none
+    await wrapper.get('[data-testid="sort-sku"]').trigger('click')
+    expect(wrapper.get('[data-testid="th-sku"]').attributes('aria-sort')).toBe('ascending')
+    expect(rowSkus()).toEqual(['SKU-READY-01', 'SKU-READY-02'])
+
+    await wrapper.get('[data-testid="sort-sku"]').trigger('click')
+    expect(wrapper.get('[data-testid="th-sku"]').attributes('aria-sort')).toBe('descending')
+    expect(rowSkus()).toEqual(['SKU-READY-02', 'SKU-READY-01'])
+
+    await wrapper.get('[data-testid="sort-sku"]').trigger('click')
+    expect(wrapper.get('[data-testid="th-sku"]').attributes('aria-sort')).toBe('none')
+
+    // Sort by Deficit on Ready tab, then switch to Anomaly -> sort resets and header changes to Status
+    await wrapper.get('[data-testid="sort-status_metric"]').trigger('click')
+    expect(wrapper.get('[data-testid="th-deficit-status"]').attributes('aria-sort')).toBe('descending')
+
+    const baseAnomaly = buildSampleSKUItems().find(item => item.sku === 'SKU-ANOMALY')!
+    const anomalyLowReleasable: ReplenishmentSKUItem = {
+      ...baseAnomaly,
+      key: '42::A12',
+      product_id: 42,
+      sku: 'ANOM-LOW',
+      affected_order_count: 5,
+      releasable_order_count: 1,
+      blocked_order_count: 4
+    }
+    const anomalyHighReleasable: ReplenishmentSKUItem = {
+      ...baseAnomaly,
+      key: '43::A12',
+      product_id: 43,
+      sku: 'ANOM-HIGH',
+      affected_order_count: 5,
+      releasable_order_count: 4,
+      blocked_order_count: 1
+    }
+    vi.mocked(wmsApi.fetchReplenishmentQueue).mockResolvedValueOnce({
+      items: [anomalyLowReleasable, anomalyHighReleasable],
+      counts: { ready: 2, shortage: 1, anomaly: 2, blocked: 1, actionable_skus: 3, actionable_orders: 10 },
+      target_buildings: ['A12'],
+      source_floors: []
+    })
+
+    await wrapper.get('[data-testid="tab-anomaly"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.get('[data-testid="th-deficit-status"]').text()).toBe('Status')
+    expect(wrapper.get('[data-testid="th-deficit-status"]').attributes('aria-sort')).toBe('none')
+
+    await wrapper.get('[data-testid="sort-status_metric"]').trigger('click')
+    expect(wrapper.get('[data-testid="th-deficit-status"]').attributes('aria-sort')).toBe('descending')
+    expect(rowSkus()).toEqual(['ANOM-HIGH', 'ANOM-LOW'])
+
+    // Pure column sort checks for demand, storage, and sla
+    const sample = buildSampleSKUItems()
+    const readyOnly = sample.filter(i => i.status === 'ready')
+    expect(sortReplenishmentByColumn(readyOnly, 'demand', 'asc').map(i => i.sku)).toEqual([
+      'SKU-READY-02',
+      'SKU-READY-01'
+    ])
+    expect(sortReplenishmentByColumn(sample, 'storage', 'desc')[0].total_storage_qty).toBe(1000)
+    expect(sortReplenishmentByColumn(readyOnly, 'sla', 'desc').map(i => i.sku)).toEqual([
+      'SKU-READY-02',
+      'SKU-READY-01'
+    ])
+
+    // Blocked tab sorts by blocker count (with ready-blocker count tie-breaker) rather than duplicating order count
+    const baseBlocked = sample.find(i => i.sku === 'SKU-BLOCKED')!
+    const blkOneZero: ReplenishmentSKUItem = {
+      ...baseBlocked,
+      key: '61::A12',
+      sku: 'BLK-1-ZERO',
+      affected_order_count: 10,
+      blocked_order_count: 10,
+      blocking_skus: ['Z1'],
+      blocking_sku_details: [{ sku: 'Z1', status: 'shortage', deficit_qty: 2, total_storage_qty: 0 }]
+    }
+    const blkOneReady: ReplenishmentSKUItem = {
+      ...baseBlocked,
+      key: '62::A12',
+      sku: 'BLK-1-READY',
+      affected_order_count: 1,
+      blocked_order_count: 1,
+      blocking_skus: ['R1'],
+      blocking_sku_details: [{ sku: 'R1', status: 'ready', deficit_qty: 2, total_storage_qty: 10 }]
+    }
+    const blkTwoMixed: ReplenishmentSKUItem = {
+      ...baseBlocked,
+      key: '63::A12',
+      sku: 'BLK-2-MIXED',
+      affected_order_count: 2,
+      blocked_order_count: 2,
+      blocking_skus: ['R1', 'Z1'],
+      blocking_sku_details: [
+        { sku: 'R1', status: 'ready', deficit_qty: 2, total_storage_qty: 10 },
+        { sku: 'Z1', status: 'shortage', deficit_qty: 2, total_storage_qty: 0 }
+      ]
+    }
+    expect(
+      sortReplenishmentByColumn([blkOneZero, blkOneReady, blkTwoMixed], 'status_metric', 'desc').map(i => i.sku)
+    ).toEqual(['BLK-2-MIXED', 'BLK-1-READY', 'BLK-1-ZERO'])
+  })
+
+  it('renders uniform 2-row expanded order cards with summary counts, releasable-first sorting, accessible contrast, and no duplicate TRX', async () => {
+    const sample = buildSampleSKUItems()
+    const readyItem = sample.find(i => i.sku === 'SKU-READY-01')!
+    const baseAnomaly = sample.find(i => i.sku === 'SKU-ANOMALY')!
+
+    const now = Date.now()
+    const hourMs = 60 * 60 * 1000
+    const mixedAnomaly: ReplenishmentSKUItem = {
+      ...baseAnomaly,
+      key: '44::A12',
+      product_id: 44,
+      sku: 'LNT0012',
+      affected_order_count: 3,
+      releasable_order_count: 2,
+      blocked_order_count: 1,
+      blocking_skus: ['LPT0004'],
+      blocking_sku_details: [{ sku: 'LPT0004', status: 'shortage', deficit_qty: 2, total_storage_qty: 0 }],
+      affected_orders: [
+        {
+          transaction_id: 901,
+          transaction_no: 'TRX-BLOCKED-FIRST',
+          reference_type: 'SHOPEE',
+          reference_id: 'INV/2026/901',
+          qty: 2,
+          status: 'HOLD_REPLENISHMENT',
+          created_at: new Date(now - 5 * hourMs).toISOString(),
+          deadline: new Date(now - 4 * hourMs).toISOString(),
+          is_releasable: false,
+          is_blocked_by_other_sku: true,
+          blocking_skus: ['LPT0004']
+        },
+        {
+          transaction_id: 902,
+          transaction_no: 'TRX-RELEASABLE-NO-REF',
+          reference_type: 'SHOPEE',
+          reference_id: '',
+          qty: 3,
+          status: 'HOLD_REPLENISHMENT',
+          created_at: new Date(now - 3 * hourMs).toISOString(),
+          deadline: new Date(now + 10 * hourMs).toISOString(),
+          is_releasable: true,
+          is_blocked_by_other_sku: false,
+          blocking_skus: []
+        },
+        {
+          transaction_id: 903,
+          transaction_no: 'TRX-RELEASABLE-EARLIER',
+          reference_type: 'TOKOPEDIA',
+          reference_id: 'INV/2026/903',
+          qty: 4,
+          status: 'HOLD_REPLENISHMENT',
+          created_at: new Date(now - 4 * hourMs).toISOString(),
+          deadline: new Date(now + 2 * hourMs).toISOString(),
+          is_releasable: true,
+          is_blocked_by_other_sku: false,
+          blocking_skus: []
+        }
+      ]
+    }
+
+    const wrapper = mountReplenishment()
+    await flushPromises()
+
+    // Ready tab order card shows waiting_sku state
+    await wrapper.get('[data-testid="expand-orders-SKU-READY-01"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-testid="order-status-waiting-1"]').text()).toBe('Menunggu SKU ini')
+
+    // Switch to anomaly tab with mixed releasable + blocked orders
+    vi.mocked(wmsApi.fetchReplenishmentQueue).mockResolvedValueOnce({
+      items: [mixedAnomaly, readyItem],
+      counts: { ready: 1, shortage: 0, anomaly: 1, blocked: 0, actionable_skus: 2, actionable_orders: 4 },
+      target_buildings: ['A12'],
+      source_floors: []
+    })
+
+    await wrapper.get('[data-testid="tab-anomaly"]').trigger('click')
+    await flushPromises()
+
+    await wrapper.get('[data-testid="expand-orders-LNT0012"]').trigger('click')
+    await flushPromises()
+
+    const summary = wrapper.get('[data-testid="expanded-orders-summary-LNT0012"]')
+    expect(summary.text()).toContain('3 Order')
+    expect(summary.text()).toContain('9 pcs')
+    expect(summary.text()).toContain('2 siap rilis')
+    expect(summary.text()).toContain('1 tertahan')
+
+    const expanded = wrapper.get('[data-testid="expanded-orders-LNT0012"]')
+    const viewportWrapper = expanded.get('[data-testid="expanded-orders-viewport-LNT0012"]')
+    expect(viewportWrapper.classes()).toContain('sticky')
+    expect(viewportWrapper.classes()).toContain('left-0')
+    expect(viewportWrapper.classes()).toContain('max-w-[100cqi]')
+
+    const cards = expanded.findAll('[data-testid^="expanded-order-card-"]')
+    expect(cards.map(c => c.attributes('data-testid'))).toEqual([
+      'expanded-order-card-903',
+      'expanded-order-card-902',
+      'expanded-order-card-901'
+    ])
+
+    // Releasable card has emerald accent, status pill, and touch-visible copy button
+    const releasableCard = wrapper.get('[data-testid="expanded-order-card-903"]')
+    expect(releasableCard.classes()).toContain('border-l-success/75')
+    expect(releasableCard.get('[data-testid="order-status-releasable-903"]').text()).toBe('Siap rilis')
+    const copyBtn = releasableCard.get('[data-testid="copy-invoice-903"]')
+    expect(copyBtn.classes()).toContain('opacity-100')
+    expect(copyBtn.classes()).toContain('sm:opacity-0')
+
+    // Card without reference_id does not duplicate transaction_no on line 2
+    const noRefCard = wrapper.get('[data-testid="expanded-order-card-902"]')
+    const trxOccurrences = noRefCard.text().match(/TRX-RELEASABLE-NO-REF/g) ?? []
+    expect(trxOccurrences).toHaveLength(1)
+
+    // Blocked card uses accessible neutral contrast label and preserves exact blocker chip text
+    const blockedCard = wrapper.get('[data-testid="expanded-order-card-901"]')
+    expect(blockedCard.text()).toContain('Pemblokir:')
+    expect(blockedCard.find('span.text-warning').exists()).toBe(false)
+    expect(blockedCard.find('span.text-text\\/60').text()).toContain('Pemblokir:')
+    expect(blockedCard.get('[data-testid="order-blocker-chip-901-LPT0004"]').text()).toBe('LPT0004')
+  })
+
+  it('renders mobile parent SKU cards (< 1024px) with inline expanded orders, select-all, and accessible reconcile action', async () => {
+    const originalMatchMedia = window.matchMedia
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: true,
+      media: query,
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn()
+    }))
+
+    try {
+      vi.mocked(wmsApi.reconcileReplenishmentAnomalies).mockResolvedValueOnce({
+        released_order_count: 1,
+        remaining_held_count: 0,
+        released_orders: ['TRX-005']
+      })
+
+      const wrapper = mountReplenishment()
+      await flushPromises()
+
+      expect(wrapper.find('[data-testid="mobile-sku-list"]').exists()).toBe(true)
+      expect(wrapper.find('table').exists()).toBe(false)
+      expect(wrapper.find('select').exists()).toBe(false)
+
+      const readyCard = wrapper.get('[data-testid="sku-card-SKU-READY-01"]')
+      expect(readyCard.text()).toContain('SKU-READY-01')
+      expect(readyCard.text()).toContain('A12')
+      expect(readyCard.get('[data-testid="sla-badge-SKU-READY-01"]').text()).toBe('Terlewat 34h')
+      expect(readyCard.get('[data-testid="stock-ratio-SKU-READY-01"]').text().replace(/\s+/g, '')).toBe('2/15')
+      expect(readyCard.text()).toContain('Kurang 13 pcs')
+      expect(readyCard.text()).toContain('DUTA - 4')
+      expect(readyCard.find('[data-testid="move-stock-btn-SKU-READY-01"]').exists()).toBe(true)
+
+      // Expand orders inline inside the mobile card via AffectedOrdersPanel
+      await readyCard.get('[data-testid="expand-orders-SKU-READY-01"]').trigger('click')
+      await flushPromises()
+      const expanded = readyCard.get('[data-testid="expanded-orders-SKU-READY-01"]')
+      expect(expanded.find('[data-testid="expanded-order-card-1"]').exists()).toBe(true)
+      expect(expanded.text()).toContain('INV/2026/001')
+
+      // Select all on mobile enables Bulk Print button
+      await wrapper.get('[data-testid="mobile-select-all"]').setValue(true)
+      await flushPromises()
+      expect(wrapper.get('[data-testid="bulk-print-btn"]').text()).toContain('2')
+
+      // Switch to anomaly tab and verify Reconcile button works directly on mobile card
+      await wrapper.get('[data-testid="tab-anomaly"]').trigger('click')
+      await flushPromises()
+
+      const anomalyCard = wrapper.get('[data-testid="sku-card-SKU-ANOMALY"]')
+      await anomalyCard.get('[data-testid="reconcile-btn-SKU-ANOMALY"]').trigger('click')
+      await flushPromises()
+
+      expect(wmsApi.reconcileReplenishmentAnomalies).toHaveBeenCalledWith({
+        product_id: 40,
+        target_warehouse: 'A12'
+      })
+      expect(mockToast).toHaveBeenCalledWith('1 order berhasil direkonsiliasi dan dirilis.', 'success')
+    } finally {
+      window.matchMedia = originalMatchMedia
+    }
   })
 })

@@ -109,9 +109,7 @@ const selectedDestOption = computed<DestSelectOption | null>(() => {
   return destOptions.value.find(opt => opt.location_id === toLocationId.value) ?? null
 })
 
-const maxAvailableFromSource = computed<number>(
-  () => selectedSourceOption.value?.available_quantity ?? 0
-)
+const maxAvailableFromSource = computed<number>(() => selectedSourceOption.value?.available_quantity ?? 0)
 
 const isBufferTransfer = computed<boolean>(() => {
   if (!props.item) return false
@@ -135,15 +133,13 @@ function initializeDrawerState(): void {
     return
   }
 
-  const preferredSourceId =
-    props.initialSource?.location_id ?? sourceOptions.value[0]?.location_id ?? null
+  const preferredSourceId = props.initialSource?.location_id ?? sourceOptions.value[0]?.location_id ?? null
   fromLocationId.value = preferredSourceId
 
   const preferredDestId = destOptions.value[0]?.location_id ?? null
   toLocationId.value = preferredDestId
 
-  const initialSourceQty =
-    sourceOptions.value.find(s => s.location_id === preferredSourceId)?.available_quantity ?? 0
+  const initialSourceQty = sourceOptions.value.find(s => s.location_id === preferredSourceId)?.available_quantity ?? 0
   const deficit = Math.max(1, props.item.deficit_qty)
   quantity.value = initialSourceQty > 0 && deficit > initialSourceQty ? initialSourceQty : deficit
 
@@ -288,17 +284,17 @@ function handleConfirm(): void {
         class="relative z-10 w-full max-w-md h-full bg-background border-l border-secondary/30 shadow-2xl flex flex-col text-sm text-text"
       >
         <!-- Header -->
-        <header class="px-5 py-3.5 border-b border-secondary/20 bg-surface flex items-start justify-between gap-3">
+        <header class="px-5 py-3.5 border-b border-secondary/20 bg-background flex items-start justify-between gap-3">
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h2 class="text-sm font-bold text-text">
                 {{ t('wms.replenishment.drawer_title') }}
               </h2>
-              <span class="px-2 py-0.5 text-[11px] font-mono font-bold rounded border border-secondary/30 bg-background tabular-nums">
+              <span
+                class="px-2 py-0.5 text-[11px] font-mono font-bold rounded border border-secondary/30 bg-background tabular-nums"
+              >
                 {{
-                  item.target_warehouse === 'GLOBAL'
-                    ? t('wms.replenishment.warehouse_global')
-                    : item.target_warehouse
+                  item.target_warehouse === 'GLOBAL' ? t('wms.replenishment.warehouse_global') : item.target_warehouse
                 }}
               </span>
             </div>
@@ -325,7 +321,7 @@ function handleConfirm(): void {
         <!-- Body -->
         <div class="flex-1 overflow-y-auto px-5 py-4 space-y-4">
           <!-- SKU Demand Comparison Strip -->
-          <div class="grid grid-cols-3 gap-2 p-2.5 rounded-lg border border-secondary/25 bg-surface tabular-nums">
+          <div class="grid grid-cols-3 gap-2 p-2.5 rounded-lg border border-secondary/25 bg-background tabular-nums">
             <div class="px-2 py-1">
               <div class="text-[11px] text-text/60">{{ t('wms.replenishment.col_display_short') }}</div>
               <div class="text-sm font-bold text-text">{{ n(item.display_available_qty) }} pcs</div>
@@ -340,7 +336,9 @@ function handleConfirm(): void {
             </div>
           </div>
 
-          <div class="flex items-center justify-between text-xs px-3 py-2 rounded-lg border border-secondary/20 bg-secondary/5">
+          <div
+            class="flex items-center justify-between text-xs px-3 py-2 rounded-lg border border-secondary/20 bg-secondary/5"
+          >
             <span class="text-text/75 tabular-nums">
               {{
                 t(
@@ -381,7 +379,7 @@ function handleConfirm(): void {
               />
               <button
                 type="button"
-                class="px-3 py-1.5 border border-secondary/35 bg-surface hover:bg-secondary/15 rounded-lg text-xs font-medium transition-colors"
+                class="px-3 py-1.5 border border-secondary/35 bg-background hover:bg-secondary/15 rounded-lg text-xs font-medium transition-colors"
                 @click="handleBarcodeScan"
               >
                 {{ t('common.btn.verify') }}
@@ -395,10 +393,7 @@ function handleConfirm(): void {
               <label class="text-xs font-semibold text-text/90">
                 {{ t('wms.replenishment.from_storage_label') }}
               </label>
-              <span
-                v-if="selectedSourceOption"
-                class="text-[11px] font-semibold tabular-nums text-success"
-              >
+              <span v-if="selectedSourceOption" class="text-[11px] font-semibold tabular-nums text-success">
                 {{ t('wms.replenishment.available_pcs', { count: n(selectedSourceOption.available_quantity) }) }}
               </span>
             </div>
@@ -424,10 +419,7 @@ function handleConfirm(): void {
                 </div>
               </template>
             </BaseSelect>
-            <div
-              v-if="selectedSourceOption?.primary_coordinate"
-              class="mt-1 text-[11px] text-text/65 font-mono"
-            >
+            <div v-if="selectedSourceOption?.primary_coordinate" class="mt-1 text-[11px] text-text/65 font-mono">
               {{ t('wms.replenishment.print_col_coord') }}: {{ selectedSourceOption.primary_coordinate }}
             </div>
           </div>
@@ -465,7 +457,7 @@ function handleConfirm(): void {
               <div class="flex items-center gap-1.5">
                 <button
                   type="button"
-                  class="text-[11px] px-2 py-0.5 rounded border border-secondary/30 bg-surface hover:bg-secondary/15 font-medium tabular-nums"
+                  class="text-[11px] px-2 py-0.5 rounded border border-secondary/30 bg-background hover:bg-secondary/15 font-medium tabular-nums"
                   @click="applyQuickQuantity(item.deficit_qty)"
                 >
                   {{ t('wms.replenishment.btn_deficit', { count: n(item.deficit_qty) }) }}
@@ -473,7 +465,7 @@ function handleConfirm(): void {
                 <button
                   v-if="maxAvailableFromSource > 0"
                   type="button"
-                  class="text-[11px] px-2 py-0.5 rounded border border-secondary/30 bg-surface hover:bg-secondary/15 font-medium tabular-nums"
+                  class="text-[11px] px-2 py-0.5 rounded border border-secondary/30 bg-background hover:bg-secondary/15 font-medium tabular-nums"
                   @click="applyQuickQuantity(maxAvailableFromSource)"
                 >
                   {{ t('wms.replenishment.btn_max_floor', { count: n(maxAvailableFromSource) }) }}
@@ -484,7 +476,7 @@ function handleConfirm(): void {
             <div class="flex items-center gap-2">
               <button
                 type="button"
-                class="w-9 h-9 flex items-center justify-center rounded-lg border border-secondary/30 bg-surface hover:bg-secondary/15 font-bold text-base"
+                class="w-9 h-9 flex items-center justify-center rounded-lg border border-secondary/30 bg-background hover:bg-secondary/15 font-bold text-base"
                 @click="applyQuickQuantity(quantity - 1)"
               >
                 -
@@ -499,7 +491,7 @@ function handleConfirm(): void {
               />
               <button
                 type="button"
-                class="w-9 h-9 flex items-center justify-center rounded-lg border border-secondary/30 bg-surface hover:bg-secondary/15 font-bold text-base"
+                class="w-9 h-9 flex items-center justify-center rounded-lg border border-secondary/30 bg-background hover:bg-secondary/15 font-bold text-base"
                 @click="applyQuickQuantity(quantity + 1)"
               >
                 +
@@ -546,7 +538,7 @@ function handleConfirm(): void {
         </div>
 
         <!-- Footer -->
-        <footer class="px-5 py-3.5 border-t border-secondary/20 bg-surface flex items-center justify-end gap-2">
+        <footer class="px-5 py-3.5 border-t border-secondary/20 bg-background flex items-center justify-end gap-2">
           <button
             type="button"
             :disabled="loading"

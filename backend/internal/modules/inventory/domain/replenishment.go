@@ -68,6 +68,14 @@ type AffectedOrderSummary struct {
 	BlockingSKUs        []string `json:"blocking_skus,omitempty"`
 }
 
+// BlockingSKUDetail summarizes the live replenishment state of a sibling SKU blocking held orders.
+type BlockingSKUDetail struct {
+	SKU             string `json:"sku"`
+	Status          string `json:"status"` // ready, shortage, anomaly, blocked
+	DeficitQty      int    `json:"deficit_qty"`
+	TotalStorageQty int    `json:"total_storage_qty"`
+}
+
 // ReplenishmentSKUItem represents an aggregated held-order demand row grouped by (product_id, target_warehouse).
 type ReplenishmentSKUItem struct {
 	Key                  string                        `json:"key"`
@@ -86,6 +94,7 @@ type ReplenishmentSKUItem struct {
 	ReleasableOrderCount int                           `json:"releasable_order_count"`
 	BlockedOrderCount    int                           `json:"blocked_order_count"`
 	BlockingSKUs         []string                      `json:"blocking_skus,omitempty"`
+	BlockingSKUDetails   []BlockingSKUDetail           `json:"blocking_sku_details,omitempty"`
 	EarliestCreatedAt    string                        `json:"earliest_created_at"`
 	EarliestDeadline     string                        `json:"earliest_deadline"`
 	AffectedOrders       []AffectedOrderSummary        `json:"affected_orders"`

@@ -49,3 +49,8 @@ type UserPreferenceRepository interface {
 	GetByUserID(ctx context.Context, userID int) (*domain.UserPreference, error)
 	Upsert(ctx context.Context, pref *domain.UserPreference) error
 }
+
+// FirebaseTokenProvider mints short-lived Firebase Custom Auth tokens for authenticated users.
+type FirebaseTokenProvider interface {
+	CreateCustomToken(ctx context.Context, uid string, claims map[string]any) (string, error)
+}

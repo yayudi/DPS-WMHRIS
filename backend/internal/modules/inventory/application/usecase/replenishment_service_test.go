@@ -940,3 +940,80 @@ func TestReplenishmentService_Reconcile_PreservesGlobalFIFOHeadroomAcrossWarehou
 		t.Fatalf("expected only TRX-B05-OLD released globally, got %+v", globalRes)
 	}
 }
+
+func TestReplenishmentService_GetQueue_EnrichesBlockingSKUDetailsSortedByActionability(t *testing.T) {
+	ctx := context.Background()
+	now := time.Now()
+	locRepo := &replMockLocRepo{
+		locations: []domain.Location{
+			{ImmutableEntity: kernel.ImmutableEntity{ID: 101}, Code: "A12-DSP", Building: "A12", Purpose: "DISPLAY", IsActive: true, IsFulfillmentSource: true},
+			{ImmutableEntity: kernel.ImmutableEntity{ID: 201}, Code: "A12-STG", Building: "A12", Purpose: "WAREHOUSE", IsActive: true, IsFulfillmentSource: false},
+		},
+		stocks: []domain.ProductLocationStock{
+			{ProductID: 101, LocationID: 101, AvailableQuantity: 10}, // SKU-MAIN (sufficient)
+			{ProductID: 102, LocationID: 201, AvailableQuantity: 0},  // SKU-BLK-ZERO (deficit 5, storage 0)
+			{ProductID: 103, LocationID: 201, AvailableQuantity: 2},  // SKU-BLK-PARTIAL (deficit 5, storage 2)
+			{ProductID: 104, LocationID: 201, AvailableQuantity: 20}, // SKU-BLK-READY (deficit 5, storage 20)
+		},
+	}
+
+	trxRepo := &replMockTrxRepo{
+		heldTxs: []domain.StockTransaction{
+			{
+				ID: 1, TransactionNo: "TRX-MULTI-1", ReferenceID: "INV-MULTI-1", AssignedBuilding: "A12",
+				Status: domain.TransactionStatusHoldReplenishment, CreatedAt: now.Add(-3 * time.Hour),
+				Movements: []*domain.TransactionMovement{
+					{ID: 11, TransactionID: 1, ProductID: 101, TargetQuantity: 4},
+					{ID: 12, TransactionID: 1, ProductID: 102, TargetQuantity: 5},
+					{ID: 13, TransactionID: 1, ProductID: 103, TargetQuantity: 5},
+					{ID: 14, TransactionID: 1, ProductID: 104, TargetQuantity: 5},
+				},
+			},
+		},
+	}
+
+	productRepo := &replMockProductRepo{
+		products: map[int]catalog_domain.Product{
+			101: {BaseEntity: kernel.BaseEntity{ID: 101}, SKU: "SKU-MAIN", Name: "Main Item"},
+			102: {BaseEntity: kernel.BaseEntity{ID: 102}, SKU: "SKU-BLK-ZERO", Name: "Zero Storage Blocker"},
+			103: {BaseEntity: kernel.BaseEntity{ID: 103}, SKU: "SKU-BLK-PARTIAL", Name: "Partial Storage Blocker"},
+			104: {BaseEntity: kernel.BaseEntity{ID: 104}, SKU: "SKU-BLK-READY", Name: "Ready Blocker"},
+		},
+	}
+
+	svc := usecase.NewReplenishmentService(&mockTxManager{}, trxRepo, locRepo, &replMockStockRepo{}, nil, productRepo, nil, nil)
+
+	blkRes, err := svc.GetQueue(ctx, inventory_dto.ReplenishmentQueueFilter{Tab: domain.ReplenishmentTabBlocked})
+	if err != nil {
+		t.Fatalf("GetQueue blocked failed: %v", err)
+	}
+	if len(blkRes.Items) != 1 || blkRes.Items[0].SKU != "SKU-MAIN" {
+		t.Fatalf("expected 1 blocked item SKU-MAIN, got %+v", blkRes.Items)
+	}
+
+	item := blkRes.Items[0]
+	wantBlockingSKUs := []string{"SKU-BLK-PARTIAL", "SKU-BLK-READY", "SKU-BLK-ZERO"}
+	if len(item.BlockingSKUs) != len(wantBlockingSKUs) {
+		t.Fatalf("expected BlockingSKUs %v, got %v", wantBlockingSKUs, item.BlockingSKUs)
+	}
+	for i := range wantBlockingSKUs {
+		if item.BlockingSKUs[i] != wantBlockingSKUs[i] {
+			t.Fatalf("BlockingSKUs[%d] mismatch: got %q, want %q", i, item.BlockingSKUs[i], wantBlockingSKUs[i])
+		}
+	}
+
+	wantDetails := []domain.BlockingSKUDetail{
+		{SKU: "SKU-BLK-READY", Status: domain.ReplenishmentTabReady, DeficitQty: 5, TotalStorageQty: 20},
+		{SKU: "SKU-BLK-PARTIAL", Status: domain.ReplenishmentTabShortage, DeficitQty: 5, TotalStorageQty: 2},
+		{SKU: "SKU-BLK-ZERO", Status: domain.ReplenishmentTabShortage, DeficitQty: 5, TotalStorageQty: 0},
+	}
+	if len(item.BlockingSKUDetails) != len(wantDetails) {
+		t.Fatalf("expected %d BlockingSKUDetails, got %+v", len(wantDetails), item.BlockingSKUDetails)
+	}
+	for i, want := range wantDetails {
+		got := item.BlockingSKUDetails[i]
+		if got != want {
+			t.Fatalf("BlockingSKUDetails[%d] mismatch: got %+v, want %+v", i, got, want)
+		}
+	}
+}

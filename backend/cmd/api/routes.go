@@ -68,6 +68,8 @@ func registerRoutes(r *gin.Engine, db *sqlx.DB, container *di.Container) {
 		protected := api.Group("/")
 		protected.Use(middleware.AuthMiddleware())
 		{
+			protected.POST("/auth/firebase-token", userHandler.GetFirebaseToken)
+
 			// User
 			user := protected.Group("/user")
 			{

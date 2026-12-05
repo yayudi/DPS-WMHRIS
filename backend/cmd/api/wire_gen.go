@@ -18,6 +18,7 @@ import (
 	mysql7 "github.com/dps-wmhris/backend/internal/modules/hris/adapter/outbound/mysql"
 	usecase7 "github.com/dps-wmhris/backend/internal/modules/hris/application/usecase"
 	http2 "github.com/dps-wmhris/backend/internal/modules/iam/adapter/inbound/http"
+	"github.com/dps-wmhris/backend/internal/modules/iam/adapter/outbound/firebase"
 	mysql2 "github.com/dps-wmhris/backend/internal/modules/iam/adapter/outbound/mysql"
 	usecase2 "github.com/dps-wmhris/backend/internal/modules/iam/application/usecase"
 	http3 "github.com/dps-wmhris/backend/internal/modules/inventory/adapter/inbound/http"
@@ -51,7 +52,8 @@ func InitializeAPI(db *sqlx.DB) (*di.Container, error) {
 	roleHandler := http2.NewRoleHandler(roleUseCase)
 	userRepository := mysql2.NewUserRepository(db)
 	userPreferenceRepository := mysql2.NewUserPreferenceRepository(db)
-	userUseCase := usecase2.NewUserUseCase(transactionManager, userRepository, userPreferenceRepository, eventBus)
+	firebaseTokenProvider := firebase.NewFirebaseTokenProvider()
+	userUseCase := usecase2.NewUserUseCase(transactionManager, userRepository, userPreferenceRepository, eventBus, firebaseTokenProvider)
 	userHandler := http2.NewUserHandler(userUseCase)
 	adminUserRepository := mysql2.NewAdminUserRepository(db)
 	adminUserUseCase := usecase2.NewAdminUserUseCase(transactionManager, adminUserRepository, roleRepository, eventBus)

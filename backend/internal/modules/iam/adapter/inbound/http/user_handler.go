@@ -65,6 +65,24 @@ func (h *UserHandler) Logout(c *gin.Context) {
 	utils.SuccessResponse(c, http.StatusOK, "auth.login.logout_success", nil)
 }
 
+// GetFirebaseToken issues a short-lived Firebase Custom Auth token for the authenticated user.
+func (h *UserHandler) GetFirebaseToken(c *gin.Context) {
+	userID, ok := utils.RequireUserID(c)
+	if !ok {
+		return
+	}
+
+	res, err := h.userUseCase.IssueFirebaseToken(c.Request.Context(), userID)
+	if err != nil {
+		log.Printf("[FIREBASE_AUTH] Failed to mint custom token for user_id %d: %v", userID, err)
+		utils.HandleDomainError(c, err)
+		return
+	}
+
+	c.Header("Cache-Control", "no-store")
+	utils.SuccessResponse(c, http.StatusOK, "OK", res)
+}
+
 // GetProfile returns the authenticated user's profile, permissions, and preferences.
 func (h *UserHandler) GetProfile(c *gin.Context) {
 	userID, ok := utils.RequireUserID(c)
