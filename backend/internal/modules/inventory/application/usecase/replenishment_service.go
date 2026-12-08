@@ -66,10 +66,10 @@ func NewReplenishmentService(
 	}
 }
 
-func normalizeTargetWarehouse(raw string) string {
+func normalizeBuildingOrUnassigned(raw string) string {
 	trimmed := strings.TrimSpace(raw)
 	if trimmed == "" {
-		return replenishmentGlobalWarehouse
+		return domain.ReplenishmentUnassignedWarehouse
 	}
 	return trimmed
 }
@@ -124,7 +124,6 @@ func matchesSourceFloor(loc domain.ReplenishmentLocationOption, filterVal string
 type aggregatedSKUGroup struct {
 	Key                  string
 	ProductID            uint
-	TargetWarehouse      string
 	TotalHeldQty         int
 	ReleasableQty        int
 	OwnShortageQty       int
@@ -133,6 +132,13 @@ type aggregatedSKUGroup struct {
 	BlockedOrderCount    int
 	BlockingSKUSet       map[string]bool
 	AffectedOrders       []domain.AffectedOrderSummary
+}
+
+type homeDisplayResolution struct {
+	targetBuilding        string
+	confidence            string
+	recommendedLocationID *int
+	displayTargets        []domain.ReplenishmentLocationOption
 }
 
 type orderQueueEval struct {
@@ -220,6 +226,146 @@ func (s *replenishmentService) loadStockSnapshots(ctx context.Context, productID
 	return s.locRepo.FindAvailableStockByProducts(ctx, productIDs)
 }
 
+func (s *replenishmentService) loadDisplayHistoryBatch(ctx context.Context, productIDs []int) map[productLocKey]domain.ProductDisplayHistory {
+	result := make(map[productLocKey]domain.ProductDisplayHistory)
+	if s.locRepo == nil || len(productIDs) == 0 {
+		return result
+	}
+	rows, err := s.locRepo.FindDisplayLocationHistoryByProducts(ctx, productIDs)
+	if err != nil {
+		log.Printf("[Replenishment] Failed to batch-load display history for %d products: %v", len(productIDs), err)
+		return result
+	}
+	for _, row := range rows {
+		k := productLocKey{productID: row.ProductID, locationID: row.LocationID}
+		if existing, ok := result[k]; !ok || row.Quantity > existing.Quantity ||
+			(row.Quantity == existing.Quantity && row.UpdatedAt.After(existing.UpdatedAt)) {
+			result[k] = row
+		}
+	}
+	return result
+}
+
+func resolveDisplayTargetsAndHome(
+	pid int,
+	fulfillmentLocs []domain.Location,
+	availByProdLoc map[productLocKey]int,
+	primaryCoordMap map[productLocKey]string,
+	displayHistMap map[productLocKey]domain.ProductDisplayHistory,
+) homeDisplayResolution {
+	displayTargets := make([]domain.ReplenishmentLocationOption, 0, len(fulfillmentLocs))
+	physQtyByLoc := make(map[int]int, len(fulfillmentLocs))
+
+	for _, dLoc := range fulfillmentLocs {
+		k := productLocKey{productID: pid, locationID: dLoc.ID}
+		coord := primaryCoordMap[k]
+		avail := availByProdLoc[k]
+		hist, hasHist := displayHistMap[k]
+
+		var lastUpdated *time.Time
+		physQty := avail
+		if hasHist {
+			t := hist.UpdatedAt
+			lastUpdated = &t
+			if hist.Quantity > physQty {
+				physQty = hist.Quantity
+			}
+		}
+		physQtyByLoc[dLoc.ID] = physQty
+
+		displayTargets = append(displayTargets, domain.ReplenishmentLocationOption{
+			LocationID:        dLoc.ID,
+			LocationCode:      dLoc.Code,
+			LocationName:      dLoc.Name,
+			Building:          strings.TrimSpace(dLoc.Building),
+			Floor:             dLoc.Floor,
+			Purpose:           dLoc.Purpose,
+			AvailableQuantity: avail,
+			PrimaryCoordinate: coord,
+			IsSlotted:         coord != "",
+			LastUpdatedAt:     lastUpdated,
+		})
+	}
+
+	sort.SliceStable(displayTargets, func(i, j int) bool {
+		a, b := displayTargets[i], displayTargets[j]
+
+		// Tier 1: Explicit primary Display slotting coordinate wins
+		if a.IsSlotted != b.IsSlotted {
+			return a.IsSlotted
+		}
+
+		// Tier 2: Live Display balance (available or physical quantity > 0)
+		aLive := physQtyByLoc[a.LocationID]
+		bLive := physQtyByLoc[b.LocationID]
+		aHasLive := aLive > 0
+		bHasLive := bLive > 0
+		if aHasLive != bHasLive {
+			return aHasLive
+		}
+		if aHasLive && bHasLive {
+			if a.AvailableQuantity != b.AvailableQuantity {
+				return a.AvailableQuantity > b.AvailableQuantity
+			}
+			if aLive != bLive {
+				return aLive > bLive
+			}
+		}
+
+		// Tier 3: Zero-balance Display history (most recently updated floor wins)
+		aHasHist := a.LastUpdatedAt != nil
+		bHasHist := b.LastUpdatedAt != nil
+		if aHasHist != bHasHist {
+			return aHasHist
+		}
+		if aHasHist && bHasHist && !a.LastUpdatedAt.Equal(*b.LastUpdatedAt) {
+			return a.LastUpdatedAt.After(*b.LastUpdatedAt)
+		}
+
+		// Deterministic fallback: Building ASC, LocationCode ASC, LocationID ASC
+		if a.Building != b.Building {
+			return a.Building < b.Building
+		}
+		if a.LocationCode != b.LocationCode {
+			return a.LocationCode < b.LocationCode
+		}
+		return a.LocationID < b.LocationID
+	})
+
+	if len(displayTargets) == 0 {
+		return homeDisplayResolution{
+			targetBuilding: domain.ReplenishmentUnassignedWarehouse,
+			confidence:     domain.HomeDisplayConfidenceUnassigned,
+			displayTargets: displayTargets,
+		}
+	}
+
+	top := displayTargets[0]
+	topID := top.LocationID
+	switch {
+	case top.IsSlotted:
+		return homeDisplayResolution{
+			targetBuilding:        normalizeBuildingOrUnassigned(top.Building),
+			confidence:            domain.HomeDisplayConfidenceSlotted,
+			recommendedLocationID: &topID,
+			displayTargets:        displayTargets,
+		}
+	case physQtyByLoc[top.LocationID] > 0 || top.LastUpdatedAt != nil:
+		return homeDisplayResolution{
+			targetBuilding:        normalizeBuildingOrUnassigned(top.Building),
+			confidence:            domain.HomeDisplayConfidenceInferred,
+			recommendedLocationID: &topID,
+			displayTargets:        displayTargets,
+		}
+	default:
+		return homeDisplayResolution{
+			targetBuilding: domain.ReplenishmentUnassignedWarehouse,
+			confidence:     domain.HomeDisplayConfidenceUnassigned,
+			displayTargets: displayTargets,
+		}
+	}
+}
+
 func (s *replenishmentService) GetQueue(ctx context.Context, filter inventory_dto.ReplenishmentQueueFilter) (*domain.ReplenishmentQueueResult, error) {
 	emptyResult := &domain.ReplenishmentQueueResult{
 		Items:           []domain.ReplenishmentSKUItem{},
@@ -286,6 +432,7 @@ func (s *replenishmentService) GetQueue(ctx context.Context, filter inventory_dt
 
 	productsMap := s.loadProductsBatch(ctx, productIDs)
 	primaryCoordMap := s.loadPrimaryCoordinatesBatch(ctx, productIDs)
+	displayHistMap := s.loadDisplayHistoryBatch(ctx, productIDs)
 	stockRows, err := s.loadStockSnapshots(ctx, productIDs)
 	if err != nil {
 		return nil, err
@@ -319,6 +466,7 @@ func (s *replenishmentService) GetQueue(ctx context.Context, filter inventory_dt
 				Purpose:           loc.Purpose,
 				AvailableQuantity: row.AvailableQuantity,
 				PrimaryCoordinate: coord,
+				IsSlotted:         coord != "",
 			})
 		}
 	}
@@ -380,10 +528,9 @@ func (s *replenishmentService) GetQueue(ctx context.Context, filter inventory_dt
 		}
 	}
 
-	// Group demand by (product_id, target_warehouse)
-	groupsByKey := make(map[string]*aggregatedSKUGroup)
+	// Group held-order demand strictly by product_id (Unified Multi-Building Display Zone)
+	groupsByPID := make(map[uint]*aggregatedSKUGroup, len(productIDs))
 	for _, trx := range heldTxs {
-		targetWH := normalizeTargetWarehouse(trx.AssignedBuilding)
 		qtyByProdInTrx := make(map[uint]int)
 		for _, m := range trx.Movements {
 			if m != nil && m.ProductID > 0 && m.TargetQuantity > 0 {
@@ -400,18 +547,16 @@ func (s *replenishmentService) GetQueue(ctx context.Context, filter inventory_dt
 		eval := evalByTrxID[trx.ID]
 
 		for pid, qty := range qtyByProdInTrx {
-			key := fmt.Sprintf("%d::%s", pid, targetWH)
-			grp, exists := groupsByKey[key]
+			grp, exists := groupsByPID[pid]
 			if !exists {
 				grp = &aggregatedSKUGroup{
-					Key:               key,
+					Key:               strconv.FormatUint(uint64(pid), 10),
 					ProductID:         pid,
-					TargetWarehouse:   targetWH,
 					EarliestCreatedAt: trx.CreatedAt,
 					BlockingSKUSet:    make(map[string]bool),
 					AffectedOrders:    make([]domain.AffectedOrderSummary, 0),
 				}
-				groupsByKey[key] = grp
+				groupsByPID[pid] = grp
 			}
 			grp.TotalHeldQty += qty
 			if trx.CreatedAt.Before(grp.EarliestCreatedAt) {
@@ -456,26 +601,16 @@ func (s *replenishmentService) GetQueue(ctx context.Context, filter inventory_dt
 		}
 	}
 
-	groups := make([]*aggregatedSKUGroup, 0, len(groupsByKey))
-	for _, g := range groupsByKey {
+	groups := make([]*aggregatedSKUGroup, 0, len(groupsByPID))
+	for _, g := range groupsByPID {
 		groups = append(groups, g)
 	}
 	sort.SliceStable(groups, func(i, j int) bool {
 		if !groups[i].EarliestCreatedAt.Equal(groups[j].EarliestCreatedAt) {
 			return groups[i].EarliestCreatedAt.Before(groups[j].EarliestCreatedAt)
 		}
-		if groups[i].ProductID != groups[j].ProductID {
-			return groups[i].ProductID < groups[j].ProductID
-		}
-		return groups[i].TargetWarehouse < groups[j].TargetWarehouse
+		return groups[i].ProductID < groups[j].ProductID
 	})
-
-	// Track unconsumed display headroom left after releasable orders so blocked multi-SKU orders
-	// never artificially drain display stock from releasable orders in another warehouse.
-	remainingShortageDisplayPool := make(map[int]int, len(simDisplayAvail))
-	for pid, avail := range simDisplayAvail {
-		remainingShortageDisplayPool[pid] = avail
-	}
 
 	sourceFloorFilter := strings.TrimSpace(filter.SourceFloor)
 	allItems := make([]domain.ReplenishmentSKUItem, 0, len(groups))
@@ -487,15 +622,10 @@ func (s *replenishmentService) GetQueue(ctx context.Context, filter inventory_dt
 		displayAvail := globalDisplayAvail[pid]
 		deficit := 0
 		if g.OwnShortageQty > 0 {
-			availForShortage := remainingShortageDisplayPool[pid]
+			availForShortage := simDisplayAvail[pid]
 			if g.OwnShortageQty > availForShortage {
 				deficit = g.OwnShortageQty - availForShortage
 			}
-			consumedForShortage := availForShortage
-			if consumedForShortage > g.OwnShortageQty {
-				consumedForShortage = g.OwnShortageQty
-			}
-			remainingShortageDisplayPool[pid] = availForShortage - consumedForShortage
 			displayAvail = g.ReleasableQty + availForShortage
 		}
 
@@ -505,7 +635,6 @@ func (s *replenishmentService) GetQueue(ctx context.Context, filter inventory_dt
 		isPartial := false
 		isBlockedOnly := false
 		if deficit > 0 {
-			// Build storage qty below; provisional assignment
 			status = domain.ReplenishmentTabShortage
 		} else if g.ReleasableOrderCount > 0 {
 			status = domain.ReplenishmentTabAnomaly
@@ -517,7 +646,10 @@ func (s *replenishmentService) GetQueue(ctx context.Context, filter inventory_dt
 			}
 		}
 
-		// Build sorted storage sources (matching floor filter first, same building first, highest avail DESC)
+		homeRes := resolveDisplayTargetsAndHome(pid, fulfillmentLocs, availByProdLoc, primaryCoordMap, displayHistMap)
+		targetWH := homeRes.targetBuilding
+
+		// Build sorted storage sources (matching floor filter first, same building as Home Display first, highest avail DESC)
 		rawSources := storageRowsByProd[pid]
 		sources := make([]domain.ReplenishmentLocationOption, len(rawSources))
 		copy(sources, rawSources)
@@ -533,10 +665,12 @@ func (s *replenishmentService) GetQueue(ctx context.Context, filter inventory_dt
 					return iMatch
 				}
 			}
-			iSameBld := g.TargetWarehouse != replenishmentGlobalWarehouse && strings.EqualFold(sources[i].Building, g.TargetWarehouse)
-			jSameBld := g.TargetWarehouse != replenishmentGlobalWarehouse && strings.EqualFold(sources[j].Building, g.TargetWarehouse)
-			if iSameBld != jSameBld {
-				return iSameBld
+			if targetWH != "" && targetWH != domain.ReplenishmentUnassignedWarehouse {
+				iSameBld := strings.EqualFold(sources[i].Building, targetWH)
+				jSameBld := strings.EqualFold(sources[j].Building, targetWH)
+				if iSameBld != jSameBld {
+					return iSameBld
+				}
 			}
 			if sources[i].AvailableQuantity != sources[j].AvailableQuantity {
 				return sources[i].AvailableQuantity > sources[j].AvailableQuantity
@@ -553,32 +687,6 @@ func (s *replenishmentService) GetQueue(ctx context.Context, filter inventory_dt
 			}
 		}
 
-		displayTargets := make([]domain.ReplenishmentLocationOption, 0, len(fulfillmentLocs))
-		for _, dLoc := range fulfillmentLocs {
-			k := productLocKey{productID: pid, locationID: dLoc.ID}
-			displayTargets = append(displayTargets, domain.ReplenishmentLocationOption{
-				LocationID:        dLoc.ID,
-				LocationCode:      dLoc.Code,
-				LocationName:      dLoc.Name,
-				Building:          strings.TrimSpace(dLoc.Building),
-				Floor:             dLoc.Floor,
-				Purpose:           dLoc.Purpose,
-				AvailableQuantity: availByProdLoc[k],
-				PrimaryCoordinate: primaryCoordMap[k],
-			})
-		}
-		sort.SliceStable(displayTargets, func(i, j int) bool {
-			iSameBld := g.TargetWarehouse != replenishmentGlobalWarehouse && strings.EqualFold(displayTargets[i].Building, g.TargetWarehouse)
-			jSameBld := g.TargetWarehouse != replenishmentGlobalWarehouse && strings.EqualFold(displayTargets[j].Building, g.TargetWarehouse)
-			if iSameBld != jSameBld {
-				return iSameBld
-			}
-			if displayTargets[i].AvailableQuantity != displayTargets[j].AvailableQuantity {
-				return displayTargets[i].AvailableQuantity > displayTargets[j].AvailableQuantity
-			}
-			return displayTargets[i].LocationCode < displayTargets[j].LocationCode
-		})
-
 		prodMeta, hasProd := productsMap[pid]
 		sku := fmt.Sprintf("SKU-%d", pid)
 		prodName := ""
@@ -591,31 +699,33 @@ func (s *replenishmentService) GetQueue(ctx context.Context, filter inventory_dt
 
 		earliestDeadline := g.EarliestCreatedAt.Add(replenishmentDeadlineWindow)
 		item := domain.ReplenishmentSKUItem{
-			Key:                  g.Key,
-			ProductID:            g.ProductID,
-			SKU:                  sku,
-			ProductName:          prodName,
-			TargetWarehouse:      g.TargetWarehouse,
-			TotalHeldQty:         g.TotalHeldQty,
-			DisplayAvailableQty:  displayAvail,
-			DeficitQty:           deficit,
-			TotalStorageQty:      totalStorage,
-			Status:               status,
-			IsPartial:            isPartial,
-			IsBlockedOnly:        isBlockedOnly,
-			AffectedOrderCount:   len(g.AffectedOrders),
-			ReleasableOrderCount: g.ReleasableOrderCount,
-			BlockedOrderCount:    g.BlockedOrderCount,
-			BlockingSKUs:         sortedKeysFromSet(g.BlockingSKUSet),
-			EarliestCreatedAt:    g.EarliestCreatedAt.Format(time.RFC3339),
-			EarliestDeadline:     earliestDeadline.Format(time.RFC3339),
-			AffectedOrders:       g.AffectedOrders,
-			StorageSources:       sources,
-			DisplayTargets:       displayTargets,
+			Key:                          g.Key,
+			ProductID:                    g.ProductID,
+			SKU:                          sku,
+			ProductName:                  prodName,
+			TargetWarehouse:              targetWH,
+			HomeDisplayConfidence:        homeRes.confidence,
+			RecommendedDisplayLocationID: homeRes.recommendedLocationID,
+			TotalHeldQty:                 g.TotalHeldQty,
+			DisplayAvailableQty:          displayAvail,
+			DeficitQty:                   deficit,
+			TotalStorageQty:              totalStorage,
+			Status:                       status,
+			IsPartial:                    isPartial,
+			IsBlockedOnly:                isBlockedOnly,
+			AffectedOrderCount:           len(g.AffectedOrders),
+			ReleasableOrderCount:         g.ReleasableOrderCount,
+			BlockedOrderCount:            g.BlockedOrderCount,
+			BlockingSKUs:                 sortedKeysFromSet(g.BlockingSKUSet),
+			EarliestCreatedAt:            g.EarliestCreatedAt.Format(time.RFC3339),
+			EarliestDeadline:             earliestDeadline.Format(time.RFC3339),
+			AffectedOrders:               g.AffectedOrders,
+			StorageSources:               sources,
+			DisplayTargets:               homeRes.displayTargets,
 		}
 		allItems = append(allItems, item)
 
-		buildingSet[g.TargetWarehouse] = true
+		buildingSet[targetWH] = true
 		for _, src := range sources {
 			fKey := formatSourceFloorKey(src.Building, src.Floor)
 			if _, exists := sourceFloorMap[fKey]; !exists {
@@ -632,19 +742,19 @@ func (s *replenishmentService) GetQueue(ctx context.Context, filter inventory_dt
 	enrichBlockingSKUDetails(allItems)
 	sortReplenishmentItems(allItems, time.Now())
 
-	// Build sorted global facets
+	// Build sorted global destination Display building facets (named buildings ASC, UNASSIGNED last)
 	targetBuildings := make([]string, 0, len(buildingSet))
-	hasGlobal := false
+	hasUnassigned := false
 	for b := range buildingSet {
-		if b == replenishmentGlobalWarehouse {
-			hasGlobal = true
+		if b == domain.ReplenishmentUnassignedWarehouse {
+			hasUnassigned = true
 			continue
 		}
 		targetBuildings = append(targetBuildings, b)
 	}
 	sort.Strings(targetBuildings)
-	if hasGlobal {
-		targetBuildings = append(targetBuildings, replenishmentGlobalWarehouse)
+	if hasUnassigned {
+		targetBuildings = append(targetBuildings, domain.ReplenishmentUnassignedWarehouse)
 	}
 
 	sourceFloors := make([]domain.ReplenishmentSourceFacet, 0, len(sourceFloorMap))
@@ -713,6 +823,13 @@ func (s *replenishmentService) GetQueue(ctx context.Context, filter inventory_dt
 					}
 				}
 			}
+			if !matchedSearch && item.RecommendedDisplayLocationID != nil && len(item.DisplayTargets) > 0 {
+				rec := item.DisplayTargets[0]
+				if strings.Contains(strings.ToLower(rec.LocationCode), searchLower) ||
+					strings.Contains(strings.ToLower(rec.PrimaryCoordinate), searchLower) {
+					matchedSearch = true
+				}
+			}
 			if !matchedSearch {
 				continue
 			}
@@ -772,6 +889,18 @@ func (s *replenishmentService) ExecuteTransfer(ctx context.Context, userID int, 
 	}
 	if req.FromLocationID == req.ToLocationID {
 		return nil, apperror.Validation("wms.replenishment.error_same_location", "Lokasi asal dan tujuan tidak boleh sama")
+	}
+
+	hasInlineSlot := strings.TrimSpace(req.SlotRoom) != "" ||
+		strings.TrimSpace(req.SlotRack) != "" ||
+		(req.SlotTier != nil && strings.TrimSpace(*req.SlotTier) != "")
+	if hasInlineSlot {
+		if strings.TrimSpace(req.SlotRoom) == "" {
+			return nil, domain.ErrSlotRoomRequired
+		}
+		if strings.TrimSpace(req.SlotRack) == "" {
+			return nil, domain.ErrSlotRackRequired
+		}
 	}
 
 	var result *domain.ReplenishmentTransferResult
@@ -889,10 +1018,21 @@ func (s *replenishmentService) ExecuteTransfer(ctx context.Context, userID int, 
 			pendingEvents = append(pendingEvents, *evt)
 		}
 
-		// 3. Immediately evaluate and release whole matching held orders FIFO inside the locked TX
-		// while preserving global Display FIFO headroom for older non-matching orders.
+		// 2b. Optional inline Slot-on-Touch on destination Display floor inside the same transaction
+		if hasInlineSlot && s.slotRepo != nil {
+			slotNote := fmt.Sprintf("Assigned during replenishment transfer %s -> %s", fromLoc.Code, toLoc.Code)
+			if _, err := upsertSlotTx(txCtx, s.slotRepo, userID, req.ProductID, req.ToLocationID, req.SlotRoom, req.SlotRack, req.SlotTier, true, &slotNote); err != nil {
+				return err
+			}
+		}
+
+		// 3. Immediately evaluate and release all eligible held orders containing ProductID globally FIFO
+		// while preserving Display FIFO headroom for older non-matching orders.
 		releaseNote := fmt.Sprintf("Auto-released after replenishment transfer %s -> %s", fromLoc.Code, toLoc.Code)
-		outcome, err := s.releaseWholeOrdersTx(txCtx, heldOrders, req.ProductID, req.TargetWarehouse, releaseNote)
+		matcher := func(trx domain.StockTransaction) bool {
+			return transactionContainsProduct(trx, req.ProductID)
+		}
+		outcome, err := s.releaseWholeOrdersTx(txCtx, heldOrders, matcher, releaseNote)
 		if err != nil {
 			return err
 		}
@@ -904,10 +1044,7 @@ func (s *replenishmentService) ExecuteTransfer(ctx context.Context, userID int, 
 			}
 		}
 
-		resolvedTargetWH := strings.TrimSpace(req.TargetWarehouse)
-		if resolvedTargetWH == "" {
-			resolvedTargetWH = normalizeTargetWarehouse(toLoc.Building)
-		}
+		resolvedTargetWH := normalizeBuildingOrUnassigned(toLoc.Building)
 
 		remainingHeld := outcome.matchedOrderCount - len(outcome.releasedOrders)
 		if remainingHeld < 0 {
@@ -959,34 +1096,84 @@ func sortHeldOrdersFIFO(heldOrders []domain.StockTransaction) []domain.StockTran
 	return ordered
 }
 
-func matchesOrderTarget(trx domain.StockTransaction, productID int, targetWarehouse string) bool {
-	targetWH := strings.TrimSpace(targetWarehouse)
-	if targetWH != "" && !strings.EqualFold(normalizeTargetWarehouse(trx.AssignedBuilding), targetWH) {
+func transactionContainsProduct(trx domain.StockTransaction, productID int) bool {
+	if productID <= 0 {
+		return true
+	}
+	for _, m := range trx.Movements {
+		if m != nil && int(m.ProductID) == productID {
+			return true
+		}
+	}
+	return false
+}
+
+func transactionMatchesAnyProduct(trx domain.StockTransaction, allowedPIDs map[int]bool) bool {
+	if len(allowedPIDs) == 0 {
 		return false
 	}
-	if productID > 0 {
-		hasProd := false
-		for _, m := range trx.Movements {
-			if m != nil && int(m.ProductID) == productID {
-				hasProd = true
-				break
-			}
-		}
-		if !hasProd {
-			return false
+	for _, m := range trx.Movements {
+		if m != nil && allowedPIDs[int(m.ProductID)] {
+			return true
 		}
 	}
-	return true
+	return false
+}
+
+func (s *replenishmentService) resolveHomeDisplayBuildingsTx(txCtx context.Context, productIDs []int) (map[int]string, error) {
+	result := make(map[int]string, len(productIDs))
+	if len(productIDs) == 0 {
+		return result, nil
+	}
+
+	allLocations, err := s.locRepo.FindAll(txCtx)
+	if err != nil {
+		return nil, err
+	}
+	fulfillmentLocs := make([]domain.Location, 0)
+	for _, loc := range allLocations {
+		if isFulfillmentDisplayLocation(loc) {
+			fulfillmentLocs = append(fulfillmentLocs, loc)
+		}
+	}
+	sort.SliceStable(fulfillmentLocs, func(i, j int) bool {
+		if fulfillmentLocs[i].Building != fulfillmentLocs[j].Building {
+			return fulfillmentLocs[i].Building < fulfillmentLocs[j].Building
+		}
+		if fulfillmentLocs[i].Code != fulfillmentLocs[j].Code {
+			return fulfillmentLocs[i].Code < fulfillmentLocs[j].Code
+		}
+		return fulfillmentLocs[i].ID < fulfillmentLocs[j].ID
+	})
+
+	primaryCoordMap := s.loadPrimaryCoordinatesBatch(txCtx, productIDs)
+	displayHistMap := s.loadDisplayHistoryBatch(txCtx, productIDs)
+	stockRows, err := s.loadStockSnapshots(txCtx, productIDs)
+	if err != nil {
+		return nil, err
+	}
+
+	availByProdLoc := make(map[productLocKey]int, len(stockRows))
+	for _, row := range stockRows {
+		if row.AvailableQuantity > 0 {
+			availByProdLoc[productLocKey{productID: row.ProductID, locationID: row.LocationID}] += row.AvailableQuantity
+		}
+	}
+
+	for _, pid := range productIDs {
+		homeRes := resolveDisplayTargetsAndHome(pid, fulfillmentLocs, availByProdLoc, primaryCoordMap, displayHistMap)
+		result[pid] = homeRes.targetBuilding
+	}
+	return result, nil
 }
 
 // releaseWholeOrdersTx evaluates all locked held orders in global FIFO/SLA order so older
 // non-matching orders keep their virtual Display headroom, and atomically reserves and releases
-// every eligible order matching (productID, targetWarehouse).
+// every eligible order matched by isTargetOrder.
 func (s *replenishmentService) releaseWholeOrdersTx(
 	txCtx context.Context,
 	heldOrders []domain.StockTransaction,
-	productID int,
-	targetWarehouse string,
+	isTargetOrder func(domain.StockTransaction) bool,
 	releaseNote string,
 ) (*releaseBatchOutcome, error) {
 	outcome := &releaseBatchOutcome{
@@ -1000,7 +1187,7 @@ func (s *replenishmentService) releaseWholeOrdersTx(
 	orderedHeld := sortHeldOrdersFIFO(heldOrders)
 	hasAnyMatch := false
 	for _, trx := range orderedHeld {
-		if matchesOrderTarget(trx, productID, targetWarehouse) {
+		if isTargetOrder(trx) {
 			hasAnyMatch = true
 			break
 		}
@@ -1022,7 +1209,7 @@ func (s *replenishmentService) releaseWholeOrdersTx(
 
 	for i := range orderedHeld {
 		trx := orderedHeld[i]
-		isTarget := matchesOrderTarget(trx, productID, targetWarehouse)
+		isTarget := isTargetOrder(trx)
 		if isTarget {
 			outcome.matchedOrderCount++
 		}
@@ -1141,7 +1328,33 @@ func (s *replenishmentService) ReconcileAnomalies(ctx context.Context, req inven
 			return err
 		}
 
-		outcome, err := s.releaseWholeOrdersTx(txCtx, heldOrders, req.ProductID, req.TargetWarehouse, "Auto-reconciled from replenishment anomaly queue")
+		targetWH := strings.TrimSpace(req.TargetWarehouse)
+		var matcher func(domain.StockTransaction) bool
+		switch {
+		case req.ProductID > 0:
+			matcher = func(trx domain.StockTransaction) bool {
+				return transactionContainsProduct(trx, req.ProductID)
+			}
+		case targetWH != "" && !strings.EqualFold(targetWH, "all"):
+			allPIDs := extractDistinctProductIDs(heldOrders)
+			homeByPID, err := s.resolveHomeDisplayBuildingsTx(txCtx, allPIDs)
+			if err != nil {
+				return err
+			}
+			matchingPIDs := make(map[int]bool)
+			for pid, homeBuilding := range homeByPID {
+				if strings.EqualFold(homeBuilding, targetWH) {
+					matchingPIDs[pid] = true
+				}
+			}
+			matcher = func(trx domain.StockTransaction) bool {
+				return transactionMatchesAnyProduct(trx, matchingPIDs)
+			}
+		default:
+			matcher = func(_ domain.StockTransaction) bool { return true }
+		}
+
+		outcome, err := s.releaseWholeOrdersTx(txCtx, heldOrders, matcher, "Auto-reconciled from replenishment anomaly queue")
 		if err != nil {
 			return err
 		}
@@ -1306,22 +1519,13 @@ func enrichBlockingSKUDetails(allItems []domain.ReplenishmentSKUItem) {
 		return
 	}
 
-	bySKUWarehouse := make(map[string]domain.BlockingSKUDetail, len(allItems))
 	bySKU := make(map[string]domain.BlockingSKUDetail, len(allItems))
-
 	for _, item := range allItems {
-		detail := domain.BlockingSKUDetail{
+		bySKU[item.SKU] = domain.BlockingSKUDetail{
 			SKU:             item.SKU,
 			Status:          item.Status,
 			DeficitQty:      item.DeficitQty,
 			TotalStorageQty: item.TotalStorageQty,
-		}
-		bySKUWarehouse[item.SKU+"::"+item.TargetWarehouse] = detail
-
-		existing, ok := bySKU[item.SKU]
-		if !ok || blockingDetailPriority(detail) < blockingDetailPriority(existing) ||
-			(blockingDetailPriority(detail) == blockingDetailPriority(existing) && detail.DeficitQty > existing.DeficitQty) {
-			bySKU[item.SKU] = detail
 		}
 	}
 
@@ -1331,9 +1535,7 @@ func enrichBlockingSKUDetails(allItems []domain.ReplenishmentSKUItem) {
 		}
 		details := make([]domain.BlockingSKUDetail, 0, len(allItems[i].BlockingSKUs))
 		for _, blockerSKU := range allItems[i].BlockingSKUs {
-			if matched, ok := bySKUWarehouse[blockerSKU+"::"+allItems[i].TargetWarehouse]; ok {
-				details = append(details, matched)
-			} else if matched, ok := bySKU[blockerSKU]; ok {
+			if matched, ok := bySKU[blockerSKU]; ok {
 				details = append(details, matched)
 			} else {
 				details = append(details, domain.BlockingSKUDetail{

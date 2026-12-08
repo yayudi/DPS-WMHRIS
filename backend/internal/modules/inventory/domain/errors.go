@@ -2,6 +2,7 @@
 package domain
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/dps-wmhris/backend/internal/shared/apperror"
@@ -49,6 +50,8 @@ var (
 	ErrDuplicateLocationCode = apperror.Conflict("master_data.location.err_duplicate_code", "Kode lokasi sudah digunakan")
 	// ErrInvalidLocationPayload is returned when required location fields are empty or invalid.
 	ErrInvalidLocationPayload = apperror.Validation("master_data.location.err_invalid_payload", "Data lokasi tidak valid")
+	// ErrLocationHasReservedStock is returned when disabling fulfillment sourcing on a location that still holds reserved stock.
+	ErrLocationHasReservedStock = apperror.Validation("master_data.location.err_has_reserved_stock", "Tidak dapat menonaktifkan sumber fulfillment karena masih ada stok yang direservasi di lokasi ini")
 	// ErrStockRequestNotFound is returned when a stock request cannot be found.
 	ErrStockRequestNotFound = apperror.NotFound("wms.stock_request.err_not_found", "Permintaan stok tidak ditemukan.")
 	// ErrInvalidStockRequestType is returned when stock request type is neither TRANSFER nor STOCK_OPNAME.
@@ -62,6 +65,17 @@ var (
 	// ErrInvalidSalesChannelPlatform is returned when platform is outside Shopee, Tokopedia, Offline, or Lainnya.
 	ErrInvalidSalesChannelPlatform = apperror.Validation("master_data.sales_channel.invalid_platform", "Platform channel penjualan tidak valid")
 )
+
+// NewLocationHasReservedStockError returns an AppError wrapping ErrLocationHasReservedStock with the reserved quantity parameter.
+func NewLocationHasReservedStockError(reservedQty int) error {
+	err := apperror.Validation(
+		"master_data.location.err_has_reserved_stock",
+		fmt.Sprintf("Tidak dapat menonaktifkan sumber fulfillment karena masih ada %d pcs stok yang direservasi di lokasi ini", reservedQty),
+		map[string]any{"reserved": reservedQty},
+	)
+	err.Cause = ErrLocationHasReservedStock
+	return err
+}
 
 // ValidateFulfillmentSourcePurpose rejects enabling automatic fulfillment sourcing on non-sellable location purposes.
 func ValidateFulfillmentSourcePurpose(purpose string, isFulfillmentSource bool) error {

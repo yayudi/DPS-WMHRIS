@@ -57,6 +57,10 @@ const quantity = ref<number>(1)
 const notes = ref<string>('')
 const scannedBarcode = ref<string>('')
 const errorMessage = ref<string>('')
+const isInlineSlotOpen = ref<boolean>(false)
+const slotRoom = ref<string>('')
+const slotRack = ref<string>('')
+const slotTier = ref<string>('')
 
 const sourceOptions = computed<SourceSelectOption[]>(() => {
   if (!props.item) return []
@@ -109,6 +113,58 @@ const selectedDestOption = computed<DestSelectOption | null>(() => {
   return destOptions.value.find(opt => opt.location_id === toLocationId.value) ?? null
 })
 
+const isUnassignedTarget = computed<boolean>(() => {
+  if (!props.item) return false
+  return (
+    props.item.home_display_confidence === 'UNASSIGNED' ||
+    props.item.home_display_confidence === 'ZONE_DEFAULT' ||
+    props.item.target_warehouse === 'UNASSIGNED'
+  )
+})
+
+const recommendedDestOption = computed<DestSelectOption | null>(() => {
+  if (!props.item || isUnassignedTarget.value) return null
+  const isKnown =
+    props.item.home_display_confidence === 'SLOTTED' || props.item.home_display_confidence === 'INFERRED'
+  if (!isKnown && typeof props.item.recommended_display_location_id !== 'number') {
+    return null
+  }
+  if (typeof props.item.recommended_display_location_id === 'number' && props.item.recommended_display_location_id > 0) {
+    return destOptions.value.find(opt => opt.location_id === props.item?.recommended_display_location_id) ?? null
+  }
+  return destOptions.value[0] ?? null
+})
+
+const isDisplayDriftWarning = computed<boolean>(() => {
+  if (!recommendedDestOption.value || !selectedDestOption.value) return false
+  return selectedDestOption.value.location_id !== recommendedDestOption.value.location_id
+})
+
+const recommendedDestLabel = computed<string>(() => {
+  const rec = recommendedDestOption.value
+  if (!rec) return ''
+  return rec.primary_coordinate ? `${rec.location_code} (${rec.primary_coordinate})` : rec.location_code
+})
+
+const canAssignInlineSlot = computed<boolean>(() => {
+  return Boolean(selectedDestOption.value && !selectedDestOption.value.primary_coordinate)
+})
+
+const inlineSlotPreview = computed<string>(() => {
+  const r = slotRoom.value.trim()
+  const rk = slotRack.value.trim()
+  const tr = slotTier.value.trim()
+  if (!r && !rk) return ''
+  if (tr) return `${r || '?'} - ${rk || '?'} - ${tr}`
+  return `${r || '?'} - ${rk || '?'}`
+})
+
+function formatTargetWarehouseLabel(wh: string): string {
+  if (wh === 'UNASSIGNED') return t('wms.replenishment.warehouse_unassigned')
+  if (wh === 'GLOBAL') return t('wms.replenishment.warehouse_global')
+  return wh
+}
+
 const maxAvailableFromSource = computed<number>(() => selectedSourceOption.value?.available_quantity ?? 0)
 
 const isBufferTransfer = computed<boolean>(() => {
@@ -124,6 +180,10 @@ const slaPreview = computed(() => {
 function initializeDrawerState(): void {
   errorMessage.value = ''
   scannedBarcode.value = ''
+  isInlineSlotOpen.value = false
+  slotRoom.value = ''
+  slotRack.value = ''
+  slotTier.value = ''
 
   if (!props.item) {
     fromLocationId.value = null
@@ -136,17 +196,26 @@ function initializeDrawerState(): void {
   const preferredSourceId = props.initialSource?.location_id ?? sourceOptions.value[0]?.location_id ?? null
   fromLocationId.value = preferredSourceId
 
-  const preferredDestId = destOptions.value[0]?.location_id ?? null
-  toLocationId.value = preferredDestId
+  // Anti-dumping guard: never auto-select A19 - 1 for UNASSIGNED / ZONE_DEFAULT SKUs
+  if (isUnassignedTarget.value) {
+    toLocationId.value = null
+  } else if (
+    typeof props.item.recommended_display_location_id === 'number' &&
+    props.item.recommended_display_location_id > 0 &&
+    destOptions.value.some(opt => opt.location_id === props.item?.recommended_display_location_id)
+  ) {
+    toLocationId.value = props.item.recommended_display_location_id
+  } else {
+    toLocationId.value = destOptions.value[0]?.location_id ?? null
+  }
 
   const initialSourceQty = sourceOptions.value.find(s => s.location_id === preferredSourceId)?.available_quantity ?? 0
   const deficit = Math.max(1, props.item.deficit_qty)
   quantity.value = initialSourceQty > 0 && deficit > initialSourceQty ? initialSourceQty : deficit
 
-  const whLabel =
-    !props.item.target_warehouse || props.item.target_warehouse === 'GLOBAL'
-      ? t('wms.replenishment.warehouse_global')
-      : props.item.target_warehouse
+  const whLabel = !props.item.target_warehouse
+    ? t('wms.replenishment.warehouse_global')
+    : formatTargetWarehouseLabel(props.item.target_warehouse)
   const orderCountLabel = t(
     props.item.affected_order_count === 1
       ? 'wms.replenishment.order_count_singular'
@@ -253,14 +322,39 @@ function handleConfirm(): void {
     return
   }
 
-  emit('confirm', {
+  const trimmedRoom = slotRoom.value.trim()
+  const trimmedRack = slotRack.value.trim()
+  const trimmedTier = slotTier.value.trim()
+  const hasInlineSlotInput =
+    canAssignInlineSlot.value && isInlineSlotOpen.value && Boolean(trimmedRoom || trimmedRack || trimmedTier)
+  if (hasInlineSlotInput) {
+    if (!trimmedRoom) {
+      errorMessage.value = t('wms.replenishment.inline_slot_err_room')
+      return
+    }
+    if (!trimmedRack) {
+      errorMessage.value = t('wms.replenishment.inline_slot_err_rack')
+      return
+    }
+  }
+
+  const payload: ReplenishmentTransferPayload = {
     product_id: props.item.product_id,
     from_location_id: fromLocationId.value,
     to_location_id: toLocationId.value,
     quantity: Math.floor(quantity.value),
-    target_warehouse: props.item.target_warehouse,
+    target_warehouse: selectedDestOption.value?.building || props.item.target_warehouse,
     notes: notes.value.trim() || undefined
-  })
+  }
+  if (hasInlineSlotInput) {
+    payload.slot_room = trimmedRoom
+    payload.slot_rack = trimmedRack
+    if (trimmedTier) {
+      payload.slot_tier = trimmedTier
+    }
+  }
+
+  emit('confirm', payload)
 }
 </script>
 
@@ -291,11 +385,14 @@ function handleConfirm(): void {
                 {{ t('wms.replenishment.drawer_title') }}
               </h2>
               <span
-                class="px-2 py-0.5 text-[11px] font-mono font-bold rounded border border-secondary/30 bg-background tabular-nums"
+                class="px-2 py-0.5 text-[11px] font-mono font-bold rounded border tabular-nums"
+                :class="
+                  isUnassignedTarget
+                    ? 'border-dashed border-warning/50 bg-warning/10 text-warning'
+                    : 'border-secondary/30 bg-background'
+                "
               >
-                {{
-                  item.target_warehouse === 'GLOBAL' ? t('wms.replenishment.warehouse_global') : item.target_warehouse
-                }}
+                {{ formatTargetWarehouseLabel(item.target_warehouse) }}
               </span>
             </div>
             <div class="mt-1 flex items-center gap-2">
@@ -373,6 +470,7 @@ function handleConfirm(): void {
               <input
                 v-model="scannedBarcode"
                 type="text"
+                data-testid="barcode-scan-input"
                 :placeholder="t('wms.replenishment.scan_placeholder')"
                 class="flex-1 px-3 py-1.5 bg-background border border-secondary/35 text-text rounded-lg text-xs font-mono focus:outline-none focus:border-primary"
                 @keyup.enter="handleBarcodeScan"
@@ -439,13 +537,115 @@ function handleConfirm(): void {
             >
               <template #option="{ option }">
                 <div class="flex items-center justify-between gap-2 w-full py-0.5 text-xs">
-                  <span class="font-mono font-bold text-text">{{ option.location_code }}</span>
-                  <span class="text-[11px] text-text/70 tabular-nums">
+                  <div class="min-w-0">
+                    <span class="font-mono font-bold text-text">{{ option.location_code }}</span>
+                    <span v-if="option.primary_coordinate" class="ml-1.5 text-[11px] text-primary font-mono">
+                      • {{ option.primary_coordinate }}
+                    </span>
+                  </div>
+                  <span class="text-[11px] text-text/70 tabular-nums shrink-0">
                     {{ option.building || 'DISPLAY' }} • {{ n(option.available_quantity) }} pcs
                   </span>
                 </div>
               </template>
             </BaseSelect>
+
+            <div
+              v-if="selectedDestOption?.primary_coordinate"
+              data-testid="dest-primary-coord"
+              class="mt-1 text-[11px] text-primary font-mono font-medium"
+            >
+              {{ t('wms.replenishment.dest_coord_label') }}: {{ selectedDestOption.primary_coordinate }}
+            </div>
+
+            <div
+              v-if="isUnassignedTarget && toLocationId === null"
+              data-testid="unassigned-dest-hint"
+              class="mt-1.5 p-2 rounded-lg border border-warning/35 bg-warning/10 text-warning text-[11px] leading-snug"
+            >
+              {{ t('wms.replenishment.unassigned_dest_hint') }}
+            </div>
+
+            <div
+              v-if="isDisplayDriftWarning && selectedDestOption"
+              data-testid="display-drift-warning"
+              class="mt-1.5 p-2.5 rounded-lg border border-warning/40 bg-warning/10 text-warning text-[11px] space-y-0.5"
+            >
+              <div class="font-semibold">{{ t('wms.replenishment.drift_warning_title') }}</div>
+              <div class="text-text/80">
+                {{
+                  t('wms.replenishment.drift_warning_body', {
+                    recommended: recommendedDestLabel,
+                    selected: selectedDestOption.location_code
+                  })
+                }}
+              </div>
+            </div>
+
+            <!-- Collapsible Inline Slot-on-Touch when destination Display floor has no coordinate yet -->
+            <div v-if="canAssignInlineSlot" class="mt-2">
+              <button
+                type="button"
+                data-testid="inline-slot-toggle-btn"
+                class="text-[11px] font-semibold text-primary hover:underline inline-flex items-center gap-1.5"
+                @click="isInlineSlotOpen = !isInlineSlotOpen"
+              >
+                <font-awesome-icon
+                  :icon="isInlineSlotOpen ? 'fa-solid fa-chevron-up' : 'fa-solid fa-plus'"
+                  class="text-[10px]"
+                />
+                <span>{{ t('wms.replenishment.inline_slot_toggle') }}</span>
+              </button>
+
+              <div
+                v-if="isInlineSlotOpen"
+                data-testid="inline-slot-form"
+                class="mt-1.5 p-2.5 rounded-lg border border-primary/25 bg-primary/[0.04] space-y-2"
+              >
+                <div class="grid grid-cols-3 gap-2">
+                  <div>
+                    <label class="block text-[10px] font-semibold text-text/75 mb-0.5">
+                      {{ t('wms.replenishment.inline_slot_room') }}
+                    </label>
+                    <input
+                      v-model="slotRoom"
+                      type="text"
+                      data-testid="inline-slot-room-input"
+                      placeholder="R.UTAMA"
+                      class="w-full px-2 py-1 bg-background border border-secondary/35 text-text rounded text-xs font-mono focus:outline-none focus:border-primary"
+                    />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-semibold text-text/75 mb-0.5">
+                      {{ t('wms.replenishment.inline_slot_rack') }}
+                    </label>
+                    <input
+                      v-model="slotRack"
+                      type="text"
+                      data-testid="inline-slot-rack-input"
+                      placeholder="B-02"
+                      class="w-full px-2 py-1 bg-background border border-secondary/35 text-text rounded text-xs font-mono focus:outline-none focus:border-primary"
+                    />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-semibold text-text/75 mb-0.5">
+                      {{ t('wms.replenishment.inline_slot_tier') }}
+                    </label>
+                    <input
+                      v-model="slotTier"
+                      type="text"
+                      data-testid="inline-slot-tier-input"
+                      placeholder="T1"
+                      class="w-full px-2 py-1 bg-background border border-secondary/35 text-text rounded text-xs font-mono focus:outline-none focus:border-primary"
+                    />
+                  </div>
+                </div>
+                <div v-if="inlineSlotPreview" class="text-[11px] text-text/70 font-mono">
+                  {{ t('wms.replenishment.inline_slot_preview') }}:
+                  <span class="font-semibold text-primary">{{ inlineSlotPreview }}</span>
+                </div>
+              </div>
+            </div>
           </div>
 
           <!-- Transfer Quantity (supports >= deficit buffer up to source available qty) -->

@@ -120,8 +120,8 @@ func registerRoutes(r *gin.Engine, db *sqlx.DB, container *di.Container) {
 				wms.GET("/fulfillments/on-hold", stockTransactionHandler.GetOnHoldFulfillments)
 				wms.POST("/fulfillments/:id/release", stockTransactionHandler.ReleaseHeldFulfillment)
 				wms.GET("/replenishment/queue", replenishmentHandler.GetQueue)
-				wms.POST("/replenishment/transfer", replenishmentHandler.ExecuteTransfer)
-				wms.POST("/replenishment/reconcile", replenishmentHandler.ReconcileAnomalies)
+				wms.POST("/replenishment/transfer", middleware.RequireAnyPermission(db, "stock_batch.manage", "stock_batch.move"), replenishmentHandler.ExecuteTransfer)
+				wms.POST("/replenishment/reconcile", middleware.RequireAnyPermission(db, "stock_batch.manage", "stock_batch.move"), replenishmentHandler.ReconcileAnomalies)
 			}
 
 			// Locational Metadata Slotting

@@ -167,6 +167,30 @@ func (r *locationRepositoryImpl) FindFulfillmentSourceStock(ctx context.Context,
 	return results, nil
 }
 
+// FindFulfillmentSourcePhysicalStock returns physical stock (> 0) from active fulfillment locations regardless of reserved_quantity.
+func (r *locationRepositoryImpl) FindFulfillmentSourcePhysicalStock(ctx context.Context, productID int) ([]domain.AvailableLocationStock, error) {
+	query := `
+		SELECT sl.location_id, sl.quantity AS available_quantity
+		FROM stock_locations sl
+		JOIN locations l ON sl.location_id = l.id
+		WHERE sl.product_id = ?
+		  AND l.is_fulfillment_source = 1
+		  AND l.is_active = 1
+		  AND l.deleted_at IS NULL
+		  AND sl.quantity > 0
+		ORDER BY sl.quantity DESC, sl.location_id ASC
+	`
+	results := make([]domain.AvailableLocationStock, 0)
+	ext := database.GetExt(ctx, r.db)
+	if err := ext.SelectContext(ctx, &results, query, productID); err != nil {
+		return nil, err
+	}
+	if results == nil {
+		return []domain.AvailableLocationStock{}, nil
+	}
+	return results, nil
+}
+
 // FindReplenishmentCandidateStock returns available stock from active non-fulfillment storage locations.
 func (r *locationRepositoryImpl) FindReplenishmentCandidateStock(ctx context.Context, productID int) ([]domain.AvailableLocationStock, error) {
 	query := `
@@ -220,6 +244,51 @@ func (r *locationRepositoryImpl) FindAvailableStockByProducts(ctx context.Contex
 		return []domain.ProductLocationStock{}, nil
 	}
 	return results, nil
+}
+
+// FindDisplayLocationHistoryByProducts returns live and zero-balance fulfillment stock rows for Home Display inference.
+func (r *locationRepositoryImpl) FindDisplayLocationHistoryByProducts(ctx context.Context, productIDs []int) ([]domain.ProductDisplayHistory, error) {
+	if len(productIDs) == 0 {
+		return []domain.ProductDisplayHistory{}, nil
+	}
+	query, args, err := sqlx.In(`
+		SELECT sl.product_id, sl.location_id, sl.quantity, sl.reserved_quantity, sl.updated_at
+		FROM stock_locations sl
+		JOIN locations l ON sl.location_id = l.id
+		WHERE sl.product_id IN (?)
+		  AND l.is_fulfillment_source = 1
+		  AND l.is_active = 1
+		  AND l.deleted_at IS NULL
+		ORDER BY sl.product_id ASC, sl.quantity DESC, sl.updated_at DESC, sl.location_id ASC
+	`, productIDs)
+	if err != nil {
+		return nil, err
+	}
+
+	results := make([]domain.ProductDisplayHistory, 0)
+	ext := database.GetExt(ctx, r.db)
+	if err := ext.SelectContext(ctx, &results, ext.Rebind(query), args...); err != nil {
+		return nil, err
+	}
+	if results == nil {
+		return []domain.ProductDisplayHistory{}, nil
+	}
+	return results, nil
+}
+
+// GetReservedStockTotalByLocation returns the sum of reserved_quantity across all products at locationID.
+func (r *locationRepositoryImpl) GetReservedStockTotalByLocation(ctx context.Context, locationID int) (int, error) {
+	query := `
+		SELECT COALESCE(SUM(reserved_quantity), 0)
+		FROM stock_locations
+		WHERE location_id = ? AND reserved_quantity > 0
+	`
+	var total int
+	ext := database.GetExt(ctx, r.db)
+	if err := ext.GetContext(ctx, &total, query, locationID); err != nil {
+		return 0, err
+	}
+	return total, nil
 }
 
 // FindFulfillmentSourceStockForUpdate locks active fulfillment-source stock_locations rows FOR UPDATE

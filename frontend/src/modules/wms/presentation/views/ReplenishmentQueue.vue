@@ -13,7 +13,12 @@ import BasePagination from '@/core/presentation/components/ui/BasePagination.vue
 import BaseTabs, { type BaseTabItem } from '@/core/presentation/components/ui/BaseTabs.vue'
 import SearchInput from '@/core/presentation/components/ui/SearchInput.vue'
 import BaseSelect from '@/core/presentation/components/ui/BaseSelect.vue'
-import type { BlockingSKUDetail, ReplenishmentSKUItem, ReplenishmentTab } from '../../domain/replenishment.entity'
+import type {
+  BlockingSKUDetail,
+  ReplenishmentLocationOption,
+  ReplenishmentSKUItem,
+  ReplenishmentTab
+} from '../../domain/replenishment.entity'
 
 const { t, d, n } = useI18n()
 const { copyToClipboard } = useClipboard()
@@ -92,11 +97,44 @@ const tabsConfig = computed<Array<BaseTabItem & { value: ReplenishmentTab }>>(()
   }
 ])
 
+function formatTargetWarehouseLabel(wh: string): string {
+  if (wh === 'UNASSIGNED') return t('wms.replenishment.warehouse_unassigned')
+  if (wh === 'GLOBAL') return t('wms.replenishment.warehouse_global')
+  return wh
+}
+
+function getRecommendedDisplayOption(item: ReplenishmentSKUItem): ReplenishmentLocationOption | null {
+  if (item.home_display_confidence === 'UNASSIGNED' || item.target_warehouse === 'UNASSIGNED') {
+    return null
+  }
+  if (typeof item.recommended_display_location_id === 'number' && item.recommended_display_location_id > 0) {
+    return item.display_targets.find(tgt => tgt.location_id === item.recommended_display_location_id) ?? null
+  }
+  if (item.home_display_confidence === 'SLOTTED' || item.home_display_confidence === 'INFERRED') {
+    return item.display_targets[0] ?? null
+  }
+  return null
+}
+
+function getHomeDisplayConfidenceLabel(item: ReplenishmentSKUItem): string | null {
+  if (item.home_display_confidence === 'SLOTTED') return t('wms.replenishment.confidence_slotted')
+  if (item.home_display_confidence === 'INFERRED') return t('wms.replenishment.confidence_inferred')
+  if (item.home_display_confidence === 'ZONE_DEFAULT') return t('wms.replenishment.confidence_zone_default')
+  return null
+}
+
+function getTargetBadgeClass(item: ReplenishmentSKUItem): string {
+  if (item.home_display_confidence === 'UNASSIGNED' || item.target_warehouse === 'UNASSIGNED') {
+    return 'border-dashed border-warning/50 bg-warning/10 text-warning'
+  }
+  return 'border-secondary/30 bg-background text-text'
+}
+
 const targetBuildingOptions = computed(() => [
   { value: '', label: t('wms.replenishment.filter_all_targets') },
   ...targetBuildings.value.map(bld => ({
     value: bld,
-    label: bld === 'GLOBAL' ? t('wms.replenishment.warehouse_global') : bld
+    label: formatTargetWarehouseLabel(bld)
   }))
 ])
 
@@ -146,7 +184,7 @@ const sortableColumns = computed<
     key: 'target',
     label: t('wms.replenishment.th_target'),
     thTestId: 'th-target',
-    thClass: 'py-2 px-2.5 w-24'
+    thClass: 'py-2 px-2.5 w-36'
   },
   {
     key: 'orders',
@@ -893,11 +931,11 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
                   />
                 </button>
                 <span
-                  class="px-1.5 py-0.5 rounded border border-secondary/30 bg-background font-mono font-semibold text-[11px] text-text tabular-nums shrink-0"
+                  :data-testid="`target-badge-${item.sku}`"
+                  class="px-1.5 py-0.5 rounded border font-mono font-semibold text-[11px] tabular-nums shrink-0"
+                  :class="getTargetBadgeClass(item)"
                 >
-                  {{
-                    item.target_warehouse === 'GLOBAL' ? t('wms.replenishment.warehouse_global') : item.target_warehouse
-                  }}
+                  {{ formatTargetWarehouseLabel(item.target_warehouse) }}
                 </span>
               </div>
 
@@ -1230,15 +1268,44 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
                 </div>
               </td>
 
-              <!-- Target Warehouse -->
+              <!-- Target Display Building + Home Display Slot -->
               <td class="py-2 px-2.5">
-                <span
-                  class="px-1.5 py-0.5 rounded border border-secondary/30 bg-background font-mono font-semibold text-[11px] text-text tabular-nums"
+                <div class="flex items-center gap-1 flex-wrap">
+                  <span
+                    :data-testid="`target-badge-${item.sku}`"
+                    class="px-1.5 py-0.5 rounded border font-mono font-semibold text-[11px] tabular-nums"
+                    :class="getTargetBadgeClass(item)"
+                  >
+                    {{ formatTargetWarehouseLabel(item.target_warehouse) }}
+                  </span>
+                  <span
+                    v-if="getHomeDisplayConfidenceLabel(item)"
+                    :data-testid="`target-confidence-${item.sku}`"
+                    class="px-1 py-0.2 rounded text-[10px] font-medium"
+                    :class="
+                      item.home_display_confidence === 'SLOTTED'
+                        ? 'bg-primary/10 text-primary'
+                        : 'bg-secondary/15 text-text/70'
+                    "
+                  >
+                    {{ getHomeDisplayConfidenceLabel(item) }}
+                  </span>
+                </div>
+                <div
+                  v-if="getRecommendedDisplayOption(item)"
+                  :data-testid="`target-display-detail-${item.sku}`"
+                  class="text-[10px] text-text/65 font-mono truncate max-w-[160px] mt-0.5"
+                  :title="
+                    getRecommendedDisplayOption(item)?.primary_coordinate
+                      ? `${getRecommendedDisplayOption(item)?.location_code} • ${getRecommendedDisplayOption(item)?.primary_coordinate}`
+                      : getRecommendedDisplayOption(item)?.location_code
+                  "
                 >
-                  {{
-                    item.target_warehouse === 'GLOBAL' ? t('wms.replenishment.warehouse_global') : item.target_warehouse
-                  }}
-                </span>
+                  <span>{{ getRecommendedDisplayOption(item)?.location_code }}</span>
+                  <span v-if="getRecommendedDisplayOption(item)?.primary_coordinate">
+                    • {{ getRecommendedDisplayOption(item)?.primary_coordinate }}
+                  </span>
+                </div>
               </td>
 
               <!-- Order Count Expand Trigger -->

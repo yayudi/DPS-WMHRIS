@@ -1588,4 +1588,382 @@ describe('ReplenishmentQueue.vue (SKU-Centric Anti-Slop)', () => {
       window.matchMedia = originalMatchMedia
     }
   })
+
+  it('renders UNASSIGNED badge, Home Display confidence tags, destination floor/coordinate, and pick-list drop-off targets', async () => {
+    const baseReady = buildSampleSKUItems().find(item => item.sku === 'SKU-READY-01')!
+    const slottedItem: ReplenishmentSKUItem = {
+      ...baseReady,
+      key: '71',
+      product_id: 71,
+      sku: 'SKU-A20-SLOTTED',
+      target_warehouse: 'A20',
+      home_display_confidence: 'SLOTTED',
+      recommended_display_location_id: 210,
+      display_targets: [
+        {
+          location_id: 210,
+          location_code: 'A20 - 2',
+          building: 'A20',
+          floor: 2,
+          purpose: 'DISPLAY',
+          available_quantity: 2,
+          is_slotted: true,
+          primary_coordinate: 'R.VALVE - D-01 - T1'
+        }
+      ]
+    }
+    const inferredItem: ReplenishmentSKUItem = {
+      ...baseReady,
+      key: '72',
+      product_id: 72,
+      sku: 'SKU-A19-INFERRED',
+      target_warehouse: 'A19',
+      home_display_confidence: 'INFERRED',
+      recommended_display_location_id: 211,
+      display_targets: [
+        {
+          location_id: 211,
+          location_code: 'A19 - 1',
+          building: 'A19',
+          floor: 1,
+          purpose: 'DISPLAY',
+          available_quantity: 1
+        }
+      ]
+    }
+    const unassignedItem: ReplenishmentSKUItem = {
+      ...baseReady,
+      key: '73',
+      product_id: 73,
+      sku: 'SKU-UNASSIGNED',
+      target_warehouse: 'UNASSIGNED',
+      home_display_confidence: 'UNASSIGNED',
+      recommended_display_location_id: undefined,
+      display_targets: [
+        {
+          location_id: 211,
+          location_code: 'A19 - 1',
+          building: 'A19',
+          floor: 1,
+          purpose: 'DISPLAY',
+          available_quantity: 0
+        },
+        {
+          location_id: 210,
+          location_code: 'A20 - 2',
+          building: 'A20',
+          floor: 2,
+          purpose: 'DISPLAY',
+          available_quantity: 0
+        }
+      ]
+    }
+
+    vi.mocked(wmsApi.fetchReplenishmentQueue).mockResolvedValueOnce({
+      items: [slottedItem, inferredItem, unassignedItem],
+      counts: { ready: 3, shortage: 0, anomaly: 0, blocked: 0, actionable_skus: 3, actionable_orders: 3 },
+      target_buildings: ['A19', 'A20', 'UNASSIGNED'],
+      source_floors: [{ key: 'DUTA|4', building: 'DUTA', floor: 4, label: 'DUTA - Lt. 4' }]
+    })
+
+    const wrapper = mountReplenishment()
+    await flushPromises()
+
+    // SLOTTED row shows building badge, Terslot confidence tag, and floor + coordinate
+    expect(wrapper.get('[data-testid="target-badge-SKU-A20-SLOTTED"]').text()).toBe('A20')
+    expect(wrapper.get('[data-testid="target-confidence-SKU-A20-SLOTTED"]').text()).toBe('Terslot')
+    const slottedDetail = wrapper.get('[data-testid="target-display-detail-SKU-A20-SLOTTED"]')
+    expect(slottedDetail.text()).toContain('A20 - 2')
+    expect(slottedDetail.text()).toContain('R.VALVE - D-01 - T1')
+
+    // INFERRED row shows building badge, Riwayat tag, and floor code
+    expect(wrapper.get('[data-testid="target-badge-SKU-A19-INFERRED"]').text()).toBe('A19')
+    expect(wrapper.get('[data-testid="target-confidence-SKU-A19-INFERRED"]').text()).toBe('Riwayat')
+    expect(wrapper.get('[data-testid="target-display-detail-SKU-A19-INFERRED"]').text()).toContain('A19 - 1')
+
+    // UNASSIGNED row shows dashed warning badge and hides confidence/destination detail
+    const unassignedBadge = wrapper.get('[data-testid="target-badge-SKU-UNASSIGNED"]')
+    expect(unassignedBadge.text()).toBe('Belum Dislot')
+    expect(unassignedBadge.classes()).toContain('border-dashed')
+    expect(wrapper.find('[data-testid="target-confidence-SKU-UNASSIGNED"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="target-display-detail-SKU-UNASSIGNED"]').exists()).toBe(false)
+
+    // Grouped pick list includes Display drop-off floor + coordinate for slotted SKUs and omits for UNASSIGNED
+    const pickList = buildGroupedPickList([slottedItem, unassignedItem])
+    expect(pickList).toHaveLength(1)
+    const slottedPick = pickList[0].items.find(i => i.sku === 'SKU-A20-SLOTTED')
+    const unassignedPick = pickList[0].items.find(i => i.sku === 'SKU-UNASSIGNED')
+    expect(slottedPick?.targetDisplayCode).toBe('A20 - 2')
+    expect(slottedPick?.targetDisplayCoordinate).toBe('R.VALVE - D-01 - T1')
+    expect(unassignedPick?.targetDisplayCode).toBe('')
+    expect(unassignedPick?.targetDisplayCoordinate).toBe('')
+  })
+
+  it('enforces anti-dumping destination guard for UNASSIGNED SKUs and submits validated inline Slot-on-Touch coordinates', async () => {
+    const baseReady = buildSampleSKUItems().find(item => item.sku === 'SKU-READY-01')!
+    const unassignedItem: ReplenishmentSKUItem = {
+      ...baseReady,
+      key: '73',
+      product_id: 73,
+      sku: 'SKU-UNASSIGNED',
+      target_warehouse: 'UNASSIGNED',
+      home_display_confidence: 'UNASSIGNED',
+      recommended_display_location_id: undefined,
+      display_targets: [
+        {
+          location_id: 211,
+          location_code: 'A19 - 1',
+          building: 'A19',
+          floor: 1,
+          purpose: 'DISPLAY',
+          available_quantity: 0
+        },
+        {
+          location_id: 210,
+          location_code: 'A20 - 2',
+          building: 'A20',
+          floor: 2,
+          purpose: 'DISPLAY',
+          available_quantity: 0
+        }
+      ]
+    }
+
+    vi.mocked(stockApi.fetchAllLocations).mockResolvedValue([
+      { id: 211, code: 'A19 - 1', building: 'A19', floor: 1, purpose: 'DISPLAY', is_fulfillment_source: true },
+      { id: 210, code: 'A20 - 2', building: 'A20', floor: 2, purpose: 'DISPLAY', is_fulfillment_source: true },
+      { id: 201, code: 'DUTA - 4', building: 'DUTA', floor: 4, purpose: 'WAREHOUSE', is_fulfillment_source: false }
+    ] as never)
+
+    vi.mocked(wmsApi.fetchReplenishmentQueue).mockResolvedValueOnce({
+      items: [unassignedItem],
+      counts: { ready: 1, shortage: 0, anomaly: 0, blocked: 0, actionable_skus: 1, actionable_orders: 2 },
+      target_buildings: ['UNASSIGNED'],
+      source_floors: [{ key: 'DUTA|4', building: 'DUTA', floor: 4, label: 'DUTA - Lt. 4' }]
+    })
+
+    vi.mocked(wmsApi.executeReplenishmentTransfer).mockResolvedValueOnce({
+      product_id: 73,
+      sku: 'SKU-UNASSIGNED',
+      moved_qty: 13,
+      target_warehouse: 'A20',
+      from_location_code: 'DUTA - 4',
+      to_location_code: 'A20 - 2',
+      released_order_count: 2,
+      remaining_held_count: 0,
+      released_orders: ['TRX-001', 'TRX-002']
+    })
+
+    const wrapper = mountReplenishment()
+    await flushPromises()
+
+    await wrapper.get('[data-testid="move-stock-btn-SKU-UNASSIGNED"]').trigger('click')
+    await flushPromises()
+
+    // Destination must NOT be pre-selected; hint is visible and submit is blocked
+    expect(wrapper.find('[data-testid="unassigned-dest-hint"]').exists()).toBe(true)
+    await wrapper.get('[data-testid="confirm-transfer-btn"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Silakan pilih lantai tujuan (DISPLAY).')
+    expect(wmsApi.executeReplenishmentTransfer).not.toHaveBeenCalled()
+
+    // Select A20 - 2 via barcode scan input -> clears hint and enables inline Slot-on-Touch toggle
+    const scanInput = wrapper.get('[data-testid="barcode-scan-input"]')
+    await scanInput.setValue('A20 - 2')
+    await scanInput.trigger('keyup.enter')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="unassigned-dest-hint"]').exists()).toBe(false)
+    await wrapper.get('[data-testid="inline-slot-toggle-btn"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="inline-slot-form"]').exists()).toBe(true)
+
+    // Filling room without rack triggers validation error
+    await wrapper.get('[data-testid="inline-slot-room-input"]').setValue('R.BARU')
+    await wrapper.get('[data-testid="confirm-transfer-btn"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Rak wajib diisi jika menetapkan koordinat rak Display.')
+    expect(wmsApi.executeReplenishmentTransfer).not.toHaveBeenCalled()
+
+    // Complete rack + tier -> preview updates and transfer forwards inline slot fields
+    await wrapper.get('[data-testid="inline-slot-rack-input"]').setValue('C-04')
+    await wrapper.get('[data-testid="inline-slot-tier-input"]').setValue('T2')
+    await flushPromises()
+    expect(wrapper.get('[data-testid="inline-slot-form"]').text()).toContain('R.BARU - C-04 - T2')
+
+    await wrapper.get('[data-testid="confirm-transfer-btn"]').trigger('click')
+    await flushPromises()
+
+    expect(wmsApi.executeReplenishmentTransfer).toHaveBeenCalledWith(
+      expect.objectContaining({
+        product_id: 73,
+        from_location_id: 201,
+        to_location_id: 210,
+        quantity: 13,
+        target_warehouse: 'A20',
+        slot_room: 'R.BARU',
+        slot_rack: 'C-04',
+        slot_tier: 'T2'
+      })
+    )
+  })
+
+  it('shows destination primary coordinate and non-blocking drift warning when operator overrides recommended Display floor', async () => {
+    const baseReady = buildSampleSKUItems().find(item => item.sku === 'SKU-READY-01')!
+    const slottedItem: ReplenishmentSKUItem = {
+      ...baseReady,
+      key: '71',
+      product_id: 71,
+      sku: 'SKU-A20-SLOTTED',
+      target_warehouse: 'A20',
+      home_display_confidence: 'SLOTTED',
+      recommended_display_location_id: 210,
+      display_targets: [
+        {
+          location_id: 210,
+          location_code: 'A20 - 2',
+          building: 'A20',
+          floor: 2,
+          purpose: 'DISPLAY',
+          available_quantity: 2,
+          is_slotted: true,
+          primary_coordinate: 'R.VALVE - D-01 - T1'
+        },
+        {
+          location_id: 211,
+          location_code: 'A19 - 1',
+          building: 'A19',
+          floor: 1,
+          purpose: 'DISPLAY',
+          available_quantity: 0
+        }
+      ]
+    }
+
+    vi.mocked(stockApi.fetchAllLocations).mockResolvedValue([
+      { id: 210, code: 'A20 - 2', building: 'A20', floor: 2, purpose: 'DISPLAY', is_fulfillment_source: true },
+      { id: 211, code: 'A19 - 1', building: 'A19', floor: 1, purpose: 'DISPLAY', is_fulfillment_source: true },
+      { id: 201, code: 'DUTA - 4', building: 'DUTA', floor: 4, purpose: 'WAREHOUSE', is_fulfillment_source: false }
+    ] as never)
+
+    vi.mocked(wmsApi.fetchReplenishmentQueue).mockResolvedValueOnce({
+      items: [slottedItem],
+      counts: { ready: 1, shortage: 0, anomaly: 0, blocked: 0, actionable_skus: 1, actionable_orders: 2 },
+      target_buildings: ['A20'],
+      source_floors: [{ key: 'DUTA|4', building: 'DUTA', floor: 4, label: 'DUTA - Lt. 4' }]
+    })
+
+    vi.mocked(wmsApi.executeReplenishmentTransfer).mockResolvedValueOnce({
+      product_id: 71,
+      sku: 'SKU-A20-SLOTTED',
+      moved_qty: 13,
+      target_warehouse: 'A19',
+      from_location_code: 'DUTA - 4',
+      to_location_code: 'A19 - 1',
+      released_order_count: 2,
+      remaining_held_count: 0,
+      released_orders: ['TRX-001', 'TRX-002']
+    })
+
+    const wrapper = mountReplenishment()
+    await flushPromises()
+
+    await wrapper.get('[data-testid="move-stock-btn-SKU-A20-SLOTTED"]').trigger('click')
+    await flushPromises()
+
+    // Recommended slotted floor is auto-selected with coordinate visible and no drift warning
+    expect(wrapper.get('[data-testid="dest-primary-coord"]').text()).toContain('R.VALVE - D-01 - T1')
+    expect(wrapper.find('[data-testid="display-drift-warning"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="inline-slot-toggle-btn"]').exists()).toBe(false)
+
+    // Override destination to A19 - 1 -> non-blocking amber drift warning appears
+    const scanInput = wrapper.get('[data-testid="barcode-scan-input"]')
+    await scanInput.setValue('A19 - 1')
+    await scanInput.trigger('keyup.enter')
+    await flushPromises()
+
+    const driftWarning = wrapper.get('[data-testid="display-drift-warning"]')
+    expect(driftWarning.text()).toContain('A20 - 2 (R.VALVE - D-01 - T1)')
+    expect(driftWarning.text()).toContain('A19 - 1')
+    expect(wrapper.find('[data-testid="inline-slot-toggle-btn"]').exists()).toBe(true)
+
+    // Confirm remains non-blocking and submits to A19 - 1 without inline slot fields
+    await wrapper.get('[data-testid="confirm-transfer-btn"]').trigger('click')
+    await flushPromises()
+
+    const submittedPayload = vi.mocked(wmsApi.executeReplenishmentTransfer).mock.calls[0]?.[0]
+    expect(submittedPayload).toMatchObject({
+      product_id: 71,
+      from_location_id: 201,
+      to_location_id: 211,
+      quantity: 13,
+      target_warehouse: 'A19'
+    })
+    expect(submittedPayload?.slot_room).toBeUndefined()
+  })
+
+  it('falls back to cross-building search in jumpToBlockerSKU when blocker SKU lives in another Display building', async () => {
+    const sample = buildSampleSKUItems()
+    const baseReady = sample.find(item => item.sku === 'SKU-READY-01')!
+    const baseBlocked = sample.find(item => item.sku === 'SKU-BLOCKED')!
+
+    const readyInA20: ReplenishmentSKUItem = {
+      ...baseReady,
+      key: '81',
+      product_id: 81,
+      sku: 'SKU-RDY-A20',
+      target_warehouse: 'A20',
+      home_display_confidence: 'SLOTTED'
+    }
+    const blockedInA19: ReplenishmentSKUItem = {
+      ...baseBlocked,
+      key: '82',
+      product_id: 82,
+      sku: 'SKU-BLK-A19',
+      target_warehouse: 'A19',
+      home_display_confidence: 'SLOTTED',
+      blocking_skus: ['SKU-RDY-A20'],
+      blocking_sku_details: [
+        { sku: 'SKU-RDY-A20', status: 'ready', deficit_qty: 13, total_storage_qty: 1000 }
+      ]
+    }
+
+    vi.mocked(wmsApi.fetchReplenishmentQueue).mockImplementation(async query => {
+      const pool = [readyInA20, blockedInA19]
+      const filtered = pool.filter(item => {
+        if (query?.building && item.target_warehouse !== query.building) return false
+        if (query?.search && !item.sku.toLowerCase().includes(query.search.toLowerCase())) return false
+        return true
+      })
+      const tab = query?.tab || 'ready'
+      const items = tab === 'all' ? filtered : filtered.filter(i => i.status === tab)
+      return {
+        items,
+        counts: { ready: 1, shortage: 0, anomaly: 0, blocked: 1, actionable_skus: 1, actionable_orders: 2 },
+        target_buildings: ['A19', 'A20'],
+        source_floors: []
+      }
+    })
+
+    const wrapper = mountReplenishment()
+    await flushPromises()
+
+    await wrapper.get('[data-testid="tab-blocked"]').trigger('click')
+    await flushPromises()
+
+    await wrapper.get('[data-testid="blocker-chip-SKU-BLK-A19-SKU-RDY-A20"]').trigger('click')
+    await flushPromises()
+
+    // First queries A19, gets 0 exact matches, then retries without building filter and resolves A20
+    expect(wmsApi.fetchReplenishmentQueue).toHaveBeenLastCalledWith({
+      tab: 'all',
+      search: 'SKU-RDY-A20'
+    })
+
+    const { activeTab, selectedTargetBuilding } = useReplenishment()
+    expect(activeTab.value).toBe('ready')
+    expect(selectedTargetBuilding.value).toBe('')
+    expect(wrapper.get('[data-testid="sku-row-SKU-RDY-A20"]').classes()).toContain('ring-primary/50')
+    expect(wrapper.get('[data-testid="blocker-jump-banner"]').text()).toContain('SKU-RDY-A20')
+  })
 })

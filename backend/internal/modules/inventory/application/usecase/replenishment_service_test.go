@@ -2,6 +2,7 @@ package usecase_test
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -18,15 +19,30 @@ import (
 
 type replMockLocRepo struct {
 	inventory_port.LocationRepository
-	locations  []domain.Location
-	lockCalls  int
-	stocks     []domain.ProductLocationStock
-	stockByKey map[[2]int]int
-	reserved   []struct {
+	locations      []domain.Location
+	lockCalls      int
+	stocks         []domain.ProductLocationStock
+	displayHistory []domain.ProductDisplayHistory
+	stockByKey     map[[2]int]int
+	reserved       []struct {
 		productID  int
 		locationID int
 		qty        int
 	}
+}
+
+func (m *replMockLocRepo) FindDisplayLocationHistoryByProducts(_ context.Context, productIDs []int) ([]domain.ProductDisplayHistory, error) {
+	wanted := make(map[int]bool, len(productIDs))
+	for _, id := range productIDs {
+		wanted[id] = true
+	}
+	res := make([]domain.ProductDisplayHistory, 0)
+	for _, h := range m.displayHistory {
+		if wanted[h.ProductID] {
+			res = append(res, h)
+		}
+	}
+	return res, nil
 }
 
 func (m *replMockLocRepo) FindFulfillmentSourceStockForUpdate(ctx context.Context, productIDs []int) (map[int][]domain.AvailableLocationStock, error) {
@@ -183,6 +199,38 @@ func (m *replMockTrxRepo) UpdateTransactionTx(_ context.Context, trx *domain.Sto
 type replMockSlotRepo struct {
 	inventory_port.SlotRepository
 	slots []domain.ProductLocationSlot
+	logs  []domain.ProductLocationSlotLog
+}
+
+func (m *replMockSlotRepo) GetSlots(_ context.Context, productID int, locationID int) ([]domain.ProductLocationSlot, error) {
+	out := make([]domain.ProductLocationSlot, 0)
+	for _, sl := range m.slots {
+		if sl.ProductID == productID && sl.LocationID == locationID {
+			out = append(out, sl)
+		}
+	}
+	return out, nil
+}
+
+func (m *replMockSlotRepo) CreateSlot(_ context.Context, slot *domain.ProductLocationSlot) error {
+	slot.ID = len(m.slots) + 1
+	m.slots = append(m.slots, *slot)
+	return nil
+}
+
+func (m *replMockSlotRepo) SetPrimarySlot(_ context.Context, productID int, locationID int, slotID int) error {
+	for i := range m.slots {
+		if m.slots[i].ProductID == productID && m.slots[i].LocationID == locationID {
+			m.slots[i].IsPrimary = m.slots[i].ID == slotID
+		}
+	}
+	return nil
+}
+
+func (m *replMockSlotRepo) CreateSlotLog(_ context.Context, logEntry *domain.ProductLocationSlotLog) error {
+	logEntry.ID = len(m.logs) + 1
+	m.logs = append(m.logs, *logEntry)
+	return nil
 }
 
 func (m *replMockSlotRepo) GetSlotsByProducts(_ context.Context, productIDs []int) ([]domain.ProductLocationSlot, error) {
@@ -795,12 +843,12 @@ func TestReplenishmentService_GetQueue_DeterministicTieBreakerSorting(t *testing
 	}
 }
 
-func TestReplenishmentService_GetQueue_BlockedOrderDoesNotDrainReleasableSiblingWarehouse(t *testing.T) {
+func TestReplenishmentService_GetQueue_UnifiedSKUWithBlockedAndReleasableOrders(t *testing.T) {
 	ctx := context.Background()
 	now := time.Now()
 	locRepo := &replMockLocRepo{
 		locations: []domain.Location{
-			{ImmutableEntity: kernel.ImmutableEntity{ID: 101}, Code: "A12-DSP", Building: "A12", Purpose: "DISPLAY", IsActive: true, IsFulfillmentSource: true},
+			{ImmutableEntity: kernel.ImmutableEntity{ID: 101}, Code: "A19-DSP", Building: "A19", Purpose: "DISPLAY", IsActive: true, IsFulfillmentSource: true},
 		},
 		stocks: []domain.ProductLocationStock{
 			{ProductID: 101, LocationID: 101, AvailableQuantity: 10}, // SKU-X has 10 pcs on display
@@ -838,20 +886,27 @@ func TestReplenishmentService_GetQueue_BlockedOrderDoesNotDrainReleasableSibling
 
 	svc := usecase.NewReplenishmentService(&mockTxManager{}, trxRepo, locRepo, &replMockStockRepo{}, nil, productRepo, nil, nil)
 
+	// SKU-X is unified into a single row (Key="101") in anomaly with 1 releasable + 1 blocked order
 	anomRes, err := svc.GetQueue(ctx, inventory_dto.ReplenishmentQueueFilter{Tab: domain.ReplenishmentTabAnomaly})
 	if err != nil {
 		t.Fatalf("GetQueue anomaly failed: %v", err)
 	}
-	if len(anomRes.Items) != 1 || anomRes.Items[0].Key != "101::B05" || anomRes.Items[0].DeficitQty != 0 || anomRes.Items[0].DisplayAvailableQty != 10 {
-		t.Fatalf("expected 101::B05 in anomaly with deficit=0 display=10, got %+v", anomRes.Items)
+	if len(anomRes.Items) != 1 || anomRes.Items[0].Key != "101" || anomRes.Items[0].TargetWarehouse != "A19" ||
+		anomRes.Items[0].AffectedOrderCount != 2 || anomRes.Items[0].ReleasableOrderCount != 1 ||
+		anomRes.Items[0].BlockedOrderCount != 1 || anomRes.Items[0].DeficitQty != 0 ||
+		anomRes.Items[0].DisplayAvailableQty != 10 {
+		t.Fatalf("expected unified 101 in anomaly (2 orders: 1 releasable, 1 blocked), got %+v", anomRes.Items)
+	}
+	if len(anomRes.Items[0].BlockingSKUs) != 1 || anomRes.Items[0].BlockingSKUs[0] != "LPT0001" {
+		t.Fatalf("expected BlockingSKUs=[LPT0001], got %+v", anomRes.Items[0].BlockingSKUs)
 	}
 
 	blkRes, err := svc.GetQueue(ctx, inventory_dto.ReplenishmentQueueFilter{Tab: domain.ReplenishmentTabBlocked})
 	if err != nil {
 		t.Fatalf("GetQueue blocked failed: %v", err)
 	}
-	if len(blkRes.Items) != 1 || blkRes.Items[0].Key != "101::A12" || !blkRes.Items[0].IsBlockedOnly || len(blkRes.Items[0].BlockingSKUs) != 1 || blkRes.Items[0].BlockingSKUs[0] != "LPT0001" {
-		t.Fatalf("expected 101::A12 in blocked tab blocked by LPT0001, got %+v", blkRes.Items)
+	if len(blkRes.Items) != 0 {
+		t.Fatalf("expected 0 blocked-only items when unified SKU-X has a releasable order, got %+v", blkRes.Items)
 	}
 
 	shortRes, err := svc.GetQueue(ctx, inventory_dto.ReplenishmentQueueFilter{Tab: domain.ReplenishmentTabShortage})
@@ -859,38 +914,39 @@ func TestReplenishmentService_GetQueue_BlockedOrderDoesNotDrainReleasableSibling
 		t.Fatalf("GetQueue shortage failed: %v", err)
 	}
 	if len(shortRes.Items) != 1 || shortRes.Items[0].SKU != "LPT0001" {
-		t.Fatalf("expected only LPT0001 in shortage tab (never 101::B05), got %+v", shortRes.Items)
+		t.Fatalf("expected only LPT0001 in shortage tab, got %+v", shortRes.Items)
 	}
 }
 
-func TestReplenishmentService_Reconcile_PreservesGlobalFIFOHeadroomAcrossWarehouses(t *testing.T) {
+func TestReplenishmentService_Reconcile_PreservesGlobalFIFOHeadroomAcrossDisplayBuildings(t *testing.T) {
 	ctx := context.Background()
 	now := time.Now()
 	locRepo := &replMockLocRepo{
 		locations: []domain.Location{
-			{ImmutableEntity: kernel.ImmutableEntity{ID: 101}, Code: "A12-DSP", Building: "A12", Purpose: "DISPLAY", IsActive: true, IsFulfillmentSource: true},
+			{ImmutableEntity: kernel.ImmutableEntity{ID: 101}, Code: "A19-DSP", Building: "A19", Purpose: "DISPLAY", IsActive: true, IsFulfillmentSource: true},
+			{ImmutableEntity: kernel.ImmutableEntity{ID: 102}, Code: "A20-DSP", Building: "A20", Purpose: "DISPLAY", IsActive: true, IsFulfillmentSource: true},
 		},
 		stocks: []domain.ProductLocationStock{
-			{ProductID: 101, LocationID: 101, AvailableQuantity: 500}, // LNT0001
-			{ProductID: 102, LocationID: 101, AvailableQuantity: 6},   // SKU-TIGHT
-			{ProductID: 105, LocationID: 101, AvailableQuantity: 100}, // SKU-OTHER
+			{ProductID: 101, LocationID: 101, AvailableQuantity: 500}, // LNT0001 in A19
+			{ProductID: 102, LocationID: 101, AvailableQuantity: 6},   // SKU-TIGHT in A19
+			{ProductID: 105, LocationID: 102, AvailableQuantity: 100}, // SKU-OTHER in A20
 		},
 	}
 
 	trxRepo := &replMockTrxRepo{
 		heldTxs: []domain.StockTransaction{
-			// Older B05 order (does NOT contain LNT0001): needs 5 of 6 SKU-TIGHT
+			// Older A20 order (does NOT contain LNT0001): needs 5 of 6 SKU-TIGHT
 			{
-				ID: 1, TransactionNo: "TRX-B05-OLD", ReferenceID: "INV-B05-OLD", AssignedBuilding: "B05",
+				ID: 1, TransactionNo: "TRX-A20-OLD", ReferenceID: "INV-A20-OLD", AssignedBuilding: "",
 				Status: domain.TransactionStatusHoldReplenishment, CreatedAt: now.Add(-10 * time.Hour),
 				Movements: []*domain.TransactionMovement{
 					{ID: 11, TransactionID: 1, ProductID: 102, TargetQuantity: 5},
 					{ID: 12, TransactionID: 1, ProductID: 105, TargetQuantity: 1},
 				},
 			},
-			// Newer A12 order: needs LNT0001(2) + SKU-TIGHT(4) -> cannot steal SKU-TIGHT from older TRX-B05-OLD
+			// Newer A19 order: needs LNT0001(2) + SKU-TIGHT(4) -> cannot steal SKU-TIGHT from older TRX-A20-OLD
 			{
-				ID: 2, TransactionNo: "TRX-A12-NEW", ReferenceID: "INV-A12-NEW", AssignedBuilding: "A12",
+				ID: 2, TransactionNo: "TRX-A19-NEW", ReferenceID: "INV-A19-NEW", AssignedBuilding: "",
 				Status: domain.TransactionStatusHoldReplenishment, CreatedAt: now.Add(-1 * time.Hour),
 				Movements: []*domain.TransactionMovement{
 					{ID: 21, TransactionID: 2, ProductID: 101, TargetQuantity: 2},
@@ -910,10 +966,9 @@ func TestReplenishmentService_Reconcile_PreservesGlobalFIFOHeadroomAcrossWarehou
 
 	svc := usecase.NewReplenishmentService(&mockTxManager{}, trxRepo, locRepo, &replMockStockRepo{}, nil, productRepo, nil, nil)
 
-	// Targeted reconcile for LNT0001::A12 must respect TRX-B05-OLD's FIFO claim on SKU-TIGHT (leaves only 1 < 4)
+	// Targeted reconcile for LNT0001 (ProductID=101) must respect TRX-A20-OLD's FIFO claim on SKU-TIGHT (leaves only 1 < 4)
 	targeted, err := svc.ReconcileAnomalies(ctx, inventory_dto.ReplenishmentReconcileRequest{
-		ProductID:       101,
-		TargetWarehouse: "A12",
+		ProductID: 101,
 	})
 	if err != nil {
 		t.Fatalf("targeted ReconcileAnomalies failed: %v", err)
@@ -928,16 +983,16 @@ func TestReplenishmentService_Reconcile_PreservesGlobalFIFOHeadroomAcrossWarehou
 		t.Fatalf("expected zero stock reservations when blocked by older FIFO order, got %+v", locRepo.reserved)
 	}
 	if trxRepo.heldTxs[0].Status != domain.TransactionStatusHoldReplenishment {
-		t.Fatalf("expected non-matching older TRX-B05-OLD untouched during targeted reconcile")
+		t.Fatalf("expected non-matching older TRX-A20-OLD untouched during targeted reconcile")
 	}
 
-	// Global reconcile releases TRX-B05-OLD first and keeps TRX-A12-NEW held due to SKU-TIGHT
+	// Global reconcile releases TRX-A20-OLD first and keeps TRX-A19-NEW held due to SKU-TIGHT
 	globalRes, err := svc.ReconcileAnomalies(ctx, inventory_dto.ReplenishmentReconcileRequest{})
 	if err != nil {
 		t.Fatalf("global ReconcileAnomalies failed: %v", err)
 	}
-	if globalRes.ReleasedOrderCount != 1 || globalRes.ReleasedOrders[0] != "TRX-B05-OLD" || globalRes.SkippedBlockedOrderCount != 1 {
-		t.Fatalf("expected only TRX-B05-OLD released globally, got %+v", globalRes)
+	if globalRes.ReleasedOrderCount != 1 || globalRes.ReleasedOrders[0] != "TRX-A20-OLD" || globalRes.SkippedBlockedOrderCount != 1 {
+		t.Fatalf("expected only TRX-A20-OLD released globally, got %+v", globalRes)
 	}
 }
 
@@ -1015,5 +1070,281 @@ func TestReplenishmentService_GetQueue_EnrichesBlockingSKUDetailsSortedByActiona
 		if got != want {
 			t.Fatalf("BlockingSKUDetails[%d] mismatch: got %+v, want %+v", i, got, want)
 		}
+	}
+}
+
+func TestReplenishmentService_UnifiedGroupingAndFiveTierHomeDisplayResolution(t *testing.T) {
+	ctx := context.Background()
+	now := time.Date(2026, 12, 8, 10, 0, 0, 0, time.UTC)
+
+	locRepo := &replMockLocRepo{
+		locations: []domain.Location{
+			{ImmutableEntity: kernel.ImmutableEntity{ID: 191}, Code: "A19 - 1", Building: "A19", Floor: intPtr(1), Purpose: "DISPLAY", IsActive: true, IsFulfillmentSource: true},
+			{ImmutableEntity: kernel.ImmutableEntity{ID: 201}, Code: "A20 - 1", Building: "A20", Floor: intPtr(1), Purpose: "DISPLAY", IsActive: true, IsFulfillmentSource: true},
+			{ImmutableEntity: kernel.ImmutableEntity{ID: 202}, Code: "A20 - 2", Building: "A20", Floor: intPtr(2), Purpose: "DISPLAY", IsActive: true, IsFulfillmentSource: true},
+			{ImmutableEntity: kernel.ImmutableEntity{ID: 212}, Code: "A21 - 2", Building: "A21", Floor: intPtr(2), Purpose: "DISPLAY", IsActive: true, IsFulfillmentSource: true},
+			{ImmutableEntity: kernel.ImmutableEntity{ID: 121}, Code: "A12 - 1", Building: "A12", Floor: intPtr(1), Purpose: "WAREHOUSE", IsActive: true, IsFulfillmentSource: false},
+		},
+		stocks: []domain.ProductLocationStock{
+			// SKU-1 (Tier 1 SLOTTED in A21-2, 0 Display, 50 in A12 storage)
+			{ProductID: 1, LocationID: 121, AvailableQuantity: 50},
+			// SKU-2 (Tier 2 INFERRED live Display in A20-1 = 4 pcs, 50 in A12 storage)
+			{ProductID: 2, LocationID: 201, AvailableQuantity: 4},
+			{ProductID: 2, LocationID: 121, AvailableQuantity: 50},
+			// SKU-3 (Tier 3 INFERRED zero-balance history in A20-2 newer than A19-1, 50 in A12 storage)
+			{ProductID: 3, LocationID: 121, AvailableQuantity: 50},
+			// SKU-4 (Tier 5 UNASSIGNED: no Display slot, no Display stock, no Display history)
+			{ProductID: 4, LocationID: 121, AvailableQuantity: 50},
+		},
+		displayHistory: []domain.ProductDisplayHistory{
+			{ProductID: 3, LocationID: 191, Quantity: 0, ReservedQuantity: 0, UpdatedAt: now.Add(-5 * time.Hour)},
+			{ProductID: 3, LocationID: 202, Quantity: 0, ReservedQuantity: 0, UpdatedAt: now.Add(-1 * time.Hour)},
+		},
+	}
+
+	slotRepo := &replMockSlotRepo{
+		slots: []domain.ProductLocationSlot{
+			{ProductID: 1, LocationID: 212, Room: "R.VALVE", Rack: "V-02", FormattedCoordinate: "R.VALVE - V-02", IsPrimary: true},
+		},
+	}
+
+	trxRepo := &replMockTrxRepo{
+		heldTxs: []domain.StockTransaction{
+			// SKU-1 split across legacy AssignedBuilding="A12" and "" -> MUST unify into 1 row!
+			{
+				ID: 1, TransactionNo: "TRX-1A", AssignedBuilding: "A12", Status: domain.TransactionStatusHoldReplenishment, CreatedAt: now.Add(-6 * time.Hour),
+				Movements: []*domain.TransactionMovement{{ID: 11, TransactionID: 1, ProductID: 1, TargetQuantity: 10}},
+			},
+			{
+				ID: 2, TransactionNo: "TRX-1B", AssignedBuilding: "", Status: domain.TransactionStatusHoldReplenishment, CreatedAt: now.Add(-5 * time.Hour),
+				Movements: []*domain.TransactionMovement{{ID: 12, TransactionID: 2, ProductID: 1, TargetQuantity: 5}},
+			},
+			{
+				ID: 3, TransactionNo: "TRX-2", AssignedBuilding: "A12", Status: domain.TransactionStatusHoldReplenishment, CreatedAt: now.Add(-4 * time.Hour),
+				Movements: []*domain.TransactionMovement{{ID: 13, TransactionID: 3, ProductID: 2, TargetQuantity: 10}},
+			},
+			{
+				ID: 4, TransactionNo: "TRX-3", AssignedBuilding: "", Status: domain.TransactionStatusHoldReplenishment, CreatedAt: now.Add(-3 * time.Hour),
+				Movements: []*domain.TransactionMovement{{ID: 14, TransactionID: 4, ProductID: 3, TargetQuantity: 8}},
+			},
+			{
+				ID: 5, TransactionNo: "TRX-4", AssignedBuilding: "A12", Status: domain.TransactionStatusHoldReplenishment, CreatedAt: now.Add(-2 * time.Hour),
+				Movements: []*domain.TransactionMovement{{ID: 15, TransactionID: 5, ProductID: 4, TargetQuantity: 6}},
+			},
+		},
+	}
+
+	productRepo := &replMockProductRepo{
+		products: map[int]catalog_domain.Product{
+			1: {BaseEntity: kernel.BaseEntity{ID: 1}, SKU: "SKU-SLOTTED", Name: "Slotted Valve"},
+			2: {BaseEntity: kernel.BaseEntity{ID: 2}, SKU: "SKU-LIVE", Name: "Live Display Fitting"},
+			3: {BaseEntity: kernel.BaseEntity{ID: 3}, SKU: "SKU-HIST", Name: "Sold-Out Historical SKU"},
+			4: {BaseEntity: kernel.BaseEntity{ID: 4}, SKU: "SKU-NEW", Name: "Unslotted New SKU"},
+		},
+	}
+
+	svc := usecase.NewReplenishmentService(&mockTxManager{}, trxRepo, locRepo, &replMockStockRepo{}, slotRepo, productRepo, nil, nil)
+
+	res, err := svc.GetQueue(ctx, inventory_dto.ReplenishmentQueueFilter{Tab: domain.ReplenishmentTabReady})
+	if err != nil {
+		t.Fatalf("GetQueue failed: %v", err)
+	}
+	if len(res.Items) != 4 {
+		t.Fatalf("expected 4 unified ready SKUs, got %d", len(res.Items))
+	}
+
+	// TargetBuildings must list named Display buildings ASC and UNASSIGNED last
+	wantBuildings := []string{"A20", "A21", "UNASSIGNED"}
+	if len(res.TargetBuildings) != len(wantBuildings) {
+		t.Fatalf("TargetBuildings mismatch: got %v, want %v", res.TargetBuildings, wantBuildings)
+	}
+	for i := range wantBuildings {
+		if res.TargetBuildings[i] != wantBuildings[i] {
+			t.Fatalf("TargetBuildings[%d] mismatch: got %q, want %q", i, res.TargetBuildings[i], wantBuildings[i])
+		}
+	}
+
+	bySKU := make(map[string]domain.ReplenishmentSKUItem, len(res.Items))
+	for _, it := range res.Items {
+		bySKU[it.SKU] = it
+	}
+
+	// Tier 1: SLOTTED in A21-2, unified 2 orders (10+5=15)
+	s1 := bySKU["SKU-SLOTTED"]
+	if s1.Key != "1" || s1.TotalHeldQty != 15 || s1.DeficitQty != 15 || s1.AffectedOrderCount != 2 ||
+		s1.TargetWarehouse != "A21" || s1.HomeDisplayConfidence != domain.HomeDisplayConfidenceSlotted ||
+		s1.RecommendedDisplayLocationID == nil || *s1.RecommendedDisplayLocationID != 212 || !s1.DisplayTargets[0].IsSlotted {
+		t.Fatalf("unexpected Tier 1 SLOTTED item: %+v", s1)
+	}
+
+	// Tier 2: INFERRED from live Display stock in A20-1
+	s2 := bySKU["SKU-LIVE"]
+	if s2.TargetWarehouse != "A20" || s2.HomeDisplayConfidence != domain.HomeDisplayConfidenceInferred ||
+		s2.RecommendedDisplayLocationID == nil || *s2.RecommendedDisplayLocationID != 201 {
+		t.Fatalf("unexpected Tier 2 INFERRED live item: %+v", s2)
+	}
+
+	// Tier 3: INFERRED from most recent zero-balance history row (A20-2 over A19-1)
+	s3 := bySKU["SKU-HIST"]
+	if s3.TargetWarehouse != "A20" || s3.HomeDisplayConfidence != domain.HomeDisplayConfidenceInferred ||
+		s3.RecommendedDisplayLocationID == nil || *s3.RecommendedDisplayLocationID != 202 {
+		t.Fatalf("unexpected Tier 3 INFERRED history item: %+v", s3)
+	}
+
+	// Tier 5: UNASSIGNED -> RecommendedDisplayLocationID MUST be nil
+	s4 := bySKU["SKU-NEW"]
+	if s4.TargetWarehouse != domain.ReplenishmentUnassignedWarehouse ||
+		s4.HomeDisplayConfidence != domain.HomeDisplayConfidenceUnassigned ||
+		s4.RecommendedDisplayLocationID != nil {
+		t.Fatalf("unexpected Tier 5 UNASSIGNED item: %+v", s4)
+	}
+
+	// Destination building filter (Building="A20") returns SKU-LIVE and SKU-HIST
+	a20Res, err := svc.GetQueue(ctx, inventory_dto.ReplenishmentQueueFilter{Tab: domain.ReplenishmentTabReady, Building: "A20"})
+	if err != nil {
+		t.Fatalf("GetQueue Building=A20 failed: %v", err)
+	}
+	if len(a20Res.Items) != 2 {
+		t.Fatalf("expected 2 items for Building=A20, got %+v", a20Res.Items)
+	}
+}
+
+func TestReplenishmentService_ExecuteTransfer_GlobalFIFOCrossLegacyBuildingAndInlineSlotOnTouch(t *testing.T) {
+	ctx := context.Background()
+	now := time.Date(2026, 12, 8, 9, 0, 0, 0, time.UTC)
+
+	locRepo := &replMockLocRepo{
+		locations: []domain.Location{
+			{ImmutableEntity: kernel.ImmutableEntity{ID: 121}, Code: "A12 - 2", Building: "A12", Floor: intPtr(2), Purpose: "WAREHOUSE", IsActive: true, IsFulfillmentSource: false},
+			{ImmutableEntity: kernel.ImmutableEntity{ID: 201}, Code: "A20 - 1", Building: "A20", Floor: intPtr(1), Purpose: "DISPLAY", IsActive: true, IsFulfillmentSource: true},
+		},
+		stocks: []domain.ProductLocationStock{
+			// Post-transfer available Display stock = 15 pcs
+			{ProductID: 10, LocationID: 201, AvailableQuantity: 15},
+		},
+	}
+	stockRepo := &replMockStockRepo{
+		balances: map[[2]int]*domain.StockLocation{
+			{10, 121}: {ProductID: 10, LocationID: 121, Quantity: 50, ReservedQuantity: 0},
+		},
+	}
+	slotRepo := &replMockSlotRepo{}
+	trxRepo := &replMockTrxRepo{
+		heldTxs: []domain.StockTransaction{
+			{
+				ID: 1, TransactionNo: "TRX-LEGACY-A12", AssignedBuilding: "A12", Status: domain.TransactionStatusHoldReplenishment, CreatedAt: now.Add(-4 * time.Hour),
+				Movements: []*domain.TransactionMovement{{ID: 101, TransactionID: 1, ProductID: 10, TargetQuantity: 10}},
+			},
+			{
+				ID: 2, TransactionNo: "TRX-GLOBAL-EMPTY", AssignedBuilding: "", Status: domain.TransactionStatusHoldReplenishment, CreatedAt: now.Add(-1 * time.Hour),
+				Movements: []*domain.TransactionMovement{{ID: 102, TransactionID: 2, ProductID: 10, TargetQuantity: 5}},
+			},
+		},
+	}
+	productRepo := &replMockProductRepo{
+		products: map[int]catalog_domain.Product{
+			10: {BaseEntity: kernel.BaseEntity{ID: 10}, SKU: "PP0003549"},
+		},
+	}
+
+	svc := usecase.NewReplenishmentService(&mockTxManager{}, trxRepo, locRepo, stockRepo, slotRepo, productRepo, nil, nil)
+
+	// Guard: partial inline slot payload (Room without Rack) is rejected before mutating stock
+	if _, err := svc.ExecuteTransfer(ctx, 7, inventory_dto.ReplenishmentTransferRequest{
+		ProductID:      10,
+		FromLocationID: 121,
+		ToLocationID:   201,
+		Quantity:       15,
+		SlotRoom:       "R.VALVE",
+	}); !errors.Is(err, domain.ErrSlotRackRequired) {
+		t.Fatalf("expected ErrSlotRackRequired for partial inline slot, got %v", err)
+	}
+
+	tier := "T2"
+	res, err := svc.ExecuteTransfer(ctx, 7, inventory_dto.ReplenishmentTransferRequest{
+		ProductID:      10,
+		FromLocationID: 121,
+		ToLocationID:   201,
+		Quantity:       15,
+		SlotRoom:       "R.VALVE",
+		SlotRack:       "V-01",
+		SlotTier:       &tier,
+	})
+	if err != nil {
+		t.Fatalf("ExecuteTransfer failed: %v", err)
+	}
+
+	// Both legacy A12 and empty/GLOBAL orders release in global FIFO order
+	if res.TargetWarehouse != "A20" || res.ReleasedOrderCount != 2 || res.RemainingHeldCount != 0 {
+		t.Fatalf("expected TargetWarehouse=A20 and 2 orders released globally, got %+v", res)
+	}
+	if res.ReleasedOrders[0] != "TRX-LEGACY-A12" || res.ReleasedOrders[1] != "TRX-GLOBAL-EMPTY" {
+		t.Fatalf("expected strict FIFO release order across legacy buildings, got %+v", res.ReleasedOrders)
+	}
+
+	// Inline Slot-on-Touch persisted primary slot and INITIAL_ASSIGN audit log
+	if len(slotRepo.slots) != 1 || slotRepo.slots[0].LocationID != 201 || !slotRepo.slots[0].IsPrimary || slotRepo.slots[0].FormattedCoordinate != "R.VALVE - V-01 - T2" {
+		t.Fatalf("expected 1 primary slot R.VALVE - V-01 - T2 on loc 201, got %+v", slotRepo.slots)
+	}
+	if len(slotRepo.logs) != 1 || slotRepo.logs[0].Action != domain.SlotActionInitialAssign {
+		t.Fatalf("expected 1 INITIAL_ASSIGN slot log, got %+v", slotRepo.logs)
+	}
+}
+
+func TestReplenishmentService_ReconcileAnomalies_AnySKUMatchByHomeDisplayBuilding(t *testing.T) {
+	ctx := context.Background()
+	now := time.Now()
+
+	locRepo := &replMockLocRepo{
+		locations: []domain.Location{
+			{ImmutableEntity: kernel.ImmutableEntity{ID: 191}, Code: "A19 - 1", Building: "A19", Purpose: "DISPLAY", IsActive: true, IsFulfillmentSource: true},
+			{ImmutableEntity: kernel.ImmutableEntity{ID: 201}, Code: "A20 - 1", Building: "A20", Purpose: "DISPLAY", IsActive: true, IsFulfillmentSource: true},
+		},
+		stocks: []domain.ProductLocationStock{
+			{ProductID: 1, LocationID: 191, AvailableQuantity: 20}, // SKU-A in A19
+			{ProductID: 2, LocationID: 201, AvailableQuantity: 20}, // SKU-B in A20
+			{ProductID: 3, LocationID: 201, AvailableQuantity: 20}, // SKU-C in A20
+		},
+	}
+
+	trxRepo := &replMockTrxRepo{
+		heldTxs: []domain.StockTransaction{
+			// Cross-building order (SKU-A in A19 + SKU-B in A20) -> matches TargetWarehouse="A19" (any-SKU match)
+			{
+				ID: 1, TransactionNo: "TRX-CROSS", AssignedBuilding: "", Status: domain.TransactionStatusHoldReplenishment, CreatedAt: now.Add(-2 * time.Hour),
+				Movements: []*domain.TransactionMovement{
+					{ID: 11, TransactionID: 1, ProductID: 1, TargetQuantity: 3},
+					{ID: 12, TransactionID: 1, ProductID: 2, TargetQuantity: 2},
+				},
+			},
+			// A20-only order -> untouched when reconciling TargetWarehouse="A19"
+			{
+				ID: 2, TransactionNo: "TRX-A20-ONLY", AssignedBuilding: "", Status: domain.TransactionStatusHoldReplenishment, CreatedAt: now.Add(-1 * time.Hour),
+				Movements: []*domain.TransactionMovement{
+					{ID: 21, TransactionID: 2, ProductID: 3, TargetQuantity: 4},
+				},
+			},
+		},
+	}
+
+	productRepo := &replMockProductRepo{
+		products: map[int]catalog_domain.Product{
+			1: {BaseEntity: kernel.BaseEntity{ID: 1}, SKU: "SKU-A"},
+			2: {BaseEntity: kernel.BaseEntity{ID: 2}, SKU: "SKU-B"},
+			3: {BaseEntity: kernel.BaseEntity{ID: 3}, SKU: "SKU-C"},
+		},
+	}
+
+	svc := usecase.NewReplenishmentService(&mockTxManager{}, trxRepo, locRepo, &replMockStockRepo{}, nil, productRepo, nil, nil)
+
+	res, err := svc.ReconcileAnomalies(ctx, inventory_dto.ReplenishmentReconcileRequest{TargetWarehouse: "A19"})
+	if err != nil {
+		t.Fatalf("ReconcileAnomalies TargetWarehouse=A19 failed: %v", err)
+	}
+	if res.ReleasedOrderCount != 1 || res.ReleasedOrders[0] != "TRX-CROSS" || res.RemainingHeldCount != 0 {
+		t.Fatalf("expected only TRX-CROSS released for A19 filter, got %+v", res)
+	}
+	if trxRepo.heldTxs[1].Status != domain.TransactionStatusHoldReplenishment {
+		t.Fatalf("expected TRX-A20-ONLY to remain held, got status=%s", trxRepo.heldTxs[1].Status)
 	}
 }

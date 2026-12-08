@@ -438,11 +438,22 @@ export function buildGroupedPickList(items: ReplenishmentSKUItem[]): PickListSou
       groupsMap.set(groupKey, group)
     }
 
+    const hasKnownHome =
+      item.home_display_confidence === 'SLOTTED' ||
+      item.home_display_confidence === 'INFERRED' ||
+      (typeof item.recommended_display_location_id === 'number' && item.recommended_display_location_id > 0)
+    const recommendedDisplay = hasKnownHome
+      ? item.display_targets.find(tgt => tgt.location_id === item.recommended_display_location_id) ??
+        item.display_targets[0]
+      : undefined
+
     group.items.push({
       sku: item.sku,
       productName: item.product_name,
       coordinate: primarySource?.primary_coordinate || '-',
       targetWarehouse: item.target_warehouse,
+      targetDisplayCode: recommendedDisplay?.location_code || '',
+      targetDisplayCoordinate: recommendedDisplay?.primary_coordinate || '',
       deficitQty: item.deficit_qty,
       sourceAvailableQty: primarySource?.available_quantity ?? 0
     })
@@ -631,8 +642,10 @@ export function useReplenishment() {
     errorMessage.value = null
 
     try {
-      const building = targetWarehouse?.trim() || undefined
-      const res = await wmsApi.fetchReplenishmentQueue({
+      const normalizedBuilding = targetWarehouse?.trim()
+      const building =
+        normalizedBuilding && normalizedBuilding !== 'UNASSIGNED' ? normalizedBuilding : undefined
+      let res = await wmsApi.fetchReplenishmentQueue({
         tab: 'all',
         search: trimmedSku,
         building
@@ -642,7 +655,20 @@ export function useReplenishment() {
       }
 
       const skuLower = trimmedSku.toLowerCase()
-      const exactMatches = (res.items ?? []).filter(item => item.sku.toLowerCase() === skuLower)
+      let exactMatches = (res.items ?? []).filter(item => item.sku.toLowerCase() === skuLower)
+      let usedCrossBuildingFallback = false
+      if (exactMatches.length === 0 && building) {
+        res = await wmsApi.fetchReplenishmentQueue({
+          tab: 'all',
+          search: trimmedSku
+        })
+        if (seq !== latestQueueRequestSeq) {
+          return { found: false }
+        }
+        exactMatches = (res.items ?? []).filter(item => item.sku.toLowerCase() === skuLower)
+        usedCrossBuildingFallback = true
+      }
+
       if (exactMatches.length === 0) {
         toast(t('wms.replenishment.blocker_resolved_toast', { sku: trimmedSku }), 'info')
         await loadQueue()
@@ -650,7 +676,7 @@ export function useReplenishment() {
       }
 
       const sortedMatches = [...exactMatches].sort((a, b) => {
-        if (building) {
+        if (building && !usedCrossBuildingFallback) {
           const aExactWh = a.target_warehouse === building ? 0 : 1
           const bExactWh = b.target_warehouse === building ? 0 : 1
           if (aExactWh !== bExactWh) return aExactWh - bExactWh
@@ -661,7 +687,7 @@ export function useReplenishment() {
 
       activeTab.value = matched.status
       searchQuery.value = trimmedSku
-      selectedTargetBuilding.value = building ?? ''
+      selectedTargetBuilding.value = usedCrossBuildingFallback ? '' : (building ?? '')
       selectedSourceFloor.value = ''
       resetSort()
       currentPage.value = 1
@@ -726,9 +752,11 @@ export function useReplenishment() {
     try {
       const res = await wmsApi.executeReplenishmentTransfer(payload)
       const targetLabel =
-        !res.target_warehouse || res.target_warehouse === 'GLOBAL'
-          ? t('wms.replenishment.warehouse_global')
-          : res.target_warehouse
+        res.target_warehouse === 'UNASSIGNED'
+          ? t('wms.replenishment.warehouse_unassigned')
+          : !res.target_warehouse || res.target_warehouse === 'GLOBAL'
+            ? t('wms.replenishment.warehouse_global')
+            : res.target_warehouse
 
       const skippedBlocked = res.skipped_blocked_order_count ?? 0
       const blockersText = (res.blocking_skus ?? []).join(', ')
@@ -760,7 +788,7 @@ export function useReplenishment() {
         playAudioAlert('success')
       }
 
-      const transferredKey = activeKey || `${payload.product_id}::${payload.target_warehouse || 'GLOBAL'}`
+      const transferredKey = activeKey || String(payload.product_id)
       closeTransferDrawer()
 
       if (res.remaining_held_count === 0) {
@@ -931,18 +959,28 @@ export function useReplenishment() {
     const sectionsHtml = grouped
       .map(grp => {
         const rowsHtml = grp.items
-          .map(
-            row => `
+          .map(row => {
+            const targetBase =
+              row.targetDisplayCode ||
+              (row.targetWarehouse === 'UNASSIGNED'
+                ? t('wms.replenishment.warehouse_unassigned')
+                : row.targetWarehouse === 'GLOBAL'
+                  ? t('wms.replenishment.warehouse_global')
+                  : row.targetWarehouse)
+            const targetFull = row.targetDisplayCoordinate
+              ? `${targetBase} • ${row.targetDisplayCoordinate}`
+              : targetBase
+            return `
             <tr>
               <td style="font-family: monospace; font-weight: 700;">${escapeHtml(row.sku)}</td>
               <td>${escapeHtml(row.productName || '-')}</td>
               <td>${escapeHtml(row.coordinate)}</td>
-              <td>${escapeHtml(row.targetWarehouse)}</td>
+              <td>${escapeHtml(targetFull)}</td>
               <td style="text-align: right; font-weight: 700;">${row.deficitQty} pcs</td>
               <td style="text-align: right;">${row.sourceAvailableQty} pcs</td>
             </tr>
           `
-          )
+          })
           .join('')
 
         const floorBadge = grp.floor !== null ? ` • Lt. ${grp.floor}` : ''

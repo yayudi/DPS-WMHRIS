@@ -1,5 +1,7 @@
 package domain
 
+import "time"
+
 // Replenishment tab classifications returned by the SKU-centric replenishment queue.
 const (
 	ReplenishmentTabReady    = "ready"
@@ -7,6 +9,17 @@ const (
 	ReplenishmentTabAnomaly  = "anomaly"
 	ReplenishmentTabBlocked  = "blocked"
 )
+
+// Home display resolution confidence levels for unified multi-building display routing.
+const (
+	HomeDisplayConfidenceSlotted     = "SLOTTED"
+	HomeDisplayConfidenceInferred    = "INFERRED"
+	HomeDisplayConfidenceZoneDefault = "ZONE_DEFAULT"
+	HomeDisplayConfidenceUnassigned  = "UNASSIGNED"
+)
+
+// ReplenishmentUnassignedWarehouse identifies a SKU with no resolved home Display building.
+const ReplenishmentUnassignedWarehouse = "UNASSIGNED"
 
 // SuggestedReplenishmentSource represents a storage rack with available stock for manual replenishment.
 type SuggestedReplenishmentSource struct {
@@ -49,8 +62,10 @@ type ReplenishmentLocationOption struct {
 	Building          string `json:"building"`
 	Floor             *int   `json:"floor"`
 	Purpose           string `json:"purpose"`
-	AvailableQuantity int    `json:"available_quantity"`
-	PrimaryCoordinate string `json:"primary_coordinate,omitempty"`
+	AvailableQuantity int        `json:"available_quantity"`
+	PrimaryCoordinate string     `json:"primary_coordinate,omitempty"`
+	IsSlotted         bool       `json:"is_slotted"`
+	LastUpdatedAt     *time.Time `json:"-"`
 }
 
 // AffectedOrderSummary describes one held order contributing demand to an aggregated replenishment SKU row.
@@ -82,8 +97,10 @@ type ReplenishmentSKUItem struct {
 	ProductID            uint                          `json:"product_id"`
 	SKU                  string                        `json:"sku"`
 	ProductName          string                        `json:"product_name"`
-	TargetWarehouse      string                        `json:"target_warehouse"`
-	TotalHeldQty         int                           `json:"total_held_qty"`
+	TargetWarehouse              string                        `json:"target_warehouse"`
+	HomeDisplayConfidence        string                        `json:"home_display_confidence,omitempty"`
+	RecommendedDisplayLocationID *int                          `json:"recommended_display_location_id,omitempty"`
+	TotalHeldQty                 int                           `json:"total_held_qty"`
 	DisplayAvailableQty  int                           `json:"display_available_qty"`
 	DeficitQty           int                           `json:"deficit_qty"`
 	TotalStorageQty      int                           `json:"total_storage_qty"`

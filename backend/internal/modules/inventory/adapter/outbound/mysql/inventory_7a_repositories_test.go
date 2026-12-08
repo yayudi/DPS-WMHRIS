@@ -140,6 +140,80 @@ func TestLocationRepository_CoalesceActiveFilterTxAndGuards(t *testing.T) {
 	}
 }
 
+func TestLocationRepository_MultiBuildingDisplayAndReservedQueries(t *testing.T) {
+	now := time.Now().UTC().Truncate(time.Second)
+
+	st := &invStubState{
+		queryFn: func(query string, _ []driver.NamedValue) (driver.Rows, error) {
+			switch {
+			case strings.Contains(query, "COALESCE(SUM(reserved_quantity), 0)"):
+				return &invStubRows{
+					cols: []string{"total"},
+					data: [][]driver.Value{{int64(14)}},
+				}, nil
+			case strings.Contains(query, "sl.updated_at"):
+				return &invStubRows{
+					cols: []string{"product_id", "location_id", "quantity", "reserved_quantity", "updated_at"},
+					data: [][]driver.Value{
+						{int64(10), int64(20), int64(0), int64(0), now},
+						{int64(10), int64(21), int64(5), int64(5), now.Add(-time.Hour)},
+					},
+				}, nil
+			case strings.Contains(query, "sl.quantity AS available_quantity"):
+				return &invStubRows{
+					cols: []string{"location_id", "available_quantity"},
+					data: [][]driver.Value{{int64(21), int64(5)}},
+				}, nil
+			default:
+				return &invStubRows{}, nil
+			}
+		},
+	}
+
+	db := openInventoryStubDB(t, st)
+	repo := NewLocationRepository(db)
+	txMgr := database.NewTransactionManager(db)
+	ctx := context.Background()
+
+	// 1. FindFulfillmentSourcePhysicalStock queries physical sl.quantity > 0 without subtracting reserved_quantity
+	phys, err := repo.FindFulfillmentSourcePhysicalStock(ctx, 10)
+	if err != nil || len(phys) != 1 || phys[0].LocationID != 21 || phys[0].AvailableQuantity != 5 {
+		t.Fatalf("FindFulfillmentSourcePhysicalStock failed: phys=%+v err=%v", phys, err)
+	}
+	physQ := st.recorded[0].query
+	if !strings.Contains(physQ, "sl.quantity > 0") || strings.Contains(physQ, "reserved_quantity") || !strings.Contains(physQ, "l.is_fulfillment_source = 1") {
+		t.Fatalf("unexpected FindFulfillmentSourcePhysicalStock query: %s", physQ)
+	}
+
+	// 2. FindDisplayLocationHistoryByProducts short-circuits empty slice and returns zero-balance rows
+	emptyHist, err := repo.FindDisplayLocationHistoryByProducts(ctx, nil)
+	if err != nil || len(emptyHist) != 0 {
+		t.Fatalf("expected empty history for nil input, got len=%d err=%v", len(emptyHist), err)
+	}
+	hist, err := repo.FindDisplayLocationHistoryByProducts(ctx, []int{10})
+	if err != nil || len(hist) != 2 || hist[0].Quantity != 0 || hist[1].ReservedQuantity != 5 {
+		t.Fatalf("FindDisplayLocationHistoryByProducts failed: hist=%+v err=%v", hist, err)
+	}
+	histQ := st.recorded[1].query
+	if !strings.Contains(histQ, "l.is_fulfillment_source = 1") || !strings.Contains(histQ, "sl.updated_at DESC") {
+		t.Fatalf("unexpected FindDisplayLocationHistoryByProducts query: %s", histQ)
+	}
+
+	// 3. GetReservedStockTotalByLocation executes inside active tx
+	var totalReserved int
+	err = txMgr.WithTransaction(ctx, func(txCtx context.Context) error {
+		var qErr error
+		totalReserved, qErr = repo.GetReservedStockTotalByLocation(txCtx, 21)
+		return qErr
+	})
+	if err != nil || totalReserved != 14 {
+		t.Fatalf("GetReservedStockTotalByLocation failed: total=%d err=%v", totalReserved, err)
+	}
+	if !st.recorded[2].inTx {
+		t.Fatalf("expected GetReservedStockTotalByLocation to run inside active transaction")
+	}
+}
+
 func TestSlotRepository_DeleteAndPrimaryGuards(t *testing.T) {
 	existsCount := int64(0)
 	delAffected := int64(0)

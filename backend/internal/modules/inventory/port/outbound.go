@@ -28,9 +28,12 @@ type LocationRepository interface {
 	FindBestStock(ctx context.Context, productID int, qtyNeeded int, purpose string) (*int, error)
 	FindAvailableStockLocations(ctx context.Context, productID int, purpose string, building string) ([]domain.AvailableLocationStock, error)
 	FindFulfillmentSourceStock(ctx context.Context, productID int) ([]domain.AvailableLocationStock, error)
+	FindFulfillmentSourcePhysicalStock(ctx context.Context, productID int) ([]domain.AvailableLocationStock, error)
 	FindFulfillmentSourceStockForUpdate(ctx context.Context, productIDs []int) (map[int][]domain.AvailableLocationStock, error)
 	FindReplenishmentCandidateStock(ctx context.Context, productID int) ([]domain.AvailableLocationStock, error)
 	FindAvailableStockByProducts(ctx context.Context, productIDs []int) ([]domain.ProductLocationStock, error)
+	FindDisplayLocationHistoryByProducts(ctx context.Context, productIDs []int) ([]domain.ProductDisplayHistory, error)
+	GetReservedStockTotalByLocation(ctx context.Context, locationID int) (int, error)
 	UpdateFulfillmentSourceFlag(ctx context.Context, locationID int, isFulfillmentSource bool) error
 	IncrementStock(ctx context.Context, productID int, locationID int, qty int) error
 	DeductStock(ctx context.Context, productID int, locationID int, qty int) error

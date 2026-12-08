@@ -1,5 +1,7 @@
 export type ReplenishmentTab = 'ready' | 'shortage' | 'anomaly' | 'blocked'
 
+export type HomeDisplayConfidence = 'SLOTTED' | 'INFERRED' | 'ZONE_DEFAULT' | 'UNASSIGNED'
+
 export interface ReplenishmentLocationOption {
   location_id: number
   location_code: string
@@ -9,6 +11,7 @@ export interface ReplenishmentLocationOption {
   purpose: string
   available_quantity: number
   primary_coordinate?: string
+  is_slotted?: boolean
 }
 
 export interface AffectedOrderSummary {
@@ -38,6 +41,8 @@ export interface ReplenishmentSKUItem {
   sku: string
   product_name: string
   target_warehouse: string
+  home_display_confidence?: HomeDisplayConfidence
+  recommended_display_location_id?: number | null
   total_held_qty: number
   display_available_qty: number
   deficit_qty: number
@@ -94,6 +99,9 @@ export interface ReplenishmentTransferPayload {
   quantity: number
   target_warehouse?: string
   notes?: string
+  slot_room?: string
+  slot_rack?: string
+  slot_tier?: string
 }
 
 export interface ReplenishmentTransferResult {
@@ -153,6 +161,8 @@ export interface PickListSourceGroup {
     productName: string
     coordinate: string
     targetWarehouse: string
+    targetDisplayCode?: string
+    targetDisplayCoordinate?: string
     deficitQty: number
     sourceAvailableQty: number
   }>

@@ -1,6 +1,8 @@
 package domain
 
 import (
+	"time"
+
 	"github.com/dps-wmhris/backend/internal/shared/kernel"
 )
 
@@ -28,4 +30,13 @@ type ProductLocationStock struct {
 	ProductID         int `db:"product_id" json:"product_id"`
 	LocationID        int `db:"location_id" json:"location_id"`
 	AvailableQuantity int `db:"available_quantity" json:"available_quantity"`
+}
+
+// ProductDisplayHistory represents a live or zero-balance display stock_locations row used for Home Display inference.
+type ProductDisplayHistory struct {
+	ProductID        int       `db:"product_id" json:"product_id"`
+	LocationID       int       `db:"location_id" json:"location_id"`
+	Quantity         int       `db:"quantity" json:"quantity"`
+	ReservedQuantity int       `db:"reserved_quantity" json:"reserved_quantity"`
+	UpdatedAt        time.Time `db:"updated_at" json:"updated_at"`
 }

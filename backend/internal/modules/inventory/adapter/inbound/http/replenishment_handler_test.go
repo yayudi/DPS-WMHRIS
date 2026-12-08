@@ -106,13 +106,13 @@ func TestReplenishmentHandler_AuthValidationAndContracts(t *testing.T) {
 		t.Fatalf("expected 400 on quantity=0, got %d", w.Code)
 	}
 
-	// Transfer valid payload -> 200
+	// Transfer valid payload with optional inline Slot-on-Touch -> 200
 	w = httptest.NewRecorder()
-	req = httptest.NewRequest(http.MethodPost, "/wms/replenishment/transfer", bytes.NewBufferString(`{"product_id":10,"from_location_id":2,"to_location_id":1,"quantity":20,"target_warehouse":"A12"}`))
+	req = httptest.NewRequest(http.MethodPost, "/wms/replenishment/transfer", bytes.NewBufferString(`{"product_id":10,"from_location_id":2,"to_location_id":1,"quantity":20,"target_warehouse":"A20","slot_room":"R.VALVE","slot_rack":"V-01","slot_tier":"T2"}`))
 	req.Header.Set("Content-Type", "application/json")
 	rAuth.ServeHTTP(w, req)
-	if w.Code != http.StatusOK || uc.lastUserID != 19 || uc.lastTransfer.Quantity != 20 {
-		t.Fatalf("expected 200 on valid transfer, got code=%d body=%s", w.Code, w.Body.String())
+	if w.Code != http.StatusOK || uc.lastUserID != 19 || uc.lastTransfer.Quantity != 20 || uc.lastTransfer.SlotRoom != "R.VALVE" || uc.lastTransfer.SlotRack != "V-01" || uc.lastTransfer.SlotTier == nil || *uc.lastTransfer.SlotTier != "T2" {
+		t.Fatalf("expected 200 on valid transfer with inline slot, got code=%d req=%+v body=%s", w.Code, uc.lastTransfer, w.Body.String())
 	}
 	var trResp struct {
 		Success bool                             `json:"success"`

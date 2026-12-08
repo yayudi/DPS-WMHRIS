@@ -39,19 +39,22 @@ type BatchExecuteResult struct {
 // ReplenishmentQueueFilter holds query filters for the SKU-centric replenishment queue.
 type ReplenishmentQueueFilter struct {
 	Tab         string `form:"tab"`          // ready, shortage, anomaly, blocked
-	Building    string `form:"building"`     // Target warehouse code (or GLOBAL)
+	Building    string `form:"building"`     // Destination Display building code (e.g. A19, A20, A21, or UNASSIGNED)
 	SourceFloor string `form:"source_floor"` // Source storage floor facet key (e.g. DUTA|4) or building
 	Search      string `form:"search"`       // SKU, product name, or order reference/transaction number
 }
 
 // ReplenishmentTransferRequest defines the payload for single-step STORAGE -> DISPLAY direct transfer with FIFO auto-release.
 type ReplenishmentTransferRequest struct {
-	ProductID       int    `json:"product_id" binding:"required,gt=0"`
-	FromLocationID  int    `json:"from_location_id" binding:"required,gt=0"`
-	ToLocationID    int    `json:"to_location_id" binding:"required,gt=0"`
-	Quantity        int    `json:"quantity" binding:"required,gt=0"`
-	TargetWarehouse string `json:"target_warehouse"`
-	Notes           string `json:"notes"`
+	ProductID       int     `json:"product_id" binding:"required,gt=0"`
+	FromLocationID  int     `json:"from_location_id" binding:"required,gt=0"`
+	ToLocationID    int     `json:"to_location_id" binding:"required,gt=0"`
+	Quantity        int     `json:"quantity" binding:"required,gt=0"`
+	TargetWarehouse string  `json:"target_warehouse"`
+	Notes           string  `json:"notes"`
+	SlotRoom        string  `json:"slot_room"`
+	SlotRack        string  `json:"slot_rack"`
+	SlotTier        *string `json:"slot_tier"`
 }
 
 // ReplenishmentReconcileRequest defines optional targeting for reconciling zero-deficit held orders.

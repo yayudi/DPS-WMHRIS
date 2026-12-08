@@ -135,6 +135,16 @@ func (s *locationServiceImpl) UpdateLocation(ctx context.Context, userID int, lo
 			isActive = *req.IsActive
 		}
 
+		if existing.IsFulfillmentSource && (!isFulfillment || (existing.IsActive && !isActive)) {
+			reservedQty, err := s.locationRepo.GetReservedStockTotalByLocation(txCtx, locationID)
+			if err != nil {
+				return err
+			}
+			if reservedQty > 0 {
+				return domain.NewLocationHasReservedStockError(reservedQty)
+			}
+		}
+
 		location := &domain.Location{
 			ImmutableEntity:     kernel.ImmutableEntity{ID: locationID},
 			Code:                code,
@@ -190,6 +200,16 @@ func (s *locationServiceImpl) ToggleFulfillmentSource(ctx context.Context, userI
 		}
 		if err := domain.ValidateFulfillmentSourcePurpose(loc.Purpose, isFulfillmentSource); err != nil {
 			return err
+		}
+
+		if loc.IsFulfillmentSource && !isFulfillmentSource {
+			reservedQty, err := s.locationRepo.GetReservedStockTotalByLocation(txCtx, locationID)
+			if err != nil {
+				return err
+			}
+			if reservedQty > 0 {
+				return domain.NewLocationHasReservedStockError(reservedQty)
+			}
 		}
 
 		if err := s.locationRepo.UpdateFulfillmentSourceFlag(txCtx, locationID, isFulfillmentSource); err != nil {

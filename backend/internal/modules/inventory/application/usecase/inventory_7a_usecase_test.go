@@ -19,11 +19,13 @@ import (
 type mockLocationRepo7A struct {
 	inventory_port.LocationRepository
 	byID             map[int]*domain.Location
+	reservedByLoc    map[int]int
 	createErr        error
 	updateErr        error
 	softDeleteErr    error
 	toggleErr        error
 	toggledFlag      bool
+	toggleCalls      int
 	createdLocations []*domain.Location
 }
 
@@ -65,8 +67,16 @@ func (m *mockLocationRepo7A) SoftDelete(_ context.Context, _ int) error {
 }
 
 func (m *mockLocationRepo7A) UpdateFulfillmentSourceFlag(_ context.Context, _ int, flag bool) error {
+	m.toggleCalls++
 	m.toggledFlag = flag
 	return m.toggleErr
+}
+
+func (m *mockLocationRepo7A) GetReservedStockTotalByLocation(_ context.Context, locationID int) (int, error) {
+	if m.reservedByLoc == nil {
+		return 0, nil
+	}
+	return m.reservedByLoc[locationID], nil
 }
 
 func (m *mockLocationRepo7A) GetStockSample(_ context.Context, _ int) ([]inventory_dto.StockSampleResponse, error) {
@@ -218,6 +228,69 @@ func TestLocationUseCase_ValidationTxDuplicateAndNotFound(t *testing.T) {
 	}
 	if err := uc.DeleteLocation(ctx, 1, 999); !errors.Is(err, domain.ErrLocationNotFound) {
 		t.Fatalf("expected ErrLocationNotFound on missing delete, got %v", err)
+	}
+}
+
+func TestLocationUseCase_ReservedStockCutoverGuard(t *testing.T) {
+	ctx := context.Background()
+	txMgr := &mockSCTxManager{}
+	bus := &mockAuditEventBus{}
+	repo := &mockLocationRepo7A{
+		byID: map[int]*domain.Location{
+			1: {ImmutableEntity: kernel.ImmutableEntity{ID: 1}, Code: "A12 - 1", Building: "A12", Purpose: "DISPLAY", IsActive: true, IsFulfillmentSource: true},
+		},
+		reservedByLoc: map[int]int{1: 12},
+	}
+	uc := usecase.NewLocationUseCase(txMgr, repo, bus)
+
+	falseVal := false
+	trueVal := true
+
+	// 1. ToggleFulfillmentSource blocks disabling when reserved_quantity > 0
+	err := uc.ToggleFulfillmentSource(ctx, 1, 1, false)
+	if !errors.Is(err, domain.ErrLocationHasReservedStock) {
+		t.Fatalf("expected ErrLocationHasReservedStock on toggle disable, got %v", err)
+	}
+	var appErr *apperror.AppError
+	if !errors.As(err, &appErr) || appErr.Params["reserved"] != 12 {
+		t.Fatalf("expected AppError with reserved=12 param, got %+v", appErr)
+	}
+	if repo.toggleCalls != 0 {
+		t.Fatalf("expected UpdateFulfillmentSourceFlag not called when blocked, got %d", repo.toggleCalls)
+	}
+
+	// 2. UpdateLocation blocks disabling is_fulfillment_source or is_active while reserved_quantity > 0
+	err = uc.UpdateLocation(ctx, 1, 1, inventory_dto.UpdateLocationRequest{
+		Code: "A12 - 1", Building: "A12", Purpose: "WAREHOUSE", IsActive: &trueVal, IsFulfillmentSource: &falseVal,
+	})
+	if !errors.Is(err, domain.ErrLocationHasReservedStock) {
+		t.Fatalf("expected ErrLocationHasReservedStock on UpdateLocation disable fulfillment, got %v", err)
+	}
+
+	err = uc.UpdateLocation(ctx, 1, 1, inventory_dto.UpdateLocationRequest{
+		Code: "A12 - 1", Building: "A12", Purpose: "DISPLAY", IsActive: &falseVal, IsFulfillmentSource: &trueVal,
+	})
+	if !errors.Is(err, domain.ErrLocationHasReservedStock) {
+		t.Fatalf("expected ErrLocationHasReservedStock on UpdateLocation deactivate fulfillment, got %v", err)
+	}
+
+	// 3. Once reserved stock drains to 0, cutover to WAREHOUSE succeeds
+	repo.reservedByLoc[1] = 0
+	if err := uc.ToggleFulfillmentSource(ctx, 1, 1, false); err != nil {
+		t.Fatalf("expected ToggleFulfillmentSource disable to succeed at 0 reserved, got %v", err)
+	}
+	if repo.toggleCalls != 1 || repo.toggledFlag {
+		t.Fatalf("expected toggle called once with false, got calls=%d flag=%t", repo.toggleCalls, repo.toggledFlag)
+	}
+
+	repo.byID[1].IsFulfillmentSource = true
+	if err := uc.UpdateLocation(ctx, 1, 1, inventory_dto.UpdateLocationRequest{
+		Code: "A12 - 1", Building: "A12", Purpose: "WAREHOUSE", IsActive: &trueVal, IsFulfillmentSource: &falseVal,
+	}); err != nil {
+		t.Fatalf("expected UpdateLocation cutover to succeed at 0 reserved, got %v", err)
+	}
+	if repo.byID[1].IsFulfillmentSource || repo.byID[1].Purpose != "WAREHOUSE" {
+		t.Fatalf("expected updated location to be WAREHOUSE non-fulfillment, got %+v", repo.byID[1])
 	}
 }
 

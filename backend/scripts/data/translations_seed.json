@@ -8825,6 +8825,14 @@
   },
   {
     "module": "master_data",
+    "key": "location.err_has_reserved_stock",
+    "translations": {
+      "en-US": "Cannot disable fulfillment source while {reserved} pcs of stock are still reserved at this location.",
+      "id-ID": "Tidak dapat menonaktifkan sumber fulfillment karena masih ada {reserved} pcs stok yang direservasi di lokasi ini."
+    }
+  },
+  {
+    "module": "master_data",
     "key": "location.err_not_found",
     "translations": {
       "en-US": "Location not found.",
@@ -15033,6 +15041,30 @@
   },
   {
     "module": "wms",
+    "key": "replenishment.confidence_inferred",
+    "translations": {
+      "en-US": "Inferred",
+      "id-ID": "Riwayat"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.confidence_slotted",
+    "translations": {
+      "en-US": "Slotted",
+      "id-ID": "Terslot"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.confidence_zone_default",
+    "translations": {
+      "en-US": "Default Zone",
+      "id-ID": "Zona Default"
+    }
+  },
+  {
+    "module": "wms",
     "key": "replenishment.confirm_move_stock",
     "translations": {
       "en-US": "Confirm Move Stock",
@@ -15041,10 +15073,34 @@
   },
   {
     "module": "wms",
+    "key": "replenishment.dest_coord_label",
+    "translations": {
+      "en-US": "Target Rack",
+      "id-ID": "Rak Tujuan"
+    }
+  },
+  {
+    "module": "wms",
     "key": "replenishment.drawer_title",
     "translations": {
       "en-US": "Move Stock",
       "id-ID": "Pindah Stok"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.drift_warning_body",
+    "translations": {
+      "en-US": "This SKU is normally displayed at {recommended}. Proceeding will place stock at {selected}.",
+      "id-ID": "SKU ini biasa dipajang di {recommended}. Melanjutkan akan menempatkan stok di {selected}."
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.drift_warning_title",
+    "translations": {
+      "en-US": "Different Display floor selected",
+      "id-ID": "Lantai Display berbeda dari biasanya"
     }
   },
   {
@@ -15185,6 +15241,62 @@
   },
   {
     "module": "wms",
+    "key": "replenishment.inline_slot_err_rack",
+    "translations": {
+      "en-US": "Rack is required when assigning a Display rack coordinate.",
+      "id-ID": "Rak wajib diisi jika menetapkan koordinat rak Display."
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.inline_slot_err_room",
+    "translations": {
+      "en-US": "Room is required when assigning a Display rack coordinate.",
+      "id-ID": "Ruang wajib diisi jika menetapkan koordinat rak Display."
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.inline_slot_preview",
+    "translations": {
+      "en-US": "Coordinate preview",
+      "id-ID": "Pratinjau koordinat"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.inline_slot_rack",
+    "translations": {
+      "en-US": "Rack",
+      "id-ID": "Rak"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.inline_slot_room",
+    "translations": {
+      "en-US": "Room",
+      "id-ID": "Ruang"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.inline_slot_tier",
+    "translations": {
+      "en-US": "Tier (Optional)",
+      "id-ID": "Tingkat (Opsional)"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.inline_slot_toggle",
+    "translations": {
+      "en-US": "Assign Display rack coordinate (Optional)",
+      "id-ID": "Tetapkan koordinat rak Display (Opsional)"
+    }
+  },
+  {
+    "module": "wms",
     "key": "replenishment.load_failed",
     "translations": {
       "en-US": "Failed to load replenishment queue",
@@ -15229,6 +15341,22 @@
     "translations": {
       "en-US": "{count} Order",
       "id-ID": "{count} Order"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.order_status_releasable",
+    "translations": {
+      "en-US": "Ready to release",
+      "id-ID": "Siap rilis"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.order_status_waiting_sku",
+    "translations": {
+      "en-US": "Waiting on this SKU",
+      "id-ID": "Menunggu SKU ini"
     }
   },
   {
@@ -15545,6 +15673,22 @@
   },
   {
     "module": "wms",
+    "key": "replenishment.sort_default",
+    "translations": {
+      "en-US": "Default (Priority)",
+      "id-ID": "Default (Prioritas)"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.sort_prefix",
+    "translations": {
+      "en-US": "Sort",
+      "id-ID": "Urutkan"
+    }
+  },
+  {
+    "module": "wms",
     "key": "replenishment.sound_active",
     "translations": {
       "en-US": "Sound Active",
@@ -15769,6 +15913,14 @@
   },
   {
     "module": "wms",
+    "key": "replenishment.unassigned_dest_hint",
+    "translations": {
+      "en-US": "This SKU has no Home Display floor yet. Please choose or scan the destination Display floor explicitly.",
+      "id-ID": "SKU ini belum memiliki lantai Display tetap. Pilih atau scan barcode lantai Display tujuan secara eksplisit."
+    }
+  },
+  {
+    "module": "wms",
     "key": "replenishment.view_detail_btn",
     "translations": {
       "en-US": "View Details",
@@ -15777,10 +15929,138 @@
   },
   {
     "module": "wms",
+    "key": "replenishment.confidence_inferred",
+    "translations": {
+      "en-US": "Inferred",
+      "id-ID": "Riwayat"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.confidence_slotted",
+    "translations": {
+      "en-US": "Slotted",
+      "id-ID": "Terslot"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.confidence_zone_default",
+    "translations": {
+      "en-US": "Default Zone",
+      "id-ID": "Zona Default"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.dest_coord_label",
+    "translations": {
+      "en-US": "Target Rack",
+      "id-ID": "Rak Tujuan"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.drift_warning_body",
+    "translations": {
+      "en-US": "This SKU is normally displayed at {recommended}. Proceeding will place stock at {selected}.",
+      "id-ID": "SKU ini biasa dipajang di {recommended}. Melanjutkan akan menempatkan stok di {selected}."
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.drift_warning_title",
+    "translations": {
+      "en-US": "Different Display floor selected",
+      "id-ID": "Lantai Display berbeda dari biasanya"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.inline_slot_err_rack",
+    "translations": {
+      "en-US": "Rack is required when assigning a Display rack coordinate.",
+      "id-ID": "Rak wajib diisi jika menetapkan koordinat rak Display."
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.inline_slot_err_room",
+    "translations": {
+      "en-US": "Room is required when assigning a Display rack coordinate.",
+      "id-ID": "Ruang wajib diisi jika menetapkan koordinat rak Display."
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.inline_slot_preview",
+    "translations": {
+      "en-US": "Coordinate preview",
+      "id-ID": "Pratinjau koordinat"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.inline_slot_rack",
+    "translations": {
+      "en-US": "Rack",
+      "id-ID": "Rak"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.inline_slot_room",
+    "translations": {
+      "en-US": "Room",
+      "id-ID": "Ruang"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.inline_slot_tier",
+    "translations": {
+      "en-US": "Tier (Optional)",
+      "id-ID": "Tingkat (Opsional)"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.inline_slot_toggle",
+    "translations": {
+      "en-US": "Assign Display rack coordinate (Optional)",
+      "id-ID": "Tetapkan koordinat rak Display (Opsional)"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.unassigned_dest_hint",
+    "translations": {
+      "en-US": "This SKU has no Home Display floor yet. Please choose or scan the destination Display floor explicitly.",
+      "id-ID": "SKU ini belum memiliki lantai Display tetap. Pilih atau scan barcode lantai Display tujuan secara eksplisit."
+    }
+  },
+  {
+    "module": "wms",
     "key": "replenishment.warehouse_global",
     "translations": {
       "en-US": "Global",
       "id-ID": "Global"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.warehouse_unassigned",
+    "translations": {
+      "en-US": "Unassigned",
+      "id-ID": "Belum Dislot"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.warehouse_unassigned",
+    "translations": {
+      "en-US": "Unassigned",
+      "id-ID": "Belum Dislot"
     }
   },
   {
