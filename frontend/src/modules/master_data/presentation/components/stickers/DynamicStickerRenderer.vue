@@ -148,7 +148,6 @@ const performRender = async () => {
                       }
 
                       const setSrcResult = obj.setSrc(dataUrl, () => {
-                        console.log('[DEBUG-RENDER] Barcode image loaded via callback')
                         finalizeImage()
                       })
 

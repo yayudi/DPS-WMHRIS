@@ -131,16 +131,19 @@ func openCatalogStubDB(t *testing.T, st *catStubState) *sqlx.DB {
 
 func TestBuildSearchProductsQuery_InStockOnlyBranches(t *testing.T) {
 	// Without locationID: inStockOnly=true MUST apply global EXISTS filter (fixes commented-out else bug!)
-	sqlNoLoc, _, err := buildSearchProductsQuery("bola", "", true, 1, 20)
+	sqlNoLoc, _, err := buildSearchProductsQuery("bola", "", true, 0, 1, 20)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if !strings.Contains(sqlNoLoc, "EXISTS (SELECT 1 FROM stock_locations sl WHERE sl.product_id = p.id AND sl.quantity > 0)") {
 		t.Fatalf("expected global EXISTS inStockOnly filter when locationID is empty, got: %s", sqlNoLoc)
 	}
+	if strings.Contains(sqlNoLoc, "NOT EXISTS (SELECT 1 FROM product_images") {
+		t.Fatalf("unexpected product_images exclusion when excludeMediaID is 0: %s", sqlNoLoc)
+	}
 
 	// With locationID: inStockOnly=true uses location-scoped COALESCE(sl.quantity, 0) > 0 without duplicate EXISTS
-	sqlWithLoc, _, err := buildSearchProductsQuery("bola", "5", true, 1, 20)
+	sqlWithLoc, _, err := buildSearchProductsQuery("bola", "5", true, 0, 1, 20)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -149,6 +152,25 @@ func TestBuildSearchProductsQuery_InStockOnlyBranches(t *testing.T) {
 	}
 	if strings.Contains(sqlWithLoc, "EXISTS (SELECT 1 FROM stock_locations sl WHERE sl.product_id = p.id AND sl.quantity > 0)") {
 		t.Fatalf("unexpected redundant global EXISTS when locationID is set: %s", sqlWithLoc)
+	}
+
+	// With excludeMediaID > 0: excludes products already linked to that media asset
+	sqlExcludeMedia, args, err := buildSearchProductsQuery("bola", "", false, 77, 1, 5)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if !strings.Contains(sqlExcludeMedia, "NOT EXISTS (SELECT 1 FROM product_images pi WHERE pi.product_id = p.id AND pi.media_id = ?)") {
+		t.Fatalf("expected NOT EXISTS product_images filter when excludeMediaID > 0, got: %s", sqlExcludeMedia)
+	}
+	foundMediaArg := false
+	for _, a := range args {
+		if id, ok := a.(int); ok && id == 77 {
+			foundMediaArg = true
+			break
+		}
+	}
+	if !foundMediaArg {
+		t.Fatalf("expected excludeMediaID arg 77 in query args, got: %v", args)
 	}
 }
 

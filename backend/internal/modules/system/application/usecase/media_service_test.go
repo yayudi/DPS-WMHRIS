@@ -63,7 +63,7 @@ func (m *mockMediaProductRepo) IsMediaLinkedToProduct(ctx context.Context, produ
 func (m *mockMediaProductRepo) DeleteProductImage(ctx context.Context, imageID int) error { return nil }
 func (m *mockMediaProductRepo) SetPrimaryImage(ctx context.Context, productID int, imageID int) error { return nil }
 func (m *mockMediaProductRepo) GetProductsWithFilters(ctx context.Context, filters catalog_dto.ProductFilterRequest) ([]catalog_dto.ProductDetailResponse, int, error) { return nil, 0, nil }
-func (m *mockMediaProductRepo) SearchProducts(ctx context.Context, keyword string, locationID string, inStockOnly bool, page int, limit int) ([]catalog_dto.ProductDetailResponse, error) { return nil, nil }
+func (m *mockMediaProductRepo) SearchProducts(ctx context.Context, keyword string, locationID string, inStockOnly bool, excludeMediaID int, page int, limit int) ([]catalog_dto.ProductDetailResponse, error) { return nil, nil }
 func (m *mockMediaProductRepo) GetProductMapWithComponents(ctx context.Context, skus []string) (map[string]catalog_dto.ProductDetailResponse, error) { return nil, nil }
 func (m *mockMediaProductRepo) GetAllActiveProducts(ctx context.Context) ([]catalog_dto.ProductDetailResponse, error) { return nil, nil }
 func (m *mockMediaProductRepo) GetProductDetailWithStock(ctx context.Context, id int) (*catalog_dto.ProductDetailResponse, error) { return nil, nil }

@@ -1,14 +1,14 @@
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
-import debounce from 'lodash/debounce'
-import { useLocalStorage } from '@vueuse/core'
+import { useDebounceFn, useLocalStorage } from '@vueuse/core'
 import { useAuthStore } from '@/modules/auth/application/auth.store'
 import { wmsApi } from '@/modules/wms/infrastructure/wms.api'
-import { useMasterDataStore } from '@/modules/master_data/application/masterData.store'
+import { useMasterDataStore, type MasterDataLocation } from '@/modules/master_data/application/masterData.store'
 import { useFirebaseSync } from '@/core/presentation/composables/useFirebaseSync'
 import { useColumnVisibility } from '@/core/presentation/composables/useColumnVisibility'
-import { transformProduct } from '@/modules/wms/application/useWmsTransform'
+import { transformProduct, type TransformedWmsProduct } from '@/modules/wms/application/useWmsTransform'
 import { usePagination } from '@/core/presentation/composables/usePagination'
 import { useI18n } from '@/core/presentation/composables/useI18n'
+import type { WmsFilterParams } from '@/modules/wms/domain/wms.types'
 
 const VALID_STOCK_STATUSES = new Set(['all', 'nonzero', 'positive', 'zero', 'negative'])
 
@@ -25,9 +25,9 @@ export function useWms() {
     { id: 'location', label: t('common.label.location') },
     { id: 'stock', label: t('wms.table.stock') }
   ])
-  const allLocations = ref<any[]>([])
+  const allLocations = ref<MasterDataLocation[]>([])
   const activeView = ref('all')
-  const displayedProducts = ref<any[]>([])
+  const displayedProducts = ref<TransformedWmsProduct[]>([])
   const totalProducts = ref(0)
 
   const {
@@ -46,6 +46,9 @@ export function useWms() {
   const loading = ref(true)
   const isLoadingMore = ref(false)
   const isBackgroundLoading = ref(false)
+  const recentlyUpdatedProducts = ref<Set<string | number>>(new Set())
+  const silentUpdateCount = ref(0)
+  let silentFeedbackTimer: ReturnType<typeof setTimeout> | null = null
   const error = ref<string | null>(null)
   const loader = ref<HTMLElement | null>(null)
   const searchTerm = ref('')
@@ -134,7 +137,7 @@ export function useWms() {
         finalCategoryExclude = selectedCategory.value.exclude.map(String)
       }
 
-      const params: Record<string, any> = {
+      const params: WmsFilterParams & Record<string, unknown> = {
         page: currentPage.value,
         limit: pageSize.value,
         search: searchTerm.value,
@@ -178,11 +181,19 @@ export function useWms() {
 
       // --- LOGIKA UPDATE STATE ---
       if (mode === 'init') {
+        if (silentFeedbackTimer) {
+          clearTimeout(silentFeedbackTimer)
+          silentFeedbackTimer = null
+        }
+        recentlyUpdatedProducts.value = new Set()
+        silentUpdateCount.value = 0
         displayedProducts.value = transformed
       } else if (mode === 'loadMore') {
         displayedProducts.value.push(...transformed)
       } else if (mode === 'silent') {
         const incomingMap = new Map(transformed.map(p => [p.id, p]))
+        const changedIds: Array<string | number> = []
+
         displayedProducts.value.forEach(existingProduct => {
           const updatedData = incomingMap.get(existingProduct.id)
           if (updatedData) {
@@ -193,18 +204,22 @@ export function useWms() {
             const isLocationCodeChanged = existingProduct.allLocationsCode !== updatedData.allLocationsCode
 
             if (isTotalChanged || isGudangChanged || isPajanganChanged || isLTCChanged || isLocationCodeChanged) {
-              console.log(
-                `%c[CHANGE] ${existingProduct.name} (SKU: ${existingProduct.sku})`,
-                'color: orange; font-weight: bold'
-              )
-              if (isTotalChanged)
-                console.log(`   Total Stock: ${existingProduct.totalStock} -> ${updatedData.totalStock}`)
-              if (isGudangChanged)
-                console.log(`   Gudang: ${existingProduct.stockGudang} -> ${updatedData.stockGudang}`)
-              if (isPajanganChanged)
-                console.log(`   Pajangan: ${existingProduct.stockPajangan} -> ${updatedData.stockPajangan}`)
-              if (isLocationCodeChanged)
-                console.log(`   Loc Codes: ${existingProduct.allLocationsCode} -> ${updatedData.allLocationsCode}`)
+              changedIds.push(existingProduct.id)
+
+              if (import.meta.env.DEV) {
+                console.debug(
+                  `%c[CHANGE] ${existingProduct.name} (SKU: ${existingProduct.sku})`,
+                  'color: orange; font-weight: bold'
+                )
+                if (isTotalChanged)
+                  console.debug(`   Total Stock: ${existingProduct.totalStock} -> ${updatedData.totalStock}`)
+                if (isGudangChanged)
+                  console.debug(`   Gudang: ${existingProduct.stockGudang} -> ${updatedData.stockGudang}`)
+                if (isPajanganChanged)
+                  console.debug(`   Pajangan: ${existingProduct.stockPajangan} -> ${updatedData.stockPajangan}`)
+                if (isLocationCodeChanged)
+                  console.debug(`   Loc Codes: ${existingProduct.allLocationsCode} -> ${updatedData.allLocationsCode}`)
+              }
             }
 
             existingProduct.stock_locations = updatedData.stock_locations
@@ -221,6 +236,18 @@ export function useWms() {
             existingProduct.price = updatedData.price
           }
         })
+
+        if (changedIds.length > 0) {
+          if (silentFeedbackTimer) clearTimeout(silentFeedbackTimer)
+          const nextUpdated = new Set([...recentlyUpdatedProducts.value, ...changedIds])
+          recentlyUpdatedProducts.value = nextUpdated
+          silentUpdateCount.value = nextUpdated.size
+          silentFeedbackTimer = setTimeout(() => {
+            recentlyUpdatedProducts.value = new Set()
+            silentUpdateCount.value = 0
+            silentFeedbackTimer = null
+          }, 3000)
+        }
       }
 
       totalProducts.value = total
@@ -250,7 +277,7 @@ export function useWms() {
     })
   }
 
-  const handleSearchInput = debounce((value: string) => {
+  const handleSearchInput = useDebounceFn((value: string) => {
     searchTerm.value = value
   }, 300)
 
@@ -279,6 +306,10 @@ export function useWms() {
 
   onUnmounted(() => {
     if (observer) observer.disconnect()
+    if (silentFeedbackTimer) {
+      clearTimeout(silentFeedbackTimer)
+      silentFeedbackTimer = null
+    }
   })
 
   watch(
@@ -340,6 +371,8 @@ export function useWms() {
     pageSize,
     isLoadingMore,
     isBackgroundLoading,
+    recentlyUpdatedProducts,
+    silentUpdateCount,
     hasMoreData,
     searchPlaceholder,
     selectedBuilding,

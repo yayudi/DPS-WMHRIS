@@ -33,7 +33,7 @@ type ProductRepository interface {
 
 	// Read queries
 	GetProductsWithFilters(ctx context.Context, filters catalog_dto.ProductFilterRequest) ([]catalog_dto.ProductDetailResponse, int, error)
-	SearchProducts(ctx context.Context, keyword string, locationID string, inStockOnly bool, page int, limit int) ([]catalog_dto.ProductDetailResponse, error)
+	SearchProducts(ctx context.Context, keyword string, locationID string, inStockOnly bool, excludeMediaID int, page int, limit int) ([]catalog_dto.ProductDetailResponse, error)
 	GetProductMapWithComponents(ctx context.Context, skus []string) (map[string]catalog_dto.ProductDetailResponse, error)
 	GetAllActiveProducts(ctx context.Context) ([]catalog_dto.ProductDetailResponse, error)
 	GetProductDetailWithStock(ctx context.Context, id int) (*catalog_dto.ProductDetailResponse, error)

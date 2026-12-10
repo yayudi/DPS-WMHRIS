@@ -1,49 +1,57 @@
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, type Ref } from 'vue'
+
+export interface UsePaginationOptions<T = unknown> {
+  totalItems?: Readonly<Ref<number | ReadonlyArray<T>>> | null
+  initialPage?: number
+  initialLimit?: number
+  storageKey?: string | null
+  onPageChange?: (() => void | Promise<void>) | null
+}
 
 /**
  * Universal composable for pagination logic (Client-side & Server-side).
- * 
- * @param {Object} options
- * @param {import('vue').Ref<Array|number>} options.totalItems - Ref containing either an array of items (client-side) or a total count number (server-side).
- * @param {number} [options.initialPage=1] - Default starting page.
- * @param {number} [options.initialLimit=10] - Default items per page.
- * @param {string} [options.storageKey=null] - LocalStorage key to persist the page limit.
- * @param {Function} [options.onPageChange=null] - Callback triggered when page or limit changes (useful for server-side fetching).
  */
-export function usePagination({
+export function usePagination<T = unknown>({
   totalItems = null,
   initialPage = 1,
   initialLimit = 10,
   storageKey = null,
   onPageChange = null
-} = {}) {
+}: UsePaginationOptions<T> = {}) {
   const currentPage = ref(initialPage)
-  const currentLimit = ref(storageKey ? parseInt(localStorage.getItem(storageKey)) || initialLimit : initialLimit)
+  const storedLimit = storageKey ? Number.parseInt(localStorage.getItem(storageKey) ?? '', 10) : Number.NaN
+  const currentLimit = ref(Number.isNaN(storedLimit) || storedLimit <= 0 ? initialLimit : storedLimit)
 
-  const changePage = (page) => {
+  const changePage = (page: number) => {
     currentPage.value = page
-    if (onPageChange) onPageChange()
+    if (onPageChange) void onPageChange()
   }
 
-  const changePageSize = (limit) => {
+  const changePageSize = (limit: number) => {
     currentLimit.value = limit
     currentPage.value = 1
-    if (storageKey) localStorage.setItem(storageKey, limit)
-    if (onPageChange) onPageChange()
+    if (storageKey) localStorage.setItem(storageKey, String(limit))
+    if (onPageChange) void onPageChange()
   }
 
   // Client-side slicing
-  const paginatedData = computed(() => {
+  const paginatedData = computed<T[]>(() => {
     if (!totalItems || !Array.isArray(totalItems.value)) return []
     const start = (currentPage.value - 1) * currentLimit.value
     const end = start + currentLimit.value
     return totalItems.value.slice(start, end)
   })
 
+  const resolveTotalCount = (): number => {
+    if (!totalItems) return 0
+    const raw = totalItems.value
+    if (typeof raw === 'number') return raw || 0
+    return Array.isArray(raw) ? raw.length : 0
+  }
+
   const totalPages = computed(() => {
     if (!totalItems) return 1
-    const total = Array.isArray(totalItems.value) ? totalItems.value.length : (totalItems.value || 0)
-    return Math.ceil(total / currentLimit.value) || 1
+    return Math.ceil(resolveTotalCount() / currentLimit.value) || 1
   })
 
   // Watch for out of bounds
@@ -57,7 +65,7 @@ export function usePagination({
   const meta = computed(() => ({
     page: currentPage.value,
     limit: currentLimit.value,
-    total: Array.isArray(totalItems?.value) ? totalItems.value.length : (totalItems?.value || 0),
+    total: resolveTotalCount(),
     totalPages: totalPages.value
   }))
 

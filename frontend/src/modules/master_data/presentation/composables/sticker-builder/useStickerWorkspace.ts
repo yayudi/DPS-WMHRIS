@@ -52,16 +52,6 @@ export function useStickerWorkspace({
     const offsetX = (wrapperW - scaledW) / 2
     const offsetY = (wrapperH - scaledH) / 2
 
-    // console.log('[StickerCanvas] centerCanvas dipanggil:', {
-    //   paperSize: `${w}x${h}`,
-    //   wrapperSize: `${wrapperW}x${wrapperH}`,
-    //   scaleX,
-    //   scaleY,
-    //   newZoom,
-    //   offsetX,
-    //   offsetY
-    // })
-
     fabricCanvas.setViewportTransform([newZoom, 0, 0, newZoom, offsetX, offsetY])
     fabricCanvas.requestRenderAll()
     debouncedUpdateMinimapBg()

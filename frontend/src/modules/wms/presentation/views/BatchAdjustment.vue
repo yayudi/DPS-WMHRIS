@@ -199,17 +199,11 @@ function duplicateFromBatch(index) {
 }
 
 async function submitBatch() {
-  if (!notes.value) {
+  if (!notes.value?.trim()) {
     toast(t('wms.batch_adj_view.notes_required'), 'warning')
     return
   }
   if (!isBatchLocationSelected.value || batchList.value.length === 0) {
-    console.log('batchList.value :', batchList.value)
-    console.log('adjustmentLocation.value :', adjustmentLocation.value)
-    return
-  }
-  if (!notes.value.trim()) {
-    console.log('notes.value :', notes.value)
     return
   }
 

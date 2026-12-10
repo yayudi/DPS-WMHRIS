@@ -26,7 +26,7 @@ type ProductUseCase interface {
 	GetAllProducts(ctx context.Context) ([]domain.Product, error)
 	UpdateProduct(ctx context.Context, userID int, productID int, req catalog_dto.UpdateProductRequest) error
 	GetProductsWithFilters(ctx context.Context, filters catalog_dto.ProductFilterRequest) ([]catalog_dto.ProductDetailResponse, int, error)
-	SearchProducts(ctx context.Context, keyword string, locationID string, inStockOnly bool, page int, limit int) ([]catalog_dto.ProductDetailResponse, error)
+	SearchProducts(ctx context.Context, keyword string, locationID string, inStockOnly bool, excludeMediaID int, page int, limit int) ([]catalog_dto.ProductDetailResponse, error)
 	GetAllActiveProducts(ctx context.Context) ([]catalog_dto.ProductDetailResponse, error)
 	GetProductDetailWithStock(ctx context.Context, id int) (*catalog_dto.ProductDetailResponse, error)
 	GetProductStockDetails(ctx context.Context, id int) ([]catalog_dto.ProductStockDetailResponse, error)

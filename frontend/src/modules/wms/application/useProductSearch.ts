@@ -1,6 +1,6 @@
 import { ref, watch, computed, type Ref } from 'vue'
 import debounce from 'lodash/debounce'
-import { useInfiniteQuery } from '@tanstack/vue-query'
+import { useInfiniteQuery, useQueryClient } from '@tanstack/vue-query'
 import { productApi } from '@/modules/master_data/infrastructure/product.api'
 import type { Product } from '../domain/product.entity'
 
@@ -10,6 +10,7 @@ export interface ProductSearchOptions {
   maxResults?: number;
   locationId?: Ref<string | number | null> | string | number | null;
   inStockOnly?: Ref<boolean> | boolean;
+  excludeMediaId?: Ref<string | number | null | undefined> | string | number | null;
 }
 
 /**
@@ -22,9 +23,11 @@ export const useProductSearch = (options: ProductSearchOptions = {}) => {
     minChars = 2, 
     maxResults = 20, 
     locationId = ref<string | number | null>(null), 
-    inStockOnly = ref<boolean>(false) 
+    inStockOnly = ref<boolean>(false),
+    excludeMediaId = ref<string | number | null>(null)
   } = options
 
+  const queryClient = useQueryClient()
   const query = ref('')
   const debouncedQuery = ref('')
   const selectedProduct = ref<Product | any>(null)
@@ -42,9 +45,23 @@ export const useProductSearch = (options: ProductSearchOptions = {}) => {
       : inStockOnly
   })
 
+  const resolvedExcludeMediaId = computed(() => {
+    const raw =
+      typeof excludeMediaId === 'object' && excludeMediaId !== null && 'value' in excludeMediaId
+        ? excludeMediaId.value
+        : excludeMediaId
+    return raw ?? null
+  })
+
   // Setup Infinite Query
   const { data, fetchNextPage, hasNextPage, isFetching, isFetchingNextPage } = useInfiniteQuery({
-    queryKey: computed(() => ['productSearch', debouncedQuery.value, resolvedLocationId.value, resolvedInStockOnly.value]),
+    queryKey: computed(() => [
+      'productSearch',
+      debouncedQuery.value,
+      resolvedLocationId.value,
+      resolvedInStockOnly.value,
+      resolvedExcludeMediaId.value
+    ]),
     queryFn: async ({ pageParam = 1 }: { pageParam?: number }) => {
       if (!debouncedQuery.value || debouncedQuery.value.trim().length < minChars) {
         return { data: [], nextCursor: null }
@@ -54,7 +71,8 @@ export const useProductSearch = (options: ProductSearchOptions = {}) => {
         location_id: resolvedLocationId.value, 
         page: pageParam, 
         limit: maxResults, 
-        in_stock_only: resolvedInStockOnly.value 
+        in_stock_only: resolvedInStockOnly.value,
+        excludeMediaId: resolvedExcludeMediaId.value
       })
       // If res is array (backward compat), wrap it. Else it is { data, nextCursor }
       return Array.isArray(res) ? { data: res, nextCursor: null } : res
@@ -119,6 +137,8 @@ export const useProductSearch = (options: ProductSearchOptions = {}) => {
     query.value = searchTerm
   }
 
+  const invalidate = () => queryClient.invalidateQueries({ queryKey: ['productSearch'] })
+
   return {
     query,
     results,
@@ -126,6 +146,7 @@ export const useProductSearch = (options: ProductSearchOptions = {}) => {
     selectedProduct,
     selectProduct,
     clear,
+    invalidate,
     performSearch,
     fetchNextPage,
     hasNextPage,

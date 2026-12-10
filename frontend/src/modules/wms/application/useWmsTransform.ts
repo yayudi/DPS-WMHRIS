@@ -82,10 +82,42 @@ export const joinLocationCodes = (locations: LocationLike[], hideEmpty = true): 
     .map(loc => loc.location_code)
     .join(', ')
 
+export interface TransformedWmsProduct {
+  id: number | string
+  sku: string
+  name: string
+  price?: number
+  weight?: number
+  length?: number
+  width?: number
+  height?: number
+  total_cbm?: number
+  is_package: boolean
+  category_name: string | null
+  thumbnail_path?: string | null
+  image_path?: string | null
+  stockPajangan: number
+  lokasiPajangan: string
+  pajanganLocations: LocationLike[]
+  stockGudang: number
+  lokasiGudang: string
+  gudangLocations: LocationLike[]
+  stockLTC: number
+  lokasiLTC: string
+  totalStock: number
+  allLocationsCode: string
+  stock_locations: LocationLike[]
+  components: unknown[]
+}
+
 /**
  * Transforms an API product object, calculating stocks based on location purpose and filters
  */
-export const transformProduct = (apiProduct: any, selectedBuilding: FilterOptions, selectedFloor: FilterOptions): any => {
+export const transformProduct = (
+  apiProduct: any,
+  selectedBuilding: FilterOptions,
+  selectedFloor: FilterOptions
+): TransformedWmsProduct => {
   const locations = apiProduct.stock_locations || []
 
   const filteredLocations = locations.filter((loc: any) => matchesFilters(loc, selectedBuilding, selectedFloor))

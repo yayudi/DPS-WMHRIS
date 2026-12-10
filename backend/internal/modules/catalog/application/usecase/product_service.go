@@ -278,8 +278,8 @@ func (s *productServiceImpl) GetProductsWithFilters(ctx context.Context, filters
 	return results, total, nil
 }
 
-func (s *productServiceImpl) SearchProducts(ctx context.Context, keyword string, locationID string, inStockOnly bool, page int, limit int) ([]catalog_dto.ProductDetailResponse, error) {
-	results, err := s.productRepo.SearchProducts(ctx, keyword, locationID, inStockOnly, page, limit)
+func (s *productServiceImpl) SearchProducts(ctx context.Context, keyword string, locationID string, inStockOnly bool, excludeMediaID int, page int, limit int) ([]catalog_dto.ProductDetailResponse, error) {
+	results, err := s.productRepo.SearchProducts(ctx, keyword, locationID, inStockOnly, excludeMediaID, page, limit)
 	if err != nil {
 		return nil, err
 	}

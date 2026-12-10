@@ -23,6 +23,7 @@ export const productApi = {
     const params: Record<string, any> = { q: filter.q, page: filter.page || 1, limit: filter.limit || 20 }
     if (filter.locationId) params.locationId = filter.locationId
     if (filter.inStockOnly) params.inStockOnly = true
+    if (filter.excludeMediaId) params.excludeMediaId = filter.excludeMediaId
 
     const response = await http.get('/products/search', { params })
     return response.data || response // Tangani struktur paginasi atau list biasa

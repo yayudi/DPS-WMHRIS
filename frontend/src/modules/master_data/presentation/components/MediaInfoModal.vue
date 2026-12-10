@@ -102,8 +102,21 @@ const {
   query: searchQuery,
   results: searchResults,
   isSearching: searching,
-  clear: clearSearch
-} = useProductSearch({ maxResults: 5 })
+  clear: clearSearch,
+  invalidate: invalidateSearch
+} = useProductSearch({
+  maxResults: 5,
+  excludeMediaId: computed(() => props.mediaId ?? null)
+})
+
+const attachedProductIds = computed(() => {
+  const products = mediaData.value?.products || []
+  return new Set(products.map(p => Number(p.id)))
+})
+
+const availableSearchResults = computed(() =>
+  searchResults.value.filter(res => !attachedProductIds.value.has(Number(res.id)))
+)
 
 const triggerRef = ref(null)
 const dropdownRef = ref(null)
@@ -127,8 +140,7 @@ const { floatingStyles } = useFloating(triggerRef, dropdownRef, {
 
 async function linkProduct(product) {
   if (!product || !props.mediaId) return
-  const existing = mediaData.value?.products?.find(p => p.id === product.id)
-  if (existing) {
+  if (attachedProductIds.value.has(Number(product.id))) {
     toast(t('core.media.product_already_linked'), 'warning')
     return
   }
@@ -139,7 +151,7 @@ async function linkProduct(product) {
     const res = await productApi.linkMedia(product.id, payload)
     toast(res?.message || t('common.status.success'), 'success')
     clearSearch()
-    await fetchMediaDetails() // Refresh within the modal to show newly linked
+    await Promise.all([fetchMediaDetails(), invalidateSearch()]) // Refresh modal and invalidate cached product search
     emit('refresh') // Refresh the list underneath
   } catch (err) {
     console.error(err)
@@ -154,7 +166,7 @@ async function unlinkProduct(productRaw) {
   try {
     const res = await productApi.deleteProductImage(productRaw.id, productRaw.pivot_id)
     toast(res?.message || t('common.status.success'), 'success')
-    await fetchMediaDetails()
+    await Promise.all([fetchMediaDetails(), invalidateSearch()])
     emit('refresh')
   } catch (err) {
     console.error(err)
@@ -437,13 +449,13 @@ watch(Alt_S, pressed => {
                 <!-- Dropdown List -->
                 <teleport to="body">
                   <div
-                    v-if="searchResults.length > 0 && show"
+                    v-if="availableSearchResults.length > 0 && show"
                     ref="dropdownRef"
                     :style="floatingStyles"
                     class="absolute z-[1500] bg-background border border-secondary/20 shadow-xl rounded-lg max-h-48 overflow-y-auto"
                   >
                     <button
-                      v-for="res in searchResults"
+                      v-for="res in availableSearchResults"
                       :key="res.id"
                       @click="linkProduct(res)"
                       class="w-full text-left px-4 py-2 hover:bg-primary/5 border-b border-secondary/10 last:border-0 flex items-center justify-between group transition-colors"

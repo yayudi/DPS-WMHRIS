@@ -117,7 +117,6 @@ const { data: productsData, isLoading: loading, refetch: fetchProducts } = usePa
 watch(
   productsData,
   resData => {
-    console.log('[PackageManagement] API response received:', resData)
     if (Array.isArray(resData)) {
       products.value = resData
       totalProducts.value = resData.length
@@ -128,11 +127,6 @@ watch(
       products.value = []
       totalProducts.value = 0
     }
-    console.log('[PackageManagement] Parsed state:', {
-      packagesCount: products.value.length,
-      totalPackages: totalProducts.value,
-      sampleFirstRow: products.value[0] || null
-    })
   },
   { immediate: true }
 )

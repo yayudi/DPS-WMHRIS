@@ -90,15 +90,12 @@ export function useStickerHistory(getFabricCanvas, syncLayers) {
     canvas.loadFromJSON(parsed).then(() => {
       const objects = canvas.getObjects()
       if (parsed && parsed.objects) {
-        console.log('loadHistoryState: raw objects from JSON:', parsed.objects)
         parsed.objects.forEach((rawObj, index) => {
           const obj = objects[index]
           if (!obj) {
             console.warn('loadHistoryState: Object missing at index', index)
             return
           }
-
-          console.log(`loadHistoryState: Restoring object index ${index}, rawObj.id = ${rawObj.id}`)
 
           // Restore custom properties that Fabric might ignore during loadFromJSON
           if (rawObj.id) obj.id = rawObj.id

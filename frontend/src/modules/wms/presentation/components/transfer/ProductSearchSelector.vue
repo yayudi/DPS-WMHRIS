@@ -104,7 +104,6 @@ watch(
       if (props.enableScanner && searchQuery.value) {
         const match = newVal.find(p => p.sku.toLowerCase() === searchQuery.value.toLowerCase())
         if (match) {
-          console.log('[Scanner Auto] Exact match found:', match.sku)
           emit('scanner-match', match)
           searchQuery.value = ''
           showDropdown.value = false

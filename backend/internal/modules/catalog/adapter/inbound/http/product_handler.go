@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"os"
+	"strconv"
 	"strings"
 
 	catalog_dto "github.com/dps-wmhris/backend/internal/modules/catalog/application/dto"
@@ -55,10 +56,16 @@ func (h *ProductHandler) SearchProducts(c *gin.Context) {
 	q := c.Query("q")
 	locationID := c.Query("locationId")
 	inStockOnly := c.Query("inStockOnly") == "true"
+	excludeMediaID := 0
+	if rawExcludeMediaID := strings.TrimSpace(c.Query("excludeMediaId")); rawExcludeMediaID != "" {
+		if parsed, err := strconv.Atoi(rawExcludeMediaID); err == nil && parsed > 0 {
+			excludeMediaID = parsed
+		}
+	}
 
 	page, limit := utils.ParsePagination(c, 20)
 
-	results, err := h.productService.SearchProducts(c.Request.Context(), q, locationID, inStockOnly, page, limit)
+	results, err := h.productService.SearchProducts(c.Request.Context(), q, locationID, inStockOnly, excludeMediaID, page, limit)
 	if err != nil {
 		utils.HandleDomainError(c, err)
 		return

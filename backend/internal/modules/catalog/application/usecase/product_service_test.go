@@ -131,7 +131,7 @@ func (m *mockProductRepo) CreateProductTx(ctx context.Context, product *domain.P
 func (m *mockProductRepo) GetProductsWithFilters(ctx context.Context, filters catalog_dto.ProductFilterRequest) ([]catalog_dto.ProductDetailResponse, int, error) {
 	return nil, 0, nil
 }
-func (m *mockProductRepo) SearchProducts(ctx context.Context, keyword string, locationID string, inStockOnly bool, page int, limit int) ([]catalog_dto.ProductDetailResponse, error) {
+func (m *mockProductRepo) SearchProducts(ctx context.Context, keyword string, locationID string, inStockOnly bool, excludeMediaID int, page int, limit int) ([]catalog_dto.ProductDetailResponse, error) {
 	return nil, nil
 }
 func (m *mockProductRepo) GetProductMapWithComponents(ctx context.Context, skus []string) (map[string]catalog_dto.ProductDetailResponse, error) {

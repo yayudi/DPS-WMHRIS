@@ -339,18 +339,13 @@ export function useStickerElements(getFabricCanvas, syncLayers) {
     const canvas = getFabricCanvas()
     if (!canvas) return
     const activeObject = canvas.getActiveObject()
-    
-    console.log('--- GROUP INITIATED ---')
-    console.log('Active Object type:', activeObject ? activeObject.type : null)
-    
+
     if (!activeObject || activeObject.type !== 'activeselection') return
 
     if (typeof activeObject.toGroup === 'function') {
-      console.log('Using native toGroup()')
       const group = activeObject.toGroup()
       canvas.setActiveObject(group)
     } else {
-      console.log('toGroup() missing. Using manual Group creation.')
       // Extract objects and restore absolute coordinates
       const objects = activeObject.removeAll()
       canvas.discardActiveObject()
@@ -375,18 +370,12 @@ export function useStickerElements(getFabricCanvas, syncLayers) {
     if (!canvas) return
     const activeObject = canvas.getActiveObject()
 
-    console.log('--- UNGROUP INITIATED ---')
-    console.log('Active Object type:', activeObject ? activeObject.type : null)
-
     if (!activeObject || activeObject.type !== 'group') return
 
     if (typeof activeObject.toActiveSelection === 'function') {
-      console.log('Using native toActiveSelection()')
       const sel = activeObject.toActiveSelection()
       canvas.setActiveObject(sel)
     } else {
-      console.log('toActiveSelection() missing. Using manual Ungroup.')
-      
       const children = activeObject.removeAll()
       canvas.remove(activeObject)
 

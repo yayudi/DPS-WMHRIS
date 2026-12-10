@@ -11,7 +11,7 @@ import { resolveProductImageUrl } from '@/modules/master_data/presentation/compo
 import ProductThumbnail from '@/core/presentation/components/common/ProductThumbnail.vue'
 import { useMobile } from '@/core/presentation/composables/useMobile'
 import { useClipboard } from '@/core/presentation/composables/useClipboard'
-import { filterLocationsByView, joinLocationCodes } from '@/modules/wms/application/useWmsTransform'
+import { filterLocationsByView } from '@/modules/wms/application/useWmsTransform'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 
 const { t } = useI18n()
@@ -91,11 +91,6 @@ function getImageUrl(product) {
   return resolveProductImageUrl(product)
 }
 
-function getCurrentLocation(product) {
-  const visibleLocations = filterLocationsByView(product.stock_locations || [], props.activeView)
-  return joinLocationCodes(visibleLocations, true) || '-'
-}
-
 function getVirtualStock(product) {
   if (product.is_package && product.components && product.components.length > 0) {
     const possiblePackages = product.components.map(c => {
@@ -129,17 +124,11 @@ function getDisplayWeight(product) {
 }
 
 function getVisibleLocations(product) {
-  return filterLocationsByView(product?.stock_locations || [], props.activeView).filter(
-    loc => loc.quantity !== 0
-  )
+  return filterLocationsByView(product?.stock_locations || [], props.activeView).filter(loc => loc.quantity !== 0)
 }
 
 function hasLocations(product) {
   return getVisibleLocations(product).length > 0
-}
-
-function hasMultipleLocations(product) {
-  return getVisibleLocations(product).length > 1
 }
 
 // --- TOOLTIP & MENU HANDLERS ---
@@ -262,9 +251,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div
-    class="bg-background rounded-lg relative table-container h-full"
-  >
+  <div class="bg-background rounded-lg relative table-container h-full">
     <table class="min-w-full md:min-w-[1000px] w-full bg-background text-sm text-text border-collapse rounded-xl">
       <!-- STATIC HEADER -->
       <thead
@@ -280,14 +267,18 @@ onUnmounted(() => {
             class="px-6 py-3 md:sticky md:left-16 md:border-r md:border-secondary/50 z-10 bg-background md:shadow-[4px_0_8px_-4px_rgba(0,0,0,0.05)] text-left cursor-pointer hover:text-primary transition-colors min-w-[250px] md:w-[350px]"
             @click="handleSort('name')"
           >
-            <div class="flex items-center gap-2">{{ t('common.label.product_name') }} <font-awesome-icon :icon="sortIcon('name')" /></div>
+            <div class="flex items-center gap-2">
+              {{ t('common.label.product_name') }} <font-awesome-icon :icon="sortIcon('name')" />
+            </div>
           </th>
           <th
             v-if="visibleColumns.has('sku')"
             class="px-6 py-3 text-left md:border-r md:border-secondary/50 cursor-pointer hover:text-primary transition-colors"
             @click="handleSort('sku')"
           >
-            <div class="flex items-center gap-2">{{ t('common.label.sku') }} <font-awesome-icon :icon="sortIcon('sku')" /></div>
+            <div class="flex items-center gap-2">
+              {{ t('common.label.sku') }} <font-awesome-icon :icon="sortIcon('sku')" />
+            </div>
           </th>
           <th
             v-if="visibleColumns.has('category')"
@@ -313,7 +304,9 @@ onUnmounted(() => {
             class="px-6 py-3 text-right md:border-r md:border-secondary/50 cursor-pointer hover:text-primary transition-colors"
             @click="handleSort('price')"
           >
-            <div class="flex items-center justify-end gap-2">{{ t('common.label.price') }} <font-awesome-icon :icon="sortIcon('price')" /></div>
+            <div class="flex items-center justify-end gap-2">
+              {{ t('common.label.price') }} <font-awesome-icon :icon="sortIcon('price')" />
+            </div>
           </th>
           <th v-if="visibleColumns.has('location')" class="px-6 py-3 text-center md:border-r md:border-secondary/50">
             {{ t('wms.table.locations') }}
@@ -361,9 +354,11 @@ onUnmounted(() => {
           v-else
           v-for="product in products"
           :key="product.id"
-          class="group relative transition-colors duration-500 md:table-row mb-2 bg-background md:bg-background border md:border-0 border-secondary/20 rounded-xl md:rounded-none shadow-sm md:shadow-none overflow-hidden cursor-pointer"
+          class="group relative transition-colors duration-500 md:table-row mb-2 border md:border-0 border-secondary/20 rounded-xl md:rounded-none shadow-sm md:shadow-none overflow-hidden cursor-pointer"
           :class="[
-            recentlyUpdatedProducts.has(product.id) ? 'bg-success/20' : 'md:hover:bg-secondary/20',
+            recentlyUpdatedProducts.has(product.id)
+              ? 'bg-success/20'
+              : 'bg-background md:bg-background md:hover:bg-secondary/20',
             mobileLayout === 'compact'
               ? 'grid grid-cols-[1fr_auto] gap-x-2 p-2 items-start'
               : 'grid grid-cols-2 gap-x-4 gap-y-2 p-3'
@@ -373,6 +368,7 @@ onUnmounted(() => {
           <!-- IMAGE (Sticky Left) -->
           <td
             class="hidden md:table-cell p-0 md:px-3 md:py-2 text-center whitespace-nowrap md:border-b border-secondary/10 md:border-secondary/80 md:sticky md:left-0 z-20 group-hover:bg-gradient-to-r group-hover:from-secondary/10 group-hover:to-secondary/10 transition-colors md:shadow-[4px_0_8px_-4px_rgba(0,0,0,0.05)] bg-background w-16"
+            :class="{ 'bg-gradient-to-r from-success/20 to-success/20': recentlyUpdatedProducts.has(product.id) }"
           >
             <div @click.stop>
               <ProductThumbnail :image-url="getImageUrl(product)" @click="$emit('view-image', product)" />
@@ -382,7 +378,10 @@ onUnmounted(() => {
           <!-- NAME (Sticky Left next to Image) -->
           <td
             class="md:table-cell flex items-center justify-between p-0 md:px-3 md:py-2 whitespace-nowrap md:border-b border-secondary/10 md:border-secondary/80 md:sticky md:left-16 z-20 group-hover:bg-gradient-to-r group-hover:from-secondary/10 group-hover:to-secondary/10 transition-colors md:shadow-[4px_0_8px_-4px_rgba(0,0,0,0.05)] bg-background"
-            :class="mobileLayout === 'compact' ? 'col-span-1' : 'col-span-2'"
+            :class="[
+              mobileLayout === 'compact' ? 'col-span-1' : 'col-span-2',
+              { 'bg-gradient-to-r from-success/20 to-success/20': recentlyUpdatedProducts.has(product.id) }
+            ]"
           >
             <div class="flex items-center gap-3 w-full overflow-x-auto custom-scrollbar">
               <!-- Mobile Thumbnail -->
@@ -478,7 +477,9 @@ onUnmounted(() => {
             class="md:table-cell flex justify-between items-center px-4 py-2 md:px-3 md:py-2 text-right whitespace-nowrap text-sm text-text/70 font-mono border-b border-secondary/10 md:border-secondary/80"
             :class="{ 'hidden md:flex': mobileLayout === 'compact' }"
           >
-            <span class="md:hidden text-[10px] font-bold text-text/50 uppercase tracking-wide">{{ t('common.label.price') }}</span>
+            <span class="md:hidden text-[10px] font-bold text-text/50 uppercase tracking-wide">{{
+              t('common.label.price')
+            }}</span>
             <span
               @click.stop="copyToClipboard(product.price, t('common.label.price'))"
               @mouseenter="showPriceTooltip($event, product)"
@@ -501,7 +502,9 @@ onUnmounted(() => {
             ]"
             @click.stop="toggleLocationTooltip($event, product)"
           >
-            <span class="md:hidden text-[10px] font-bold text-text/50 uppercase tracking-wide">{{ t('common.label.location') }}</span>
+            <span class="md:hidden text-[10px] font-bold text-text/50 uppercase tracking-wide">{{
+              t('common.label.location')
+            }}</span>
             <div
               v-if="getVisibleLocations(product).length > 0"
               class="flex items-center gap-1.5 flex-wrap ml-auto md:mx-auto justify-end md:justify-center max-w-[200px]"
@@ -515,7 +518,14 @@ onUnmounted(() => {
                     ? 'bg-accent/10 border-accent/30 text-accent font-bold'
                     : 'bg-secondary/25 hover:bg-primary/10 border-secondary/40 hover:border-primary/40 text-text/90'
                 ]"
-                :title="t('wms.table.stock_slot_tooltip', { count: loc.quantity, slots: loc.slots?.length ? t('wms.table.slots_count', { n: loc.slots.length }) : t('wms.table.no_rack') })"
+                :title="
+                  t('wms.table.stock_slot_tooltip', {
+                    count: loc.quantity,
+                    slots: loc.slots?.length
+                      ? t('wms.table.slots_count', { n: loc.slots.length })
+                      : t('wms.table.no_rack')
+                  })
+                "
               >
                 <span>{{ loc.location_code }}</span>
                 <button
@@ -547,9 +557,9 @@ onUnmounted(() => {
             :class="mobileLayout === 'compact' ? 'col-span-1' : ''"
           >
             <div class="md:hidden flex flex-col items-end gap-0.5">
-              <span v-if="mobileLayout === 'card'" class="text-[10px] font-bold text-text/50 uppercase tracking-wide"
-                >{{ t('wms.table.total_stock') }}</span
-              >
+              <span v-if="mobileLayout === 'card'" class="text-[10px] font-bold text-text/50 uppercase tracking-wide">{{
+                t('wms.table.total_stock')
+              }}</span>
               <span
                 class="text-sm font-mono font-bold"
                 :class="{
@@ -595,6 +605,7 @@ onUnmounted(() => {
           <!-- ACTIONS (Sticky Right) -->
           <td
             class="hidden md:table-cell p-3 w-[80px] text-center md:sticky md:right-0 z-20 bg-background group-hover:bg-gradient-to-r group-hover:from-secondary/10 group-hover:to-secondary/10 transition-colors shadow-[-4px_0_8px_-4px_rgba(0,0,0,0.05)] border-b border-secondary/80"
+            :class="{ 'bg-gradient-to-r from-success/20 to-success/20': recentlyUpdatedProducts.has(product.id) }"
           >
             <div class="flex justify-center items-center relative">
               <button
@@ -660,10 +671,7 @@ onUnmounted(() => {
               >
                 {{ t('wms.location.primary') }}
               </span>
-              <span
-                v-else
-                class="shrink-0 text-[9px] font-semibold px-1 py-0.5 rounded bg-secondary/30 text-text/50"
-              >
+              <span v-else class="shrink-0 text-[9px] font-semibold px-1 py-0.5 rounded bg-secondary/30 text-text/50">
                 {{ t('wms.location.buffer') }}
               </span>
             </div>
@@ -773,21 +781,24 @@ onUnmounted(() => {
             @click="handleMenuAction('openAdjust')"
             class="w-full text-left px-4 py-2.5 hover:bg-primary/10 hover:text-primary flex items-center gap-3 transition-colors"
           >
-            <font-awesome-icon icon="fa-solid fa-calculator" class="w-4 text-center" /> {{ t('wms.action.adjust_stock') }}
+            <font-awesome-icon icon="fa-solid fa-calculator" class="w-4 text-center" />
+            {{ t('wms.action.adjust_stock') }}
           </button>
 
           <button
             @click="handleMenuAction('openTransfer')"
             class="w-full text-left px-4 py-2.5 hover:bg-primary/10 hover:text-primary flex items-center gap-3 transition-colors"
           >
-            <font-awesome-icon icon="fa-solid fa-right-left" class="w-4 text-center" /> {{ t('wms.action.transfer_stock') }}
+            <font-awesome-icon icon="fa-solid fa-right-left" class="w-4 text-center" />
+            {{ t('wms.action.transfer_stock') }}
           </button>
 
           <button
             @click="handleMenuAction('openSlotting')"
             class="w-full text-left px-4 py-2.5 hover:bg-primary/10 hover:text-primary flex items-center gap-3 transition-colors"
           >
-            <font-awesome-icon icon="fa-solid fa-boxes-stacked" class="w-4 text-center" /> {{ t('wms.action.slotting') }}
+            <font-awesome-icon icon="fa-solid fa-boxes-stacked" class="w-4 text-center" />
+            {{ t('wms.action.slotting') }}
           </button>
 
           <button

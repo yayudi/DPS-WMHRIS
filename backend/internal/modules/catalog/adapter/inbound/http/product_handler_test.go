@@ -17,6 +17,7 @@ import (
 
 type mockProductUseCase struct {
 	getProductsWithFiltersFunc func(ctx context.Context, filters catalog_dto.ProductFilterRequest) ([]catalog_dto.ProductDetailResponse, int, error)
+	searchProductsFunc         func(ctx context.Context, keyword string, locationID string, inStockOnly bool, excludeMediaID int, page int, limit int) ([]catalog_dto.ProductDetailResponse, error)
 }
 
 func (m *mockProductUseCase) CreateProduct(ctx context.Context, userID int, req catalog_dto.CreateProductRequest) (*domain.Product, error) {
@@ -31,7 +32,10 @@ func (m *mockProductUseCase) GetProductsWithFilters(ctx context.Context, filters
 	}
 	return nil, 0, nil
 }
-func (m *mockProductUseCase) SearchProducts(ctx context.Context, keyword string, locationID string, inStockOnly bool, page int, limit int) ([]catalog_dto.ProductDetailResponse, error) {
+func (m *mockProductUseCase) SearchProducts(ctx context.Context, keyword string, locationID string, inStockOnly bool, excludeMediaID int, page int, limit int) ([]catalog_dto.ProductDetailResponse, error) {
+	if m.searchProductsFunc != nil {
+		return m.searchProductsFunc(ctx, keyword, locationID, inStockOnly, excludeMediaID, page, limit)
+	}
 	return nil, nil
 }
 func (m *mockProductUseCase) GetAllActiveProducts(ctx context.Context) ([]catalog_dto.ProductDetailResponse, error) {
@@ -264,4 +268,46 @@ func TestGetProducts_BindingAndFiltering(t *testing.T) {
 			t.Errorf("expected error_code INTERNAL_ERROR or INTERNAL_SERVER_ERROR, got %q", resp.ErrorCode)
 		}
 	})
+}
+
+func TestSearchProducts_ExcludeMediaIDParam(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	tests := []struct {
+		name               string
+		queryString        string
+		wantExcludeMediaID int
+	}{
+		{name: "valid positive excludeMediaId", queryString: "?q=baju&excludeMediaId=42&limit=5", wantExcludeMediaID: 42},
+		{name: "missing excludeMediaId defaults to 0", queryString: "?q=baju&limit=5", wantExcludeMediaID: 0},
+		{name: "invalid excludeMediaId ignored", queryString: "?q=baju&excludeMediaId=abc", wantExcludeMediaID: 0},
+		{name: "non-positive excludeMediaId ignored", queryString: "?q=baju&excludeMediaId=-3", wantExcludeMediaID: 0},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			var capturedExcludeMediaID int
+			mockUC := &mockProductUseCase{
+				searchProductsFunc: func(ctx context.Context, keyword string, locationID string, inStockOnly bool, excludeMediaID int, page int, limit int) ([]catalog_dto.ProductDetailResponse, error) {
+					capturedExcludeMediaID = excludeMediaID
+					return []catalog_dto.ProductDetailResponse{}, nil
+				},
+			}
+
+			r := gin.New()
+			handler := catalog_http.NewProductHandler(mockUC, nil)
+			r.GET("/products/search", handler.SearchProducts)
+
+			w := httptest.NewRecorder()
+			req, _ := http.NewRequest(http.MethodGet, "/products/search"+tc.queryString, nil)
+			r.ServeHTTP(w, req)
+
+			if w.Code != http.StatusOK {
+				t.Fatalf("expected status 200, got %d: %s", w.Code, w.Body.String())
+			}
+			if capturedExcludeMediaID != tc.wantExcludeMediaID {
+				t.Fatalf("expected excludeMediaID=%d, got %d", tc.wantExcludeMediaID, capturedExcludeMediaID)
+			}
+		})
+	}
 }

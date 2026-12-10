@@ -23,8 +23,6 @@ export function useDownload() {
    * @param {string} defaultFileName - Nama file default jika tidak diberikan oleh backend
    */
   const downloadFile = async (url, defaultFileName = "download") => {
-    console.log("[useDownload] Memulai proses download untuk URL:", url);
-
     // Jika URL adalah URL absolut (misal dari CDN/R2), langsung unduh melalui tag anchor.
     // Ini menghindari isu CORS, memori (Blob), dan error sertifikat pada XHR request.
     if (url.startsWith("http://") || url.startsWith("https://")) {

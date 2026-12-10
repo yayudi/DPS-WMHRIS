@@ -71,13 +71,10 @@ async function runTest() {
   try {
     const response = await authApi.testConnection()
     testResult.value = response.success
-    console.log('Success:', testResult.value)
   } catch {
     testResult.value = false
-    console.log('Failed:', testResult.value)
   } finally {
     isTestLoading.value = false
-    console.log('Loading:', isTestLoading.value)
   }
 }
 

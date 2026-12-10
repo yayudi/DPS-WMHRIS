@@ -1,5 +1,10 @@
 // frontend/src/composables/usePwaInstall.js
 import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { useToast } from '@/core/presentation/composables/useToast'
+import { useI18n } from '@/core/presentation/composables/useI18n'
+
+// Deduplicate across multiple mounted consumers (AppHeader, HotkeyBanner, PwaInstallBanner)
+let hasNotifiedInstalled = false
 
 /**
  * Composable untuk mengelola instalasi PWA.
@@ -10,6 +15,7 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
  * @returns {{ isInstallable: import('vue').Ref<boolean>, isBannerDismissed: import('vue').Ref<boolean>, isIos: import('vue').Ref<boolean>, isStandalone: import('vue').ComputedRef<boolean>, installPwa: () => Promise<void>, dismissPrompt: () => void }}
  */
 export const usePwaInstall = () => {
+  const { toast } = useToast()
   const deferredPrompt = ref(null)
   const canNativeInstall = ref(false)
   const isBannerDismissed = ref(false)
@@ -51,6 +57,7 @@ export const usePwaInstall = () => {
 
   const handleBeforeInstallPrompt = (e) => {
     e.preventDefault()
+    hasNotifiedInstalled = false
     deferredPrompt.value = e
     canNativeInstall.value = true
     checkDismissStatus()
@@ -59,6 +66,18 @@ export const usePwaInstall = () => {
   const handleAppInstalled = () => {
     canNativeInstall.value = false
     deferredPrompt.value = null
+
+    if (hasNotifiedInstalled) return
+    hasNotifiedInstalled = true
+
+    let message = 'Aplikasi berhasil di-install!'
+    try {
+      const { t } = useI18n()
+      message = t('common.pwa.installed_success', undefined, message)
+    } catch {
+      // Fallback when Pinia/localeStore is inactive
+    }
+    toast(message, 'success')
   }
 
   onMounted(() => {
@@ -84,8 +103,7 @@ export const usePwaInstall = () => {
     if (!deferredPrompt.value) return
 
     deferredPrompt.value.prompt()
-    const { outcome } = await deferredPrompt.value.userChoice
-    console.log(`User response to the install prompt: ${outcome}`)
+    await deferredPrompt.value.userChoice
 
     deferredPrompt.value = null
     canNativeInstall.value = false

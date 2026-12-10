@@ -1,17 +1,18 @@
 import { ref, watch } from 'vue'
 
 /**
- * Composable untuk mengatur visibilitas kolom pada tabel (disimpan di localStorage)
- * @param {string} storageKey - Kunci untuk menyimpan data di localStorage
- * @param {Array<string>} defaultColumns - Array string ID kolom yang default tampil
+ * Composable to persist table column visibility in localStorage.
  */
-export function useColumnVisibility(storageKey, defaultColumns = []) {
-  const visibleColumns = ref(new Set(defaultColumns))
+export function useColumnVisibility(storageKey: string, defaultColumns: ReadonlyArray<string> = []) {
+  const visibleColumns = ref<Set<string>>(new Set(defaultColumns))
   const savedColumns = localStorage.getItem(storageKey)
 
   if (savedColumns) {
     try {
-      visibleColumns.value = new Set(JSON.parse(savedColumns))
+      const parsed: unknown = JSON.parse(savedColumns)
+      if (Array.isArray(parsed)) {
+        visibleColumns.value = new Set(parsed.map(String))
+      }
     } catch (e) {
       console.error(`Error parsing saved columns for ${storageKey}`, e)
     }
@@ -25,7 +26,7 @@ export function useColumnVisibility(storageKey, defaultColumns = []) {
     { deep: true }
   )
 
-  const toggleColumn = (columnId) => {
+  const toggleColumn = (columnId: string): void => {
     if (visibleColumns.value.has(columnId)) {
       visibleColumns.value.delete(columnId)
     } else {

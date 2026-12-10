@@ -8,7 +8,7 @@ import { useI18n } from '@/core/presentation/composables/useI18n'
 
 const props = defineProps({
   show: Boolean,
-  file: File,
+  file: File
 })
 
 const emit = defineEmits(['close', 'save'])
@@ -33,7 +33,7 @@ const { floatingStyles } = useFloating(dropdownBtnRef, dropdownRef, {
 
 onClickOutside(
   dropdownRef,
-  (event) => {
+  event => {
     if (dropdownBtnRef.value && dropdownBtnRef.value.contains(event.target)) return
     closeRatioDropdown()
   },
@@ -42,7 +42,7 @@ onClickOutside(
 
 watch(
   () => props.show,
-  async (newVal) => {
+  async newVal => {
     if (newVal && props.file) {
       imageObjectUrl.value = URL.createObjectURL(props.file)
       setTimeout(() => {
@@ -55,8 +55,7 @@ watch(
         imageObjectUrl.value = ''
       }
     }
-    console.log(cropperKey.value)
-  },
+  }
 )
 
 onUnmounted(() => {
@@ -79,7 +78,7 @@ const flipVertical = () => {
   if (cropperImage.value) cropperImage.value.$scale(1, -1)
 }
 
-const setAspectRatio = (ratio) => {
+const setAspectRatio = ratio => {
   aspectRatio.value = isNaN(ratio) ? undefined : ratio
   if (cropperSelection.value) {
     // Modify the Web Component property directly
@@ -115,12 +114,12 @@ const save = async () => {
 
     // Convert canvas to blob and then to File
     canvas.toBlob(
-      (blob) => {
+      blob => {
         if (blob) {
           // Create a new File object with the same name and type
           const newFile = new File([blob], props.file.name, {
             type: props.file.type,
-            lastModified: Date.now(),
+            lastModified: Date.now()
           })
           emit('save', newFile)
           closeModal()
@@ -128,7 +127,7 @@ const save = async () => {
         isProcessing.value = false
       },
       props.file.type,
-      0.95,
+      0.95
     )
   } catch (err) {
     console.error('Cropping failed', err)
@@ -158,28 +157,11 @@ const closeModal = () => {
         <font-awesome-icon icon="fa-solid fa-spinner" spin class="text-2xl text-primary" />
         <span class="text-sm">{{ t('core.media.cropper_preparing') }}</span>
       </div>
-      <cropper-canvas
-        v-if="isModalReady"
-        :key="cropperKey"
-        background
-        class="w-full h-full block fade-in"
-      >
-        <cropper-image
-          ref="cropperImage"
-          :src="imageObjectUrl"
-          alt="Picture"
-          rotatable
-          scalable
-        ></cropper-image>
+      <cropper-canvas v-if="isModalReady" :key="cropperKey" background class="w-full h-full block fade-in">
+        <cropper-image ref="cropperImage" :src="imageObjectUrl" alt="Picture" rotatable scalable></cropper-image>
         <cropper-shade hidden></cropper-shade>
         <cropper-handle action="select" plain></cropper-handle>
-        <cropper-selection
-          :aspect-ratio="aspectRatio"
-          initial-coverage="1"
-          movable
-          resizable
-          ref="cropperSelection"
-        >
+        <cropper-selection :aspect-ratio="aspectRatio" initial-coverage="1" movable resizable ref="cropperSelection">
           <cropper-grid role="grid" covered></cropper-grid>
           <cropper-crosshair centered></cropper-crosshair>
           <cropper-handle action="move" theme-color="rgba(0,0,0,0)"></cropper-handle>
@@ -254,9 +236,7 @@ const closeModal = () => {
                   >
                 </li>
                 <li>
-                  <a
-                    @click="setAspectRatio(1)"
-                    :class="{ 'bg-primary/20 text-primary font-bold': aspectRatio === 1 }"
+                  <a @click="setAspectRatio(1)" :class="{ 'bg-primary/20 text-primary font-bold': aspectRatio === 1 }"
                     >1:1</a
                   >
                 </li>

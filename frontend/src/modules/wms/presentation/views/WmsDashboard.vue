@@ -34,6 +34,8 @@ const {
   displayedProducts,
   loading,
   isBackgroundLoading,
+  recentlyUpdatedProducts,
+  silentUpdateCount,
   error,
   loader,
   searchBy,
@@ -316,6 +318,7 @@ watch(Escape, pressed => {
           :active-view="activeView"
           :sort-by="sortBy"
           :sort-order="sortOrder"
+          :recently-updated-products="recentlyUpdatedProducts"
           :loading="loading"
           :mobile-layout="mobileLayout"
           @copy="copyToClipboard"
@@ -387,11 +390,21 @@ watch(Escape, pressed => {
   <!-- Silent Update Indicator -->
   <transition name="fade">
     <div
-      v-if="isBackgroundLoading"
-      class="fixed bottom-6 right-6 z-50 bg-background/80 backdrop-blur-md border border-primary/20 text-primary px-4 py-2 rounded-full text-xs font-bold shadow-xl flex items-center gap-2 pointer-events-none"
+      v-if="isBackgroundLoading || silentUpdateCount > 0"
+      class="fixed bottom-6 right-6 z-50 bg-background/90 backdrop-blur-md border px-4 py-2 rounded-full text-xs font-bold shadow-xl flex items-center gap-2 pointer-events-none transition-colors"
+      :class="isBackgroundLoading ? 'border-primary/20 text-primary' : 'border-success/30 text-success'"
     >
-      <font-awesome-icon icon="fa-solid fa-sync" class="animate-spin" />
-      <span>Mengupdate Data...</span>
+      <font-awesome-icon
+        :icon="isBackgroundLoading ? 'fa-solid fa-sync' : 'fa-solid fa-check-circle'"
+        :class="{ 'animate-spin': isBackgroundLoading }"
+      />
+      <span>
+        {{
+          isBackgroundLoading
+            ? t('wms.dashboard.silent_updating')
+            : t('wms.dashboard.silent_updated_count', { count: silentUpdateCount })
+        }}
+      </span>
     </div>
   </transition>
 

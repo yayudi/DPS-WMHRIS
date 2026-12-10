@@ -22,4 +22,5 @@ export interface ProductSearchFilter {
   limit?: number;
   locationId?: number | string | null;
   inStockOnly?: boolean;
+  excludeMediaId?: number | string | null;
 }

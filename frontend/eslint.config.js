@@ -81,5 +81,13 @@ export default defineConfigWithVueTs(
     }
   },
 
+  {
+    name: 'app/no-console',
+    files: ['src/**/*.{js,mjs,jsx,ts,mts,tsx,vue}'],
+    rules: {
+      'no-console': ['warn', { allow: ['warn', 'error', 'debug'] }]
+    }
+  },
+
   skipFormatting
 )

@@ -647,7 +647,7 @@ func (r *productRepositoryImpl) GetProductsWithFilters(ctx context.Context, filt
 	return results, total, nil
 }
 
-func buildSearchProductsQuery(keyword string, locationID string, inStockOnly bool, page int, limit int) (string, []any, error) {
+func buildSearchProductsQuery(keyword string, locationID string, inStockOnly bool, excludeMediaID int, page int, limit int) (string, []any, error) {
 	builder := sq.Select("p.id", "p.sku", "p.name", "p.price", "p.is_package", "p.is_active", "p.category_id", "c.name AS category_name", "p.weight").
 		From("products p").
 		LeftJoin("categories c ON p.category_id = c.id").
@@ -678,6 +678,10 @@ func buildSearchProductsQuery(keyword string, locationID string, inStockOnly boo
 		builder = builder.Where("EXISTS (SELECT 1 FROM stock_locations sl WHERE sl.product_id = p.id AND sl.quantity > 0)")
 	}
 
+	if excludeMediaID > 0 {
+		builder = builder.Where("NOT EXISTS (SELECT 1 FROM product_images pi WHERE pi.product_id = p.id AND pi.media_id = ?)", excludeMediaID)
+	}
+
 	builder = builder.Column("(SELECT COALESCE(SUM(quantity), 0) FROM stock_locations WHERE product_id = p.id) AS total_stock")
 	safePage := max(1, page)
 	safeLimit := max(0, limit)
@@ -687,8 +691,8 @@ func buildSearchProductsQuery(keyword string, locationID string, inStockOnly boo
 	return builder.ToSql()
 }
 
-func (r *productRepositoryImpl) SearchProducts(ctx context.Context, keyword string, locationID string, inStockOnly bool, page int, limit int) ([]catalog_dto.ProductDetailResponse, error) {
-	querySQL, args, err := buildSearchProductsQuery(keyword, locationID, inStockOnly, page, limit)
+func (r *productRepositoryImpl) SearchProducts(ctx context.Context, keyword string, locationID string, inStockOnly bool, excludeMediaID int, page int, limit int) ([]catalog_dto.ProductDetailResponse, error) {
+	querySQL, args, err := buildSearchProductsQuery(keyword, locationID, inStockOnly, excludeMediaID, page, limit)
 	if err != nil {
 		return nil, err
 	}
