@@ -41,7 +41,7 @@ export const masterDataRoutes: RouteRecordRaw[] = [
         path: 'media',
         name: 'MediaManagement',
         component: () => import('./views/MediaManagement.vue'),
-        meta: { requiresPermission: 'product.image.view' }
+        meta: { requiresPermission: 'product_image.view' }
       }
     ]
   }

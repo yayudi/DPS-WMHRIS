@@ -33,6 +33,10 @@ const (
 	reconcileInterval      = 15 * time.Minute
 	reconcileWarmupDelay   = 10 * time.Second
 	reconcileTickTimeout   = 2 * time.Minute
+	r2TrashPollInterval    = 1 * time.Minute
+	r2TrashWarmupDelay     = 15 * time.Second
+	r2TrashTickTimeout     = 2 * time.Minute
+	r2TrashBatchSize       = 50
 	jobExecutionTimeout    = 10 * time.Minute
 	jobStatusUpdateTimeout = 10 * time.Second
 )
@@ -170,6 +174,45 @@ func main() {
 				return
 			case <-reconcileTicker.C:
 				runReconcile("Periodic check")
+			}
+		}
+	}()
+
+	bgWg.Add(1)
+	go func() {
+		defer bgWg.Done()
+		log.Println("Starting R2 Trash Queue Cleanup Worker...")
+		trashTicker := time.NewTicker(r2TrashPollInterval)
+		defer trashTicker.Stop()
+
+		runTrashCleanup := func() {
+			if mediaService == nil {
+				return
+			}
+			tickCtx, cancelTick := context.WithTimeout(ctx, r2TrashTickTimeout)
+			defer cancelTick()
+			if deleted, err := mediaService.ProcessTrashQueue(tickCtx, r2TrashBatchSize); err != nil {
+				if ctx.Err() == nil {
+					log.Printf("[R2Trash] Cleanup error: %v", err)
+				}
+			} else if deleted > 0 {
+				log.Printf("[R2Trash] Deleted %d orphaned objects from R2", deleted)
+			}
+		}
+
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(r2TrashWarmupDelay):
+			runTrashCleanup()
+		}
+
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-trashTicker.C:
+				runTrashCleanup()
 			}
 		}
 	}()

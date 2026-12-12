@@ -4,7 +4,7 @@ import { ref, computed, watch, onMounted, onUnmounted, defineAsyncComponent } fr
 import { useToast } from '@/core/presentation/composables/useToast'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 import { useAuthStore } from '@/modules/auth/application/auth.store'
-import { uploadMediaToR2 } from '@/modules/master_data/application/utils/mediaUploader'
+import { uploadMediaToR2, formatSkippedDuplicatesMessage } from '@/modules/master_data/application/utils/mediaUploader'
 import { productApi } from '@/modules/master_data/infrastructure/product.api'
 import { resolveUrl } from '@/modules/master_data/presentation/composables/useImageUrl'
 import MediaCard from '@/core/presentation/components/common/MediaCard.vue'
@@ -12,7 +12,15 @@ import MediaActionBar from '@/core/presentation/components/common/MediaActionBar
 import MediaLightbox from '@/core/presentation/components/common/MediaLightbox.vue'
 import { autoCropCenter } from '@/modules/master_data/application/utils/imageCropper'
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
-import { isGenericTitle, stripExtension } from '@/modules/master_data/application/utils/mediaUtils'
+import {
+  isGenericTitle,
+  stripExtension,
+  createImagePreview,
+  revokeImagePreview,
+  validateMediaImageFiles,
+  formatMediaValidationWarning,
+  formatAutoCompressNotice
+} from '@/modules/master_data/application/utils/mediaUtils'
 import { useFirebaseSync } from '@/core/presentation/composables/useFirebaseSync'
 import MediaPickerModal from '@/core/presentation/components/shared/MediaPickerModal.vue'
 const ImageCropperModal = defineAsyncComponent(() => import('@/modules/master_data/presentation/components/ImageCropperModal.vue'))
@@ -29,6 +37,7 @@ const { t } = useI18n()
 const authStore = useAuthStore()
 
 const loading = ref(false)
+const uploadPercent = ref(0)
 const fetching = ref(false)
 const selectedImages = ref([])
 const existingImages = ref([])
@@ -63,8 +72,8 @@ const lightboxImages = computed(() =>
   }))
 )
 
-const canUpload = computed(() => authStore.hasPermission('product.image.upload'))
-const canDelete = computed(() => authStore.hasPermission('product.image.delete'))
+const canUpload = computed(() => authStore.isAuthenticated)
+const canDelete = computed(() => authStore.hasPermission('product_image.delete'))
 
 async function fetchImages() {
   if (!props.productData?.id) return
@@ -90,27 +99,51 @@ useFirebaseSync('MASTER_DATA', ['REFRESH_PRODUCTS', 'REFRESH_MEDIA'], () => {
   }
 })
 
+const fileTitles = ref([])
+const uploadTagsStr = ref('')
+
+const clearSelectedImages = () => {
+  selectedImages.value.forEach(file => revokeImagePreview(file?.preview))
+  selectedImages.value = []
+  fileTitles.value = []
+}
+
+const queueSelectedFiles = rawFiles => {
+  const validation = validateMediaImageFiles(rawFiles)
+  const warning = formatMediaValidationWarning(validation)
+  if (warning) {
+    toast(warning, 'warning')
+  }
+  const autoCompressNotice = formatAutoCompressNotice(validation.autoCompressFiles)
+  if (autoCompressNotice) {
+    toast(autoCompressNotice, 'info')
+  }
+  if (validation.validFiles.length === 0) return
+
+  validation.validFiles.forEach(file => {
+    file.preview = createImagePreview(file)
+    selectedImages.value.push(file)
+    fileTitles.value.push(stripExtension(file.name))
+  })
+}
+
 const handlePaste = async event => {
-  if (!props.show) return
+  if (!props.show || loading.value) return
   if (event.target.tagName === 'INPUT' || event.target.tagName === 'TEXTAREA') return
 
   const items = event.clipboardData?.items
   if (!items) return
 
-  const validFiles = []
+  const pastedFiles = []
   for (let i = 0; i < items.length; i++) {
-    if (items[i].type.startsWith('image/')) {
+    if (items[i].kind === 'file' || items[i].type?.startsWith('image/')) {
       const file = items[i].getAsFile()
-      if (file) validFiles.push(file)
+      if (file) pastedFiles.push(file)
     }
   }
 
-  if (validFiles.length > 0) {
-    validFiles.forEach(file => {
-      file.preview = URL.createObjectURL(file)
-      selectedImages.value.push(file)
-      fileTitles.value.push(stripExtension(file.name))
-    })
+  if (pastedFiles.length > 0) {
+    queueSelectedFiles(pastedFiles)
   }
 }
 
@@ -120,44 +153,32 @@ onMounted(() => {
 
 onUnmounted(() => {
   window.removeEventListener('paste', handlePaste)
+  clearSelectedImages()
 })
 
 watch(
   () => props.show,
   val => {
+    clearSelectedImages()
+    uploadTagsStr.value = ''
     if (val) {
       loading.value = false
-      selectedImages.value = []
       existingImages.value = []
       fetchImages()
     }
   }
 )
 
-const fileTitles = ref([])
-const uploadTagsStr = ref('')
-
 async function handleImageUpload(event) {
-  const files = Array.from(event.target.files)
-  if (files.length === 0) return
+  const files = event.target.files
+  if (!files || files.length === 0) return
 
-  const validFiles = files.filter(f => f.type.match('image.*'))
-  if (validFiles.length < files.length) {
-    toast(t('master_data.media.invalid_file_warning'), 'warning')
-  }
-
-  if (validFiles.length === 0) return
-
-  validFiles.forEach(file => {
-    file.preview = URL.createObjectURL(file)
-    selectedImages.value.push(file)
-    fileTitles.value.push(stripExtension(file.name))
-  })
-
+  queueSelectedFiles(files)
   event.target.value = ''
 }
 
 function removeSelectedImage(index) {
+  revokeImagePreview(selectedImages.value[index]?.preview)
   selectedImages.value.splice(index, 1)
   fileTitles.value.splice(index, 1)
 }
@@ -168,9 +189,11 @@ const autoCropAll = async () => {
   if (selectedImages.value.length === 0) return
   autoCropAllProcessing.value = true
   try {
+    const prevPreviews = selectedImages.value.map(file => file?.preview)
     const newFiles = await autoCropCenter(selectedImages.value)
-    newFiles.forEach(f => (f.preview = URL.createObjectURL(f)))
+    newFiles.forEach(f => (f.preview = createImagePreview(f)))
     selectedImages.value = newFiles
+    prevPreviews.forEach(url => revokeImagePreview(url))
   } catch (error) {
     console.error('Auto crop failed:', error)
   } finally {
@@ -190,7 +213,8 @@ const openCropper = index => {
 
 const handleCroppedSave = newFile => {
   if (currentEditIndex.value !== -1) {
-    newFile.preview = URL.createObjectURL(newFile)
+    revokeImagePreview(selectedImages.value[currentEditIndex.value]?.preview)
+    newFile.preview = createImagePreview(newFile)
     selectedImages.value[currentEditIndex.value] = newFile
   }
 }
@@ -206,6 +230,7 @@ async function saveNewImages() {
   }
 
   loading.value = true
+  uploadPercent.value = 0
   let tags = []
   if (uploadTagsStr.value.trim()) {
     tags = uploadTagsStr.value
@@ -216,12 +241,18 @@ async function saveNewImages() {
   }
 
   try {
-    const data = await uploadMediaToR2(selectedImages.value, fileTitles.value, tags, [props.productData.id])
+    const data = await uploadMediaToR2(selectedImages.value, fileTitles.value, tags, [props.productData.id], {
+      onProgress: progress => {
+        uploadPercent.value = progress
+      },
+      onDuplicatesSkipped: dups => {
+        toast(formatSkippedDuplicatesMessage(dups), 'warning')
+      }
+    })
 
     if (Array.isArray(data) && data.length > 0) {
-      toast(t('master_data.media.upload_success_count', { count: selectedImages.value.length }), 'success')
-      selectedImages.value = []
-      fileTitles.value = []
+      toast(t('master_data.media.upload_success_count', { count: data.length }), 'success')
+      clearSelectedImages()
       uploadTagsStr.value = ''
 
       setTimeout(async () => {
@@ -245,6 +276,7 @@ async function saveNewImages() {
     }
   } finally {
     loading.value = false
+    uploadPercent.value = 0
   }
 }
 
@@ -476,8 +508,9 @@ const getImageUrl = resolveUrl
 
               <div class="flex justify-end gap-3 mt-4 border-t border-secondary/10 pt-4">
                 <button
-                  @click="((selectedImages = []), (fileTitles = []))"
-                  class="px-4 py-2 text-text/60 font-bold hover:bg-secondary/10 rounded-lg text-sm transition-colors"
+                  @click="clearSelectedImages"
+                  :disabled="loading"
+                  class="px-4 py-2 text-text/60 font-bold hover:bg-secondary/10 rounded-lg text-sm transition-colors disabled:opacity-50"
                 >
                   {{ t('common.btn.cancel') }}
                 </button>
@@ -486,7 +519,10 @@ const getImageUrl = resolveUrl
                   :disabled="loading"
                   class="px-6 py-2 bg-primary hover:bg-primary-dark text-secondary font-bold rounded-lg shadow-lg flex items-center gap-2 transition-all active:scale-95"
                 >
-                  <font-awesome-icon v-if="loading" icon="fa-solid fa-spinner" class="animate-spin" />
+                  <template v-if="loading">
+                    <font-awesome-icon icon="fa-solid fa-spinner" class="animate-spin" />
+                    <span v-if="uploadPercent > 0">{{ uploadPercent }}%</span>
+                  </template>
                   <span v-else>{{ t('common.btn.save') }} ({{ selectedImages.length }})</span>
                 </button>
               </div>

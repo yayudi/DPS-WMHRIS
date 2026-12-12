@@ -5,6 +5,8 @@ import type { Media } from '../domain/media.entity'
 export interface PresignedUrlFileRequest {
   name: string
   type: string
+  sizeBytes?: number
+  thumbSizeBytes?: number
 }
 
 export interface PresignedUrlEntry {
@@ -29,6 +31,10 @@ export interface ConfirmUploadAssetPayload {
 export interface ConfirmUploadPayload {
   assets: ConfirmUploadAssetPayload[]
   products: number[] | number
+}
+
+export interface MediaUploadRequestConfig {
+  silentErrorToast?: boolean
 }
 
 export interface ConfirmUploadItem {
@@ -76,18 +82,32 @@ export const mediaApi = {
   },
 
   /**
+   * Mengecek hash SHA-256 yang sudah terdaftar sebelum upload ke R2
+   */
+  async checkHashes(hashes: string[], config?: MediaUploadRequestConfig): Promise<Record<string, number>> {
+    const response = await http.post<Record<string, number>>('/media/check-hashes', { hashes }, config)
+    return response.data || {}
+  },
+
+  /**
    * Mendapatkan presigned URL untuk upload ke R2
    */
-  async getPresignedUrl(files: PresignedUrlFileRequest[]): Promise<PresignedUrlEntry[]> {
-    const response = await http.post<PresignedUrlEntry[]>('/media/presigned-url', { files })
+  async getPresignedUrl(
+    files: PresignedUrlFileRequest[],
+    config?: MediaUploadRequestConfig
+  ): Promise<PresignedUrlEntry[]> {
+    const response = await http.post<PresignedUrlEntry[]>('/media/presigned-url', { files }, config)
     return response.data
   },
 
   /**
    * Konfirmasi ke backend bahwa upload selesai
    */
-  async confirmUpload(payload: ConfirmUploadPayload): Promise<ConfirmUploadItem[]> {
-    const response = await http.post<ConfirmUploadItem[]>('/media/confirm', payload)
+  async confirmUpload(
+    payload: ConfirmUploadPayload,
+    config?: MediaUploadRequestConfig
+  ): Promise<ConfirmUploadItem[]> {
+    const response = await http.post<ConfirmUploadItem[]>('/media/confirm', payload, config)
     return response.data
   }
 }

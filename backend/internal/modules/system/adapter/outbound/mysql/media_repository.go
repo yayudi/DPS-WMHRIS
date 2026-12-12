@@ -197,12 +197,115 @@ func (r *mediaRepositoryImpl) GetMediaAssetByHash(ctx context.Context, hash stri
 	return &id, nil
 }
 
+func (r *mediaRepositoryImpl) GetMediaAssetsByHashes(ctx context.Context, hashes []string) (map[string]int, error) {
+	result := make(map[string]int)
+	unique := make([]string, 0, len(hashes))
+	seen := make(map[string]struct{}, len(hashes))
+	for _, raw := range hashes {
+		h := strings.ToLower(strings.TrimSpace(raw))
+		if h == "" {
+			continue
+		}
+		if _, exists := seen[h]; exists {
+			continue
+		}
+		seen[h] = struct{}{}
+		unique = append(unique, h)
+	}
+	if len(unique) == 0 {
+		return result, nil
+	}
+
+	query, args, err := sqlx.In("SELECT id, LOWER(hash) AS hash FROM media_assets WHERE hash IN (?)", unique)
+	if err != nil {
+		return nil, err
+	}
+	ext := database.GetExt(ctx, r.db)
+	query = r.db.Rebind(query)
+
+	var rows []struct {
+		ID   int    `db:"id"`
+		Hash string `db:"hash"`
+	}
+	if err := ext.SelectContext(ctx, &rows, query, args...); err != nil {
+		return nil, err
+	}
+	for _, row := range rows {
+		result[row.Hash] = row.ID
+	}
+	return result, nil
+}
+
 func (r *mediaRepositoryImpl) InsertTrashQueue(ctx context.Context, r2Key string) error {
-	if r2Key == "" {
+	if strings.TrimSpace(r2Key) == "" {
 		return nil
 	}
 	ext := database.GetExt(ctx, r.db)
 	_, err := ext.ExecContext(ctx, "INSERT INTO r2_trash_queue (r2_key) VALUES (?)", r2Key)
+	return err
+}
+
+func (r *mediaRepositoryImpl) InsertTrashQueueBatch(ctx context.Context, r2Keys []string) error {
+	cleaned := make([]string, 0, len(r2Keys))
+	seen := make(map[string]struct{}, len(r2Keys))
+	for _, key := range r2Keys {
+		k := strings.TrimSpace(key)
+		if k == "" {
+			continue
+		}
+		if _, exists := seen[k]; exists {
+			continue
+		}
+		seen[k] = struct{}{}
+		cleaned = append(cleaned, k)
+	}
+	if len(cleaned) == 0 {
+		return nil
+	}
+
+	placeholders := make([]string, len(cleaned))
+	args := make([]any, len(cleaned))
+	for i, key := range cleaned {
+		placeholders[i] = "(?)"
+		args[i] = key
+	}
+
+	query := "INSERT INTO r2_trash_queue (r2_key) VALUES " + strings.Join(placeholders, ", ")
+	ext := database.GetExt(ctx, r.db)
+	_, err := ext.ExecContext(ctx, query, args...)
+	return err
+}
+
+func (r *mediaRepositoryImpl) FetchTrashQueueBatch(ctx context.Context, limit int) ([]domain.R2TrashItem, error) {
+	if limit <= 0 {
+		limit = 50
+	}
+	if limit > 200 {
+		limit = 200
+	}
+
+	ext := database.GetExt(ctx, r.db)
+	var items []domain.R2TrashItem
+	if err := ext.SelectContext(ctx, &items, "SELECT id, r2_key, created_at FROM r2_trash_queue ORDER BY id ASC LIMIT ?", limit); err != nil {
+		return nil, err
+	}
+	if items == nil {
+		items = []domain.R2TrashItem{}
+	}
+	return items, nil
+}
+
+func (r *mediaRepositoryImpl) DeleteTrashQueueIDs(ctx context.Context, ids []int) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	query, args, err := sqlx.In("DELETE FROM r2_trash_queue WHERE id IN (?)", ids)
+	if err != nil {
+		return err
+	}
+	ext := database.GetExt(ctx, r.db)
+	query = r.db.Rebind(query)
+	_, err = ext.ExecContext(ctx, query, args...)
 	return err
 }
 

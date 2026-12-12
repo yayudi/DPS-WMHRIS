@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { swalConfirm, swalAlert } from '@/core/presentation/composables/useSweetAlert'
-import { ref, onMounted, onUnmounted, watch, defineAsyncComponent } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch, defineAsyncComponent } from 'vue'
 import debounce from 'lodash/debounce'
+import { useAuthStore } from '@/modules/auth/application/auth.store'
 import { useToast } from '@/core/presentation/composables/useToast'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 import { useImageActions } from '@/modules/master_data/presentation/composables/useImageActions'
@@ -22,7 +23,16 @@ import MediaCard from '@/core/presentation/components/common/MediaCard.vue'
 import MediaActionBar from '@/core/presentation/components/common/MediaActionBar.vue'
 import { useMobile } from '@/core/presentation/composables/useMobile'
 import { formatBytes } from '@/core/utils/formatBytes'
-import { uploadMediaToR2 } from '@/modules/master_data/application/utils/mediaUploader'
+import { uploadMediaToR2, formatSkippedDuplicatesMessage } from '@/modules/master_data/application/utils/mediaUploader'
+import {
+  isGenericTitle,
+  stripExtension,
+  createImagePreview,
+  revokeImagePreview,
+  validateMediaImageFiles,
+  formatMediaValidationWarning,
+  formatAutoCompressNotice
+} from '@/modules/master_data/application/utils/mediaUtils'
 import { formatTags } from '@/core/utils/formatters'
 import { useProductSearch } from '@/modules/wms/application/useProductSearch'
 import { usePagination } from '@/core/presentation/composables/usePagination'
@@ -37,6 +47,8 @@ const linkStatusOptions = [
 const { isMobile } = useMobile()
 const { toast } = useToast()
 const { t } = useI18n()
+const authStore = useAuthStore()
+const canDelete = computed(() => authStore.hasPermission('product_image.delete'))
 const { downloadImage } = useImageActions()
 const mediaList = ref([])
 const viewMode = ref(localStorage.getItem('mediaViewMode') || 'grid')
@@ -122,6 +134,12 @@ const removeBulkProduct = prodId => {
 }
 
 const uploadProgress = ref('')
+const uploadPercent = ref(0)
+
+const closeBulkModal = () => {
+  if (isUploading.value) return
+  isBulkModalOpen.value = false
+}
 
 // Media Info Modal State
 const isInfoModalOpen = ref(false)
@@ -256,9 +274,7 @@ const triggerExcelUpload = () => {
   isBulkLinkMediaModalOpen.value = true
 }
 
-const stripExtension = filename => filename.replace(/\.[^/.]+$/, '')
-
-const processFilesForUpload = files => {
+const processFilesForUpload = (files: File[]) => {
   if (!files || files.length === 0) return
 
   selectedFiles.value = Array.from(files)
@@ -269,24 +285,50 @@ const processFilesForUpload = files => {
   isBulkModalOpen.value = true
 }
 
-const handleMultipleFiles = event => {
-  processFilesForUpload(event.target.files)
+const queueMediaFiles = async (rawFiles: FileList | File[] | null | undefined, { appendIfOpen = false } = {}) => {
+  if (!rawFiles || rawFiles.length === 0) return
+
+  const validation = validateMediaImageFiles(rawFiles)
+  const warning = formatMediaValidationWarning(validation)
+  if (warning) {
+    if (validation.validFiles.length === 0) {
+      await swalAlert(warning)
+      return
+    }
+    toast(warning, 'warning')
+  }
+
+  if (validation.validFiles.length === 0) return
+
+  const autoCompressNotice = formatAutoCompressNotice(validation.autoCompressFiles)
+  if (autoCompressNotice) {
+    toast(autoCompressNotice, 'info')
+  }
+
+  if (appendIfOpen && isBulkModalOpen.value) {
+    selectedFiles.value = [...selectedFiles.value, ...validation.validFiles]
+    fileTitles.value = [...fileTitles.value, ...validation.validFiles.map(f => stripExtension(f.name))]
+  } else {
+    processFilesForUpload(validation.validFiles)
+  }
+}
+
+const handleMultipleFiles = async event => {
+  await queueMediaFiles(event.target.files, { appendIfOpen: false })
   event.target.value = null // reset input
 }
 
 // --- PREVIEW & CROPPER STATE ---
-const filePreviews = ref([])
+const filePreviews = ref<string[]>([])
 
 watch(
   selectedFiles,
   newFiles => {
     // Revoke old URLs to prevent memory leak
-    filePreviews.value.forEach(url => {
-      if (url) URL.revokeObjectURL(url)
-    })
+    filePreviews.value.forEach(url => revokeImagePreview(url))
 
     // Create new URLs
-    filePreviews.value = newFiles.map(f => URL.createObjectURL(f))
+    filePreviews.value = newFiles.map(f => createImagePreview(f))
   },
   { deep: true }
 )
@@ -342,6 +384,7 @@ const autoCropAll = async () => {
 }
 
 const handlePaste = async event => {
+  if (isUploading.value) return
   // Abaikan paste jika pengguna sedang mengetik di dalam input/textarea (misal sedang ngetik pencarian)
   if (event.target.tagName === 'INPUT' || event.target.tagName === 'TEXTAREA') {
     return
@@ -350,69 +393,84 @@ const handlePaste = async event => {
   const items = event.clipboardData?.items
   if (!items) return
 
-  const pastedFiles = []
+  const pastedFiles: File[] = []
   for (let i = 0; i < items.length; i++) {
-    if (items[i].type.startsWith('image/')) {
+    if (items[i].kind === 'file' || items[i].type?.startsWith('image/')) {
       const file = items[i].getAsFile()
       if (file) pastedFiles.push(file)
     }
   }
 
   if (pastedFiles.length > 0) {
-    if (!isBulkModalOpen.value) {
-      processFilesForUpload(pastedFiles)
-    } else {
-      selectedFiles.value = [...selectedFiles.value, ...pastedFiles]
-      fileTitles.value = [...fileTitles.value, ...pastedFiles.map(f => stripExtension(f.name))]
-    }
+    await queueMediaFiles(pastedFiles, { appendIfOpen: true })
   }
 }
 
-import { isGenericTitle } from '@/modules/master_data/application/utils/mediaUtils'
-
 const executeBulkUpload = async () => {
-  if (selectedFiles.value.length === 0) return
+  if (isUploading.value || selectedFiles.value.length === 0) return
   const invalidIndex = fileTitles.value.findIndex(t => isGenericTitle(t))
   if (invalidIndex !== -1) {
     toast(t('master_data.media.rename_warning', { filename: fileTitles.value[invalidIndex] }), 'warning')
     return
   }
 
+  const totalFiles = selectedFiles.value.length
+  const tags = bulkTagsStr.value.trim()
+    ? bulkTagsStr.value
+        .trim()
+        .split(',')
+        .map(tag => tag.trim())
+        .filter(Boolean)
+    : []
+  const products = bulkSelectedProducts.value.map(p => p.id)
+
   isUploading.value = true
-  isBulkModalOpen.value = false
+  uploadPercent.value = 0
+  uploadProgress.value = `Memproses & Mengunggah ${totalFiles} aset... (0%)`
 
-  const chunkSize = 5 // Batas batch API (menghindari 413 Payload Too Large)
+  let committedFileCount = 0
+  let committedAssetCount = 0
+
   try {
-    for (let i = 0; i < selectedFiles.value.length; i += chunkSize) {
-      const chunk = selectedFiles.value.slice(i, i + chunkSize)
-      uploadProgress.value = `Mengunggah ${i + chunk.length} dari ${selectedFiles.value.length} aset...`
-
-      const chunkTitles = fileTitles.value.slice(i, i + chunkSize)
-      let tags = []
-      if (bulkTagsStr.value.trim()) {
-        tags = bulkTagsStr.value
-          .trim()
-          .split(',')
-          .map(t => t.trim())
-          .filter(Boolean)
+    const result = await uploadMediaToR2(selectedFiles.value, fileTitles.value, tags, products, {
+      chunkSize: 5,
+      silentErrorToast: true,
+      onProgress: progress => {
+        uploadPercent.value = progress
+        uploadProgress.value = `Memproses & Mengunggah ${totalFiles} aset... (${progress}%)`
+      },
+      onDuplicatesSkipped: dups => {
+        toast(formatSkippedDuplicatesMessage(dups), 'warning')
+      },
+      onChunkCommitted: (chunkFileCount, items) => {
+        committedFileCount += chunkFileCount
+        committedAssetCount += items.length
       }
-      let products = []
-      if (bulkSelectedProducts.value.length > 0) {
-        products = bulkSelectedProducts.value.map(p => p.id)
-      }
+    })
 
-      const result = await uploadMediaToR2(chunk, chunkTitles, tags, products, progress => {
-        uploadProgress.value = `Memproses & Mengunggah ${i + chunk.length} dari ${selectedFiles.value.length} aset... (${progress}%)`
-      })
-
-      if (!Array.isArray(result) || result.length === 0) {
-        throw new Error(t('master_data.media.upload_partial_failed'))
-      }
+    if (!Array.isArray(result) || result.length === 0) {
+      throw new Error(t('master_data.media.upload_partial_failed'))
     }
+
+    toast(t('master_data.media.upload_success_count', { count: result.length }), 'success')
+    selectedFiles.value = []
+    fileTitles.value = []
+    isBulkModalOpen.value = false
+    fetchMedia(1)
   } catch (err) {
     console.error(err)
-    const errData = err.response?.data || err
-    if (errData?.error_code === 'DUPLICATE_MEDIA') {
+    const errObj = err as { response?: { data?: { error_code?: string; message?: string } }; message?: string }
+    const errData = errObj?.response?.data || errObj
+
+    if (committedFileCount > 0) {
+      selectedFiles.value = selectedFiles.value.slice(committedFileCount)
+      fileTitles.value = fileTitles.value.slice(committedFileCount)
+      fetchMedia(1)
+      const reason = errData?.message || t('master_data.media.upload_partial_failed')
+      await swalAlert(
+        `${committedAssetCount} gambar berhasil diunggah. ${selectedFiles.value.length} gambar tersisa gagal diunggah: ${reason}`
+      )
+    } else if (errData?.error_code === 'DUPLICATE_MEDIA') {
       await swalAlert(t('master_data.media.duplicate_detected', { message: errData.message }))
     } else {
       console.error('Upload Error:', err)
@@ -421,9 +479,7 @@ const executeBulkUpload = async () => {
   } finally {
     isUploading.value = false
     uploadProgress.value = ''
-    selectedFiles.value = []
-    fileTitles.value = []
-    fetchMedia(1)
+    uploadPercent.value = 0
   }
 }
 
@@ -490,17 +546,9 @@ const handleDragOver = e => {
 const handleDrop = async e => {
   e.preventDefault()
   isDragging.value = false
+  if (isUploading.value) return
 
-  const files = e.dataTransfer?.files
-  if (!files || files.length === 0) return
-
-  const imageFiles = Array.from(files).filter(f => f.type.startsWith('image/'))
-  if (imageFiles.length === 0) {
-    await swalAlert(t('master_data.media.unsupported_format'))
-    return
-  }
-
-  processFilesForUpload(imageFiles)
+  await queueMediaFiles(e.dataTransfer?.files, { appendIfOpen: true })
 }
 
 onMounted(() => {
@@ -511,6 +559,8 @@ onMounted(() => {
 onUnmounted(() => {
   window.removeEventListener('paste', handlePaste)
   if (debouncedFetchMedia) debouncedFetchMedia.cancel()
+  filePreviews.value.forEach(url => revokeImagePreview(url))
+  filePreviews.value = []
 })
 </script>
 
@@ -589,6 +639,7 @@ onUnmounted(() => {
             <font-awesome-icon icon="fa-solid fa-tags" class="mr-2" /> {{ t('core.media.tag_bulk_title') }}
           </button>
           <button
+            v-if="canDelete"
             @click="confirmBulkDelete"
             class="px-3 py-1.5 rounded-lg bg-danger/10 hover:bg-danger hover:text-background text-danger text-sm font-bold transition-colors flex items-center whitespace-nowrap"
           >
@@ -667,7 +718,11 @@ onUnmounted(() => {
           class="px-4 py-1.5 w-10 h-10 rounded-lg bg-primary text-background font-medium hover:bg-accent transition-colors flex items-center justify-center whitespace-nowrap"
           :disabled="isUploading"
         >
-          <font-awesome-icon icon="fa-solid fa-upload" :class="isMobile ? 'mr-2' : ''" />
+          <font-awesome-icon
+            :icon="isUploading ? 'fa-solid fa-spinner' : 'fa-solid fa-upload'"
+            :spin="isUploading"
+            :class="isMobile ? 'mr-2' : ''"
+          />
           <span v-if="isMobile">{{
             isUploading ? t('common.status.uploading') : t('master_data.media.upload_new')
           }}</span>
@@ -743,7 +798,7 @@ onUnmounted(() => {
               :image-url="item.status === 'COMPLETED' ? resolveUrl(item.main_path) : null"
               :filename="item.title"
               show-info
-              show-delete
+              :show-delete="canDelete"
               :disable-delete="item.usage_count > 0"
               :class="viewMode === 'list' ? 'grid grid-cols-5' : 'grid grid-cols-3'"
               @info="openInfoModal(item)"
@@ -785,7 +840,7 @@ onUnmounted(() => {
                   :image-url="item.status === 'COMPLETED' ? resolveUrl(item.main_path) : null"
                   :filename="item.title"
                   show-info
-                  show-delete
+                  :show-delete="canDelete"
                   :disable-delete="item.usage_count > 0"
                   @info="openInfoModal(item)"
                   @delete="deleteMedia(item.id, item.usage_count)"
@@ -899,7 +954,7 @@ onUnmounted(() => {
   <Teleport to="body">
     <BaseModal
       :show="isBulkModalOpen"
-      @close="isBulkModalOpen = false"
+      @close="closeBulkModal"
       maxWidth="max-w-4xl"
       height="h-[calc(80vh-100px)]"
       class="h-full"
@@ -909,9 +964,9 @@ onUnmounted(() => {
           <span class="font-bold text-xl font-display text-text">Unggah {{ selectedFiles.length }} Aset</span>
           <button
             @click="autoCropAll"
-            :disabled="autoCropAllProcessing"
+            :disabled="autoCropAllProcessing || isUploading"
             title="Otomatis potong semua gambar menjadi rasio 1:1 di tengah"
-            class="px-3 py-1 ml-4 text-sm rounded-lg bg-primary/10 text-primary hover:bg-primary/20 transition-colors flex items-center gap-2 font-medium"
+            class="px-3 py-1 ml-4 text-sm rounded-lg bg-primary/10 text-primary hover:bg-primary/20 transition-colors flex items-center gap-2 font-medium disabled:opacity-50"
           >
             <font-awesome-icon v-if="autoCropAllProcessing" icon="fa-solid fa-spinner" spin />
             <font-awesome-icon v-else icon="fa-solid fa-crop-simple" />
@@ -933,6 +988,7 @@ onUnmounted(() => {
 
             <!-- Hover Overlay -->
             <div
+              v-if="!isUploading"
               class="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-2 backdrop-blur-[2px]"
             >
               <button
@@ -975,7 +1031,8 @@ onUnmounted(() => {
             <input
               type="text"
               v-model="fileTitles[index]"
-              class="flex-1 bg-background border border-secondary/30 rounded px-2 py-1 text-xs text-text focus:border-primary/50 focus:ring-1 focus:ring-primary/50 outline-none"
+              :disabled="isUploading"
+              class="flex-1 bg-background border border-secondary/30 rounded px-2 py-1 text-xs text-text focus:border-primary/50 focus:ring-1 focus:ring-primary/50 outline-none disabled:opacity-60"
               :placeholder="file.name"
             />
           </div>
@@ -996,7 +1053,11 @@ onUnmounted(() => {
             class="badge bg-primary/10 text-primary border-primary rounded-md gap-1 py-1 px-2"
           >
             <span class="max-w-[150px] truncate text-xs font-bold">{{ prod.sku }}</span>
-            <button @click="removeBulkProduct(prod.id)" class="text-primary hover:text-danger ml-1 transition-colors">
+            <button
+              @click="removeBulkProduct(prod.id)"
+              :disabled="isUploading"
+              class="text-primary hover:text-danger ml-1 transition-colors disabled:opacity-50"
+            >
               <font-awesome-icon icon="fa-solid fa-times" />
             </button>
           </div>
@@ -1007,7 +1068,8 @@ onUnmounted(() => {
           <input
             type="text"
             v-model="bulkProductSearchQuery"
-            class="input input-bordered border border-secondary bg-background rounded-md px-2 py-1 text-text w-full"
+            :disabled="isUploading"
+            class="input input-bordered border border-secondary bg-background rounded-md px-2 py-1 text-text w-full disabled:opacity-60"
             :placeholder="t('core.media.link_search_placeholder')"
           />
           <font-awesome-icon
@@ -1064,7 +1126,8 @@ onUnmounted(() => {
         <input
           type="text"
           v-model="bulkTagsStr"
-          class="input input-bordered border border-secondary bg-background rounded-md px-2 py-1 text-text w-full"
+          :disabled="isUploading"
+          class="input input-bordered border border-secondary bg-background rounded-md px-2 py-1 text-text w-full disabled:opacity-60"
           :placeholder="t('core.media.tag_input_placeholder')"
         />
         <label class="label">
@@ -1073,14 +1136,22 @@ onUnmounted(() => {
       </div>
 
       <template #footer>
-        <div class="flex w-full justify-end gap-2">
-          <div v-if="isUploading" class="text-sm font-medium text-primary animate-pulse flex items-center mr-auto">
-            <font-awesome-icon icon="fa-solid fa-spinner" spin class="mr-2" />
-            {{ uploadProgress || t('common.status.preparing') }}
+        <div class="flex w-full items-center justify-end gap-3">
+          <div v-if="isUploading" class="flex-1 mr-auto min-w-0">
+            <div class="text-xs font-medium text-primary flex items-center mb-1 truncate">
+              <font-awesome-icon icon="fa-solid fa-spinner" spin class="mr-2 shrink-0" />
+              <span class="truncate">{{ uploadProgress || t('common.status.preparing') }}</span>
+            </div>
+            <div class="w-full h-1.5 bg-background/60 rounded-full overflow-hidden border border-primary/20">
+              <div
+                class="h-full bg-primary transition-all duration-200"
+                :style="{ width: `${uploadPercent}%` }"
+              ></div>
+            </div>
           </div>
           <button
-            @click="isBulkModalOpen = false"
-            class="px-4 py-2 rounded-lg bg-secondary text-text font-medium hover:brightness-95 transition-all text-center"
+            @click="closeBulkModal"
+            class="px-4 py-2 rounded-lg bg-secondary text-text font-medium hover:brightness-95 transition-all text-center disabled:opacity-50"
             :disabled="isUploading"
           >
             {{ t('common.btn.cancel') }}

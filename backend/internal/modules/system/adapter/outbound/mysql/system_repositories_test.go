@@ -243,3 +243,51 @@ func TestSettingRepository_AndSystemLogDateValidation(t *testing.T) {
 		t.Errorf("expected malformed EndDate to be ignored, got SQL: %s", sqlStr)
 	}
 }
+
+func TestMediaRepository_HashLookupAndTrashQueueBatch(t *testing.T) {
+	db, drv := createSysTestDB(t)
+	defer db.Close()
+
+	repo := sys_mysql.NewMediaRepository(db)
+
+	// 1. GetMediaAssetsByHashes deduplicates/normalizes hashes and returns hash->id map
+	h1 := strings.Repeat("a", 64)
+	drv.selectCols = []string{"id", "hash"}
+	drv.selectRows = [][]driver.Value{{int64(77), h1}}
+	gotMap, err := repo.GetMediaAssetsByHashes(context.Background(), []string{strings.ToUpper(h1), h1, " "})
+	if err != nil {
+		t.Fatalf("GetMediaAssetsByHashes failed: %v", err)
+	}
+	if gotMap[h1] != 77 || len(gotMap) != 1 {
+		t.Fatalf("expected {%s: 77}, got %+v", h1, gotMap)
+	}
+	if !strings.Contains(drv.queries[0], "WHERE hash IN (?)") {
+		t.Fatalf("expected IN (?) query, got: %s", drv.queries[0])
+	}
+
+	// 2. InsertTrashQueueBatch skips empties/duplicates and inserts in one batch SQL
+	if err := repo.InsertTrashQueueBatch(context.Background(), []string{"main/a.webp", "", "main/a.webp", "thumb/a.webp"}); err != nil {
+		t.Fatalf("InsertTrashQueueBatch failed: %v", err)
+	}
+	insertSQL := drv.queries[1]
+	if !strings.Contains(insertSQL, "INSERT INTO r2_trash_queue (r2_key) VALUES (?), (?)") {
+		t.Fatalf("expected 2-row batch insert, got: %s", insertSQL)
+	}
+
+	// 3. FetchTrashQueueBatch returns ordered rows
+	now := time.Now()
+	drv.selectCols = []string{"id", "r2_key", "created_at"}
+	drv.selectRows = [][]driver.Value{{int64(1), "main/a.webp", now}}
+	items, err := repo.FetchTrashQueueBatch(context.Background(), 50)
+	if err != nil || len(items) != 1 || items[0].R2Key != "main/a.webp" {
+		t.Fatalf("FetchTrashQueueBatch failed: items=%+v err=%v", items, err)
+	}
+
+	// 4. DeleteTrashQueueIDs deletes matching rows
+	if err := repo.DeleteTrashQueueIDs(context.Background(), []int{1, 2}); err != nil {
+		t.Fatalf("DeleteTrashQueueIDs failed: %v", err)
+	}
+	if !strings.Contains(drv.queries[len(drv.queries)-1], "DELETE FROM r2_trash_queue WHERE id IN (?, ?)") {
+		t.Fatalf("expected batch delete SQL, got: %s", drv.queries[len(drv.queries)-1])
+	}
+}

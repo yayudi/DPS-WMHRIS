@@ -3,6 +3,8 @@ package http_test
 import (
 	"bytes"
 	"context"
+	"database/sql"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -21,20 +23,36 @@ import (
 )
 
 type stubMediaService struct {
-	saveBatchErr  error
-	deleteErr     error
-	getByIDsErr   error
-	getAssetsFunc func(ctx context.Context, page, limit int, filter system_dto.MediaFilter) (utils.PaginatedResult[system_dto.MediaAssetResponse], error)
+	saveBatchErr     error
+	deleteErr        error
+	getByIDsErr      error
+	existingHashes   map[string]int
+	checkHashesErr   error
+	lastAssets       []system_dto.ConfirmUploadAsset
+	getAssetsFunc    func(ctx context.Context, page, limit int, filter system_dto.MediaFilter) (utils.PaginatedResult[system_dto.MediaAssetResponse], error)
 }
 
 func (s *stubMediaService) SaveMediaMetadata(ctx context.Context, asset system_dto.ConfirmUploadAsset, userID int) (int, error) {
 	return 1, nil
 }
 func (s *stubMediaService) SaveMediaBatch(ctx context.Context, assets []system_dto.ConfirmUploadAsset, products any, userID int) ([]map[string]any, error) {
+	s.lastAssets = assets
 	if s.saveBatchErr != nil {
 		return nil, s.saveBatchErr
 	}
 	return []map[string]any{{"id": 1}}, nil
+}
+func (s *stubMediaService) CheckExistingHashes(ctx context.Context, hashes []string) (map[string]int, error) {
+	if s.checkHashesErr != nil {
+		return nil, s.checkHashesErr
+	}
+	if s.existingHashes != nil {
+		return s.existingHashes, nil
+	}
+	return map[string]int{}, nil
+}
+func (s *stubMediaService) ProcessTrashQueue(ctx context.Context, batchSize int) (int, error) {
+	return 0, nil
 }
 func (s *stubMediaService) DeleteMediaAndQueueTrash(ctx context.Context, mediaID int) error {
 	return s.deleteErr
@@ -70,10 +88,12 @@ func (s *stubMediaService) ProcessMediaLinkImport(ctx context.Context, filePath 
 func (s *stubMediaService) GenerateBulkLinkTemplate() *excelize.File { return excelize.NewFile() }
 
 type stubStorageService struct {
-	presignErr error
+	presignErr         error
+	lastContentLengths []int64
 }
 
-func (s *stubStorageService) GeneratePresignedUploadUrl(ctx context.Context, originalName, mimeType, folder string) (string, string, string, error) {
+func (s *stubStorageService) GeneratePresignedUploadUrl(ctx context.Context, originalName, mimeType, folder string, contentLength int64) (string, string, string, error) {
+	s.lastContentLengths = append(s.lastContentLengths, contentLength)
 	if s.presignErr != nil {
 		return "", "", "", s.presignErr
 	}
@@ -215,7 +235,8 @@ func TestMediaHandler_ErrorMaskingPresignAndFKConflict(t *testing.T) {
 
 	// 3. ConfirmUpload maps DuplicateMediaError via errors.As -> 409 DUPLICATE_MEDIA
 	mediaSvc.saveBatchErr = domain.DuplicateMediaError{DuplicateOf: 88}
-	reqDup, _ := http.NewRequest(http.MethodPost, "/media/confirm", bytes.NewBufferString(`{"assets":[{"title":"a","mainPath":"main/a.png"}]}`))
+	validHash := strings.Repeat("a", 64)
+	reqDup, _ := http.NewRequest(http.MethodPost, "/media/confirm", bytes.NewBufferString(`{"assets":[{"title":"a","mainPath":"main/a.png","thumbnailPath":"thumb/a.png","hash":"`+validHash+`","sizeBytes":1024,"width":800,"height":600}]}`))
 	reqDup.Header.Set("Content-Type", "application/json")
 	wDup := httptest.NewRecorder()
 	r.ServeHTTP(wDup, reqDup)
@@ -308,5 +329,167 @@ func TestJobNotificationLogAndUploadHandlers(t *testing.T) {
 	r.ServeHTTP(wUpload, reqUpload)
 	if wUpload.Code != http.StatusOK || !strings.Contains(wUpload.Body.String(), `"publicUrl"`) {
 		t.Fatalf("expected 200 with presigned URL data, got %d: %s", wUpload.Code, wUpload.Body.String())
+	}
+}
+
+type stubPermQueryer struct {
+	allowed map[int]map[string]bool
+}
+
+func (q *stubPermQueryer) GetContext(_ context.Context, dest any, _ string, args ...any) error {
+	roleID := args[0].(int)
+	perm := args[1].(string)
+	if q.allowed[roleID][perm] {
+		if ptr, ok := dest.(*int); ok {
+			*ptr = 1
+		}
+		return nil
+	}
+	return sql.ErrNoRows
+}
+
+func TestMediaAndUploadHandlers_ValidationAndDeleteRBAC(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	middleware.ClearAllPermissionCache()
+
+	mediaSvc := &stubMediaService{}
+	storageSvc := &stubStorageService{}
+	mediaHandler := system_http.NewMediaHandler(mediaSvc, storageSvc, &stubJobService{})
+	uploadHandler := system_http.NewUploadHandler(storageSvc)
+
+	permDB := &stubPermQueryer{
+		allowed: map[int]map[string]bool{
+			2: {"product_image.delete": true},
+			3: {},
+		},
+	}
+
+	newRouter := func(roleID int) *gin.Engine {
+		r := gin.New()
+		r.Use(func(c *gin.Context) {
+			c.Set(middleware.ContextUserIDKey, 10)
+			c.Set(middleware.ContextRoleIDKey, roleID)
+			c.Next()
+		})
+		r.POST("/media/check-hashes", mediaHandler.CheckHashes)
+		r.POST("/media/presigned-url", mediaHandler.GetPresignedUrls)
+		r.POST("/media/confirm", mediaHandler.ConfirmUpload)
+		r.DELETE("/media/:id", middleware.RequirePermission(permDB, "product_image.delete"), mediaHandler.DeleteMedia)
+		r.POST("/upload/presigned-url", uploadHandler.GetPresignedUrl)
+		return r
+	}
+
+	r := newRouter(3) // Authenticated role without product_image.delete
+
+	// 1. Batch > 20 files rejected with 400
+	oversizedFiles := make([]map[string]any, 21)
+	for i := range oversizedFiles {
+		oversizedFiles[i] = map[string]any{"name": "p.webp", "type": "image/webp"}
+	}
+	rawOversized, _ := json.Marshal(map[string]any{"files": oversizedFiles})
+	wBatch := httptest.NewRecorder()
+	reqBatch := httptest.NewRequest(http.MethodPost, "/media/presigned-url", bytes.NewReader(rawOversized))
+	reqBatch.Header.Set("Content-Type", "application/json")
+	r.ServeHTTP(wBatch, reqBatch)
+	if wBatch.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 on >20 files batch, got %d: %s", wBatch.Code, wBatch.Body.String())
+	}
+
+	// 2. Disallowed MIME rejected on /media/presigned-url and /upload/presigned-url
+	for _, badMIME := range []string{"text/html", "image/svg+xml", "application/javascript"} {
+		wBadMedia := httptest.NewRecorder()
+		reqBadMedia := httptest.NewRequest(http.MethodPost, "/media/presigned-url", bytes.NewBufferString(`{"files":[{"name":"x.html","type":"`+badMIME+`"}]}`))
+		reqBadMedia.Header.Set("Content-Type", "application/json")
+		r.ServeHTTP(wBadMedia, reqBadMedia)
+		if wBadMedia.Code != http.StatusBadRequest {
+			t.Fatalf("expected 400 for disallowed media MIME %s, got %d", badMIME, wBadMedia.Code)
+		}
+
+		wBadUpload := httptest.NewRecorder()
+		reqBadUpload := httptest.NewRequest(http.MethodPost, "/upload/presigned-url", bytes.NewBufferString(`{"fileName":"x.html","mimeType":"`+badMIME+`"}`))
+		reqBadUpload.Header.Set("Content-Type", "application/json")
+		r.ServeHTTP(wBadUpload, reqBadUpload)
+		if wBadUpload.Code != http.StatusBadRequest {
+			t.Fatalf("expected 400 for disallowed upload MIME %s, got %d", badMIME, wBadUpload.Code)
+		}
+	}
+
+	// 3. Valid /media/presigned-url passes optional sizeBytes & thumbSizeBytes through to storage service
+	storageSvc.lastContentLengths = nil
+	wPresignOK := httptest.NewRecorder()
+	reqPresignOK := httptest.NewRequest(http.MethodPost, "/media/presigned-url", bytes.NewBufferString(`{"files":[{"name":"ok.webp","type":"image/webp","sizeBytes":20480,"thumbSizeBytes":4096}]}`))
+	reqPresignOK.Header.Set("Content-Type", "application/json")
+	r.ServeHTTP(wPresignOK, reqPresignOK)
+	if wPresignOK.Code != http.StatusOK {
+		t.Fatalf("expected 200 on valid presign request, got %d: %s", wPresignOK.Code, wPresignOK.Body.String())
+	}
+	if len(storageSvc.lastContentLengths) != 2 || storageSvc.lastContentLengths[0] != 20480 || storageSvc.lastContentLengths[1] != 4096 {
+		t.Fatalf("expected content lengths [20480 4096], got %v", storageSvc.lastContentLengths)
+	}
+
+	// 4. ConfirmUpload rejects invalid paths, invalid hash, oversized sizeBytes, whitespace title
+	validHashUpper := strings.Repeat("AB", 32)
+	invalidConfirmBodies := []string{
+		`{"assets":[{"title":"a","mainPath":"../evil.webp","hash":"` + validHashUpper + `","sizeBytes":100}]}`,
+		`{"assets":[{"title":"a","mainPath":"thumb/wrong.webp","hash":"` + validHashUpper + `","sizeBytes":100}]}`,
+		`{"assets":[{"title":"a","mainPath":"main/ok.webp","thumbnailPath":"main/wrong.webp","hash":"` + validHashUpper + `","sizeBytes":100}]}`,
+		`{"assets":[{"title":"a","mainPath":"main/ok.webp","hash":"short","sizeBytes":100}]}`,
+		`{"assets":[{"title":"a","mainPath":"main/ok.webp","hash":"` + validHashUpper + `","sizeBytes":0}]}`,
+		`{"assets":[{"title":"a","mainPath":"main/ok.webp","hash":"` + validHashUpper + `","sizeBytes":6000000}]}`,
+		`{"assets":[{"title":"   ","mainPath":"main/ok.webp","hash":"` + validHashUpper + `","sizeBytes":100}]}`,
+	}
+	for _, body := range invalidConfirmBodies {
+		wBadConfirm := httptest.NewRecorder()
+		reqBadConfirm := httptest.NewRequest(http.MethodPost, "/media/confirm", bytes.NewBufferString(body))
+		reqBadConfirm.Header.Set("Content-Type", "application/json")
+		r.ServeHTTP(wBadConfirm, reqBadConfirm)
+		if wBadConfirm.Code != http.StatusBadRequest {
+			t.Fatalf("expected 400 on invalid confirm payload %s, got %d: %s", body, wBadConfirm.Code, wBadConfirm.Body.String())
+		}
+	}
+
+	// 5. ConfirmUpload normalizes uppercase SHA-256 hash to lowercase
+	wConfirmOK := httptest.NewRecorder()
+	reqConfirmOK := httptest.NewRequest(http.MethodPost, "/media/confirm", bytes.NewBufferString(`{"assets":[{"title":" Produk A ","mainPath":"main/ok.webp","thumbnailPath":"thumb/ok.webp","hash":"`+validHashUpper+`","sizeBytes":1024,"width":800,"height":600}]}`))
+	reqConfirmOK.Header.Set("Content-Type", "application/json")
+	r.ServeHTTP(wConfirmOK, reqConfirmOK)
+	if wConfirmOK.Code != http.StatusOK {
+		t.Fatalf("expected 200 on valid confirm payload, got %d: %s", wConfirmOK.Code, wConfirmOK.Body.String())
+	}
+	if len(mediaSvc.lastAssets) != 1 || mediaSvc.lastAssets[0].Hash != strings.ToLower(validHashUpper) || mediaSvc.lastAssets[0].Title != "Produk A" {
+		t.Fatalf("expected normalized lowercase hash and trimmed title, got %+v", mediaSvc.lastAssets)
+	}
+
+	// 6. DELETE /media/:id enforces product_image.delete permission
+	wDelForbidden := httptest.NewRecorder()
+	r.ServeHTTP(wDelForbidden, httptest.NewRequest(http.MethodDelete, "/media/10", nil))
+	if wDelForbidden.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 for role without product_image.delete, got %d", wDelForbidden.Code)
+	}
+
+	rAllowed := newRouter(2)
+	wDelAllowed := httptest.NewRecorder()
+	rAllowed.ServeHTTP(wDelAllowed, httptest.NewRequest(http.MethodDelete, "/media/10", nil))
+	if wDelAllowed.Code != http.StatusOK {
+		t.Fatalf("expected 200 for role with product_image.delete, got %d: %s", wDelAllowed.Code, wDelAllowed.Body.String())
+	}
+
+	// 7. POST /media/check-hashes validates hex hashes and returns existing map
+	wBadHash := httptest.NewRecorder()
+	reqBadHash := httptest.NewRequest(http.MethodPost, "/media/check-hashes", bytes.NewBufferString(`{"hashes":["not-a-sha256"]}`))
+	reqBadHash.Header.Set("Content-Type", "application/json")
+	r.ServeHTTP(wBadHash, reqBadHash)
+	if wBadHash.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 on invalid check-hashes payload, got %d", wBadHash.Code)
+	}
+
+	hExisting := strings.Repeat("c", 64)
+	mediaSvc.existingHashes = map[string]int{hExisting: 512}
+	wCheckOK := httptest.NewRecorder()
+	reqCheckOK := httptest.NewRequest(http.MethodPost, "/media/check-hashes", bytes.NewBufferString(`{"hashes":["`+hExisting+`"]}`))
+	reqCheckOK.Header.Set("Content-Type", "application/json")
+	r.ServeHTTP(wCheckOK, reqCheckOK)
+	if wCheckOK.Code != http.StatusOK || !strings.Contains(wCheckOK.Body.String(), `"512"`) && !strings.Contains(wCheckOK.Body.String(), `:512`) {
+		t.Fatalf("expected 200 with existing hash mapping 512, got %d: %s", wCheckOK.Code, wCheckOK.Body.String())
 	}
 }

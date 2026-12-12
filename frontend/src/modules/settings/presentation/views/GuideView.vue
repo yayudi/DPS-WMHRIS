@@ -251,7 +251,7 @@ const faqCategories = [
                 </template>
 
                 <!-- Media & Products Guides -->
-                <template v-if="auth.hasPermission('product.manage') || auth.hasPermission('product.image.view')">
+                <template v-if="auth.hasPermission('product.manage') || auth.hasPermission('product_image.view')">
                   <h3 class="text-xs font-bold text-text/40 uppercase tracking-wider mt-6 mb-3 px-3">Produk & Media</h3>
                   <button
                     v-if="auth.hasPermission('product.manage')"
@@ -278,7 +278,7 @@ const faqCategories = [
                     <font-awesome-icon icon="fa-solid fa-cubes-stacked" class="w-4 opacity-70" /> Manajemen Paket
                   </button>
                   <button
-                    v-if="auth.hasPermission('product.image.view')"
+                    v-if="auth.hasPermission('product_image.view')"
                     @click="activeGuide = 'media'"
                     class="w-full text-left px-3 py-2 rounded-lg text-sm font-bold transition-all flex items-center gap-3"
                     :class="
@@ -697,7 +697,7 @@ const faqCategories = [
 
             <!-- Media Linking Guide -->
             <section
-              v-if="activeGuide === 'media' && auth.hasPermission('product.image.view')"
+              v-if="activeGuide === 'media' && auth.hasPermission('product_image.view')"
               class="bg-secondary/5 border border-secondary/20 rounded-2xl p-6 md:p-8 animate-fade-in shadow-sm"
             >
               <h2 class="text-2xl font-bold text-text mb-4 flex items-center gap-3 border-b border-secondary/10 pb-4">

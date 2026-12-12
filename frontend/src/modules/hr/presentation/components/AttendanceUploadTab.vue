@@ -12,6 +12,7 @@ const emit = defineEmits(['view-errors', 'switch-tab'])
 const { importJobHistory, isHistoryLoading, fetchJobHistory, handleVoidJob, getProgress } =
   useJobHistory('IMPORT_ATTENDANCE')
 const isUploading = ref(false)
+const uploadFormRef = ref(null)
 
 async function handleUpload(formData) {
   isUploading.value = true
@@ -20,6 +21,7 @@ async function handleUpload(formData) {
     const response = await useAttendance().uploadAbsensiFile(formData)
 
     if (response?.success) {
+      uploadFormRef.value?.reset()
       // Trigger refresh segera setelah upload
       fetchJobHistory()
 
@@ -55,6 +57,7 @@ async function handleUpload(formData) {
         </h3>
 
         <UploadForm
+          ref="uploadFormRef"
           @submit="handleUpload"
           :loading="isUploading"
           accept=".csv,.xlsx,.xls"

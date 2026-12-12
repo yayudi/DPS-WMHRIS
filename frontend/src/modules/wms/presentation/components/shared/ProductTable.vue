@@ -811,7 +811,7 @@ onUnmounted(() => {
           <div class="h-px bg-primary/10 my-1"></div>
 
           <button
-            v-if="auth.hasPermission('product.image.view')"
+            v-if="auth.hasPermission('product.manage')"
             @click="handleMenuAction('openEdit')"
             class="w-full text-left px-4 py-2.5 hover:bg-warning/10 hover:text-warning flex items-center gap-3 transition-colors"
           >
@@ -826,10 +826,10 @@ onUnmounted(() => {
             {{ t('wms.action.history') }}
           </button>
 
-          <div v-if="auth.hasPermission('product.image.delete')" class="h-px bg-secondary/10 my-1"></div>
+          <div v-if="auth.hasPermission('product.manage')" class="h-px bg-secondary/10 my-1"></div>
 
           <button
-            v-if="auth.hasPermission('product.image.delete')"
+            v-if="auth.hasPermission('product.manage')"
             @click="handleMenuAction('delete')"
             class="w-full text-left px-4 py-2.5 text-danger hover:bg-danger/10 flex items-center gap-3 transition-colors"
           >

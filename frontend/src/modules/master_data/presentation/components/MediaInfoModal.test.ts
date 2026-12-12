@@ -84,7 +84,7 @@ describe('MediaInfoModal.vue', () => {
     queryClient.clear()
   })
 
-  const mountModal = async () => {
+  const mountModal = async (permissions: string[] = ['product_image.delete']) => {
     const wrapper = mount(MediaInfoModal, {
       props: {
         show: false,
@@ -100,7 +100,7 @@ describe('MediaInfoModal.vue', () => {
                 user: {
                   id: 1,
                   role_id: 2,
-                  permissions: ['product.image.upload', 'product.image.delete']
+                  permissions
                 }
               }
             }
@@ -118,6 +118,13 @@ describe('MediaInfoModal.vue', () => {
     await flushPromises()
     return wrapper
   }
+
+  it('hides unlink button when user lacks product_image.delete while keeping product linking available', async () => {
+    const wrapper = await mountModal([])
+    expect(wrapper.find('input[type="text"]').exists()).toBe(true)
+    const unlinkBtn = wrapper.findAll('button').find(btn => btn.classes().includes('bg-danger/10'))
+    expect(unlinkBtn).toBeUndefined()
+  })
 
   it('passes excludeMediaId to searchProducts and hides already attached products from search results', async () => {
     vi.mocked(productApi.searchProducts).mockResolvedValue([

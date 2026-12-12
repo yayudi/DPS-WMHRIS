@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	system_dto "github.com/dps-wmhris/backend/internal/modules/system/application/dto"
+	"github.com/dps-wmhris/backend/internal/modules/system/domain"
 	"github.com/dps-wmhris/backend/internal/modules/system/port"
 	"github.com/dps-wmhris/backend/internal/shared/utils"
 	"github.com/gin-gonic/gin"
@@ -31,8 +32,12 @@ func (h *UploadHandler) GetPresignedUrl(c *gin.Context) {
 		return
 	}
 	req := *reqPtr
+	if !domain.IsAllowedUploadMIME(req.MimeType) {
+		utils.ErrorResponse(c, http.StatusBadRequest, "system.upload.unsupported_mime_type", "VALIDATION_ERROR")
+		return
+	}
 
-	uploadURL, key, publicURL, err := h.storageService.GeneratePresignedUploadUrl(c.Request.Context(), req.FileName, req.MimeType, req.Folder)
+	uploadURL, key, publicURL, err := h.storageService.GeneratePresignedUploadUrl(c.Request.Context(), req.FileName, req.MimeType, req.Folder, req.SizeBytes)
 	if err != nil {
 		log.Printf("[UPLOAD] GetPresignedUrl failed for file %s: %v", req.FileName, err)
 		utils.ErrorResponse(c, http.StatusInternalServerError, "system.upload.generate_failed", "STORAGE_ERROR")

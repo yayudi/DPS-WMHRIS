@@ -217,9 +217,14 @@ func registerRoutes(r *gin.Engine, db *sqlx.DB, container *di.Container) {
 				products.PUT("/:id", productHandler.Update)
 				products.DELETE("/:id", productHandler.Delete)
 				products.POST("/batch/product-update", productHandler.ImportBatchProductUpdate)
-				products.POST("/:id/link-media", middleware.RequireAnyPermission(db, "product_image.upload", "product_image.delete"), productHandler.LinkMedia)
-				products.PUT("/:id/images/:imageId/primary", middleware.RequireAnyPermission(db, "product_image.upload", "product_image.delete"), productHandler.SetPrimaryImage)
-				products.DELETE("/:id/images/:imageId", middleware.RequireAnyPermission(db, "product_image.upload", "product_image.delete"), productHandler.DeleteProductImage)
+			}
+
+			// Product Images (link/primary open to all authenticated roles; delete requires product_image.delete)
+			productImages := protected.Group("/products")
+			{
+				productImages.POST("/:id/link-media", productHandler.LinkMedia)
+				productImages.PUT("/:id/images/:imageId/primary", productHandler.SetPrimaryImage)
+				productImages.DELETE("/:id/images/:imageId", middleware.RequirePermission(db, "product_image.delete"), productHandler.DeleteProductImage)
 			}
 
 			// RBAC
@@ -303,10 +308,11 @@ func registerRoutes(r *gin.Engine, db *sqlx.DB, container *di.Container) {
 				media.GET("/status", mediaHandler.GetMediaStatus)
 				media.GET("/bulk-link-template", mediaHandler.DownloadBulkLinkTemplate)
 				media.GET("/:id", mediaHandler.GetMediaByID)
+				media.POST("/check-hashes", mediaHandler.CheckHashes)
 				media.POST("/presigned-url", mediaHandler.GetPresignedUrls)
 				media.POST("/confirm", mediaHandler.ConfirmUpload)
 				media.POST("/bulk-link-excel", mediaHandler.BulkLinkExcel)
-				media.DELETE("/:id", mediaHandler.DeleteMedia)
+				media.DELETE("/:id", middleware.RequirePermission(db, "product_image.delete"), mediaHandler.DeleteMedia)
 				media.PUT("/:id/tags", mediaHandler.UpdateMediaTags)
 				media.PUT("/:id/title", mediaHandler.UpdateMediaTitle)
 			}

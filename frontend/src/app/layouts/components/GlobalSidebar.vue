@@ -95,7 +95,11 @@ const menuConfig = computed(() => {
   })
 
   // Master Data
-  if (auth.hasPermission('product.manage') || auth.hasPermission('location.manage')) {
+  if (
+    auth.hasPermission('product.manage') ||
+    auth.hasPermission('location.manage') ||
+    auth.hasPermission('product_image.view')
+  ) {
     menus.push({
       id: 'master-data',
       label: t('nav.master_data'),

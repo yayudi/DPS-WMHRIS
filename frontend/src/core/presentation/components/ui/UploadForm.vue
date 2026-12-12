@@ -1,8 +1,10 @@
 <script setup>
 import { ref } from 'vue'
 import { useI18n } from '@/core/presentation/composables/useI18n'
+import { useToast } from '@/core/presentation/composables/useToast'
 
 const { t } = useI18n()
+const { toast } = useToast()
 
 const props = defineProps({
   accept: {
@@ -38,36 +40,107 @@ const isDragging = ref(false)
 const isDryRun = ref(false)
 const userNotes = ref('')
 
+function matchesAccept(file, acceptStr) {
+  if (!acceptStr || !acceptStr.trim()) return true
+  const tokens = acceptStr
+    .split(',')
+    .map(token => token.trim().toLowerCase())
+    .filter(Boolean)
+  if (tokens.length === 0 || tokens.includes('*') || tokens.includes('*/*')) return true
+
+  const fileName = (file?.name || '').toLowerCase()
+  const fileType = (file?.type || '').split(';')[0].trim().toLowerCase()
+
+  return tokens.some(token => {
+    if (token.startsWith('.')) {
+      return fileName.endsWith(token)
+    }
+    if (token.endsWith('/*')) {
+      const prefix = token.slice(0, -1)
+      return fileType.startsWith(prefix)
+    }
+    return fileType === token
+  })
+}
+
+function getFileKey(file) {
+  return `${file.name}:${file.size}:${file.lastModified}`
+}
+
 function triggerFileSelect() {
+  if (props.loading) return
   fileInputRef.value?.click()
 }
 
 function handleFileChange(e) {
   processFiles(e.target.files)
+  if (e.target) {
+    e.target.value = ''
+  }
 }
 
 function onDrop(e) {
   isDragging.value = false
-  processFiles(e.dataTransfer.files)
+  if (props.loading) return
+  processFiles(e.dataTransfer?.files)
 }
 
 function processFiles(fileList) {
   if (!fileList || fileList.length === 0) return
 
+  const incoming = Array.from(fileList)
+  const validFiles = []
+  let rejectedCount = 0
+  for (const file of incoming) {
+    if (matchesAccept(file, props.accept)) {
+      validFiles.push(file)
+    } else {
+      rejectedCount++
+    }
+  }
+
+  if (rejectedCount > 0) {
+    toast(`${rejectedCount} file tidak sesuai format (${props.accept}) dan diabaikan.`, 'warning')
+  }
+  if (validFiles.length === 0) return
+
   if (props.multiple) {
-    files.value = Array.from(fileList)
+    const seen = new Set(files.value.map(getFileKey))
+    const appended = []
+    for (const file of validFiles) {
+      const key = getFileKey(file)
+      if (!seen.has(key)) {
+        seen.add(key)
+        appended.push(file)
+      }
+    }
+    if (appended.length > 0) {
+      files.value = [...files.value, ...appended]
+    }
   } else {
     // Single file mode: replace array with single item
-    files.value = [fileList[0]]
+    files.value = [validFiles[0]]
   }
 }
 
 function removeFile(index) {
+  if (props.loading) return
   files.value.splice(index, 1)
   if (files.value.length === 0 && fileInputRef.value) {
     fileInputRef.value.value = ''
   }
 }
+
+function reset() {
+  files.value = []
+  userNotes.value = ''
+  isDryRun.value = false
+  if (fileInputRef.value) {
+    fileInputRef.value.value = ''
+  }
+}
+
+defineExpose({ reset })
 
 function handleSubmit() {
   if (files.value.length === 0) return
@@ -114,6 +187,7 @@ function handleSubmit() {
         type="file"
         :accept="accept"
         :multiple="multiple"
+        :disabled="loading"
         class="hidden"
         @change="handleFileChange"
       />
@@ -159,7 +233,8 @@ function handleSubmit() {
         </div>
         <button
           @click.stop="removeFile(i)"
-          class="p-1.5 hover:bg-danger/10 text-text/30 hover:text-danger rounded transition-colors"
+          :disabled="loading"
+          class="p-1.5 hover:bg-danger/10 text-text/30 hover:text-danger rounded transition-colors disabled:opacity-40"
           :title="t('common.btn.delete')"
           type="button"
         >

@@ -150,6 +150,132 @@ func TestSaveImportUpload(t *testing.T) {
 	})
 }
 
+func TestSaveMultipleImportUploads(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	tempStorage := t.TempDir()
+	origStorage := config.AppConfig.StoragePath
+	config.AppConfig.StoragePath = tempStorage
+	defer func() { config.AppConfig.StoragePath = origStorage }()
+
+	makeMultiRequest := func(t *testing.T, field string, files []struct {
+		name    string
+		content []byte
+	}) (*httptest.ResponseRecorder, *gin.Context) {
+		t.Helper()
+		body := &bytes.Buffer{}
+		writer := multipart.NewWriter(body)
+		for _, f := range files {
+			part, err := writer.CreateFormFile(field, f.name)
+			if err != nil {
+				t.Fatalf("CreateFormFile error: %v", err)
+			}
+			_, _ = part.Write(f.content)
+		}
+		_ = writer.Close()
+
+		w := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(w)
+		req, _ := http.NewRequest(http.MethodPost, "/upload-multi", body)
+		req.Header.Set("Content-Type", writer.FormDataContentType())
+		c.Request = req
+		return w, c
+	}
+
+	t.Run("Saves multiple valid files with unique paths", func(t *testing.T) {
+		w, c := makeMultiRequest(t, "files", []struct {
+			name    string
+			content []byte
+		}{
+			{name: "batch1.xlsx", content: []byte("excel-1")},
+			{name: "batch2.csv", content: []byte("a,b\n1,2")},
+		})
+
+		saved, ok := SaveMultipleImportUploads(c, "files", "multi_ok", 5)
+		if !ok {
+			t.Fatalf("expected ok = true, got false: %s", w.Body.String())
+		}
+		if len(saved) != 2 {
+			t.Fatalf("expected 2 saved files, got %d", len(saved))
+		}
+		if saved[0].SavedPath == saved[1].SavedPath {
+			t.Fatalf("expected unique saved paths, both were %q", saved[0].SavedPath)
+		}
+		for _, item := range saved {
+			if _, err := os.Stat(item.SavedPath); os.IsNotExist(err) {
+				t.Fatalf("expected saved file at %s", item.SavedPath)
+			}
+		}
+	})
+
+	t.Run("Rejects missing field with 400", func(t *testing.T) {
+		w, c := makeMultiRequest(t, "other", nil)
+		if saved, ok := SaveMultipleImportUploads(c, "files", "multi_missing", 5); ok || saved != nil {
+			t.Fatalf("expected ok=false, got ok=%v saved=%+v", ok, saved)
+		}
+		if w.Code != http.StatusBadRequest {
+			t.Fatalf("expected status 400, got %d", w.Code)
+		}
+	})
+
+	t.Run("Rejects batch exceeding maxFiles without writing files", func(t *testing.T) {
+		w, c := makeMultiRequest(t, "files", []struct {
+			name    string
+			content []byte
+		}{
+			{name: "a.csv", content: []byte("1")},
+			{name: "b.csv", content: []byte("2")},
+			{name: "c.csv", content: []byte("3")},
+		})
+
+		if _, ok := SaveMultipleImportUploads(c, "files", "multi_cap", 2); ok {
+			t.Fatalf("expected ok=false when exceeding maxFiles")
+		}
+		if w.Code != http.StatusBadRequest {
+			t.Fatalf("expected status 400, got %d", w.Code)
+		}
+		if _, err := os.Stat(filepath.Join(tempStorage, "uploads", "multi_cap")); !os.IsNotExist(err) {
+			t.Fatalf("expected no files/dir written when maxFiles exceeded")
+		}
+	})
+
+	t.Run("Rejects batch atomically when second file has invalid extension or exceeds size limit", func(t *testing.T) {
+		w1, c1 := makeMultiRequest(t, "files", []struct {
+			name    string
+			content []byte
+		}{
+			{name: "good.csv", content: []byte("ok")},
+			{name: "bad.exe", content: []byte("nope")},
+		})
+		if _, ok := SaveMultipleImportUploads(c1, "files", "multi_bad_ext", 5); ok {
+			t.Fatalf("expected ok=false for disallowed extension")
+		}
+		if w1.Code != http.StatusBadRequest {
+			t.Fatalf("expected 400, got %d", w1.Code)
+		}
+		if _, err := os.Stat(filepath.Join(tempStorage, "uploads", "multi_bad_ext")); !os.IsNotExist(err) {
+			t.Fatalf("expected zero files written when file #2 fails extension validation")
+		}
+
+		w2, c2 := makeMultiRequest(t, "files", []struct {
+			name    string
+			content []byte
+		}{
+			{name: "good.csv", content: []byte("ok")},
+			{name: "huge.xlsx", content: bytes.Repeat([]byte("X"), MaxImportUploadSize+1)},
+		})
+		if _, ok := SaveMultipleImportUploads(c2, "files", "multi_oversize", 5); ok {
+			t.Fatalf("expected ok=false for oversized file")
+		}
+		if w2.Code != http.StatusRequestEntityTooLarge {
+			t.Fatalf("expected 413, got %d", w2.Code)
+		}
+		if _, err := os.Stat(filepath.Join(tempStorage, "uploads", "multi_oversize")); !os.IsNotExist(err) {
+			t.Fatalf("expected zero files written when file #2 exceeds MaxImportUploadSize")
+		}
+	})
+}
+
 func TestParseImportJobMeta(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 

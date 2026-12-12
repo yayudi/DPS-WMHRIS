@@ -17,9 +17,13 @@ vi.mock('@/core/presentation/composables/useFirebaseSync', () => ({
   useFirebaseSync: vi.fn()
 }))
 
-vi.mock('@/modules/master_data/application/utils/mediaUploader', () => ({
-  uploadMediaToR2: vi.fn()
-}))
+vi.mock('@/modules/master_data/application/utils/mediaUploader', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/modules/master_data/application/utils/mediaUploader')>()
+  return {
+    ...actual,
+    uploadMediaToR2: vi.fn()
+  }
+})
 
 vi.mock('@/modules/master_data/infrastructure/product.api', () => ({
   productApi: {
@@ -31,13 +35,17 @@ vi.mock('@/modules/master_data/infrastructure/product.api', () => ({
 }))
 
 describe('ProductImageModal.vue', () => {
+  let previewSeq = 0
+
   beforeEach(() => {
     vi.clearAllMocks()
+    previewSeq = 0
     vi.mocked(productApi.fetchProductById).mockResolvedValue({ id: 55, images: [] })
-    globalThis.URL.createObjectURL = vi.fn(() => 'blob:preview-url')
+    globalThis.URL.createObjectURL = vi.fn(() => `blob:preview-${++previewSeq}`)
+    globalThis.URL.revokeObjectURL = vi.fn()
   })
 
-  const mountModal = async () => {
+  const mountModal = async (permissions: string[] = ['product_image.delete']) => {
     const wrapper = mount(ProductImageModal, {
       props: {
         show: false,
@@ -53,7 +61,7 @@ describe('ProductImageModal.vue', () => {
                 user: {
                   id: 1,
                   role_id: 2,
-                  permissions: ['product.image.upload', 'product.image.delete']
+                  permissions
                 }
               }
             }
@@ -75,6 +83,11 @@ describe('ProductImageModal.vue', () => {
     return wrapper
   }
 
+  it('allows any authenticated non-admin role to upload even without product_image.delete', async () => {
+    const wrapper = await mountModal([])
+    expect(wrapper.find('input[type="file"]').exists()).toBe(true)
+  })
+
   it('shows success toast and resets queue when uploadMediaToR2 returns confirmed array', async () => {
     vi.useFakeTimers()
     vi.mocked(uploadMediaToR2).mockResolvedValue([
@@ -93,7 +106,16 @@ describe('ProductImageModal.vue', () => {
     await saveBtn!.trigger('click')
     await flushPromises()
 
-    expect(uploadMediaToR2).toHaveBeenCalledWith([file], ['kemeja-biru'], [], [55])
+    expect(uploadMediaToR2).toHaveBeenCalledWith(
+      [file],
+      ['kemeja-biru'],
+      [],
+      [55],
+      expect.objectContaining({
+        onProgress: expect.any(Function),
+        onDuplicatesSkipped: expect.any(Function)
+      })
+    )
     expect(mockToast).toHaveBeenCalledWith(expect.stringContaining('1'), 'success')
     expect(wrapper.findAll('button').find(b => b.text().includes('(1)'))).toBeUndefined()
 
@@ -133,5 +155,65 @@ describe('ProductImageModal.vue', () => {
     await flushPromises()
 
     expect(mockToast).toHaveBeenCalledWith('Network Error', 'error')
+  })
+
+  it('resets stale fileTitles and uploadTagsStr and revokes blob URLs on reopen, item removal, and unmount', async () => {
+    const wrapper = await mountModal()
+
+    const fileA = new File(['a'], 'baju-lama.png', { type: 'image/png' })
+    const fileB = new File(['b'], 'baju-kedua.png', { type: 'image/png' })
+    const fileInput = wrapper.find('input[type="file"]')
+    Object.defineProperty(fileInput.element, 'files', { value: [fileA, fileB], configurable: true })
+    await fileInput.trigger('change')
+
+    // Edit tags and remove the first queued file -> revokes its preview URL
+    const textInputs = wrapper.findAll('input[type="text"]')
+    const tagsInput = textInputs[textInputs.length - 1]
+    await tagsInput.setValue('promo, lama')
+
+    const removeButtons = wrapper.findAll('button[title]').filter(b => b.classes().includes('bg-danger/10'))
+    expect(removeButtons.length).toBe(2)
+    await removeButtons[0].trigger('click')
+    expect(globalThis.URL.revokeObjectURL).toHaveBeenCalledWith('blob:preview-1')
+
+    // Close and reopen modal -> remaining preview revoked, titles & tags reset cleanly
+    await wrapper.setProps({ show: false })
+    await flushPromises()
+    expect(globalThis.URL.revokeObjectURL).toHaveBeenCalledWith('blob:preview-2')
+
+    await wrapper.setProps({ show: true })
+    await flushPromises()
+
+    const fileC = new File(['c'], 'baju-baru.png', { type: 'image/png' })
+    Object.defineProperty(fileInput.element, 'files', { value: [fileC], configurable: true })
+    await fileInput.trigger('change')
+
+    const reopenedInputs = wrapper.findAll('input[type="text"]')
+    expect((reopenedInputs[0].element as HTMLInputElement).value).toBe('baju-baru')
+    expect((reopenedInputs[reopenedInputs.length - 1].element as HTMLInputElement).value).toBe('')
+
+    wrapper.unmount()
+    expect(globalThis.URL.revokeObjectURL).toHaveBeenCalledWith('blob:preview-3')
+  })
+
+  it('queues >5MB image with auto-compress notice and ignores non-image or >25MB files', async () => {
+    const wrapper = await mountModal()
+
+    const sixMbPhoto = new File(['big'], 'kamera-6mb.jpg', { type: 'image/jpeg' })
+    Object.defineProperty(sixMbPhoto, 'size', { value: 6 * 1024 * 1024, configurable: true })
+    const hugePhoto = new File(['huge'], 'raw-30mb.png', { type: 'image/png' })
+    Object.defineProperty(hugePhoto, 'size', { value: 30 * 1024 * 1024, configurable: true })
+    const pdfFile = new File(['pdf'], 'invoice.pdf', { type: 'application/pdf' })
+
+    const fileInput = wrapper.find('input[type="file"]')
+    Object.defineProperty(fileInput.element, 'files', {
+      value: [sixMbPhoto, hugePhoto, pdfFile],
+      configurable: true
+    })
+    await fileInput.trigger('change')
+
+    expect(mockToast).toHaveBeenCalledWith(expect.stringContaining('diabaikan'), 'warning')
+    expect(mockToast).toHaveBeenCalledWith(expect.stringContaining('akan dikompresi otomatis'), 'info')
+    expect(wrapper.findAll('button').find(b => b.text().includes('(1)'))).toBeDefined()
   })
 })

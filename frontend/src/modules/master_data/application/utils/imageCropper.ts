@@ -9,12 +9,15 @@ export const autoCropCenter = async (files) => {
       // Create image element
       const img = new Image()
       const url = URL.createObjectURL(file)
-      await new Promise((resolve, reject) => {
-        img.onload = resolve
-        img.onerror = reject
-        img.src = url
-      })
-      URL.revokeObjectURL(url)
+      try {
+        await new Promise((resolve, reject) => {
+          img.onload = resolve
+          img.onerror = reject
+          img.src = url
+        })
+      } finally {
+        URL.revokeObjectURL(url)
+      }
 
       // Calculate crop dimensions for 1:1 center
       const size = Math.min(img.width, img.height)

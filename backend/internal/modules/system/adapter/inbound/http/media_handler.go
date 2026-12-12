@@ -108,20 +108,26 @@ func (h *MediaHandler) GetPresignedUrls(c *gin.Context) {
 		return
 	}
 	req := *reqPtr
-	if len(req.Files) == 0 {
+	if len(req.Files) == 0 || len(req.Files) > domain.MaxMediaBatchSize {
 		utils.ErrorResponse(c, http.StatusBadRequest, "settings.media.invalid_file_list", "VALIDATION_ERROR")
 		return
+	}
+	for _, f := range req.Files {
+		if !domain.IsAllowedMediaMIME(f.Type) {
+			utils.ErrorResponse(c, http.StatusBadRequest, "settings.media.unsupported_mime_type", "VALIDATION_ERROR")
+			return
+		}
 	}
 
 	urls := make([]map[string]string, 0, len(req.Files))
 	for _, f := range req.Files {
-		mainURL, mainKey, _, err := h.storageService.GeneratePresignedUploadUrl(c.Request.Context(), f.Name, f.Type, "main")
+		mainURL, mainKey, _, err := h.storageService.GeneratePresignedUploadUrl(c.Request.Context(), f.Name, f.Type, "main", f.SizeBytes)
 		if err != nil {
 			log.Printf("[MEDIA] Failed to generate main presigned URL for %s: %v", f.Name, err)
 			utils.ErrorResponse(c, http.StatusInternalServerError, "system.upload.generate_failed", "STORAGE_ERROR")
 			return
 		}
-		thumbURL, thumbKey, _, err := h.storageService.GeneratePresignedUploadUrl(c.Request.Context(), "thumb_"+f.Name, f.Type, "thumb")
+		thumbURL, thumbKey, _, err := h.storageService.GeneratePresignedUploadUrl(c.Request.Context(), "thumb_"+f.Name, f.Type, "thumb", f.ThumbSizeBytes)
 		if err != nil {
 			log.Printf("[MEDIA] Failed to generate thumb presigned URL for %s: %v", f.Name, err)
 			utils.ErrorResponse(c, http.StatusInternalServerError, "system.upload.generate_failed", "STORAGE_ERROR")
@@ -140,6 +146,22 @@ func (h *MediaHandler) GetPresignedUrls(c *gin.Context) {
 	utils.SuccessDataResponse(c, http.StatusOK, urls)
 }
 
+// CheckHashes checks which SHA-256 hashes already exist in media_assets so clients can skip redundant R2 uploads.
+func (h *MediaHandler) CheckHashes(c *gin.Context) {
+	reqPtr, ok := utils.BindAndValidate[system_dto.CheckMediaHashesRequest](c)
+	if !ok {
+		return
+	}
+
+	existing, err := h.mediaService.CheckExistingHashes(c.Request.Context(), reqPtr.Hashes)
+	if err != nil {
+		log.Printf("[MEDIA] CheckHashes failed: %v", err)
+		utils.ErrorResponse(c, http.StatusInternalServerError, "settings.media.fetch_status_failed", "INTERNAL_SERVER_ERROR")
+		return
+	}
+	utils.SuccessDataResponse(c, http.StatusOK, existing)
+}
+
 // ConfirmUpload records completed client-side R2 uploads in the database and optionally links them to products.
 func (h *MediaHandler) ConfirmUpload(c *gin.Context) {
 	userID, ok := utils.RequireUserID(c)
@@ -152,9 +174,25 @@ func (h *MediaHandler) ConfirmUpload(c *gin.Context) {
 		return
 	}
 	req := *reqPtr
-	if len(req.Assets) == 0 {
+	if len(req.Assets) == 0 || len(req.Assets) > domain.MaxMediaBatchSize {
 		utils.ErrorResponse(c, http.StatusBadRequest, "settings.media.invalid_asset_metadata", "VALIDATION_ERROR")
 		return
+	}
+	for i := range req.Assets {
+		req.Assets[i].Title = strings.TrimSpace(req.Assets[i].Title)
+		if req.Assets[i].Title == "" {
+			utils.ErrorResponse(c, http.StatusBadRequest, "settings.media.invalid_asset_metadata", "VALIDATION_ERROR")
+			return
+		}
+		if !domain.ValidateMediaObjectKey(req.Assets[i].MainPath, "main/") {
+			utils.ErrorResponse(c, http.StatusBadRequest, "settings.media.invalid_asset_metadata", "VALIDATION_ERROR")
+			return
+		}
+		if req.Assets[i].ThumbnailPath != "" && !domain.ValidateMediaObjectKey(req.Assets[i].ThumbnailPath, "thumb/") {
+			utils.ErrorResponse(c, http.StatusBadRequest, "settings.media.invalid_asset_metadata", "VALIDATION_ERROR")
+			return
+		}
+		req.Assets[i].Hash = strings.ToLower(req.Assets[i].Hash)
 	}
 
 	uploadedAssets, err := h.mediaService.SaveMediaBatch(c.Request.Context(), req.Assets, req.Products, userID)
@@ -166,6 +204,8 @@ func (h *MediaHandler) ConfirmUpload(c *gin.Context) {
 				"message":    "settings.media.duplicate_file",
 				"error_code": "DUPLICATE_MEDIA",
 				"duplicate":  dupErr.DuplicateOf,
+				"title":      dupErr.Title,
+				"hash":       dupErr.Hash,
 			})
 			return
 		}

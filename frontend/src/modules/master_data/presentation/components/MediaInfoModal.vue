@@ -30,9 +30,9 @@ const loading = ref(false)
 const fetching = ref(false)
 const mediaData = ref(null)
 
-// using the same permissions because linking images to products conceptually belongs to product.image.upload
-const canUpload = computed(() => authStore.hasPermission('product.image.upload'))
-const canDelete = computed(() => authStore.hasPermission('product.image.delete'))
+// Upload/linking is allowed for all authenticated roles; deletion requires product_image.delete
+const canUpload = computed(() => authStore.isAuthenticated)
+const canDelete = computed(() => authStore.hasPermission('product_image.delete'))
 
 const imgBroken = ref(false)
 

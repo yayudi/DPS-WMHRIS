@@ -130,14 +130,37 @@ func TestStorageAndFirebaseSanitization(t *testing.T) {
 		t.Fatalf("unexpected sanitized Firebase key: %q", got)
 	}
 
+	extCases := []struct {
+		name     string
+		mimeType string
+		want     string
+	}{
+		{name: "photo.JPG", mimeType: "image/webp", want: "webp"},
+		{name: "thumb_pic.png", mimeType: "image/webp; charset=binary", want: "webp"},
+		{name: "photo.jpeg", mimeType: "IMAGE/WEBP", want: "webp"},
+		{name: "doc.PDF", mimeType: "application/pdf", want: "pdf"},
+		{name: "noext", mimeType: "image/png", want: ""},
+	}
+	for _, tc := range extCases {
+		if got := usecase.ResolveStorageObjectExtension(tc.name, tc.mimeType); got != tc.want {
+			t.Fatalf("ResolveStorageObjectExtension(%q, %q) = %q, want %q", tc.name, tc.mimeType, got, tc.want)
+		}
+	}
+
 	// Uninitialized storage client returns clear error without panic
 	prevPresign := config.R2PresignClient
 	config.R2PresignClient = nil
 	t.Cleanup(func() { config.R2PresignClient = prevPresign })
 
 	storageSvc := usecase.NewStorageService()
-	if _, _, _, err := storageSvc.GeneratePresignedUploadUrl(context.Background(), "a.png", "image/png", "main"); err == nil {
+	if _, _, _, err := storageSvc.GeneratePresignedUploadUrl(context.Background(), "a.png", "image/png", "main", 0); err == nil {
 		t.Fatalf("expected error when R2PresignClient is nil")
+	}
+	if _, _, _, err := storageSvc.GeneratePresignedUploadUrl(context.Background(), "a.png", "image/png", "main", -1); err == nil {
+		t.Fatalf("expected error for negative contentLength")
+	}
+	if _, _, _, err := storageSvc.GeneratePresignedUploadUrl(context.Background(), "a.png", "image/png", "main", (20<<20)+1); err == nil {
+		t.Fatalf("expected error for oversized contentLength")
 	}
 
 	// Uninitialized Firebase returns nil cleanly

@@ -2,6 +2,7 @@ package usecase_test
 
 import (
 	"context"
+	"errors"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -12,21 +13,67 @@ import (
 	catalog_port "github.com/dps-wmhris/backend/internal/modules/catalog/port"
 	system_dto "github.com/dps-wmhris/backend/internal/modules/system/application/dto"
 	"github.com/dps-wmhris/backend/internal/modules/system/application/usecase"
+	"github.com/dps-wmhris/backend/internal/modules/system/domain"
 	"github.com/dps-wmhris/backend/internal/shared/config"
 	"github.com/dps-wmhris/backend/internal/shared/kernel"
 	"github.com/dps-wmhris/backend/internal/shared/utils"
+	"github.com/go-sql-driver/mysql"
 	"github.com/xuri/excelize/v2"
 )
 
 type mockMediaRepo struct {
-	mediaMap map[string]int
+	mediaMap        map[string]int
+	hashMap         map[string]int
+	nextID          int
+	createFunc      func(ctx context.Context, payload map[string]any) (int, error)
+	queuedTrash     []string
+	trashItems      []domain.R2TrashItem
+	deletedTrashIDs []int
 }
 
 func (m *mockMediaRepo) GetMediaAssets(ctx context.Context, page, limit int, filter system_dto.MediaFilter) (utils.PaginatedResult[system_dto.MediaAssetResponse], error) { return utils.PaginatedResult[system_dto.MediaAssetResponse]{}, nil }
 func (m *mockMediaRepo) GetMediaDetailsWithProducts(ctx context.Context, mediaID int) (*system_dto.MediaAssetResponse, error) { return nil, nil }
-func (m *mockMediaRepo) CreateMediaAsset(ctx context.Context, payload map[string]interface{}) (int, error) { return 1, nil }
-func (m *mockMediaRepo) GetMediaAssetByHash(ctx context.Context, hash string) (*int, error) { return nil, nil }
-func (m *mockMediaRepo) InsertTrashQueue(ctx context.Context, r2Key string) error { return nil }
+func (m *mockMediaRepo) CreateMediaAsset(ctx context.Context, payload map[string]interface{}) (int, error) {
+	if m.createFunc != nil {
+		return m.createFunc(ctx, payload)
+	}
+	m.nextID++
+	return m.nextID, nil
+}
+func (m *mockMediaRepo) GetMediaAssetByHash(ctx context.Context, hash string) (*int, error) {
+	if m.hashMap != nil {
+		if id, ok := m.hashMap[hash]; ok {
+			return &id, nil
+		}
+	}
+	return nil, nil
+}
+func (m *mockMediaRepo) GetMediaAssetsByHashes(ctx context.Context, hashes []string) (map[string]int, error) {
+	res := make(map[string]int)
+	for _, h := range hashes {
+		if m.hashMap != nil {
+			if id, ok := m.hashMap[strings.ToLower(strings.TrimSpace(h))]; ok {
+				res[strings.ToLower(strings.TrimSpace(h))] = id
+			}
+		}
+	}
+	return res, nil
+}
+func (m *mockMediaRepo) InsertTrashQueue(ctx context.Context, r2Key string) error {
+	m.queuedTrash = append(m.queuedTrash, r2Key)
+	return nil
+}
+func (m *mockMediaRepo) InsertTrashQueueBatch(ctx context.Context, r2Keys []string) error {
+	m.queuedTrash = append(m.queuedTrash, r2Keys...)
+	return nil
+}
+func (m *mockMediaRepo) FetchTrashQueueBatch(ctx context.Context, limit int) ([]domain.R2TrashItem, error) {
+	return m.trashItems, nil
+}
+func (m *mockMediaRepo) DeleteTrashQueueIDs(ctx context.Context, ids []int) error {
+	m.deletedTrashIDs = append(m.deletedTrashIDs, ids...)
+	return nil
+}
 func (m *mockMediaRepo) DeleteMediaAsset(ctx context.Context, mediaID int) error { return nil }
 func (m *mockMediaRepo) GetMediaAssetByID(ctx context.Context, mediaID int) (*system_dto.MediaAssetResponse, error) { return nil, nil }
 func (m *mockMediaRepo) GetMediaAssetsByIDs(ctx context.Context, mediaIDs []int) ([]system_dto.MediaAssetResponse, error) { return nil, nil }
@@ -89,9 +136,16 @@ func (m *mockMediaProductRepo) GetPackageComponentsByProductIDs(ctx context.Cont
 	return map[int][]catalog_domain.PackageComponent{}, nil
 }
 
-type mockStorageService struct{}
-func (m *mockStorageService) GeneratePresignedUploadUrl(ctx context.Context, filename string, mimeType string, folder string) (string, string, string, error) { return "", "", "", nil }
-func (m *mockStorageService) DeleteFromR2(ctx context.Context, key string) (bool, error) { return true, nil }
+type mockStorageService struct {
+	deleteFn func(ctx context.Context, key string) (bool, error)
+}
+func (m *mockStorageService) GeneratePresignedUploadUrl(ctx context.Context, filename string, mimeType string, folder string, contentLength int64) (string, string, string, error) { return "", "", "", nil }
+func (m *mockStorageService) DeleteFromR2(ctx context.Context, key string) (bool, error) {
+	if m.deleteFn != nil {
+		return m.deleteFn(ctx, key)
+	}
+	return true, nil
+}
 func (m *mockStorageService) UploadFile(ctx context.Context, fileContent []byte, originalName, mimeType, folder string) (string, error) { return "", nil }
 func (m *mockStorageService) GeneratePresignedDownloadUrl(ctx context.Context, r2Key string) (string, error) { return "", nil }
 
@@ -175,4 +229,120 @@ func TestMediaService_SaveMediaBatch_AndTemplateNoHardcode(t *testing.T) {
 	if !strings.HasPrefix(val, "https://cdn.example.test/") {
 		t.Fatalf("expected template sample URL to use R2PublicURL, got %s", val)
 	}
+}
+
+func TestMediaService_SaveMediaBatch_DedupRaceAndOrphanTrash(t *testing.T) {
+	t.Run("intra-batch duplicate keeps unique asset and enqueues orphan keys", func(t *testing.T) {
+		mediaRepo := &mockMediaRepo{hashMap: map[string]int{}}
+		productRepo := &mockMediaProductRepo{linked: make(map[int]bool)}
+		svc := usecase.NewMediaService(&mockTxManager{}, mediaRepo, productRepo, &mockStorageService{})
+
+		h1 := strings.Repeat("1", 64)
+		uploaded, err := svc.SaveMediaBatch(context.Background(), []system_dto.ConfirmUploadAsset{
+			{Title: "First", MainPath: "main/first.webp", ThumbnailPath: "thumb/first.webp", Hash: h1},
+			{Title: "Second Copy", MainPath: "main/dup.webp", ThumbnailPath: "thumb/dup.webp", Hash: strings.ToUpper(h1)},
+		}, []int{50}, 7)
+		if err != nil {
+			t.Fatalf("expected partial success without error, got %v", err)
+		}
+		if len(uploaded) != 1 {
+			t.Fatalf("expected 1 committed asset, got %d", len(uploaded))
+		}
+		if len(mediaRepo.queuedTrash) != 2 || mediaRepo.queuedTrash[0] != "main/dup.webp" || mediaRepo.queuedTrash[1] != "thumb/dup.webp" {
+			t.Fatalf("expected duplicate R2 keys queued for trash, got %+v", mediaRepo.queuedTrash)
+		}
+	})
+
+	t.Run("MySQL 1062 race maps to DuplicateMediaError and enqueues orphan keys", func(t *testing.T) {
+		hRace := strings.Repeat("2", 64)
+		hUnique := strings.Repeat("3", 64)
+		mediaRepo := &mockMediaRepo{hashMap: map[string]int{}}
+		mediaRepo.createFunc = func(ctx context.Context, payload map[string]any) (int, error) {
+			if payload["hash"] == hRace {
+				mediaRepo.hashMap[hRace] = 999 // simulate concurrent commit winning right before insert
+				return 0, &mysql.MySQLError{Number: 1062, Message: "Duplicate entry"}
+			}
+			return 2, nil
+		}
+		svc := usecase.NewMediaService(&mockTxManager{}, mediaRepo, &mockMediaProductRepo{linked: map[int]bool{}}, &mockStorageService{})
+
+		uploaded, err := svc.SaveMediaBatch(context.Background(), []system_dto.ConfirmUploadAsset{
+			{Title: "Raced", MainPath: "main/raced.webp", ThumbnailPath: "thumb/raced.webp", Hash: hRace},
+			{Title: "Unique", MainPath: "main/unique.webp", ThumbnailPath: "thumb/unique.webp", Hash: hUnique},
+		}, nil, 7)
+		if err != nil {
+			t.Fatalf("expected unique asset to succeed after 1062 race, got %v", err)
+		}
+		if len(uploaded) != 1 || uploaded[0]["id"] != 2 {
+			t.Fatalf("expected only unique asset id=2 committed, got %+v", uploaded)
+		}
+		if len(mediaRepo.queuedTrash) != 2 || mediaRepo.queuedTrash[0] != "main/raced.webp" {
+			t.Fatalf("expected raced asset keys queued to trash, got %+v", mediaRepo.queuedTrash)
+		}
+	})
+
+	t.Run("all-duplicate batch returns DuplicateMediaError with title and enqueues all keys", func(t *testing.T) {
+		hDup := strings.Repeat("4", 64)
+		mediaRepo := &mockMediaRepo{hashMap: map[string]int{hDup: 88}}
+		svc := usecase.NewMediaService(&mockTxManager{}, mediaRepo, &mockMediaProductRepo{linked: map[int]bool{}}, &mockStorageService{})
+
+		_, err := svc.SaveMediaBatch(context.Background(), []system_dto.ConfirmUploadAsset{
+			{Title: "Already Exists", MainPath: "main/exist.webp", ThumbnailPath: "thumb/exist.webp", Hash: hDup},
+		}, nil, 7)
+		var dupErr domain.DuplicateMediaError
+		if !errors.As(err, &dupErr) || dupErr.DuplicateOf != 88 || dupErr.Title != "Already Exists" {
+			t.Fatalf("expected DuplicateMediaError{DuplicateOf:88, Title:'Already Exists'}, got %v", err)
+		}
+		if len(mediaRepo.queuedTrash) != 2 {
+			t.Fatalf("expected 2 orphan keys queued, got %+v", mediaRepo.queuedTrash)
+		}
+	})
+}
+
+func TestMediaService_ProcessTrashQueue(t *testing.T) {
+	t.Run("deletes succeeded keys and keeps failed keys for retry", func(t *testing.T) {
+		mediaRepo := &mockMediaRepo{
+			trashItems: []domain.R2TrashItem{
+				{ID: 1, R2Key: "main/ok.webp"},
+				{ID: 2, R2Key: "main/fail.webp"},
+				{ID: 3, R2Key: "   "},
+			},
+		}
+		storageSvc := &mockStorageService{
+			deleteFn: func(ctx context.Context, key string) (bool, error) {
+				if key == "main/fail.webp" {
+					return false, errors.New("r2 transient timeout")
+				}
+				return true, nil
+			},
+		}
+		svc := usecase.NewMediaService(&mockTxManager{}, mediaRepo, &mockMediaProductRepo{linked: map[int]bool{}}, storageSvc)
+
+		deleted, err := svc.ProcessTrashQueue(context.Background(), 50)
+		if err != nil {
+			t.Fatalf("ProcessTrashQueue returned error: %v", err)
+		}
+		if deleted != 2 || len(mediaRepo.deletedTrashIDs) != 2 || mediaRepo.deletedTrashIDs[0] != 1 || mediaRepo.deletedTrashIDs[1] != 3 {
+			t.Fatalf("expected queue IDs [1 3] removed and ID 2 retained for retry, got deleted=%d ids=%v", deleted, mediaRepo.deletedTrashIDs)
+		}
+	})
+
+	t.Run("preserves queue rows when R2 client is uninitialized", func(t *testing.T) {
+		mediaRepo := &mockMediaRepo{
+			trashItems: []domain.R2TrashItem{
+				{ID: 10, R2Key: "main/keep.webp"},
+			},
+		}
+		storageSvc := &mockStorageService{
+			deleteFn: func(ctx context.Context, key string) (bool, error) {
+				return false, nil
+			},
+		}
+		svc := usecase.NewMediaService(&mockTxManager{}, mediaRepo, &mockMediaProductRepo{linked: map[int]bool{}}, storageSvc)
+
+		deleted, err := svc.ProcessTrashQueue(context.Background(), 50)
+		if err != nil || deleted != 0 || len(mediaRepo.deletedTrashIDs) != 0 {
+			t.Fatalf("expected 0 deletions when R2 client uninitialized, got deleted=%d ids=%v err=%v", deleted, mediaRepo.deletedTrashIDs, err)
+		}
+	})
 }

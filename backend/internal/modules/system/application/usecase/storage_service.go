@@ -11,6 +11,7 @@ import (
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
+	"github.com/dps-wmhris/backend/internal/modules/system/domain"
 	"github.com/dps-wmhris/backend/internal/modules/system/port"
 	"github.com/dps-wmhris/backend/internal/shared/config"
 	"github.com/google/uuid"
@@ -65,6 +66,17 @@ func SanitizeStorageFilename(originalName string) string {
 	return safe
 }
 
+// ResolveStorageObjectExtension normalizes the object key extension based on MIME type.
+// When mimeType is image/webp, it always returns "webp" even if originalName had .jpg/.png.
+func ResolveStorageObjectExtension(originalName, mimeType string) string {
+	normalizedMIME := strings.ToLower(strings.TrimSpace(strings.SplitN(mimeType, ";", 2)[0]))
+	if normalizedMIME == "image/webp" {
+		return "webp"
+	}
+	safeName := SanitizeStorageFilename(originalName)
+	return strings.ToLower(strings.TrimPrefix(path.Ext(safeName), "."))
+}
+
 func resolveR2BucketName() (string, error) {
 	bucket := strings.TrimSpace(config.AppConfig.R2BucketName)
 	if bucket == "" {
@@ -74,7 +86,11 @@ func resolveR2BucketName() (string, error) {
 }
 
 // GeneratePresignedUploadUrl creates a 5-minute presigned PUT URL for uploading directly to Cloudflare R2.
-func (s *storageServiceImpl) GeneratePresignedUploadUrl(ctx context.Context, originalName, mimeType, folder string) (string, string, string, error) {
+// When contentLength > 0, it binds ContentLength in the SigV4 signature to prevent oversized uploads.
+func (s *storageServiceImpl) GeneratePresignedUploadUrl(ctx context.Context, originalName, mimeType, folder string, contentLength int64) (string, string, string, error) {
+	if contentLength < 0 || contentLength > domain.MaxGenericUploadSizeBytes {
+		return "", "", "", fmt.Errorf("ukuran file melebihi batas maksimum")
+	}
 	if config.R2PresignClient == nil {
 		return "", "", "", fmt.Errorf("S3 Client belum diinisialisasi. Periksa kredensial R2")
 	}
@@ -84,9 +100,7 @@ func (s *storageServiceImpl) GeneratePresignedUploadUrl(ctx context.Context, ori
 	}
 
 	safeFolder := SanitizeStorageFolder(folder, "uploads")
-	safeName := SanitizeStorageFilename(originalName)
-
-	ext := strings.TrimPrefix(path.Ext(safeName), ".")
+	ext := ResolveStorageObjectExtension(originalName, mimeType)
 	randomStr := uuid.New().String()
 	timestamp := time.Now().UnixMilli()
 
@@ -95,11 +109,16 @@ func (s *storageServiceImpl) GeneratePresignedUploadUrl(ctx context.Context, ori
 		uniqueFileName += "." + ext
 	}
 
-	req, err := config.R2PresignClient.PresignPutObject(ctx, &s3.PutObjectInput{
+	putInput := &s3.PutObjectInput{
 		Bucket:      aws.String(bucketName),
 		Key:         aws.String(uniqueFileName),
 		ContentType: aws.String(mimeType),
-	}, func(po *s3.PresignOptions) {
+	}
+	if contentLength > 0 {
+		putInput.ContentLength = aws.Int64(contentLength)
+	}
+
+	req, err := config.R2PresignClient.PresignPutObject(ctx, putInput, func(po *s3.PresignOptions) {
 		po.Expires = 5 * time.Minute
 	})
 	if err != nil {

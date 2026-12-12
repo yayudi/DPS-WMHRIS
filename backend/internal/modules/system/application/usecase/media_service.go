@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net"
 	"net/http"
 	"net/url"
@@ -60,10 +61,14 @@ func NewMediaService(txManager database.TransactionManager, mediaRepo port.Media
 
 // SaveMediaMetadata checks hash deduplication and inserts a completed media asset record.
 func (s *mediaServiceImpl) SaveMediaMetadata(ctx context.Context, asset system_dto.ConfirmUploadAsset, userID int) (int, error) {
-	if asset.Hash != "" {
-		existingID, err := s.mediaRepo.GetMediaAssetByHash(ctx, asset.Hash)
-		if err == nil && existingID != nil {
-			return 0, DuplicateError{DuplicateOf: *existingID}
+	normHash := strings.ToLower(strings.TrimSpace(asset.Hash))
+	if normHash != "" {
+		existingID, err := s.mediaRepo.GetMediaAssetByHash(ctx, normHash)
+		if err != nil {
+			return 0, err
+		}
+		if existingID != nil {
+			return 0, DuplicateError{DuplicateOf: *existingID, Title: asset.Title, Hash: normHash}
 		}
 	}
 
@@ -74,14 +79,33 @@ func (s *mediaServiceImpl) SaveMediaMetadata(ctx context.Context, asset system_d
 		"status":        "COMPLETED",
 		"uploaderId":    userID,
 		"tags":          asset.Tags,
-		"hash":          asset.Hash,
+		"hash":          normHash,
 		"duplicateOf":   nil,
 		"sizeBytes":     asset.SizeBytes,
 		"width":         asset.Width,
 		"height":        asset.Height,
 	}
 
-	return s.mediaRepo.CreateMediaAsset(ctx, payload)
+	id, err := s.mediaRepo.CreateMediaAsset(ctx, payload)
+	if err != nil {
+		if database.IsDuplicateKey(err) && normHash != "" {
+			dupID := 0
+			if existingID, lookupErr := s.mediaRepo.GetMediaAssetByHash(ctx, normHash); lookupErr == nil && existingID != nil {
+				dupID = *existingID
+			}
+			return 0, DuplicateError{DuplicateOf: dupID, Title: asset.Title, Hash: normHash}
+		}
+		return 0, err
+	}
+	return id, nil
+}
+
+// CheckExistingHashes returns a map of normalized SHA-256 hash to existing media asset ID.
+func (s *mediaServiceImpl) CheckExistingHashes(ctx context.Context, hashes []string) (map[string]int, error) {
+	if len(hashes) == 0 {
+		return map[string]int{}, nil
+	}
+	return s.mediaRepo.GetMediaAssetsByHashes(ctx, hashes)
 }
 
 // GetMediaAssets returns a paginated list of media assets matching the supplied filter.
@@ -390,7 +414,7 @@ func (s *mediaServiceImpl) processExternalImage(ctx context.Context, imageURL st
 	}
 	mimeType := http.DetectContentType(data)
 
-	mainURL, mainKey, _, err := s.storageService.GeneratePresignedUploadUrl(ctx, filename, mimeType, "main")
+	mainURL, mainKey, _, err := s.storageService.GeneratePresignedUploadUrl(ctx, filename, mimeType, "main", int64(len(data)))
 	if err != nil {
 		return 0, err
 	}
@@ -467,17 +491,58 @@ func parseProductIDs(products any) []int {
 	return deduped
 }
 
-// SaveMediaBatch persists a batch of uploaded media assets and links them to any specified products atomically.
+func appendAssetR2Keys(dst []string, asset system_dto.ConfirmUploadAsset) []string {
+	if k := strings.TrimSpace(asset.MainPath); k != "" {
+		dst = append(dst, k)
+	}
+	if k := strings.TrimSpace(asset.ThumbnailPath); k != "" {
+		dst = append(dst, k)
+	}
+	return dst
+}
+
+func (s *mediaServiceImpl) enqueueOrphanKeysBestEffort(ctx context.Context, keys []string) {
+	if len(keys) == 0 {
+		return
+	}
+	cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	if err := s.mediaRepo.InsertTrashQueueBatch(cleanupCtx, keys); err != nil {
+		log.Printf("[MEDIA] Failed to enqueue %d orphan R2 keys to r2_trash_queue: %v", len(keys), err)
+	}
+}
+
+// SaveMediaBatch persists each unique media asset atomically with its product links,
+// skipping intra-batch or concurrent duplicate races and enqueueing unused R2 object keys to r2_trash_queue.
 func (s *mediaServiceImpl) SaveMediaBatch(ctx context.Context, assets []system_dto.ConfirmUploadAsset, products any, userID int) ([]map[string]any, error) {
 	prodIDs := parseProductIDs(products)
 	uploadedAssets := make([]map[string]any, 0, len(assets))
+	seenInBatch := make(map[string]int, len(assets))
+	orphanKeys := make([]string, 0)
+	var firstDupErr *DuplicateError
 
-	err := s.txManager.WithTransaction(ctx, func(txCtx context.Context) error {
-		for _, asset := range assets {
-			mediaID, err := s.SaveMediaMetadata(txCtx, asset, userID)
+	for i, asset := range assets {
+		normHash := strings.ToLower(strings.TrimSpace(asset.Hash))
+		asset.Hash = normHash
+
+		if normHash != "" {
+			if existingID, isDup := seenInBatch[normHash]; isDup {
+				orphanKeys = appendAssetR2Keys(orphanKeys, asset)
+				if firstDupErr == nil {
+					d := DuplicateError{DuplicateOf: existingID, Title: asset.Title, Hash: normHash}
+					firstDupErr = &d
+				}
+				continue
+			}
+		}
+
+		var mediaID int
+		txErr := s.txManager.WithTransaction(ctx, func(txCtx context.Context) error {
+			id, err := s.SaveMediaMetadata(txCtx, asset, userID)
 			if err != nil {
 				return err
 			}
+			mediaID = id
 
 			for _, pID := range prodIDs {
 				linked, linkCheckErr := s.productRepo.IsMediaLinkedToProduct(txCtx, pID, mediaID)
@@ -485,21 +550,82 @@ func (s *mediaServiceImpl) SaveMediaBatch(ctx context.Context, assets []system_d
 					return linkCheckErr
 				}
 				if !linked {
-					if txErr := s.productRepo.LinkMediaToProduct(txCtx, pID, mediaID, 0); txErr != nil {
-						return txErr
+					if linkErr := s.productRepo.LinkMediaToProduct(txCtx, pID, mediaID, 0); linkErr != nil {
+						return linkErr
 					}
 				}
 			}
-
-			uploadedAssets = append(uploadedAssets, map[string]any{
-				"id":           mediaID,
-				"originalName": asset.Title,
-				"status":       "COMPLETED",
-			})
+			return nil
+		})
+		if txErr != nil {
+			orphanKeys = appendAssetR2Keys(orphanKeys, asset)
+			var dupErr DuplicateError
+			if errors.As(txErr, &dupErr) {
+				if firstDupErr == nil {
+					firstDupErr = &dupErr
+				}
+				continue
+			}
+			// Non-duplicate DB error: also enqueue remaining unprocessed uploaded keys before aborting.
+			for j := i + 1; j < len(assets); j++ {
+				orphanKeys = appendAssetR2Keys(orphanKeys, assets[j])
+			}
+			s.enqueueOrphanKeysBestEffort(ctx, orphanKeys)
+			return uploadedAssets, txErr
 		}
-		return nil
-	})
-	return uploadedAssets, err
+
+		if normHash != "" {
+			seenInBatch[normHash] = mediaID
+		}
+		uploadedAssets = append(uploadedAssets, map[string]any{
+			"id":           mediaID,
+			"originalName": asset.Title,
+			"status":       "COMPLETED",
+		})
+	}
+
+	s.enqueueOrphanKeysBestEffort(ctx, orphanKeys)
+	if len(uploadedAssets) == 0 && firstDupErr != nil {
+		return nil, *firstDupErr
+	}
+	return uploadedAssets, nil
+}
+
+// ProcessTrashQueue drains up to batchSize pending keys from r2_trash_queue and deletes them from Cloudflare R2.
+func (s *mediaServiceImpl) ProcessTrashQueue(ctx context.Context, batchSize int) (int, error) {
+	items, err := s.mediaRepo.FetchTrashQueueBatch(ctx, batchSize)
+	if err != nil {
+		return 0, err
+	}
+	if len(items) == 0 {
+		return 0, nil
+	}
+
+	deletedIDs := make([]int, 0, len(items))
+	for _, item := range items {
+		if strings.TrimSpace(item.R2Key) == "" {
+			deletedIDs = append(deletedIDs, item.ID)
+			continue
+		}
+		deleted, delErr := s.storageService.DeleteFromR2(ctx, item.R2Key)
+		if delErr != nil {
+			log.Printf("[R2_TRASH] Failed deleting key %s (queue id=%d): %v", item.R2Key, item.ID, delErr)
+			continue
+		}
+		if !deleted {
+			// R2 client is not initialized; preserve queued rows so real objects are not lost.
+			break
+		}
+		deletedIDs = append(deletedIDs, item.ID)
+	}
+
+	if len(deletedIDs) == 0 {
+		return 0, nil
+	}
+	if err := s.mediaRepo.DeleteTrashQueueIDs(ctx, deletedIDs); err != nil {
+		return 0, err
+	}
+	return len(deletedIDs), nil
 }
 
 // DeleteMediaAndQueueTrash deletes a media asset and enqueues its R2 keys into r2_trash_queue atomically.

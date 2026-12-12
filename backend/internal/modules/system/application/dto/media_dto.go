@@ -42,36 +42,44 @@ type UpdateMediaTitleRequest struct {
 
 // PresignedUrlRequest defines a batch request for R2 presigned upload URLs.
 type PresignedUrlRequest struct {
-	Files []PresignedUrlFile `json:"files" binding:"required,dive"`
+	Files []PresignedUrlFile `json:"files" binding:"required,min=1,max=20,dive"`
 }
 
 // PresignedUrlFile describes a single file entry inside PresignedUrlRequest.
 type PresignedUrlFile struct {
-	Name string `json:"name" binding:"required"`
-	Type string `json:"type" binding:"required"`
+	Name           string `json:"name" binding:"required,max=255"`
+	Type           string `json:"type" binding:"required,max=100"`
+	SizeBytes      int64  `json:"sizeBytes" binding:"omitempty,gt=0,lte=5242880"`
+	ThumbSizeBytes int64  `json:"thumbSizeBytes" binding:"omitempty,gt=0,lte=5242880"`
 }
 
 // SinglePresignedUrlRequest defines a single-file presigned upload URL request.
 type SinglePresignedUrlRequest struct {
-	FileName string `json:"fileName" binding:"required"`
-	MimeType string `json:"mimeType" binding:"required"`
-	Folder   string `json:"folder"`
+	FileName  string `json:"fileName" binding:"required,max=255"`
+	MimeType  string `json:"mimeType" binding:"required,max=100"`
+	Folder    string `json:"folder" binding:"omitempty,max=100"`
+	SizeBytes int64  `json:"sizeBytes" binding:"omitempty,gt=0,lte=20971520"`
+}
+
+// CheckMediaHashesRequest checks which SHA-256 file hashes already exist before uploading to R2.
+type CheckMediaHashesRequest struct {
+	Hashes []string `json:"hashes" binding:"required,min=1,max=20,dive,len=64,hexadecimal"`
 }
 
 // ConfirmUploadRequest defines the payload confirming completed client-side R2 uploads.
 type ConfirmUploadRequest struct {
-	Assets   []ConfirmUploadAsset `json:"assets" binding:"required,dive"`
+	Assets   []ConfirmUploadAsset `json:"assets" binding:"required,min=1,max=20,dive"`
 	Products any                  `json:"products"` // can be int/float64 or []int/[]any
 }
 
 // ConfirmUploadAsset carries metadata for a single uploaded asset being registered in the database.
 type ConfirmUploadAsset struct {
-	Title         string   `json:"title"`
-	MainPath      string   `json:"mainPath"`
-	ThumbnailPath string   `json:"thumbnailPath"`
-	Tags          []string `json:"tags"`
-	Hash          string   `json:"hash"`
-	SizeBytes     int      `json:"sizeBytes"`
-	Width         int      `json:"width"`
-	Height        int      `json:"height"`
+	Title         string   `json:"title" binding:"required,max=255"`
+	MainPath      string   `json:"mainPath" binding:"required,max=255"`
+	ThumbnailPath string   `json:"thumbnailPath" binding:"omitempty,max=255"`
+	Tags          []string `json:"tags" binding:"omitempty,max=30,dive,max=64"`
+	Hash          string   `json:"hash" binding:"required,len=64,hexadecimal"`
+	SizeBytes     int      `json:"sizeBytes" binding:"required,gt=0,lte=5242880"`
+	Width         int      `json:"width" binding:"gte=0,lte=20000"`
+	Height        int      `json:"height" binding:"gte=0,lte=20000"`
 }

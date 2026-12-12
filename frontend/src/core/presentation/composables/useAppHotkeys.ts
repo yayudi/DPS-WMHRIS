@@ -68,7 +68,7 @@ export function useAppHotkeys(emitLogout?: () => void) {
     if (pressed) router.push('/wms')
   })
   watch(Alt_2, pressed => {
-    if (pressed && auth.hasPermission('product.image.view')) router.push('/media')
+    if (pressed && auth.hasPermission('product_image.view')) router.push('/media')
   })
   watch(Alt_3, pressed => {
     if (pressed) router.push('/absensi')

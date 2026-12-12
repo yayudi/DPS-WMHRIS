@@ -4,9 +4,16 @@ import {
   type ConfirmUploadAssetPayload,
   type ConfirmUploadItem,
   type ConfirmUploadPayload,
+  type MediaUploadRequestConfig,
   type PresignedUrlEntry,
   type PresignedUrlFileRequest
 } from '@/modules/master_data/infrastructure/media.api'
+import { MAX_MEDIA_FILE_SIZE_BYTES } from './mediaUtils'
+
+export const DEFAULT_UPLOAD_CHUNK_SIZE = 5
+export const MAX_UPLOAD_CHUNK_SIZE = 20
+export const DEFAULT_UPLOAD_CONCURRENCY = 2
+export const AUTO_COMPRESS_TARGET_MB = 4.8
 
 export interface ProcessedMedia {
   mainBlob: Blob
@@ -19,12 +26,84 @@ export interface ProcessedMedia {
 }
 
 export interface MediaUploadClient {
+  checkHashes?(
+    hashes: string[],
+    config?: MediaUploadRequestConfig
+  ): Promise<Record<string, number> | { data: Record<string, number> }>
   getPresignedUrl(
-    files: PresignedUrlFileRequest[]
+    files: PresignedUrlFileRequest[],
+    config?: MediaUploadRequestConfig
   ): Promise<PresignedUrlEntry[] | { data: PresignedUrlEntry[] }>
   confirmUpload(
-    payload: ConfirmUploadPayload
+    payload: ConfirmUploadPayload,
+    config?: MediaUploadRequestConfig
   ): Promise<ConfirmUploadItem[] | { data: ConfirmUploadItem[] }>
+}
+
+export interface DuplicateUploadInfo {
+  fileName: string
+  title: string
+  hash: string
+  duplicateOf: number | null
+  reason: 'batch' | 'existing'
+}
+
+export interface UploadMediaOptions {
+  chunkSize?: number
+  concurrency?: number
+  silentErrorToast?: boolean
+  onProgress?: ((progress: number) => void) | null
+  onDuplicatesSkipped?: ((duplicates: DuplicateUploadInfo[]) => void) | null
+  onChunkCommitted?: ((chunkFileCount: number, items: ConfirmUploadItem[]) => void) | null
+}
+
+type UploadProgressOrOptions = ((progress: number) => void) | UploadMediaOptions | null | undefined
+
+export interface DuplicateMediaErrorResponse {
+  status: number
+  data: {
+    error_code: 'DUPLICATE_MEDIA'
+    message: string
+    duplicate: number | null
+    duplicateOf: number | null
+    title: string
+    duplicates: DuplicateUploadInfo[]
+  }
+}
+
+export class DuplicateMediaUploadError extends Error {
+  response: DuplicateMediaErrorResponse
+
+  constructor(duplicates: DuplicateUploadInfo[]) {
+    const firstExisting = duplicates.find(d => d.duplicateOf !== null) || duplicates[0]
+    const message = formatSkippedDuplicatesMessage(duplicates)
+    super(message)
+    this.name = 'DuplicateMediaUploadError'
+    this.response = {
+      status: 409,
+      data: {
+        error_code: 'DUPLICATE_MEDIA',
+        message,
+        duplicate: firstExisting?.duplicateOf ?? null,
+        duplicateOf: firstExisting?.duplicateOf ?? null,
+        title: firstExisting?.title ?? '',
+        duplicates
+      }
+    }
+  }
+}
+
+/**
+ * Formats a concise human-readable warning describing skipped duplicate media files.
+ */
+export const formatSkippedDuplicatesMessage = (duplicates: DuplicateUploadInfo[]): string => {
+  if (duplicates.length === 0) return ''
+  const preview = duplicates
+    .slice(0, 3)
+    .map(d => (d.duplicateOf ? `${d.title} (ID #${d.duplicateOf})` : `${d.title} (duplikat dalam batch)`))
+    .join(', ')
+  const extra = duplicates.length > 3 ? ` +${duplicates.length - 3} lainnya` : ''
+  return `${duplicates.length} gambar duplikat dilewati: ${preview}${extra}`
 }
 
 /**
@@ -48,8 +127,8 @@ const computeHash = async (blob: Blob): Promise<string> => {
  * Memproses gambar: kompresi main image (1600px), crop thumbnail 1:1 (300px), dan komputasi metadata.
  */
 export const processMediaClientSide = async (file: File): Promise<ProcessedMedia> => {
-  // BUAT MAIN IMAGE (Max 1600px, WebP, Web Worker)
-  const mainOptions = {
+  // BUAT MAIN IMAGE (Max 1600px, WebP, Web Worker); file > 5MB dikompresi iteratif <= 4.8MB
+  const standardMainOptions = {
     maxWidthOrHeight: 1600,
     useWebWorker: true,
     fileType: 'image/webp',
@@ -57,9 +136,30 @@ export const processMediaClientSide = async (file: File): Promise<ProcessedMedia
     alwaysKeepResolution: true,
     maxIteration: 1
   }
+  const iterativeCompressOptions = {
+    maxWidthOrHeight: 1600,
+    maxSizeMB: AUTO_COMPRESS_TARGET_MB,
+    useWebWorker: true,
+    fileType: 'image/webp',
+    initialQuality: 0.85,
+    alwaysKeepResolution: false,
+    maxIteration: 10
+  }
 
   const { default: imageCompression } = await import('browser-image-compression')
-  const mainBlob = await imageCompression(file, mainOptions)
+  const needsIterativeCompress = file.size > MAX_MEDIA_FILE_SIZE_BYTES
+  let mainBlob: Blob = await imageCompression(
+    file,
+    needsIterativeCompress ? iterativeCompressOptions : standardMainOptions
+  )
+
+  if (!needsIterativeCompress && mainBlob.size > MAX_MEDIA_FILE_SIZE_BYTES) {
+    mainBlob = await imageCompression(file, iterativeCompressOptions)
+  }
+
+  if (mainBlob.size > MAX_MEDIA_FILE_SIZE_BYTES) {
+    throw new Error(`Gambar "${file.name}" tetap melebihi batas 5MB setelah kompresi otomatis.`)
+  }
 
   // BUAT THUMBNAIL (Crop 1:1 di Tengah menggunakan Canvas)
   const imageBitmap = await createBitmap(mainBlob)
@@ -125,15 +225,57 @@ const resolvePresignedEntry = (
   return entry
 }
 
+const unwrapHashMap = (
+  res: Record<string, number> | { data: Record<string, number> } | null | undefined
+): Record<string, number> => {
+  if (!res || typeof res !== 'object') return {}
+  if ('data' in res && res.data && typeof res.data === 'object') {
+    return res.data as Record<string, number>
+  }
+  return res as Record<string, number>
+}
+
+const normalizeUploadOptions = (raw: UploadProgressOrOptions): UploadMediaOptions => {
+  if (typeof raw === 'function') {
+    return { onProgress: raw, onDuplicatesSkipped: null, onChunkCommitted: null }
+  }
+  return {
+    chunkSize: raw?.chunkSize,
+    concurrency: raw?.concurrency,
+    silentErrorToast: raw?.silentErrorToast,
+    onProgress: raw?.onProgress ?? null,
+    onDuplicatesSkipped: raw?.onDuplicatesSkipped ?? null,
+    onChunkCommitted: raw?.onChunkCommitted ?? null
+  }
+}
+
+const runWithConcurrency = async <T>(
+  items: T[],
+  limit: number,
+  worker: (item: T, index: number) => Promise<void>
+): Promise<void> => {
+  let nextIndex = 0
+  const workerCount = Math.min(Math.max(1, limit), items.length)
+  const runners = Array.from({ length: workerCount }, async () => {
+    while (nextIndex < items.length) {
+      const current = nextIndex++
+      await worker(items[current], current)
+    }
+  })
+  await Promise.all(runners)
+}
+
 /**
- * Mengunggah satu set media secara langsung ke Cloudflare R2 dan menyimpan metadatanya di Backend.
+ * Mengunggah satu set media secara langsung ke Cloudflare R2 secara ter-chunk dan menyimpan metadatanya di Backend.
+ * Kompresi & hashing SHA-256 dijalankan sebelum meminta presigned URL agar file duplikat dilewati
+ * lintas chunk tanpa mengonsumsi bandwidth/penyimpanan R2 dan ContentLength terkunci tepat di SigV4.
  */
 export async function uploadMediaToR2(
   files: File[],
   fileTitles: string[],
   tags: string[],
   products: number[],
-  onProgressCallback?: ((progress: number) => void) | null
+  progressOrOptions?: UploadProgressOrOptions
 ): Promise<ConfirmUploadItem[]>
 export async function uploadMediaToR2(
   apiClient: MediaUploadClient,
@@ -141,15 +283,15 @@ export async function uploadMediaToR2(
   fileTitles: string[],
   tags: string[],
   products: number[],
-  onProgressCallback?: ((progress: number) => void) | null
+  progressOrOptions?: UploadProgressOrOptions
 ): Promise<ConfirmUploadItem[]>
 export async function uploadMediaToR2(
   apiClientOrFiles: MediaUploadClient | File[],
   files: File[] | string[],
   fileTitles: string[],
   tags: string[] | number[],
-  products: number[] | ((progress: number) => void) | null = null,
-  onProgressCallback: ((progress: number) => void) | null = null
+  products: number[] | UploadProgressOrOptions = null,
+  onProgressOrOptions: UploadProgressOrOptions = null
 ): Promise<ConfirmUploadItem[]> {
   const isDirectCall = Array.isArray(apiClientOrFiles)
   const client: MediaUploadClient = isDirectCall ? mediaApi : apiClientOrFiles || mediaApi
@@ -157,68 +299,185 @@ export async function uploadMediaToR2(
   const realTitles = (isDirectCall ? files : fileTitles) as string[]
   const realTags = (isDirectCall ? fileTitles : tags) as string[]
   const realProducts = (isDirectCall ? tags : products) as number[]
-  const realCallback = (isDirectCall ? products : onProgressCallback) as ((progress: number) => void) | null
+  const options = normalizeUploadOptions(
+    (isDirectCall ? products : onProgressOrOptions) as UploadProgressOrOptions
+  )
 
   if (realFiles.length === 0) {
     return []
   }
 
-  // Minta Presigned URL dari Backend
-  const fileRequests: PresignedUrlFileRequest[] = realFiles.map(f => ({ name: f.name, type: 'image/webp' }))
-  const presignedRes = await client.getPresignedUrl(fileRequests)
-  const urls = Array.isArray(presignedRes) ? presignedRes : presignedRes?.data || []
-
-  const assetsMetadata: ConfirmUploadAssetPayload[] = []
+  const effectiveChunkSize = Math.min(
+    MAX_UPLOAD_CHUNK_SIZE,
+    Math.max(1, Math.floor(options.chunkSize ?? DEFAULT_UPLOAD_CHUNK_SIZE))
+  )
+  const effectiveConcurrency = Math.max(1, Math.floor(options.concurrency ?? DEFAULT_UPLOAD_CONCURRENCY))
+  const requestConfig: MediaUploadRequestConfig | undefined = options.silentErrorToast
+    ? { silentErrorToast: true }
+    : undefined
 
   let completedSteps = 0
   const totalSteps = realFiles.length * 3
-  const updateProgress = () => {
-    completedSteps++
-    if (realCallback) {
-      realCallback(Math.round((completedSteps / totalSteps) * 100))
+  const advanceSteps = (delta = 1) => {
+    completedSteps = Math.min(totalSteps, completedSteps + delta)
+    if (options.onProgress) {
+      options.onProgress(Math.round((completedSteps / totalSteps) * 100))
     }
   }
 
-  // Proses & Unggah masing-masing file
-  for (let i = 0; i < realFiles.length; i++) {
-    const file = realFiles[i]
-    const title = realTitles && realTitles[i] ? realTitles[i].trim() : file.name
-    const urlData = resolvePresignedEntry(urls, file.name, i)
+  const seenHashes = new Set<string>()
+  const allUploaded: ConfirmUploadItem[] = []
+  const allSkippedDuplicates: DuplicateUploadInfo[] = []
+  let deferredSkippedDuplicates: DuplicateUploadInfo[] = []
+  let deferredSkippedFileCount = 0
 
-    // Client-Side Processing
-    const processed = await processMediaClientSide(file)
-    updateProgress()
+  for (let start = 0; start < realFiles.length; start += effectiveChunkSize) {
+    const chunkFiles = realFiles.slice(start, start + effectiveChunkSize)
+    const chunkTitles = realTitles ? realTitles.slice(start, start + effectiveChunkSize) : []
 
-    // Upload Main Image ke R2
-    await axios.put(urlData.main, processed.mainBlob, {
-      headers: { 'Content-Type': 'image/webp' }
+    // 1. Proses semua gambar pada chunk di sisi klien untuk ukuran WebP & hash SHA-256
+    const processedEntries: Array<{ file: File; title: string; processed: ProcessedMedia }> = []
+    for (let i = 0; i < chunkFiles.length; i++) {
+      const file = chunkFiles[i]
+      const title = chunkTitles[i] ? chunkTitles[i].trim() : file.name
+      const processed = await processMediaClientSide(file)
+      processedEntries.push({ file, title, processed })
+      advanceSteps(1)
+    }
+
+    // 2. Deduplikasi lintas chunk (O(n)) sebelum meminta presigned URL
+    const chunkSkipped: DuplicateUploadInfo[] = []
+    const batchUniqueEntries: Array<{ file: File; title: string; processed: ProcessedMedia }> = []
+
+    for (const entry of processedEntries) {
+      const hash = entry.processed.hash.toLowerCase()
+      if (seenHashes.has(hash)) {
+        chunkSkipped.push({
+          fileName: entry.file.name,
+          title: entry.title,
+          hash,
+          duplicateOf: null,
+          reason: 'batch'
+        })
+        advanceSteps(2)
+        continue
+      }
+      seenHashes.add(hash)
+      batchUniqueEntries.push(entry)
+    }
+
+    // 3. Cek hash yang sudah ada di database sebelum upload ke R2
+    let existingHashMap: Record<string, number> = {}
+    if (typeof client.checkHashes === 'function' && batchUniqueEntries.length > 0) {
+      const hashesToCheck = batchUniqueEntries.map(e => e.processed.hash.toLowerCase())
+      const checkRes = requestConfig
+        ? await client.checkHashes(hashesToCheck, requestConfig)
+        : await client.checkHashes(hashesToCheck)
+      existingHashMap = unwrapHashMap(checkRes)
+    }
+
+    const uploadQueue: Array<{ file: File; title: string; processed: ProcessedMedia }> = []
+    for (const entry of batchUniqueEntries) {
+      const hash = entry.processed.hash.toLowerCase()
+      const existingID = existingHashMap[hash]
+      if (typeof existingID === 'number' && existingID > 0) {
+        chunkSkipped.push({
+          fileName: entry.file.name,
+          title: entry.title,
+          hash,
+          duplicateOf: existingID,
+          reason: 'existing'
+        })
+        advanceSteps(2)
+        continue
+      }
+      uploadQueue.push(entry)
+    }
+
+    allSkippedDuplicates.push(...chunkSkipped)
+
+    // Jika chunk ini seluruhnya duplikat, tunda keputusan sampai diketahui apakah ada chunk unik
+    if (uploadQueue.length === 0) {
+      if (allUploaded.length > 0) {
+        if (chunkSkipped.length > 0 && options.onDuplicatesSkipped) {
+          options.onDuplicatesSkipped(chunkSkipped)
+        }
+        options.onChunkCommitted?.(chunkFiles.length, [])
+      } else {
+        deferredSkippedDuplicates.push(...chunkSkipped)
+        deferredSkippedFileCount += chunkFiles.length
+      }
+      continue
+    }
+
+    // 4. Minta Presigned URL hanya untuk file unik pada chunk dengan ukuran WebP eksak
+    const fileRequests: PresignedUrlFileRequest[] = uploadQueue.map(entry => ({
+      name: entry.file.name,
+      type: 'image/webp',
+      sizeBytes: entry.processed.mainBlob.size,
+      thumbSizeBytes: entry.processed.thumbBlob.size
+    }))
+    const presignedRes = requestConfig
+      ? await client.getPresignedUrl(fileRequests, requestConfig)
+      : await client.getPresignedUrl(fileRequests)
+    const urls = Array.isArray(presignedRes) ? presignedRes : presignedRes?.data || []
+
+    // 5. Unggah main & thumb secara paralel per file dengan bounded concurrency
+    const assetsMetadata = new Array<ConfirmUploadAssetPayload>(uploadQueue.length)
+    await runWithConcurrency(uploadQueue, effectiveConcurrency, async ({ file, title, processed }, idx) => {
+      const urlData = resolvePresignedEntry(urls, file.name, idx)
+
+      await Promise.all([
+        axios
+          .put(urlData.main, processed.mainBlob, {
+            headers: { 'Content-Type': 'image/webp' }
+          })
+          .then(() => advanceSteps(1)),
+        axios
+          .put(urlData.thumb, processed.thumbBlob, {
+            headers: { 'Content-Type': 'image/webp' }
+          })
+          .then(() => advanceSteps(1))
+      ])
+
+      assetsMetadata[idx] = {
+        title,
+        tags: realTags || [],
+        hash: processed.hash.toLowerCase(),
+        sizeBytes: processed.sizeBytes,
+        width: processed.width,
+        height: processed.height,
+        mainPath: urlData.mainKey,
+        thumbnailPath: urlData.thumbKey
+      }
     })
-    updateProgress()
 
-    // Upload Thumbnail Image ke R2
-    await axios.put(urlData.thumb, processed.thumbBlob, {
-      headers: { 'Content-Type': 'image/webp' }
-    })
-    updateProgress()
+    // 6. Konfirmasi unggahan chunk ke Backend untuk disimpan di MySQL
+    const confirmPayload: ConfirmUploadPayload = {
+      assets: assetsMetadata,
+      products: realProducts
+    }
+    const confirmRes = requestConfig
+      ? await client.confirmUpload(confirmPayload, requestConfig)
+      : await client.confirmUpload(confirmPayload)
+    const chunkConfirmed = Array.isArray(confirmRes) ? confirmRes : confirmRes?.data || []
 
-    // Siapkan Metadata
-    assetsMetadata.push({
-      title,
-      tags: realTags || [],
-      hash: processed.hash,
-      sizeBytes: processed.sizeBytes,
-      width: processed.width,
-      height: processed.height,
-      mainPath: urlData.mainKey,
-      thumbnailPath: urlData.thumbKey
-    })
+    allUploaded.push(...chunkConfirmed)
+
+    const duplicatesToNotify = [...deferredSkippedDuplicates, ...chunkSkipped]
+    if (duplicatesToNotify.length > 0 && options.onDuplicatesSkipped) {
+      options.onDuplicatesSkipped(duplicatesToNotify)
+    }
+    deferredSkippedDuplicates = []
+
+    const committedChunkFiles = deferredSkippedFileCount + chunkFiles.length
+    deferredSkippedFileCount = 0
+    options.onChunkCommitted?.(committedChunkFiles, chunkConfirmed)
   }
 
-  // Konfirmasi unggahan ke Backend untuk disimpan di MySQL
-  const confirmRes = await client.confirmUpload({
-    assets: assetsMetadata,
-    products: realProducts
-  })
+  if (allUploaded.length === 0 && allSkippedDuplicates.length > 0) {
+    throw new DuplicateMediaUploadError(allSkippedDuplicates)
+  }
 
-  return Array.isArray(confirmRes) ? confirmRes : confirmRes?.data || []
+  return allUploaded
 }

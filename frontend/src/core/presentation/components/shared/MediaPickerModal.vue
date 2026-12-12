@@ -4,12 +4,20 @@ import { useToast } from '@/core/presentation/composables/useToast'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 import { useAuthStore } from '@/modules/auth/application/auth.store'
 import { mediaApi } from '@/modules/master_data/infrastructure/media.api'
-import { uploadMediaToR2 } from '@/modules/master_data/application/utils/mediaUploader'
+import { uploadMediaToR2, formatSkippedDuplicatesMessage } from '@/modules/master_data/application/utils/mediaUploader'
 import { resolveUrl } from '@/modules/master_data/presentation/composables/useImageUrl'
 import MediaCard from '@/core/presentation/components/common/MediaCard.vue'
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
 import debounce from 'lodash/debounce'
-import { isGenericTitle, stripExtension } from '@/modules/master_data/application/utils/mediaUtils'
+import {
+  isGenericTitle,
+  stripExtension,
+  createImagePreview,
+  revokeImagePreview,
+  validateMediaImageFiles,
+  formatMediaValidationWarning,
+  formatAutoCompressNotice
+} from '@/modules/master_data/application/utils/mediaUtils'
 
 const props = defineProps({
   show: Boolean,
@@ -26,12 +34,13 @@ const { t } = useI18n()
 const authStore = useAuthStore()
 
 const loading = ref(false)
+const uploadPercent = ref(0)
 const fetching = ref(false)
 const selectedImages = ref([])
 const existingImages = ref([])
 const searchQuery = ref('')
 
-const canUpload = computed(() => authStore.hasPermission('product.image.upload')) // Assuming this is the global upload permission
+const canUpload = computed(() => authStore.isAuthenticated)
 
 const fetchImages = async () => {
   fetching.value = true
@@ -56,12 +65,39 @@ watch(searchQuery, () => {
   debouncedFetch()
 })
 
+const fileTitles = ref([])
+
+const clearSelectedImages = () => {
+  selectedImages.value.forEach(file => revokeImagePreview(file?.preview))
+  selectedImages.value = []
+  fileTitles.value = []
+}
+
+const queueSelectedFiles = rawFiles => {
+  const validation = validateMediaImageFiles(rawFiles)
+  const warning = formatMediaValidationWarning(validation)
+  if (warning) {
+    toast(warning, 'warning')
+  }
+  const autoCompressNotice = formatAutoCompressNotice(validation.autoCompressFiles)
+  if (autoCompressNotice) {
+    toast(autoCompressNotice, 'info')
+  }
+  if (validation.validFiles.length === 0) return
+
+  validation.validFiles.forEach(file => {
+    file.preview = createImagePreview(file)
+    selectedImages.value.push(file)
+    fileTitles.value.push(stripExtension(file.name))
+  })
+}
+
 watch(
   () => props.show,
   val => {
+    clearSelectedImages()
     if (val) {
       loading.value = false
-      selectedImages.value = []
       existingImages.value = []
       searchQuery.value = ''
       fetchImages()
@@ -69,56 +105,37 @@ watch(
   }
 )
 
-const fileTitles = ref([])
-
-
-
 async function handleImageUpload(event) {
-  const files = Array.from(event.target.files)
-  if (files.length === 0) return
+  const files = event.target.files
+  if (!files || files.length === 0) return
 
-  const validFiles = files.filter(f => f.type.match('image.*'))
-  if (validFiles.length < files.length) {
-    toast(t('core.media.toast_non_image'), 'warning')
-  }
-
-  if (validFiles.length === 0) return
-
-  validFiles.forEach(file => {
-    file.preview = URL.createObjectURL(file)
-    selectedImages.value.push(file)
-    fileTitles.value.push(stripExtension(file.name))
-  })
-
+  queueSelectedFiles(files)
   event.target.value = ''
 }
 
 function removeSelectedImage(index) {
+  revokeImagePreview(selectedImages.value[index]?.preview)
   selectedImages.value.splice(index, 1)
   fileTitles.value.splice(index, 1)
 }
 
 const handlePaste = event => {
-  if (!props.show) return
+  if (!props.show || loading.value) return
   if (event.target.tagName === 'INPUT' || event.target.tagName === 'TEXTAREA') return
 
   const items = event.clipboardData?.items
   if (!items) return
 
-  const validFiles = []
+  const pastedFiles = []
   for (let i = 0; i < items.length; i++) {
-    if (items[i].type.startsWith('image/')) {
+    if (items[i].kind === 'file' || items[i].type?.startsWith('image/')) {
       const file = items[i].getAsFile()
-      if (file) validFiles.push(file)
+      if (file) pastedFiles.push(file)
     }
   }
 
-  if (validFiles.length > 0) {
-    validFiles.forEach(file => {
-      file.preview = URL.createObjectURL(file)
-      selectedImages.value.push(file)
-      fileTitles.value.push(stripExtension(file.name))
-    })
+  if (pastedFiles.length > 0) {
+    queueSelectedFiles(pastedFiles)
   }
 }
 
@@ -129,6 +146,7 @@ onMounted(() => {
 onUnmounted(() => {
   window.removeEventListener('paste', handlePaste)
   if (debouncedFetch) debouncedFetch.cancel()
+  clearSelectedImages()
 })
 
 
@@ -143,18 +161,26 @@ async function saveNewImages() {
   }
 
   loading.value = true
+  uploadPercent.value = 0
   try {
     const data = await uploadMediaToR2(
       selectedImages.value,
       fileTitles.value,
       props.defaultTags.length > 0 ? props.defaultTags : [],
-      []
+      [],
+      {
+        onProgress: progress => {
+          uploadPercent.value = progress
+        },
+        onDuplicatesSkipped: dups => {
+          toast(formatSkippedDuplicatesMessage(dups), 'warning')
+        }
+      }
     )
 
     if (Array.isArray(data) && data.length > 0) {
-      toast(t('master_data.media.upload_success_count', { count: selectedImages.value.length }), 'success')
-      selectedImages.value = []
-      fileTitles.value = []
+      toast(t('master_data.media.upload_success_count', { count: data.length }), 'success')
+      clearSelectedImages()
 
       // Refresh list immediately (no need for worker delay)
       await fetchImages()
@@ -169,6 +195,7 @@ async function saveNewImages() {
     }
   } finally {
     loading.value = false
+    uploadPercent.value = 0
   }
 }
 
@@ -284,8 +311,9 @@ const getImageUrl = resolveUrl
 
               <div class="flex justify-end gap-3 mt-4 border-t border-secondary/10 pt-4">
                 <button
-                  @click="((selectedImages = []), (fileTitles = []))"
-                  class="px-4 py-2 text-text/60 font-bold hover:bg-secondary/10 rounded-lg text-sm transition-colors"
+                  @click="clearSelectedImages"
+                  :disabled="loading"
+                  class="px-4 py-2 text-text/60 font-bold hover:bg-secondary/10 rounded-lg text-sm transition-colors disabled:opacity-50"
                 >
                   {{ t('common.btn.cancel') }}
                 </button>
@@ -294,7 +322,10 @@ const getImageUrl = resolveUrl
                   :disabled="loading"
                   class="px-6 py-2 bg-primary hover:bg-primary-dark text-secondary font-bold rounded-lg shadow-lg flex items-center gap-2 transition-all active:scale-95"
                 >
-                  <font-awesome-icon v-if="loading" icon="fa-solid fa-spinner" class="animate-spin" />
+                  <template v-if="loading">
+                    <font-awesome-icon icon="fa-solid fa-spinner" class="animate-spin" />
+                    <span v-if="uploadPercent > 0">{{ uploadPercent }}%</span>
+                  </template>
                   <span v-else>{{ t('core.media.save_with_count', { count: selectedImages.length }) }}</span>
                 </button>
               </div>
