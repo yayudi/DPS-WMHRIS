@@ -3,6 +3,7 @@ import { ref, watch, onUnmounted } from 'vue';
 import { formatBytes } from '@/core/utils/formatBytes';
 import { resolveUrl } from '@/modules/master_data/presentation/composables/useImageUrl';
 import { useI18n } from '@/core/presentation/composables/useI18n';
+import { isCueOpen } from '@/core/presentation/composables/useCue';
 
 const props = defineProps({
   show: Boolean,
@@ -19,6 +20,7 @@ const imgBroken = ref(false);
 // resolveUrl now comes from useImageUrl composable
 
 const handleKeydown = (e) => {
+  if (isCueOpen()) return;
   if (e.key === 'Escape') close();
   if (e.key === 'ArrowRight') next();
   if (e.key === 'ArrowLeft') prev();

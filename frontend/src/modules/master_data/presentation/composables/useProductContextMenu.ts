@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import { useI18n } from '@/core/presentation/composables/useI18n'
+import { cue } from '@/core/presentation/composables/useCue'
 
 export function useProductContextMenu({ props, emit, features = [] }) {
   const { t } = useI18n()
@@ -78,7 +79,7 @@ export function useProductContextMenu({ props, emit, features = [] }) {
           }
         } catch (err) {
           console.error('Paste failed:', err)
-          alert(t('master_data.context_menu.clipboard_perm_error'))
+          await cue.alert(t('master_data.context_menu.clipboard_perm_error'), '', 'warning')
         }
         break
       case 'reset':

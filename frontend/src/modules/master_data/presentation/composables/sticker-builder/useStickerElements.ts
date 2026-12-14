@@ -3,7 +3,7 @@ import * as fabric from 'fabric'
 import JsBarcode from 'jsbarcode'
 import QRCode from 'qrcode'
 import { resolveUrl } from '@/modules/master_data/presentation/composables/useImageUrl'
-import { swalAlert } from '@/core/presentation/composables/useSweetAlert'
+import { cue } from '@/core/presentation/composables/useCue'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 
 export function useStickerElements(getFabricCanvas, syncLayers) {
@@ -151,7 +151,7 @@ export function useStickerElements(getFabricCanvas, syncLayers) {
       }
     } catch (err) {
       console.error('Failed to generate barcode/qrcode', err)
-      await swalAlert(t('master_data.sticker.barcode_error'))
+      await cue.alert(t('master_data.sticker.barcode_error'))
     }
   }
 

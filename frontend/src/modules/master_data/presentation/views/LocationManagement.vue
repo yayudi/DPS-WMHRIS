@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { swalConfirm } from '@/core/presentation/composables/useSweetAlert'
+import { cue } from '@/core/presentation/composables/useCue'
 import SearchInput from '@/core/presentation/components/ui/SearchInput.vue'
 import { ref, onMounted, computed, watch } from 'vue'
 import { useFirebaseSync } from '@/core/presentation/composables/useFirebaseSync'
@@ -189,7 +189,7 @@ function handleContextAction(action: string) {
 }
 
 async function handleDelete(locationId: number) {
-  if (await swalConfirm(t('master_data.location.confirm_delete'))) {
+  if (await cue.confirm({ title: t('master_data.location.confirm_delete'), variant: 'danger' })) {
     await deleteLocation(locationId)
   }
 }

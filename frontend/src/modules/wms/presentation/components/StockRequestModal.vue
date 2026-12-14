@@ -8,8 +8,7 @@ import { useMasterDataStore } from '@/modules/master_data/application/masterData
 import { stockRequestApi } from '@/modules/wms/infrastructure/stockRequest.api'
 import ProductSearchAddForm from '@/modules/wms/presentation/components/transfer/ProductSearchAddForm.vue'
 import BatchItemList from '@/modules/wms/presentation/components/transfer/BatchItemList.vue'
-import { swalConfirm } from '@/core/presentation/composables/useSweetAlert'
-import Swal from 'sweetalert2'
+import { cue } from '@/core/presentation/composables/useCue'
 
 defineProps({
   isOpen: {
@@ -58,10 +57,10 @@ watch(fromLocationId, async (newVal, oldVal) => {
     return
   }
   if (batchList.value.length > 0 && newVal && oldVal && newVal !== oldVal) {
-    const isConfirmed = await swalConfirm(
-      t('wms.stock_req.swal_reset_title'),
-      t('wms.stock_req.swal_reset_desc_from'),
-      t('wms.stock_req.swal_reset_confirm'),
+    const isConfirmed = await cue.confirm(
+      t('wms.stock_req.confirm_reset_title'),
+      t('wms.stock_req.confirm_reset_desc_from'),
+      t('wms.stock_req.confirm_reset_btn'),
       t('common.btn.cancel')
     )
     if (isConfirmed) {
@@ -80,10 +79,10 @@ watch(toLocationId, async (newVal, oldVal) => {
     return
   }
   if (batchList.value.length > 0 && newVal && oldVal && newVal !== oldVal) {
-    const isConfirmed = await swalConfirm(
-      t('wms.stock_req.swal_reset_title'),
-      t('wms.stock_req.swal_reset_desc_to'),
-      t('wms.stock_req.swal_reset_confirm'),
+    const isConfirmed = await cue.confirm(
+      t('wms.stock_req.confirm_reset_title'),
+      t('wms.stock_req.confirm_reset_desc_to'),
+      t('wms.stock_req.confirm_reset_btn'),
       t('common.btn.cancel')
     )
     if (isConfirmed) {
@@ -173,29 +172,18 @@ function clearDraft() {
 
 async function closeModal() {
   if (batchList.value.length > 0 || notes.value.trim() !== '') {
-    const result = await Swal.fire({
-      title: t('wms.stock_req.swal_close_title'),
-      text: t('wms.stock_req.swal_close_desc'),
+    const choice = await cue.choice({
+      title: t('wms.stock_req.confirm_close_title'),
+      text: t('wms.stock_req.confirm_close_desc'),
       icon: 'question',
-      showDenyButton: true,
-      showCancelButton: true,
-      confirmButtonText: t('wms.stock_req.save_draft'),
-      denyButtonText: t('wms.stock_req.clear_fields'),
-      cancelButtonText: t('common.btn.cancel'),
-      customClass: {
-        popup: 'bg-background text-text rounded-xl shadow-2xl border border-secondary/50',
-        title: 'text-text font-bold',
-        htmlContainer: 'text-text opacity-90',
-        confirmButton:
-          'bg-primary hover:opacity-90 text-white font-semibold py-2.5 px-5 rounded-lg mx-2 transition-all',
-        denyButton: 'bg-danger hover:opacity-90 text-white font-semibold py-2.5 px-5 rounded-lg mx-2 transition-all',
-        cancelButton: 'bg-secondary hover:opacity-90 text-text font-semibold py-2.5 px-5 rounded-lg mx-2 transition-all'
-      }
+      confirmText: t('wms.stock_req.save_draft'),
+      denyText: t('wms.stock_req.clear_fields'),
+      cancelText: t('common.btn.cancel')
     })
 
-    if (result.isConfirmed) {
+    if (choice === 'confirm') {
       emit('close')
-    } else if (result.isDenied) {
+    } else if (choice === 'deny') {
       clearDraft()
       emit('close')
     }
@@ -207,7 +195,7 @@ async function closeModal() {
 
 <template>
   <Teleport to="body">
-    <div v-if="isOpen" class="fixed inset-0 flex items-center justify-center p-4 bg-text/50 backdrop-blur-sm">
+    <div v-if="isOpen" class="fixed inset-0 z-[7000] flex items-center justify-center p-4 bg-text/50 backdrop-blur-sm">
       <div
         class="bg-background border border-secondary/20 rounded-xl shadow-xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden animate-fade-in"
       >

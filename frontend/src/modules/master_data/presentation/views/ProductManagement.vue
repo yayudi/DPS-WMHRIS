@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { swalConfirm } from '@/core/presentation/composables/useSweetAlert'
 import { ref, computed, watch, onMounted } from 'vue'
 import { useFirebaseSync } from '@/core/presentation/composables/useFirebaseSync'
 import { useMagicKeys } from '@vueuse/core'

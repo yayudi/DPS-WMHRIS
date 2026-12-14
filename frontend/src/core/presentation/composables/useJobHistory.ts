@@ -1,7 +1,7 @@
 import { computed, onMounted } from 'vue'
 import { stockApi } from '@/modules/wms/infrastructure/stock.api'
 import { useToast } from '@/core/presentation/composables/useToast'
-import { swalConfirm } from '@/core/presentation/composables/useSweetAlert'
+import { cue } from '@/core/presentation/composables/useCue'
 import { useUploadStore } from '@/core/presentation/stores/uploadStore'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 
@@ -27,7 +27,13 @@ export function useJobHistory(jobTypePrefix: string) {
   }
 
   async function handleVoidJob(job: any) {
-    if (!(await swalConfirm(t('core.import.confirm_void_file', { filename: job.original_filename })))) return
+    if (
+      !(await cue.confirm({
+        title: t('core.import.confirm_void_file', { filename: job.original_filename }),
+        variant: 'danger'
+      }))
+    )
+      return
     try {
       const res = await stockApi.voidImportJob(job.id)
       toast(res?.message || t('common.status.success'), 'success')

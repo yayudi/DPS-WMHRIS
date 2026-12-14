@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { swalConfirm, swalAlert } from '@/core/presentation/composables/useSweetAlert'
+import { cue } from '@/core/presentation/composables/useCue'
 import { ref, computed, onMounted, onUnmounted, watch, defineAsyncComponent } from 'vue'
 import debounce from 'lodash/debounce'
 import { useAuthStore } from '@/modules/auth/application/auth.store'
@@ -189,9 +189,10 @@ const toggleSelectAll = e => {
 const confirmBulkDelete = async () => {
   if (selectedMediaIds.value.size === 0) return
   if (
-    !(await swalConfirm(
-      `Hapus ${selectedMediaIds.value.size} gambar terpilih secara permanen? Aksi ini tidak dapat dibatalkan.`
-    ))
+    !(await cue.confirm({
+      title: t('master_data.media.confirm_bulk_delete', { count: selectedMediaIds.value.size }),
+      variant: 'danger'
+    }))
   )
     return
 
@@ -227,7 +228,7 @@ const confirmBulkDelete = async () => {
     let msg = `Selesai memproses pemusnahan massal.\nBerhasil: ${successCount}`
     if (usageConflictCount > 0) msg += `\nDilewati: ${usageConflictCount} gambar (Masih ditautkan ke produk)`
     if (failCount > 0) msg += `\nGagal sistem: ${failCount} gambar`
-    await swalAlert(msg)
+    await cue.alert(msg)
   } finally {
     fetchMedia(pagination.value.page, true)
     isLoading.value = false
@@ -258,7 +259,7 @@ const fetchMedia = async (page = 1, silent = false) => {
     }
   } catch (error) {
     console.error('Failed to load media:', error)
-    await swalAlert(error.response?.data?.message || t('master_data.media.load_gallery_failed'))
+    await cue.alert(error.response?.data?.message || t('master_data.media.load_gallery_failed'))
   } finally {
     isLoading.value = false
   }
@@ -292,7 +293,7 @@ const queueMediaFiles = async (rawFiles: FileList | File[] | null | undefined, {
   const warning = formatMediaValidationWarning(validation)
   if (warning) {
     if (validation.validFiles.length === 0) {
-      await swalAlert(warning)
+      await cue.alert(warning)
       return
     }
     toast(warning, 'warning')
@@ -377,7 +378,7 @@ const autoCropAll = async () => {
     selectedFiles.value = newFiles
   } catch (error) {
     console.error('Auto crop failed:', error)
-    await swalAlert(t('master_data.media.auto_crop_failed'))
+    await cue.alert(t('master_data.media.auto_crop_failed'))
   } finally {
     autoCropAllProcessing.value = false
   }
@@ -467,14 +468,14 @@ const executeBulkUpload = async () => {
       fileTitles.value = fileTitles.value.slice(committedFileCount)
       fetchMedia(1)
       const reason = errData?.message || t('master_data.media.upload_partial_failed')
-      await swalAlert(
+      await cue.alert(
         `${committedAssetCount} gambar berhasil diunggah. ${selectedFiles.value.length} gambar tersisa gagal diunggah: ${reason}`
       )
     } else if (errData?.error_code === 'DUPLICATE_MEDIA') {
-      await swalAlert(t('master_data.media.duplicate_detected', { message: errData.message }))
+      await cue.alert(t('master_data.media.duplicate_detected', { message: errData.message }))
     } else {
       console.error('Upload Error:', err)
-      await swalAlert(errData?.message || t('master_data.media.upload_partial_failed'))
+      await cue.alert(errData?.message || t('master_data.media.upload_partial_failed'))
     }
   } finally {
     isUploading.value = false
@@ -485,17 +486,17 @@ const executeBulkUpload = async () => {
 
 const deleteMedia = async (id, usageCount) => {
   if (usageCount > 0) {
-    await swalAlert(t('master_data.media.media_in_use_error', { count: usageCount }))
+    await cue.alert(t('master_data.media.media_in_use_error', { count: usageCount }))
     return
   }
-  if (!(await swalConfirm(t('master_data.media.confirm_delete_asset')))) return
+  if (!(await cue.confirm({ title: t('master_data.media.confirm_delete_asset'), variant: 'danger' }))) return
 
   try {
     await useMedia().deleteMedia(id)
     fetchMedia(pagination.value.page)
   } catch (error: any) {
     console.error('Delete Error:', error)
-    await swalAlert(error.response?.data?.message || error.message || t('master_data.media.delete_image_failed'))
+    await cue.alert(error.response?.data?.message || error.message || t('master_data.media.delete_image_failed'))
   }
 }
 

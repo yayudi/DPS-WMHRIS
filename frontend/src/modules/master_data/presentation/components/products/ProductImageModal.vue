@@ -1,5 +1,5 @@
 <script setup>
-import { swalConfirm } from '@/core/presentation/composables/useSweetAlert'
+import { cue } from '@/core/presentation/composables/useCue'
 import { ref, computed, watch, onMounted, onUnmounted, defineAsyncComponent } from 'vue'
 import { useToast } from '@/core/presentation/composables/useToast'
 import { useI18n } from '@/core/presentation/composables/useI18n'
@@ -281,7 +281,7 @@ async function saveNewImages() {
 }
 
 async function deleteImage(imageId) {
-  if (!(await swalConfirm(t('master_data.media.confirm_delete')))) return
+  if (!(await cue.confirm({ title: t('master_data.media.confirm_delete'), variant: 'danger' }))) return
 
   loading.value = true
   try {

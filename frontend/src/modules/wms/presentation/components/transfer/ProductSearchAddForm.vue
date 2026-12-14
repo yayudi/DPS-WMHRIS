@@ -43,7 +43,7 @@ function handleScannerMatch(item) {
   if (!item) return
   selectedProduct.value = item
   quantityToAdd.value = 1
-  // Fire before onAddClick so a synchronous parent SweetAlert2 modal (e.g. zero-stock confirm) is not clobbered
+  // Fire toast before onAddClick so scanning feedback appears cleanly alongside queued parent dialogs
   toast(t('wms.product_search.sku_added', { code: item.sku }), 'success')
   onAddClick()
 

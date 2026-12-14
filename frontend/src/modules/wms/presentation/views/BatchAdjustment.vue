@@ -5,7 +5,7 @@ import { useToast } from '@/core/presentation/composables/useToast'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 import { userApi } from '@/modules/settings/infrastructure/user.api'
 import { stockApi } from '@/modules/wms/infrastructure/stock.api'
-import { swalAlert, swalConfirm } from '@/core/presentation/composables/useSweetAlert'
+import { cue } from '@/core/presentation/composables/useCue'
 import { useDownload } from '@/core/presentation/composables/useDownload'
 import { useMobile } from '@/core/presentation/composables/useMobile'
 import { useFirebaseSync } from '@/core/presentation/composables/useFirebaseSync'
@@ -107,7 +107,7 @@ async function handleUploadAdjustment() {
     notes.value = ''
     isDryRun.value = false
   } catch (error) {
-    swalAlert(t('wms.batch_adj_view.upload_failed_title'), error.message || t('wms.batch_adj_view.upload_failed_fallback'), 'error')
+    cue.alert(t('wms.batch_adj_view.upload_failed_title'), error.message || t('wms.batch_adj_view.upload_failed_fallback'), 'error')
   } finally {
     isUploading.value = false
     selectedFile.value = null
@@ -134,7 +134,7 @@ watch(adjustmentLocation, async (newVal, oldVal) => {
     return
   }
   if (batchList.value.length > 0 && newVal && oldVal && newVal.id !== oldVal.id) {
-    const isConfirmed = await swalConfirm(
+    const isConfirmed = await cue.confirm(
       t('wms.batch_adj_view.reset_location_title'),
       t('wms.batch_adj_view.reset_location_msg'),
       t('wms.batch_adj_view.reset_confirm'),
@@ -164,7 +164,7 @@ async function handleAddProduct({ product, quantity }) {
   }
 
   if (product.current_stock === 0 && adjustmentLocation.value) {
-    const isConfirmed = await swalConfirm(
+    const isConfirmed = await cue.confirm(
       t('wms.batch_adj_view.zero_stock_title'),
       t('wms.batch_adj_view.zero_stock_msg', { name: product.name, sku: product.sku, location: adjustmentLocation.value.code }),
       t('wms.batch_adj_view.zero_stock_confirm'),

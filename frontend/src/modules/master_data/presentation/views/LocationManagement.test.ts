@@ -4,8 +4,10 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import LocationManagement from '@/modules/master_data/presentation/views/LocationManagement.vue'
 import { locationApi } from '@/modules/master_data/infrastructure/location.api'
 
-vi.mock('@/core/presentation/composables/useSweetAlert', () => ({
-  swalConfirm: vi.fn().mockResolvedValue(true)
+vi.mock('@/core/presentation/composables/useCue', () => ({
+  cue: {
+    confirm: vi.fn().mockResolvedValue(true)
+  }
 }))
 
 vi.mock('@/core/presentation/composables/useFirebaseSync', () => ({

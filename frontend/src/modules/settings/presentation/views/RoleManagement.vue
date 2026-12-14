@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { swalConfirm } from '@/core/presentation/composables/useSweetAlert'
+import { cue } from '@/core/presentation/composables/useCue'
 import { ref, onMounted, computed, watch } from 'vue'
 import { useMagicKeys } from '@vueuse/core'
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
@@ -139,7 +139,7 @@ onMounted(loadInitialData)
  * Memilih peran dan memuat izin (permissions) yang terkait.
  */
 async function selectRole(role: Role) {
-  if (isSaving.value || (isDirty.value && !(await swalConfirm(t('settings.roles.unsaved_changes'))))) {
+  if (isSaving.value || (isDirty.value && !(await cue.confirm(t('settings.roles.unsaved_changes'))))) {
     return
   }
   selectedRole.value = role
@@ -224,7 +224,7 @@ async function handleSaveRole() {
  * Menghapus peran (setelah konfirmasi).
  */
 async function handleDeleteRole(role: Role) {
-  if (!(await swalConfirm(t('settings.roles.confirm_delete_named', { name: role.name })))) {
+  if (!(await cue.confirm({ title: t('settings.roles.confirm_delete_named', { name: role.name }), variant: 'danger' }))) {
     return
   }
   isSaving.value = true

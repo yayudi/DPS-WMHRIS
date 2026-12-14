@@ -2,6 +2,7 @@
 import { ref, computed, watch, onUnmounted } from 'vue'
 import BaseSelect from '@/core/presentation/components/ui/BaseSelect.vue'
 import { useI18n } from '@/core/presentation/composables/useI18n'
+import { isCueOpen } from '@/core/presentation/composables/useCue'
 import { calculateDeadlineSla } from '../../../application/useReplenishment'
 import type {
   ReplenishmentLocationOption,
@@ -236,7 +237,7 @@ watch(
 )
 
 function handleEscapeKey(event: KeyboardEvent): void {
-  if (event.key === 'Escape' && props.show && !props.loading) {
+  if (event.key === 'Escape' && props.show && !props.loading && !isCueOpen()) {
     emit('close')
   }
 }

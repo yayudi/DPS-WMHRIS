@@ -1,5 +1,5 @@
 <script setup>
-import { swalAlert } from '@/core/presentation/composables/useSweetAlert'
+import { cue } from '@/core/presentation/composables/useCue'
 import { ref, watch } from 'vue'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 import { stickerApi } from '@/modules/master_data/infrastructure/sticker.api'
@@ -203,7 +203,7 @@ watch(() => props.show, (newVal) => {
 
 const saveTemplate = async () => {
   if (!templateName.value.trim()) {
-    await swalAlert(t('master_data.sticker.empty_name_alert'))
+    await cue.alert(t('master_data.sticker.empty_name_alert'))
     return
   }
   if (!fabricCanvas) return
@@ -253,7 +253,7 @@ const saveTemplate = async () => {
     emit('close')
   } catch (err) {
     console.error('Save error', err)
-    await swalAlert(t('master_data.sticker.network_error'))
+    await cue.alert(t('master_data.sticker.network_error'))
   } finally {
     isSaving.value = false
   }

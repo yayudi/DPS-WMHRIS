@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { swalConfirm } from '@/core/presentation/composables/useSweetAlert'
+import { cue } from '@/core/presentation/composables/useCue'
 import { onMounted, watch, ref } from 'vue'
 import { useMagicKeys } from '@vueuse/core'
 import { useToast } from '@/core/presentation/composables/useToast'
@@ -29,7 +29,7 @@ const openEdit = (shift: any) => {
 }
 
 const deleteShiftHandler = async (id: number | string) => {
-  if (!(await swalConfirm(t('hris.shift.confirm_delete')))) return
+  if (!(await cue.confirm({ title: t('hris.shift.confirm_delete'), variant: 'danger' }))) return
 
   try {
     const res = await removeShift(id)

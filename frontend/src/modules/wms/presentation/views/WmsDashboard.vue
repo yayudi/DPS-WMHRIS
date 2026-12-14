@@ -1,5 +1,5 @@
 <script setup>
-import { swalConfirm } from '@/core/presentation/composables/useSweetAlert'
+import { cue } from '@/core/presentation/composables/useCue'
 import { productApi } from '@/modules/master_data/infrastructure/product.api'
 import { ref, watch, computed, onMounted } from 'vue'
 import { useToast } from '@/core/presentation/composables/useToast'
@@ -161,7 +161,7 @@ function openEditProductModal(product) {
 }
 
 async function handleDeleteProduct(product) {
-  if (!(await swalConfirm(t('wms.dashboard.confirm_delete_product', { name: product.name })))) return
+  if (!(await cue.confirm({ title: t('wms.dashboard.confirm_delete_product', { name: product.name }), variant: 'danger' }))) return
   try {
     const response = await productApi.deleteProduct(product.id)
     if (response.success) {
@@ -240,7 +240,7 @@ const anyModalOpen = computed(() => {
 })
 
 watch(Slash, pressed => {
-  if (pressed && !anyModalOpen.value) {
+  if (pressed && !anyModalOpen.value && !cue.isOpen()) {
     setTimeout(() => {
       const el = document.getElementById('global-search-input')
       if (el) el.focus()
@@ -249,7 +249,7 @@ watch(Slash, pressed => {
 })
 
 watch(Escape, pressed => {
-  if (pressed) {
+  if (pressed && !cue.isOpen()) {
     closeModal()
   }
 })

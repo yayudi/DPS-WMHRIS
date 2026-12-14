@@ -8,6 +8,8 @@ import { useTheme } from '@/core/presentation/composables/useTheme'
 import { useLanguageHotkey } from '@/core/presentation/composables/useAppHotkeys'
 import PwaUpdatePrompt from '@/core/presentation/components/ui/PwaUpdatePrompt.vue'
 import PwaInstallBanner from '@/core/presentation/components/ui/PwaInstallBanner.vue'
+import ToastContainer from '@/core/presentation/components/ui/ToastContainer.vue'
+import DialogContainer from '@/core/presentation/components/ui/DialogContainer.vue'
 import JobManager from '@/core/presentation/components/shared/JobManager.vue'
 import { useMobile } from '@/core/presentation/composables/useMobile'
 
@@ -35,6 +37,8 @@ function handleLogout() {
   <div class="bg-background text-text h-screen font-sans flex overflow-hidden w-full">
     <PwaUpdatePrompt />
     <PwaInstallBanner />
+    <ToastContainer />
+    <DialogContainer />
 
     <template v-if="showLayout">
       <GlobalSidebar :is-collapsed="isSidebarCollapsed" @toggle="isSidebarCollapsed = !isSidebarCollapsed" />

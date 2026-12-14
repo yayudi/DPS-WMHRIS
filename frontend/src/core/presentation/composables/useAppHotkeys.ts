@@ -6,7 +6,7 @@ import { useTheme } from './useTheme'
 import { useI18n } from './useI18n'
 import { useToast } from './useToast'
 import { useAuthStore } from '@/modules/auth/application/auth.store'
-import Swal from 'sweetalert2'
+import { activeCue, confirmActiveCue, isCueOpen } from './useCue'
 
 export const isCheatSheetOpen = ref(false)
 
@@ -27,7 +27,7 @@ export function useLanguageHotkey(): void {
   const { toast } = useToast()
 
   useEventListener('keydown', async (e: KeyboardEvent) => {
-    if (!isLanguageToggleShortcut(e)) return
+    if (isCueOpen() || !isLanguageToggleShortcut(e)) return
     e.preventDefault()
 
     const switched = await cycleLocale()
@@ -45,12 +45,12 @@ export function useAppHotkeys(emitLogout?: () => void) {
 
   // Navigation
   watch(Alt_H, pressed => {
-    if (pressed) router.push('/guide')
+    if (pressed && !isCueOpen()) router.push('/guide')
   })
 
   // Cycle Theme
   watch(Alt_T, pressed => {
-    if (pressed) {
+    if (pressed && !isCueOpen()) {
       const currentIndex = themes.indexOf(currentTheme.value)
       const nextIndex = (currentIndex + 1) % themes.length
       applyTheme(themes[nextIndex])
@@ -58,48 +58,50 @@ export function useAppHotkeys(emitLogout?: () => void) {
   })
 
   watch(Escape, pressed => {
-    if (pressed) {
+    if (pressed && !isCueOpen()) {
       isCheatSheetOpen.value = false
     }
   })
 
   // Navigation
   watch(Alt_1, pressed => {
-    if (pressed) router.push('/wms')
+    if (pressed && !isCueOpen()) router.push('/wms')
   })
   watch(Alt_2, pressed => {
-    if (pressed && auth.hasPermission('product_image.view')) router.push('/media')
+    if (pressed && !isCueOpen() && auth.hasPermission('product_image.view')) router.push('/media')
   })
   watch(Alt_3, pressed => {
-    if (pressed) router.push('/absensi')
+    if (pressed && !isCueOpen()) router.push('/absensi')
   })
   watch(Alt_4, pressed => {
-    if (pressed && auth.hasPermission('report.view')) router.push('/stats')
+    if (pressed && !isCueOpen() && auth.hasPermission('report.view')) router.push('/stats')
   })
   watch(Alt_5, pressed => {
-    if (pressed && auth.hasPermission('user.manage')) router.push('/admin/users')
+    if (pressed && !isCueOpen() && auth.hasPermission('user.manage')) router.push('/admin/users')
   })
 
   // Toggle Cheat Sheet
   watch(Alt_Q, pressed => {
-    if (pressed) {
+    if (pressed && !isCueOpen()) {
       isCheatSheetOpen.value = !isCheatSheetOpen.value
     }
   })
 
   // Logout
   watch(Alt_Shift_L, pressed => {
-    if (pressed) {
+    if (pressed && !isCueOpen()) {
       if (emitLogout) emitLogout()
     }
   })
 
-  // SweetAlert2 Global Hotkeys (swalConfirm / swalAlert)
+  // Global Cue Dialog Hotkeys (cue.confirm / cue.alert / cue.choice / cue.prompt)
   watch(Enter, pressed => {
     if (pressed) {
       const activeTag = (document.activeElement as HTMLElement | null)?.tagName ?? ''
-      if (['INPUT', 'TEXTAREA'].includes(activeTag)) return
-      if (Swal.isVisible()) Swal.clickConfirm()
+      if (['INPUT', 'TEXTAREA', 'BUTTON', 'SELECT'].includes(activeTag)) return
+      if (isCueOpen() && !activeCue.value?.focusCancel && !activeCue.value?.isProcessing) {
+        void confirmActiveCue()
+      }
     }
   })
 

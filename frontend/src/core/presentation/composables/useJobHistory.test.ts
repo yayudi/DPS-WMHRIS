@@ -4,7 +4,7 @@ import { createTestingPinia } from '@pinia/testing'
 import { setActivePinia } from 'pinia'
 import { stockApi } from '@/modules/wms/infrastructure/stock.api'
 import * as useToastModule from '@/core/presentation/composables/useToast'
-import * as swalConfirmModule from '@/core/presentation/composables/useSweetAlert'
+import { cue } from '@/core/presentation/composables/useCue'
 
 // Mock dependencies
 vi.mock('@/modules/wms/infrastructure/stock.api', () => ({
@@ -21,8 +21,10 @@ vi.mock('@/core/presentation/composables/useToast.js', () => ({
   useToast: vi.fn()
 }))
 
-vi.mock('@/core/presentation/composables/useSweetAlert.js', () => ({
-  swalConfirm: vi.fn()
+vi.mock('@/core/presentation/composables/useCue', () => ({
+  cue: {
+    confirm: vi.fn()
+  }
 }))
 describe('useJobHistory composable', () => {
   const mockToast = vi.fn()
@@ -77,14 +79,17 @@ describe('useJobHistory composable', () => {
   })
 
   it('handles void job when confirmed', async () => {
-    swalConfirmModule.swalConfirm.mockResolvedValue(true)
+    cue.confirm.mockResolvedValue(true)
     stockApi.voidImportJob.mockResolvedValue({})
 
     const { handleVoidJob } = useJobHistory('TEST')
     
     await handleVoidJob({ id: 10, original_filename: 'test.csv' })
 
-    expect(swalConfirmModule.swalConfirm).toHaveBeenCalledWith('Void antrian file "test.csv"?')
+    expect(cue.confirm).toHaveBeenCalledWith({
+      title: 'Void antrian file "test.csv"?',
+      variant: 'danger'
+    })
     expect(stockApi.voidImportJob).toHaveBeenCalledWith(10)
     expect(mockToast).toHaveBeenCalledWith('Berhasil', 'success')
     expect(mockFetchJobs).toHaveBeenCalled() // fetchJobHistory called after void

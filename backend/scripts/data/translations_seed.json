@@ -3889,6 +3889,14 @@
   },
   {
     "module": "common",
+    "key": "btn.confirm",
+    "translations": {
+      "en-US": "Confirm",
+      "id-ID": "Konfirmasi"
+    }
+  },
+  {
+    "module": "common",
     "key": "btn.delete",
     "translations": {
       "en-US": "Delete",
@@ -3933,6 +3941,14 @@
     "translations": {
       "en-US": "Import Excel",
       "id-ID": "Import Excel"
+    }
+  },
+  {
+    "module": "common",
+    "key": "btn.no",
+    "translations": {
+      "en-US": "No",
+      "id-ID": "Tidak"
     }
   },
   {
@@ -4005,6 +4021,14 @@
     "translations": {
       "en-US": "Verify",
       "id-ID": "Verifikasi"
+    }
+  },
+  {
+    "module": "common",
+    "key": "btn.yes",
+    "translations": {
+      "en-US": "Yes",
+      "id-ID": "Ya"
     }
   },
   {
@@ -9065,6 +9089,14 @@
   },
   {
     "module": "master_data",
+    "key": "media.confirm_bulk_delete",
+    "translations": {
+      "en-US": "Permanently delete {count} selected images? This action cannot be undone.",
+      "id-ID": "Hapus {count} gambar terpilih secara permanen? Aksi ini tidak dapat dibatalkan."
+    }
+  },
+  {
+    "module": "master_data",
     "key": "media.confirm_delete",
     "translations": {
       "en-US": "Permanently delete this image?",
@@ -13985,6 +14017,14 @@
   },
   {
     "module": "wms",
+    "key": "manual_return.confirm_back_title",
+    "translations": {
+      "en-US": "Go Back?",
+      "id-ID": "Kembali?"
+    }
+  },
+  {
+    "module": "wms",
     "key": "manual_return.delete_row_title",
     "translations": {
       "en-US": "Delete this row",
@@ -15049,10 +15089,34 @@
   },
   {
     "module": "wms",
+    "key": "replenishment.confidence_inferred",
+    "translations": {
+      "en-US": "Inferred",
+      "id-ID": "Riwayat"
+    }
+  },
+  {
+    "module": "wms",
     "key": "replenishment.confidence_slotted",
     "translations": {
       "en-US": "Slotted",
       "id-ID": "Terslot"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.confidence_slotted",
+    "translations": {
+      "en-US": "Slotted",
+      "id-ID": "Terslot"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.confidence_zone_default",
+    "translations": {
+      "en-US": "Default Zone",
+      "id-ID": "Zona Default"
     }
   },
   {
@@ -15081,6 +15145,14 @@
   },
   {
     "module": "wms",
+    "key": "replenishment.dest_coord_label",
+    "translations": {
+      "en-US": "Target Rack",
+      "id-ID": "Rak Tujuan"
+    }
+  },
+  {
+    "module": "wms",
     "key": "replenishment.drawer_title",
     "translations": {
       "en-US": "Move Stock",
@@ -15093,6 +15165,22 @@
     "translations": {
       "en-US": "This SKU is normally displayed at {recommended}. Proceeding will place stock at {selected}.",
       "id-ID": "SKU ini biasa dipajang di {recommended}. Melanjutkan akan menempatkan stok di {selected}."
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.drift_warning_body",
+    "translations": {
+      "en-US": "This SKU is normally displayed at {recommended}. Proceeding will place stock at {selected}.",
+      "id-ID": "SKU ini biasa dipajang di {recommended}. Melanjutkan akan menempatkan stok di {selected}."
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.drift_warning_title",
+    "translations": {
+      "en-US": "Different Display floor selected",
+      "id-ID": "Lantai Display berbeda dari biasanya"
     }
   },
   {
@@ -15249,10 +15337,34 @@
   },
   {
     "module": "wms",
+    "key": "replenishment.inline_slot_err_rack",
+    "translations": {
+      "en-US": "Rack is required when assigning a Display rack coordinate.",
+      "id-ID": "Rak wajib diisi jika menetapkan koordinat rak Display."
+    }
+  },
+  {
+    "module": "wms",
     "key": "replenishment.inline_slot_err_room",
     "translations": {
       "en-US": "Room is required when assigning a Display rack coordinate.",
       "id-ID": "Ruang wajib diisi jika menetapkan koordinat rak Display."
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.inline_slot_err_room",
+    "translations": {
+      "en-US": "Room is required when assigning a Display rack coordinate.",
+      "id-ID": "Ruang wajib diisi jika menetapkan koordinat rak Display."
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.inline_slot_preview",
+    "translations": {
+      "en-US": "Coordinate preview",
+      "id-ID": "Pratinjau koordinat"
     }
   },
   {
@@ -15273,6 +15385,22 @@
   },
   {
     "module": "wms",
+    "key": "replenishment.inline_slot_rack",
+    "translations": {
+      "en-US": "Rack",
+      "id-ID": "Rak"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.inline_slot_room",
+    "translations": {
+      "en-US": "Room",
+      "id-ID": "Ruang"
+    }
+  },
+  {
+    "module": "wms",
     "key": "replenishment.inline_slot_room",
     "translations": {
       "en-US": "Room",
@@ -15285,6 +15413,22 @@
     "translations": {
       "en-US": "Tier (Optional)",
       "id-ID": "Tingkat (Opsional)"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.inline_slot_tier",
+    "translations": {
+      "en-US": "Tier (Optional)",
+      "id-ID": "Tingkat (Opsional)"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.inline_slot_toggle",
+    "translations": {
+      "en-US": "Assign Display rack coordinate (Optional)",
+      "id-ID": "Tetapkan koordinat rak Display (Opsional)"
     }
   },
   {
@@ -15921,122 +16065,18 @@
   },
   {
     "module": "wms",
-    "key": "replenishment.view_detail_btn",
-    "translations": {
-      "en-US": "View Details",
-      "id-ID": "Lihat Detail"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "replenishment.confidence_inferred",
-    "translations": {
-      "en-US": "Inferred",
-      "id-ID": "Riwayat"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "replenishment.confidence_slotted",
-    "translations": {
-      "en-US": "Slotted",
-      "id-ID": "Terslot"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "replenishment.confidence_zone_default",
-    "translations": {
-      "en-US": "Default Zone",
-      "id-ID": "Zona Default"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "replenishment.dest_coord_label",
-    "translations": {
-      "en-US": "Target Rack",
-      "id-ID": "Rak Tujuan"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "replenishment.drift_warning_body",
-    "translations": {
-      "en-US": "This SKU is normally displayed at {recommended}. Proceeding will place stock at {selected}.",
-      "id-ID": "SKU ini biasa dipajang di {recommended}. Melanjutkan akan menempatkan stok di {selected}."
-    }
-  },
-  {
-    "module": "wms",
-    "key": "replenishment.drift_warning_title",
-    "translations": {
-      "en-US": "Different Display floor selected",
-      "id-ID": "Lantai Display berbeda dari biasanya"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "replenishment.inline_slot_err_rack",
-    "translations": {
-      "en-US": "Rack is required when assigning a Display rack coordinate.",
-      "id-ID": "Rak wajib diisi jika menetapkan koordinat rak Display."
-    }
-  },
-  {
-    "module": "wms",
-    "key": "replenishment.inline_slot_err_room",
-    "translations": {
-      "en-US": "Room is required when assigning a Display rack coordinate.",
-      "id-ID": "Ruang wajib diisi jika menetapkan koordinat rak Display."
-    }
-  },
-  {
-    "module": "wms",
-    "key": "replenishment.inline_slot_preview",
-    "translations": {
-      "en-US": "Coordinate preview",
-      "id-ID": "Pratinjau koordinat"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "replenishment.inline_slot_rack",
-    "translations": {
-      "en-US": "Rack",
-      "id-ID": "Rak"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "replenishment.inline_slot_room",
-    "translations": {
-      "en-US": "Room",
-      "id-ID": "Ruang"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "replenishment.inline_slot_tier",
-    "translations": {
-      "en-US": "Tier (Optional)",
-      "id-ID": "Tingkat (Opsional)"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "replenishment.inline_slot_toggle",
-    "translations": {
-      "en-US": "Assign Display rack coordinate (Optional)",
-      "id-ID": "Tetapkan koordinat rak Display (Opsional)"
-    }
-  },
-  {
-    "module": "wms",
     "key": "replenishment.unassigned_dest_hint",
     "translations": {
       "en-US": "This SKU has no Home Display floor yet. Please choose or scan the destination Display floor explicitly.",
       "id-ID": "SKU ini belum memiliki lantai Display tetap. Pilih atau scan barcode lantai Display tujuan secara eksplisit."
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.view_detail_btn",
+    "translations": {
+      "en-US": "View Details",
+      "id-ID": "Lihat Detail"
     }
   },
   {
@@ -17393,6 +17433,54 @@
   },
   {
     "module": "wms",
+    "key": "stock_req.confirm_close_desc",
+    "translations": {
+      "en-US": "Form is incomplete. Save as draft or clear all fields?",
+      "id-ID": "Form belum selesai. Simpan sebagai draf atau hapus seluruh isian?"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "stock_req.confirm_close_title",
+    "translations": {
+      "en-US": "Close Form?",
+      "id-ID": "Tutup Form?"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "stock_req.confirm_reset_btn",
+    "translations": {
+      "en-US": "Yes, Reset",
+      "id-ID": "Ya, Reset"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "stock_req.confirm_reset_desc_from",
+    "translations": {
+      "en-US": "Changing origin location will reset all selected products. Are you sure?",
+      "id-ID": "Mengubah lokasi asal akan mereset seluruh daftar produk yang sudah dipilih. Yakin?"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "stock_req.confirm_reset_desc_to",
+    "translations": {
+      "en-US": "Changing destination location will reset all selected products. Are you sure?",
+      "id-ID": "Mengubah lokasi tujuan akan mereset seluruh daftar produk yang sudah dipilih. Yakin?"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "stock_req.confirm_reset_title",
+    "translations": {
+      "en-US": "Reset Product List?",
+      "id-ID": "Reset Daftar Produk?"
+    }
+  },
+  {
+    "module": "wms",
     "key": "stock_req.from_location_label",
     "translations": {
       "en-US": "Request From Location (Origin)",
@@ -17461,54 +17549,6 @@
     "translations": {
       "en-US": "Select Location",
       "id-ID": "Pilih Lokasi"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "stock_req.swal_close_desc",
-    "translations": {
-      "en-US": "Form is incomplete. Save as draft or clear all fields?",
-      "id-ID": "Form belum selesai. Simpan sebagai draf atau hapus seluruh isian?"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "stock_req.swal_close_title",
-    "translations": {
-      "en-US": "Close Form?",
-      "id-ID": "Tutup Form?"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "stock_req.swal_reset_confirm",
-    "translations": {
-      "en-US": "Yes, Reset",
-      "id-ID": "Ya, Reset"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "stock_req.swal_reset_desc_from",
-    "translations": {
-      "en-US": "Changing origin location will reset all selected products. Are you sure?",
-      "id-ID": "Mengubah lokasi asal akan mereset seluruh daftar produk yang sudah dipilih. Yakin?"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "stock_req.swal_reset_desc_to",
-    "translations": {
-      "en-US": "Changing destination location will reset all selected products. Are you sure?",
-      "id-ID": "Mengubah lokasi tujuan akan mereset seluruh daftar produk yang sudah dipilih. Yakin?"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "stock_req.swal_reset_title",
-    "translations": {
-      "en-US": "Reset Product List?",
-      "id-ID": "Reset Daftar Produk?"
     }
   },
   {

@@ -3,10 +3,12 @@ import { createPinia, setActivePinia } from 'pinia'
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import CategoryManagement from '@/modules/master_data/presentation/views/CategoryManagement.vue'
 import { categoryApi } from '@/modules/master_data/infrastructure/category.api'
-import { swalConfirm } from '@/core/presentation/composables/useSweetAlert'
+import { cue } from '@/core/presentation/composables/useCue'
 
-vi.mock('@/core/presentation/composables/useSweetAlert', () => ({
-  swalConfirm: vi.fn().mockResolvedValue(true)
+vi.mock('@/core/presentation/composables/useCue', () => ({
+  cue: {
+    confirm: vi.fn().mockResolvedValue(true)
+  }
 }))
 
 vi.mock('@/core/presentation/composables/useFirebaseSync', () => ({
@@ -126,7 +128,7 @@ describe('CategoryManagement.vue', () => {
     await contextMenu.vm.$emit('action', 'restore')
     await flushPromises()
 
-    expect(swalConfirm).toHaveBeenCalled()
+    expect(cue.confirm).toHaveBeenCalled()
     expect(categoryApi.restoreCategory).toHaveBeenCalledWith(99)
     expect(categoryApi.fetchCategories).toHaveBeenLastCalledWith('', 'archived')
   })

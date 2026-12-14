@@ -2,7 +2,7 @@
 import { ref, onMounted } from 'vue'
 import { useFirebaseSync } from '@/core/presentation/composables/useFirebaseSync'
 import { useToast } from '@/core/presentation/composables/useToast'
-import { swalConfirm } from '@/core/presentation/composables/useSweetAlert'
+import { cue } from '@/core/presentation/composables/useCue'
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
 import BasePagination from '@/core/presentation/components/ui/BasePagination.vue'
 import BaseSkeleton from '@/core/presentation/components/ui/BaseSkeleton.vue'
@@ -123,10 +123,11 @@ const saveChannel = async () => {
 
 const confirmDelete = async (item: any) => {
   if (
-    !(await swalConfirm(
-      t('master_data.channel.confirm_delete_title'),
-      t('master_data.channel.confirm_delete_desc', { name: item.name })
-    ))
+    !(await cue.confirm({
+      title: t('master_data.channel.confirm_delete_title'),
+      text: t('master_data.channel.confirm_delete_desc', { name: item.name }),
+      variant: 'danger'
+    }))
   )
     return
 

@@ -1,5 +1,5 @@
 <script setup>
-import { swalConfirm, swalAlert } from '@/core/presentation/composables/useSweetAlert'
+import { cue } from '@/core/presentation/composables/useCue'
 import { ref, watch } from 'vue'
 import { mediaApi } from '@/modules/master_data/infrastructure/media.api'
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
@@ -33,12 +33,12 @@ const submitTags = async () => {
     .map(t => t.trim())
     .filter(Boolean)
   if (rawTags.length === 0) {
-    await swalAlert(t('core.media.tag_input_required'))
+    await cue.alert(t('core.media.tag_input_required'))
     return
   }
 
   if (
-    !(await swalConfirm(
+    !(await cue.confirm(
       t('core.media.tag_confirm_apply', {
         tagCount: rawTags.length,
         mediaCount: props.selectedMediaIds?.length || 0

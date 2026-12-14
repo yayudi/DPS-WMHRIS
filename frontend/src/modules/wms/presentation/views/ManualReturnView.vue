@@ -4,8 +4,7 @@ import { useMagicKeys, useLocalStorage } from '@vueuse/core'
 import { useRouter } from 'vue-router'
 import { useToast } from '@/core/presentation/composables/useToast'
 import { useI18n } from '@/core/presentation/composables/useI18n'
-import { swalAlert } from '@/core/presentation/composables/useSweetAlert'
-import Swal from 'sweetalert2'
+import { cue } from '@/core/presentation/composables/useCue'
 import { useReturns } from '../../application/useReturns'
 import ProductSearchSelector from '@/modules/wms/presentation/components/transfer/ProductSearchSelector.vue'
 import BaseSelect from '@/core/presentation/components/ui/BaseSelect.vue'
@@ -108,7 +107,7 @@ async function submitForm() {
       router.go(-1)
     }
   } catch {
-    swalAlert(t('wms.manual_return.process_failed_title'), t('wms.manual_return.process_failed_msg'), 'error')
+    cue.alert(t('wms.manual_return.process_failed_title'), t('wms.manual_return.process_failed_msg'), 'error')
   } finally {
     isLoading.value = false
   }
@@ -117,28 +116,18 @@ async function submitForm() {
 async function goBack() {
   const isDirty = form.value.invoiceId.trim() !== '' || form.value.items.length > 1 || form.value.items[0].selectedProduct !== null
   if (isDirty) {
-    const result = await Swal.fire({
-      title: 'Kembali?',
-      text: 'Form belum selesai. Simpan sebagai draf atau hapus seluruh isian?',
+    const choice = await cue.choice({
+      title: t('wms.manual_return.confirm_back_title'),
+      text: t('wms.stock_req.confirm_close_desc'),
       icon: 'question',
-      showDenyButton: true,
-      showCancelButton: true,
-      confirmButtonText: 'Simpan Draf',
-      denyButtonText: 'Hapus Isian',
-      cancelButtonText: 'Batal',
-      customClass: {
-        popup: 'bg-background text-text rounded-xl shadow-2xl border border-secondary/50',
-        title: 'text-text font-bold',
-        htmlContainer: 'text-text opacity-90',
-        confirmButton: 'bg-primary hover:opacity-90 text-white font-semibold py-2.5 px-5 rounded-lg mx-2 transition-all',
-        denyButton: 'bg-danger hover:opacity-90 text-white font-semibold py-2.5 px-5 rounded-lg mx-2 transition-all',
-        cancelButton: 'bg-secondary hover:opacity-90 text-text font-semibold py-2.5 px-5 rounded-lg mx-2 transition-all'
-      }
+      confirmText: t('wms.stock_req.save_draft'),
+      denyText: t('wms.stock_req.clear_fields'),
+      cancelText: t('common.btn.cancel')
     })
 
-    if (result.isConfirmed) {
+    if (choice === 'confirm') {
       router.go(-1)
-    } else if (result.isDenied) {
+    } else if (choice === 'deny') {
       form.value = { invoiceId: '', items: [{ selectedProduct: null, quantity: 1, condition: 'GOOD', locationId: '', notes: '' }] }
       router.go(-1)
     }

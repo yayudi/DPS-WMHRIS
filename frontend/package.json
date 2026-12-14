@@ -45,7 +45,6 @@
     "pdfjs-dist": "5.4.296",
     "pinia": "^3.0.4",
     "qrcode": "^1.5.4",
-    "sweetalert2": "^11.26.25",
     "vue": "^3.5.43",
     "vue-router": "^4.6.4",
     "vue3-apexcharts": "^1.11.2",

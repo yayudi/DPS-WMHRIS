@@ -1,5 +1,5 @@
 <script setup>
-import { swalConfirm } from '@/core/presentation/composables/useSweetAlert'
+import { cue } from '@/core/presentation/composables/useCue'
 import { ref, computed, watch } from 'vue'
 import { useMagicKeys } from '@vueuse/core'
 import { mediaApi } from '@/modules/master_data/infrastructure/media.api'
@@ -161,7 +161,7 @@ async function linkProduct(product) {
 }
 
 async function unlinkProduct(productRaw) {
-  if (!(await swalConfirm(t('core.media.unlink_confirm', { sku: productRaw.sku })))) return
+  if (!(await cue.confirm({ title: t('core.media.unlink_confirm', { sku: productRaw.sku }), variant: 'danger' }))) return
   loading.value = true
   try {
     const res = await productApi.deleteProductImage(productRaw.id, productRaw.pivot_id)

@@ -5,7 +5,7 @@ import { useToast } from '@/core/presentation/composables/useToast'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 import { userApi } from '@/modules/settings/infrastructure/user.api'
 import { useMasterDataStore } from '@/modules/master_data/application/masterData.store'
-import { swalConfirm } from '@/core/presentation/composables/useSweetAlert'
+import { cue } from '@/core/presentation/composables/useCue'
 import { useBatchClipboard } from '@/modules/wms/presentation/composables/useBatchClipboard'
 import { useMovement } from '../../application/useMovement'
 import BatchMovementHeader from '@/modules/wms/presentation/components/transfer/BatchMovementHeader.vue'
@@ -95,7 +95,7 @@ watch(activeTab, async (newVal, oldVal) => {
   }
 
   if (hasData && newVal && oldVal && newVal !== oldVal) {
-    const isConfirmed = await swalConfirm(
+    const isConfirmed = await cue.confirm(
       t('wms.batch_move_view.switch_tab_title'),
       t('wms.batch_move_view.switch_tab_msg'),
       t('wms.batch_move_view.switch_tab_confirm'),
@@ -121,7 +121,7 @@ watch(fromLocation, async (newVal, oldVal) => {
     return
   }
   if (batchList.value.length > 0 && newVal && oldVal && newVal.id !== oldVal.id) {
-    const isConfirmed = await swalConfirm(
+    const isConfirmed = await cue.confirm(
       t('wms.batch_move_view.reset_from_loc_title'),
       t('wms.batch_move_view.reset_from_loc_msg'),
       t('wms.batch_move_view.reset_confirm'),
@@ -143,7 +143,7 @@ watch(toLocation, async (newVal, oldVal) => {
     return
   }
   if (batchList.value.length > 0 && newVal && oldVal && newVal.id !== oldVal.id) {
-    const isConfirmed = await swalConfirm(
+    const isConfirmed = await cue.confirm(
       t('wms.batch_move_view.reset_to_loc_title'),
       t('wms.batch_move_view.reset_to_loc_msg'),
       t('wms.batch_move_view.reset_confirm'),

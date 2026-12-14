@@ -565,7 +565,7 @@
 </template>
 
 <script setup>
-import { swalConfirm } from '@/core/presentation/composables/useSweetAlert'
+import { cue } from '@/core/presentation/composables/useCue'
 import { ref, onMounted } from 'vue'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 import { investigationApi } from '../../infrastructure/investigation.api'
@@ -606,9 +606,10 @@ const { formatDate, groupTransactionsBySku } = useInvestigationLogic()
 const confirmRevert = async trx => {
   if (trx.notes && (trx.notes.includes('Reversal') || trx.notes.includes('[REVERTED]'))) return
 
-  const isConfirmed = await swalConfirm(
-    `${t('wms.investigation.confirm_revert')}\n\nID Trx: #${trx.id}\nSKU: ${trx.sku}\nQty: ${trx.quantity}`
-  )
+  const isConfirmed = await cue.confirm({
+    title: `${t('wms.investigation.confirm_revert')}\n\nID Trx: #${trx.id}\nSKU: ${trx.sku}\nQty: ${trx.quantity}`,
+    variant: 'danger'
+  })
 
   if (isConfirmed) {
     try {

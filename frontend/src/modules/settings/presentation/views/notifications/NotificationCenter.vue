@@ -139,6 +139,7 @@ import { notificationApi } from '../../../infrastructure/notification.api'
 import { useAuthStore } from '@/modules/auth/application/auth.store'
 import { useFirebaseSync } from '@/core/presentation/composables/useFirebaseSync'
 import { useI18n } from '@/core/presentation/composables/useI18n'
+import { cue } from '@/core/presentation/composables/useCue'
 
 const { t, currentLocale } = useI18n()
 const router = useRouter()
@@ -217,11 +218,7 @@ const claimTask = async id => {
     }
   } catch (error) {
     console.error('Failed to claim task:', error)
-    if (error.response?.data?.message) {
-      alert(error.response.data.message)
-    } else {
-      alert(t('settings.notifications.claim_failed'))
-    }
+    await cue.alert(error.response?.data?.message || t('settings.notifications.claim_failed'), '', 'error')
     fetchNotifications()
   }
 }

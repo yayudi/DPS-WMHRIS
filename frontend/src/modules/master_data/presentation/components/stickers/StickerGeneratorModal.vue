@@ -1,5 +1,5 @@
 <script setup>
-import { swalConfirm, swalAlert } from '@/core/presentation/composables/useSweetAlert'
+import { cue } from '@/core/presentation/composables/useCue'
 import { ref, computed, watch, defineAsyncComponent } from 'vue'
 import { useToast } from '@/core/presentation/composables/useToast'
 import { useI18n } from '@/core/presentation/composables/useI18n'
@@ -132,17 +132,17 @@ const onTemplateSaved = async savedData => {
 
 const deleteTemplate = async id => {
   if (!id) {
-    await swalAlert(t('master_data.sticker.template_id_not_found'))
+    await cue.alert(t('master_data.sticker.template_id_not_found'))
     return
   }
-  if (!(await swalConfirm(t('master_data.sticker.confirm_delete_template', { id })))) return
+  if (!(await cue.confirm({ title: t('master_data.sticker.confirm_delete_template', { id }), variant: 'danger' }))) return
   try {
     await stickerApi.deleteStickerTemplate(id)
     if (selectedTemplate.value?.id === id) selectedTemplate.value = null
     fetchTemplates()
   } catch (e) {
     console.error(e)
-    await swalAlert(e?.response?.data?.message || t('master_data.sticker.delete_template_failed'))
+    await cue.alert(e?.response?.data?.message || t('master_data.sticker.delete_template_failed'))
   }
 }
 

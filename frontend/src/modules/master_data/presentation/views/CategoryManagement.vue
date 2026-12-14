@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { swalConfirm } from '@/core/presentation/composables/useSweetAlert'
+import { cue } from '@/core/presentation/composables/useCue'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useFirebaseSync } from '@/core/presentation/composables/useFirebaseSync'
 import { useMagicKeys } from '@vueuse/core'
@@ -121,7 +121,7 @@ async function handleSave() {
 }
 
 async function handleDelete(categoryId: number) {
-  if (!(await swalConfirm(t('master_data.category.confirm_deactivate')))) return
+  if (!(await cue.confirm({ title: t('master_data.category.confirm_deactivate'), variant: 'danger' }))) return
 
   try {
     await deleteCategory(categoryId)
@@ -131,7 +131,7 @@ async function handleDelete(categoryId: number) {
 }
 
 async function handleRestore(category: Category) {
-  const confirmed = await swalConfirm(
+  const confirmed = await cue.confirm(
     t('master_data.catalog.confirm_restore', {
       entity: t('common.label.category').toLowerCase(),
       name: category.name

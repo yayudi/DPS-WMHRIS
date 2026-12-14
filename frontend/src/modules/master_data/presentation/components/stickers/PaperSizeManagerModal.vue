@@ -4,7 +4,7 @@ import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { stickerApi } from '@/modules/master_data/infrastructure/sticker.api'
 import { useToast } from '@/core/presentation/composables/useToast'
 import { useI18n } from '@/core/presentation/composables/useI18n'
-import { swalConfirm, swalAlert } from '@/core/presentation/composables/useSweetAlert'
+import { cue } from '@/core/presentation/composables/useCue'
 
 const props = defineProps({
   show: { type: Boolean, required: true }
@@ -74,7 +74,7 @@ const editPaperSize = item => {
 }
 
 const deletePaperSize = async id => {
-  const confirmed = await swalConfirm(t('master_data.paper.confirm_delete'))
+  const confirmed = await cue.confirm({ title: t('master_data.paper.confirm_delete'), variant: 'danger' })
   if (!confirmed) return
 
   try {
@@ -84,7 +84,7 @@ const deletePaperSize = async id => {
     emit('updated')
   } catch (error) {
     console.error(error)
-    swalAlert(error?.response?.data?.message || t('master_data.paper.delete_error'))
+    cue.alert(error?.response?.data?.message || t('master_data.paper.delete_error'))
   }
 }
 
@@ -114,7 +114,7 @@ const submitForm = async () => {
     emit('updated')
   } catch (error) {
     console.error(error)
-    swalAlert(error?.response?.data?.message || t('master_data.paper.save_error'))
+    cue.alert(error?.response?.data?.message || t('master_data.paper.save_error'))
   }
 }
 

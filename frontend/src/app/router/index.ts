@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import { useAuthStore } from '@/modules/auth/application/auth.store'
+import { clearCues } from '@/core/presentation/composables/useCue'
 import NProgress from 'nprogress'
 import 'nprogress/nprogress.css'
 
@@ -68,8 +69,11 @@ router.beforeEach(async (to, from, next) => {
   next()
 })
 
-router.afterEach(() => {
+router.afterEach((to, from) => {
   NProgress.done()
+  if (from.matched.length > 0 && to.fullPath !== from.fullPath) {
+    clearCues()
+  }
 })
 
 export default router

@@ -6,8 +6,10 @@ import { userApi } from '@/modules/settings/infrastructure/user.api'
 import { roleApi } from '@/modules/settings/infrastructure/role.api'
 import { shiftApi } from '@/modules/hr/infrastructure/shift.api'
 
-vi.mock('@/core/presentation/composables/useSweetAlert', () => ({
-  swalConfirm: vi.fn().mockResolvedValue(true)
+vi.mock('@/core/presentation/composables/useCue', () => ({
+  cue: {
+    confirm: vi.fn().mockResolvedValue(true)
+  }
 }))
 
 vi.mock('@/modules/settings/infrastructure/user.api', () => ({

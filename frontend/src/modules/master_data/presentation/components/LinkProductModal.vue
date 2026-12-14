@@ -1,5 +1,5 @@
 <script setup>
-import { swalAlert } from '@/core/presentation/composables/useSweetAlert'
+import { cue } from '@/core/presentation/composables/useCue'
 import { ref, watch } from 'vue'
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
 import { productApi } from '@/modules/master_data/infrastructure/product.api'
@@ -71,14 +71,14 @@ const submitAll = async () => {
     await Promise.allSettled(promises)
 
     if (failCount > 0) {
-      await swalAlert(t('core.media.link_summary_result', { success: successCount, fail: failCount }))
+      await cue.alert(t('core.media.link_summary_result', { success: successCount, fail: failCount }))
     }
 
     emit('linked')
     isSubmitting.value = false // Harus di set false sebelum memanggil close() karena close() punya guard
     close()
   } catch {
-    await swalAlert(t('core.media.link_fatal_error'))
+    await cue.alert(t('core.media.link_fatal_error'))
     isSubmitting.value = false
   }
 }

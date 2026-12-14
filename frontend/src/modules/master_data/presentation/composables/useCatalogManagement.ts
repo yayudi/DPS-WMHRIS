@@ -1,5 +1,5 @@
 import { ref, computed } from 'vue'
-import { swalConfirm } from '@/core/presentation/composables/useSweetAlert'
+import { cue } from '@/core/presentation/composables/useCue'
 import { useToast } from '@/core/presentation/composables/useToast'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 
@@ -102,7 +102,10 @@ export function useCatalogManagement<T extends CatalogItem = CatalogItem>(
     customDeleteFn?: (id: number | string) => Promise<unknown>
   ): Promise<void> => {
     const itemName = item.name || item.sku || String(item.id)
-    const confirmed = await swalConfirm(t('master_data.catalog.confirm_archive', { entity: entityLabel, name: itemName }))
+    const confirmed = await cue.confirm({
+      title: t('master_data.catalog.confirm_archive', { entity: entityLabel, name: itemName }),
+      variant: 'danger'
+    })
     if (!confirmed) return
 
     const deleteFn = customDeleteFn || onArchiveItem
@@ -128,7 +131,7 @@ export function useCatalogManagement<T extends CatalogItem = CatalogItem>(
     customRestoreFn?: (id: number | string, item?: T) => Promise<unknown>
   ): Promise<void> => {
     const itemName = item.name || item.sku || String(item.id)
-    const confirmed = await swalConfirm(t('master_data.catalog.confirm_restore', { entity: entityLabel, name: itemName }))
+    const confirmed = await cue.confirm(t('master_data.catalog.confirm_restore', { entity: entityLabel, name: itemName }))
     if (!confirmed) return
 
     const restoreFn = customRestoreFn || onRestoreItem
@@ -161,7 +164,14 @@ export function useCatalogManagement<T extends CatalogItem = CatalogItem>(
     if (!selectedIds.value.size) return
 
     const actionText = actionType === 'archive' ? 'Arsipkan' : 'Pulihkan'
-    const confirmed = await swalConfirm(t('master_data.catalog.confirm_bulk_action', { action: actionText, count: selectionCount.value, entity: entityLabel }))
+    const confirmed = await cue.confirm({
+      title: t('master_data.catalog.confirm_bulk_action', {
+        action: actionText,
+        count: selectionCount.value,
+        entity: entityLabel
+      }),
+      variant: actionType === 'archive' ? 'danger' : 'primary'
+    })
     if (!confirmed) return
 
     isProcessingBulk.value = true

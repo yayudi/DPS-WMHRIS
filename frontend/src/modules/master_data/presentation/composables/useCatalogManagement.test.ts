@@ -1,8 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { useCatalogManagement } from './useCatalogManagement'
 
-vi.mock('@/core/presentation/composables/useSweetAlert', () => ({
-  swalConfirm: vi.fn().mockResolvedValue(true)
+vi.mock('@/core/presentation/composables/useCue', () => ({
+  cue: {
+    confirm: vi.fn().mockResolvedValue(true)
+  }
 }))
 
 vi.mock('@/core/presentation/composables/useToast', () => ({

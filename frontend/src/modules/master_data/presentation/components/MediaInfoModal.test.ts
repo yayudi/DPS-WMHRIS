@@ -7,17 +7,19 @@ import MediaInfoModal from './MediaInfoModal.vue'
 import { mediaApi } from '@/modules/master_data/infrastructure/media.api'
 import { productApi } from '@/modules/master_data/infrastructure/product.api'
 
-const { mockToast, mockSwalConfirm } = vi.hoisted(() => ({
+const { mockToast, mockCueConfirm } = vi.hoisted(() => ({
   mockToast: vi.fn(),
-  mockSwalConfirm: vi.fn()
+  mockCueConfirm: vi.fn()
 }))
 
 vi.mock('@/core/presentation/composables/useToast', () => ({
   useToast: () => ({ toast: mockToast })
 }))
 
-vi.mock('@/core/presentation/composables/useSweetAlert', () => ({
-  swalConfirm: mockSwalConfirm
+vi.mock('@/core/presentation/composables/useCue', () => ({
+  cue: {
+    confirm: mockCueConfirm
+  }
 }))
 
 vi.mock('@floating-ui/vue', () => ({
@@ -65,7 +67,7 @@ describe('MediaInfoModal.vue', () => {
         queries: { retry: false }
       }
     })
-    mockSwalConfirm.mockResolvedValue(true)
+    mockCueConfirm.mockResolvedValue(true)
     vi.mocked(mediaApi.getMediaById).mockResolvedValue({
       id: 42,
       file_name: 'kemeja.webp',

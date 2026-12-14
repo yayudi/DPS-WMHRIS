@@ -4,8 +4,10 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import RoleManagement from '@/modules/settings/presentation/views/RoleManagement.vue'
 import { roleApi } from '@/modules/settings/infrastructure/role.api'
 
-vi.mock('@/core/presentation/composables/useSweetAlert', () => ({
-  swalConfirm: vi.fn().mockResolvedValue(true)
+vi.mock('@/core/presentation/composables/useCue', () => ({
+  cue: {
+    confirm: vi.fn().mockResolvedValue(true)
+  }
 }))
 
 vi.mock('@/modules/settings/infrastructure/role.api', () => ({

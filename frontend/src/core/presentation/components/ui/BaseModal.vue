@@ -3,6 +3,7 @@ import { watch } from 'vue'
 import { useMagicKeys } from '@vueuse/core'
 import { useMobile } from '@/core/presentation/composables/useMobile'
 import { useI18n } from '@/core/presentation/composables/useI18n'
+import { isCueOpen } from '@/core/presentation/composables/useCue'
 
 const { isMobile } = useMobile()
 const { t } = useI18n()
@@ -33,7 +34,7 @@ const emit = defineEmits(['close'])
 
 const { Escape } = useMagicKeys()
 watch(Escape, pressed => {
-  if (props.show && pressed) {
+  if (props.show && pressed && !isCueOpen()) {
     emit('close')
   }
 })

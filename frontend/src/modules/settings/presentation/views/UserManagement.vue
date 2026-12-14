@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, computed, watch } from 'vue'
 import { useMagicKeys } from '@vueuse/core'
-import { swalConfirm } from '@/core/presentation/composables/useSweetAlert'
+import { cue } from '@/core/presentation/composables/useCue'
 import { useMasterDataStore } from '@/modules/master_data/application/masterData.store'
 import UserLocationModal from '@/modules/settings/presentation/components/users/locationModal.vue'
 import UserEditModal from '@/modules/settings/presentation/components/users/EditModal.vue'
@@ -140,7 +140,14 @@ async function handleCreateUser() {
 }
 
 async function handleDeleteUser(user: UserManagementUser) {
-  if (!(await swalConfirm(t('settings.user.confirm_delete_title'), t('settings.user.confirm_delete_desc')))) return
+  if (
+    !(await cue.confirm({
+      title: t('settings.user.confirm_delete_title'),
+      text: t('settings.user.confirm_delete_desc'),
+      variant: 'danger'
+    }))
+  )
+    return
 
   await deleteUser(user.id)
 }

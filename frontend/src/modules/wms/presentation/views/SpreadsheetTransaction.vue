@@ -2,7 +2,7 @@
 import { ref, onMounted, onUnmounted, computed } from 'vue'
 import { useToast } from '@/core/presentation/composables/useToast'
 import { useI18n } from '@/core/presentation/composables/useI18n'
-import { swalConfirm } from '@/core/presentation/composables/useSweetAlert'
+import { cue } from '@/core/presentation/composables/useCue'
 import SmartSpreadsheet from '@/modules/wms/presentation/components/transfer/SmartSpreadsheet.vue'
 import { useMasterDataStore } from '@/modules/master_data/application/masterData.store'
 import { stockApi } from '@/modules/wms/infrastructure/stock.api'
@@ -46,6 +46,7 @@ async function loadLocations() {
 
 // Global hotkeys (Alt+S for Submit, Alt+R for Reset)
 const handleGlobalKeydown = async e => {
+  if (cue.isOpen()) return
   if (e.altKey && e.key.toLowerCase() === 's') {
     e.preventDefault()
     if (!isSubmitting.value && spreadsheetRef.value) {
@@ -55,7 +56,7 @@ const handleGlobalKeydown = async e => {
   if (e.altKey && e.key.toLowerCase() === 'r') {
     e.preventDefault()
     if (spreadsheetRef.value) {
-      const isConfirmed = await swalConfirm(t('wms.spreadsheet_view.confirm_reset'))
+      const isConfirmed = await cue.confirm(t('wms.spreadsheet_view.confirm_reset'))
       if (isConfirmed) {
         spreadsheetRef.value.resetRows()
       }
@@ -104,7 +105,7 @@ const submitTransaction = async validRows => {
 }
 
 const handleReset = async () => {
-  const isConfirmed = await swalConfirm(t('wms.spreadsheet_view.confirm_reset'))
+  const isConfirmed = await cue.confirm(t('wms.spreadsheet_view.confirm_reset'))
   if (isConfirmed) {
     spreadsheetRef.value?.resetRows()
   }

@@ -1,5 +1,5 @@
 <script setup>
-import { swalConfirm } from '@/core/presentation/composables/useSweetAlert'
+import { cue } from '@/core/presentation/composables/useCue'
 import { ref, onMounted, computed } from 'vue'
 import { useToast } from '@/core/presentation/composables/useToast'
 import { useI18n } from '@/core/presentation/composables/useI18n'
@@ -66,7 +66,7 @@ useFirebaseSync('STOCK_REQUESTS', 'REFRESH_REQUESTS', () => loadRequests(true))
 const filteredRequests = computed(() => requests.value)
 
 async function handleApprove(id) {
-  if (!(await swalConfirm(t('wms.stock_requests.confirm_approve')))) return
+  if (!(await cue.confirm(t('wms.stock_requests.confirm_approve')))) return
   try {
     const res = await stockRequestApi.approveStockRequest(id)
     toast(res?.message || t('common.status.success'), 'success')
@@ -77,7 +77,7 @@ async function handleApprove(id) {
 }
 
 async function handleReject(id) {
-  if (!(await swalConfirm(t('wms.stock_requests.confirm_reject')))) return
+  if (!(await cue.confirm({ title: t('wms.stock_requests.confirm_reject'), variant: 'danger' }))) return
   try {
     const res = await stockRequestApi.rejectStockRequest(id)
     toast(res?.message || t('common.status.success'), 'success')
@@ -88,7 +88,7 @@ async function handleReject(id) {
 }
 
 async function handleDispatch(id) {
-  if (!(await swalConfirm(t('wms.stock_requests.confirm_send')))) return
+  if (!(await cue.confirm(t('wms.stock_requests.confirm_send')))) return
   try {
     const res = await stockRequestApi.dispatchStockRequest(id)
     toast(res?.message || t('common.status.success'), 'success')
@@ -99,7 +99,7 @@ async function handleDispatch(id) {
 }
 
 async function handleComplete(id, items, req) {
-  if (!(await swalConfirm(t('wms.stock_requests.confirm_receive')))) return
+  if (!(await cue.confirm(t('wms.stock_requests.confirm_receive')))) return
   try {
     const safeItems = Array.isArray(items) ? items : []
     const receivedItems = safeItems.map(item => ({
@@ -149,9 +149,10 @@ async function handleBulkAction(action) {
       ? t('wms.stock_requests.action_approve').toLowerCase()
       : t('wms.stock_requests.action_reject').toLowerCase()
   if (
-    !(await swalConfirm(
-      t('wms.stock_requests.confirm_bulk_action', { action: actionText, count: selectedIds.value.length })
-    ))
+    !(await cue.confirm({
+      title: t('wms.stock_requests.confirm_bulk_action', { action: actionText, count: selectedIds.value.length }),
+      variant: action === 'REJECT' ? 'danger' : 'primary'
+    }))
   )
     return
 

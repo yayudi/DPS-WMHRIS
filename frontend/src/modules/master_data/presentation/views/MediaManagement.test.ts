@@ -6,10 +6,10 @@ import MediaManagement from './MediaManagement.vue'
 import { uploadMediaToR2, type UploadMediaOptions } from '@/modules/master_data/application/utils/mediaUploader'
 import type { ConfirmUploadItem } from '@/modules/master_data/infrastructure/media.api'
 
-const { mockToast, mockSwalAlert, mockSwalConfirm, mockFetchMedia, mockDeleteMedia } = vi.hoisted(() => ({
+const { mockToast, mockCueAlert, mockCueConfirm, mockFetchMedia, mockDeleteMedia } = vi.hoisted(() => ({
   mockToast: vi.fn(),
-  mockSwalAlert: vi.fn(),
-  mockSwalConfirm: vi.fn(),
+  mockCueAlert: vi.fn(),
+  mockCueConfirm: vi.fn(),
   mockFetchMedia: vi.fn(),
   mockDeleteMedia: vi.fn()
 }))
@@ -18,9 +18,11 @@ vi.mock('@/core/presentation/composables/useToast', () => ({
   useToast: () => ({ toast: mockToast })
 }))
 
-vi.mock('@/core/presentation/composables/useSweetAlert', () => ({
-  swalAlert: mockSwalAlert,
-  swalConfirm: mockSwalConfirm
+vi.mock('@/core/presentation/composables/useCue', () => ({
+  cue: {
+    alert: mockCueAlert,
+    confirm: mockCueConfirm
+  }
 }))
 
 vi.mock('@/core/presentation/composables/useFirebaseSync', () => ({
@@ -84,7 +86,7 @@ describe('MediaManagement.vue bulk upload UX', () => {
       data: [],
       pagination: { total: 0, page: 1, limit: 20, totalPages: 1 }
     })
-    mockSwalAlert.mockResolvedValue(undefined)
+    mockCueAlert.mockResolvedValue(undefined)
     globalThis.URL.createObjectURL = vi.fn(() => `blob:media-preview-${++previewSeq}`)
     globalThis.URL.revokeObjectURL = vi.fn()
   })
@@ -237,7 +239,7 @@ describe('MediaManagement.vue bulk upload UX', () => {
 
     // Background gallery refreshed and partial summary alerted
     expect(mockFetchMedia).toHaveBeenCalledTimes(2)
-    expect(mockSwalAlert).toHaveBeenCalledWith(
+    expect(mockCueAlert).toHaveBeenCalledWith(
       expect.stringContaining('5 gambar berhasil diunggah. 2 gambar tersisa gagal diunggah: R2 timeout')
     )
 
@@ -285,7 +287,7 @@ describe('MediaManagement.vue bulk upload UX', () => {
     expect(vi.mocked(globalThis.URL.revokeObjectURL).mock.calls.length).toBeGreaterThan(revokesBeforeUnmount)
   })
 
-  it('alerts via swalAlert when all dropped files are invalid or exceed the 25MB raw cap', async () => {
+  it('alerts via cue.alert when all dropped files are invalid or exceed the 25MB raw cap', async () => {
     const wrapper = await mountView()
     const hugeImg = new File(['huge'], 'raw-30mb.png', { type: 'image/png' })
     Object.defineProperty(hugeImg, 'size', { value: 30 * 1024 * 1024, configurable: true })
@@ -295,7 +297,7 @@ describe('MediaManagement.vue bulk upload UX', () => {
     })
     await flushPromises()
 
-    expect(mockSwalAlert).toHaveBeenCalledWith(expect.stringContaining('25MB'))
+    expect(mockCueAlert).toHaveBeenCalledWith(expect.stringContaining('25MB'))
     expect(wrapper.find('[data-testid="bulk-modal"]').exists()).toBe(false)
   })
 })

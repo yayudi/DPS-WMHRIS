@@ -8,6 +8,14 @@
   }
 }
 
+/* Shared overlay z-index scale across modals, popovers, dialogs, and toasts */
+:root {
+  --z-modal: 50;
+  --z-popover: 100;
+  --z-dialog: 100100;
+  --z-toast: 100200;
+}
+
 /*
   Definisi Variabel Warna untuk Setiap Tema
   HSL (Hue, Saturation, Lightness)
