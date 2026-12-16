@@ -1,10 +1,14 @@
 package hris_parser_test
 
 import (
+	"context"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	hris_parser "github.com/dps-wmhris/backend/internal/modules/hris/application/parser"
+	"github.com/dps-wmhris/backend/internal/shared/i18n"
+	"github.com/dps-wmhris/backend/internal/shared/utils"
 	"github.com/xuri/excelize/v2"
 )
 
@@ -46,7 +50,7 @@ func TestParseScheduleExcel(t *testing.T) {
 	}
 	defer f.Close()
 
-	schedules, errorsList, err := hris_parser.ParseScheduleExcel(filePath)
+	schedules, errorsList, err := hris_parser.ParseScheduleExcel(context.Background(), filePath)
 	if err != nil {
 		t.Fatalf("unexpected error parsing schedule excel: %v", err)
 	}
@@ -63,6 +67,40 @@ func TestParseScheduleExcel(t *testing.T) {
 	}
 	if schedules[1].Username != "jane_doe" || schedules[1].Date != "2026-02-02" || schedules[1].ShiftName != "Shift Malam" {
 		t.Errorf("unexpected schedule 1: %+v", schedules[1])
+	}
+
+	// Verify en-US localization on invalid date error and missing Excel open error
+	i18n.RegisterLookupHook(func(_ context.Context, locale, key string) (string, bool) {
+		if locale == "en-US" {
+			switch key {
+			case "hris.schedule.err_row_date_invalid":
+				return "Row {row}: Invalid Date format (use YYYY-MM-DD).", true
+			case "common.excel.err_open_failed":
+				return "Failed to open Excel file: {error}", true
+			case "hris.schedule.err_excel_invalid":
+				return "Invalid or corrupted Excel file: {error}", true
+			}
+		}
+		return "", false
+	})
+	t.Cleanup(func() { i18n.RegisterLookupHook(nil) })
+
+	ctxEN := context.WithValue(context.Background(), i18n.LocaleContextKey, "en-US")
+	_, enErrors, err := hris_parser.ParseScheduleExcel(ctxEN, filePath)
+	if err != nil || len(enErrors) != 1 {
+		t.Fatalf("expected 1 en-US error, got err=%v errors=%v", err, enErrors)
+	}
+	if enErrors[0] != "Row 5: Invalid Date format (use YYYY-MM-DD)." {
+		t.Errorf("unexpected en-US schedule error: %q", enErrors[0])
+	}
+
+	_, _, openErr := hris_parser.ParseScheduleExcel(ctxEN, filepath.Join(tempDir, "missing.xlsx"))
+	if openErr == nil {
+		t.Fatal("expected error for missing schedule excel")
+	}
+	localizedOpen := utils.FormatLocalizedError(ctxEN, openErr)
+	if !strings.HasPrefix(localizedOpen, "Invalid or corrupted Excel file: Failed to open Excel file:") {
+		t.Errorf("expected fully localized en-US nested open error, got %q", localizedOpen)
 	}
 }
 

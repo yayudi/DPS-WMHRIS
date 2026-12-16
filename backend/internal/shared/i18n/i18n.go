@@ -110,6 +110,110 @@ func T(ctx context.Context, key string, params ...map[string]any) string {
 	return TranslateByLocale(ctx, locale, key, params...)
 }
 
+// TFallback translates key using the locale resolved from context.Context, returning fallback
+// (with optional {param} interpolation) when lookupHook is unset or the key is missing.
+func TFallback(ctx context.Context, key, fallback string, params ...map[string]any) string {
+	trimmedKey := strings.TrimSpace(key)
+	translated := T(ctx, trimmedKey, params...)
+	if translated != trimmedKey {
+		return translated
+	}
+	return interpolate(fallback, params...)
+}
+
+// TPlural translates a pipe-delimited plural key (`one | other` or `zero | one | other`)
+// using the locale resolved from context.Context and automatically injects {count}.
+func TPlural(ctx context.Context, key string, count int, params ...map[string]any) string {
+	locale := GetLocaleFromContext(ctx)
+	return TranslatePluralByLocale(ctx, locale, key, count, params...)
+}
+
+// TPluralFallback translates a pipe-delimited plural key using context.Context, falling back
+// to fallback (with plural selection and {count} interpolation) when lookupHook is unset or missing.
+func TPluralFallback(ctx context.Context, key, fallback string, count int, params ...map[string]any) string {
+	locale := GetLocaleFromContext(ctx)
+	trimmedKey := strings.TrimSpace(key)
+	raw, found := lookupRawByLocale(ctx, locale, trimmedKey)
+	template := fallback
+	if found && raw != "" {
+		template = raw
+	}
+	selected := selectPluralForm(template, count, locale)
+	return interpolate(selected, mergeCountParam(count, params...))
+}
+
+// TranslatePluralByLocale resolves a pipe-delimited plural key for a specific locale and injects {count}.
+func TranslatePluralByLocale(ctx context.Context, locale, fullKey string, count int, params ...map[string]any) string {
+	if locale == "" {
+		locale = DefaultLocale
+	}
+	fullKey = strings.TrimSpace(fullKey)
+	if fullKey == "" {
+		return ""
+	}
+	raw, found := lookupRawByLocale(ctx, locale, fullKey)
+	template := fullKey
+	if found && raw != "" {
+		template = raw
+	}
+	selected := selectPluralForm(template, count, locale)
+	return interpolate(selected, mergeCountParam(count, params...))
+}
+
+func lookupRawByLocale(ctx context.Context, locale, fullKey string) (string, bool) {
+	mu.RLock()
+	hook := lookupHook
+	mu.RUnlock()
+	if hook == nil {
+		return "", false
+	}
+	return hook(ctx, locale, fullKey)
+}
+
+func selectPluralForm(template string, count int, locale string) string {
+	forms := strings.Split(template, " | ")
+	if len(forms) <= 1 {
+		return template
+	}
+	if len(forms) >= 3 && count == 0 {
+		return forms[0]
+	}
+
+	// Indonesian has invariant pluralization; English & default CLDR locales distinguish |count| == 1.
+	isOne := !strings.HasPrefix(strings.ToLower(locale), "id") && (count == 1 || count == -1)
+	if len(forms) >= 3 {
+		if isOne {
+			return forms[1]
+		}
+		return forms[2]
+	}
+	if isOne {
+		return forms[0]
+	}
+	return forms[1]
+}
+
+func mergeCountParam(count int, params ...map[string]any) map[string]any {
+	merged := map[string]any{"count": count}
+	if len(params) > 0 && params[0] != nil {
+		for k, v := range params[0] {
+			merged[k] = v
+		}
+	}
+	return merged
+}
+
+func interpolate(template string, params ...map[string]any) string {
+	resolved := template
+	if len(params) > 0 && params[0] != nil {
+		for k, v := range params[0] {
+			placeholder := fmt.Sprintf("{%s}", k)
+			resolved = strings.ReplaceAll(resolved, placeholder, fmt.Sprint(v))
+		}
+	}
+	return resolved
+}
+
 // TranslateByLocale looks up a translation key for a specific locale and interpolates parameters.
 func TranslateByLocale(ctx context.Context, locale, fullKey string, params ...map[string]any) string {
 	if locale == "" {
@@ -120,25 +224,12 @@ func TranslateByLocale(ctx context.Context, locale, fullKey string, params ...ma
 		return ""
 	}
 
-	mu.RLock()
-	hook := lookupHook
-	mu.RUnlock()
-
 	translated := fullKey
-	if hook != nil {
-		if val, found := hook(ctx, locale, fullKey); found && val != "" {
-			translated = val
-		}
+	if val, found := lookupRawByLocale(ctx, locale, fullKey); found && val != "" {
+		translated = val
 	}
 
-	if len(params) > 0 && params[0] != nil {
-		for k, v := range params[0] {
-			placeholder := fmt.Sprintf("{%s}", k)
-			translated = strings.ReplaceAll(translated, placeholder, fmt.Sprint(v))
-		}
-	}
-
-	return translated
+	return interpolate(translated, params...)
 }
 
 // IsKeyFormat checks if a string matches the hierarchical dictionary key format (e.g., "module.sub.key").
@@ -159,10 +250,13 @@ func TranslateErrorCode(ctx context.Context, locale, errorCode, fallbackMsg stri
 		locale = DefaultLocale
 	}
 
-	// 1. If fallbackMsg is already an i18n key, resolve it
+	// 1. If fallbackMsg is already an i18n key, resolve it; on miss, fall through to errors.<codeKey>.
 	trimmedFallback := strings.TrimSpace(fallbackMsg)
-	if IsKeyFormat(trimmedFallback) {
-		return TranslateByLocale(ctx, locale, trimmedFallback)
+	isKeyFallback := IsKeyFormat(trimmedFallback)
+	if isKeyFallback {
+		if translated := TranslateByLocale(ctx, locale, trimmedFallback); translated != trimmedFallback {
+			return translated
+		}
 	}
 
 	codeKey := strings.ToLower(strings.TrimSpace(errorCode))
@@ -175,8 +269,8 @@ func TranslateErrorCode(ctx context.Context, locale, errorCode, fallbackMsg stri
 
 	fullKey := fmt.Sprintf("errors.%s", codeKey)
 
-	// 2. When user is on default locale (id-ID) and a non-generic message is provided, prioritize it.
-	if locale == DefaultLocale && trimmedFallback != "" && !strings.EqualFold(trimmedFallback, errorCode) {
+	// 2. When user is on default locale (id-ID) and a non-generic human-readable message is provided, prioritize it.
+	if !isKeyFallback && locale == DefaultLocale && trimmedFallback != "" && !strings.EqualFold(trimmedFallback, errorCode) {
 		return fallbackMsg
 	}
 
@@ -186,8 +280,10 @@ func TranslateErrorCode(ctx context.Context, locale, errorCode, fallbackMsg stri
 
 	if hook != nil {
 		if val, found := hook(ctx, locale, fullKey); found && strings.TrimSpace(val) != "" {
-			if parts := strings.SplitN(trimmedFallback, ": ", 2); len(parts) == 2 && strings.TrimSpace(parts[1]) != "" {
-				return fmt.Sprintf("%s: %s", val, parts[1])
+			if !isKeyFallback {
+				if parts := strings.SplitN(trimmedFallback, ": ", 2); len(parts) == 2 && strings.TrimSpace(parts[1]) != "" {
+					return fmt.Sprintf("%s: %s", val, parts[1])
+				}
 			}
 			return val
 		}

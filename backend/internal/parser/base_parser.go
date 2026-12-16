@@ -2,11 +2,14 @@
 package parser
 
 import (
+	"context"
 	"encoding/csv"
 	"fmt"
 	"io"
+	"net/http"
 	"strings"
 
+	"github.com/dps-wmhris/backend/internal/shared/apperror"
 	"github.com/xuri/excelize/v2"
 )
 
@@ -93,20 +96,48 @@ func ReadExcel(r io.Reader) ([]map[string]string, error) {
 
 // ReadExcelFile opens an Excel file by path and parses the first sheet into a slice of maps.
 func ReadExcelFile(filePath string) ([]map[string]string, error) {
+	return ReadExcelFileWithContext(context.Background(), filePath)
+}
+
+// ReadExcelFileWithContext opens an Excel file by path using ctx and returns structured localizable *apperror.AppError errors on failure.
+func ReadExcelFileWithContext(ctx context.Context, filePath string) ([]map[string]string, error) {
+	if ctx != nil {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+	}
+
 	f, err := excelize.OpenFile(filePath)
 	if err != nil {
-		return nil, fmt.Errorf("gagal membuka file excel: %w", err)
+		return nil, apperror.Wrap(
+			err,
+			"VALIDATION_ERROR",
+			"common.excel.err_open_failed",
+			fmt.Sprintf("Gagal membuka file Excel: %v", err),
+			http.StatusBadRequest,
+			map[string]any{"error": err.Error()},
+		)
 	}
 	defer f.Close()
 
 	sheets := f.GetSheetList()
 	if len(sheets) == 0 {
-		return nil, fmt.Errorf("file excel tidak memiliki sheet atau tidak valid")
+		return nil, apperror.Validation(
+			"common.excel.err_no_sheets",
+			"File Excel tidak memiliki sheet atau tidak valid",
+		)
 	}
 
 	rows, err := f.GetRows(sheets[0])
 	if err != nil {
-		return nil, fmt.Errorf("gagal membaca baris excel: %w", err)
+		return nil, apperror.Wrap(
+			err,
+			"VALIDATION_ERROR",
+			"common.excel.err_read_rows_failed",
+			fmt.Sprintf("Gagal membaca baris Excel: %v", err),
+			http.StatusBadRequest,
+			map[string]any{"error": err.Error()},
+		)
 	}
 
 	return rowsToMaps(rows)

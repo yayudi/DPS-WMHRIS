@@ -100,11 +100,11 @@ func (s *scheduleUseCaseImpl) DeleteSchedule(ctx context.Context, userIDStr stri
 func (s *scheduleUseCaseImpl) GenerateTemplate(ctx context.Context) (*excelize.File, error) {
 	users, err := s.userRepo.GetAll(ctx)
 	if err != nil {
-		return nil, apperror.Internal("hris.schedule.err_fetch_users_failed", "Gagal memuat data user", err)
+		return nil, apperror.Internal("hris.schedule.err_fetch_users_failed", "Gagal memuat data user", err, map[string]any{"error": err.Error()})
 	}
 	shifts, err := s.shiftRepo.GetAll(ctx)
 	if err != nil {
-		return nil, apperror.Internal("hris.schedule.err_fetch_shifts_failed", "Gagal memuat data shift", err)
+		return nil, apperror.Internal("hris.schedule.err_fetch_shifts_failed", "Gagal memuat data shift", err, map[string]any{"error": err.Error()})
 	}
 
 	f := excelize.NewFile()
@@ -165,13 +165,18 @@ func (s *scheduleUseCaseImpl) GenerateTemplate(ctx context.Context) (*excelize.F
 
 func (s *scheduleUseCaseImpl) ProcessImport(ctx context.Context, jobID int, filePath string, createdBy int) (string, error) {
 	filePath = utils.ResolveStoragePath(filePath)
-	schedules, errorsList, err := hris_parser.ParseScheduleExcel(filePath)
+	schedules, errorsList, err := hris_parser.ParseScheduleExcel(ctx, filePath)
 	if err != nil {
 		return "", err
 	}
 
 	if len(errorsList) > 0 {
-		return "", apperror.Validation("hris.schedule.err_validation_failed", fmt.Sprintf("Ditemukan %d error validasi: %s", len(errorsList), strings.Join(errorsList, " | ")), map[string]any{"count": len(errorsList)})
+		joined := strings.Join(errorsList, " | ")
+		return "", apperror.Validation(
+			"hris.schedule.err_validation_failed",
+			fmt.Sprintf("Ditemukan %d error validasi: %s", len(errorsList), joined),
+			map[string]any{"count": len(errorsList), "details": joined},
+		)
 	}
 
 	if len(schedules) == 0 {
@@ -180,7 +185,7 @@ func (s *scheduleUseCaseImpl) ProcessImport(ctx context.Context, jobID int, file
 
 	users, err := s.userRepo.GetAll(ctx)
 	if err != nil {
-		return "", apperror.Internal("hris.schedule.err_fetch_users_failed", "Gagal memuat data user", err)
+		return "", apperror.Internal("hris.schedule.err_fetch_users_failed", "Gagal memuat data user", err, map[string]any{"error": err.Error()})
 	}
 	userMap := make(map[string]int, len(users))
 	for _, u := range users {
@@ -189,7 +194,7 @@ func (s *scheduleUseCaseImpl) ProcessImport(ctx context.Context, jobID int, file
 
 	shifts, err := s.shiftRepo.GetAll(ctx)
 	if err != nil {
-		return "", apperror.Internal("hris.schedule.err_fetch_shifts_failed", "Gagal memuat data shift", err)
+		return "", apperror.Internal("hris.schedule.err_fetch_shifts_failed", "Gagal memuat data shift", err, map[string]any{"error": err.Error()})
 	}
 	shiftMap := make(map[string]int, len(shifts))
 	for _, sh := range shifts {
@@ -209,12 +214,18 @@ func (s *scheduleUseCaseImpl) ProcessImport(ctx context.Context, jobID int, file
 	for _, sc := range schedules {
 		userID, ok := userMap[strings.ToLower(strings.TrimSpace(sc.Username))]
 		if !ok {
-			finalErrors = append(finalErrors, fmt.Sprintf("Baris %d: User '%s' tidak ditemukan.", sc.RowNumber, sc.Username))
+			finalErrors = append(finalErrors, i18n.TFallback(ctx, "hris.schedule.err_row_user_not_found", "Baris {row}: User '{username}' tidak ditemukan.", map[string]any{
+				"row":      sc.RowNumber,
+				"username": sc.Username,
+			}))
 			continue
 		}
 		shiftID, ok := shiftMap[strings.ToLower(strings.TrimSpace(sc.ShiftName))]
 		if !ok {
-			finalErrors = append(finalErrors, fmt.Sprintf("Baris %d: Shift '%s' tidak ditemukan.", sc.RowNumber, sc.ShiftName))
+			finalErrors = append(finalErrors, i18n.TFallback(ctx, "hris.schedule.err_row_shift_not_found", "Baris {row}: Shift '{shift}' tidak ditemukan.", map[string]any{
+				"row":   sc.RowNumber,
+				"shift": sc.ShiftName,
+			}))
 			continue
 		}
 
@@ -227,7 +238,12 @@ func (s *scheduleUseCaseImpl) ProcessImport(ctx context.Context, jobID int, file
 	}
 
 	if len(finalErrors) > 0 {
-		return "", apperror.Validation("hris.schedule.err_validation_failed", fmt.Sprintf("Ditemukan %d error validasi: %s", len(finalErrors), strings.Join(finalErrors, " | ")), map[string]any{"count": len(finalErrors)})
+		joined := strings.Join(finalErrors, " | ")
+		return "", apperror.Validation(
+			"hris.schedule.err_validation_failed",
+			fmt.Sprintf("Ditemukan %d error validasi: %s", len(finalErrors), joined),
+			map[string]any{"count": len(finalErrors), "details": joined},
+		)
 	}
 
 	successCount := 0
@@ -240,7 +256,7 @@ func (s *scheduleUseCaseImpl) ProcessImport(ctx context.Context, jobID int, file
 					"hris.schedule.err_save_row_failed",
 					fmt.Sprintf("Gagal menyimpan data baris %d: %v", sc.rowNumber, err),
 					err,
-					map[string]any{"row": sc.rowNumber},
+					map[string]any{"row": sc.rowNumber, "error": err.Error()},
 				)
 			}
 			successCount++
@@ -251,11 +267,5 @@ func (s *scheduleUseCaseImpl) ProcessImport(ctx context.Context, jobID int, file
 		return "", err
 	}
 
-	summary := i18n.T(ctx, "hris.schedule.import_summary", map[string]any{
-		"count": successCount,
-	})
-	if summary == "hris.schedule.import_summary" {
-		summary = fmt.Sprintf("Berhasil mengimpor jadwal untuk %d baris", successCount)
-	}
-	return summary, nil
+	return i18n.TPluralFallback(ctx, "hris.schedule.import_summary", "Berhasil mengimpor jadwal untuk {count} baris.", successCount), nil
 }

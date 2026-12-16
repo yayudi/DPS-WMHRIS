@@ -33,7 +33,7 @@ var (
 	// ErrInvalidMonthYear is returned when month is outside 1..12 or year is out of range.
 	ErrInvalidMonthYear = apperror.Validation("hris.attendance.err_invalid_month_year", "bulan atau tahun tidak valid")
 	// ErrUserNotFound is returned when a referenced employee/user does not exist.
-	ErrUserNotFound = apperror.NotFound("hris.user.not_found", "pengguna tidak ditemukan")
+	ErrUserNotFound = apperror.NotFound("settings.user.user_not_found", "pengguna tidak ditemukan")
 	// ErrScheduleNotFound is returned when a user schedule record does not exist.
 	ErrScheduleNotFound = apperror.NotFound("hris.schedule.not_found", "jadwal tidak ditemukan")
 )

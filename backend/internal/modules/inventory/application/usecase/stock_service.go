@@ -539,13 +539,13 @@ func (s *stockServiceImpl) GenerateAdjustmentTemplate(ctx context.Context) (*exc
 	}
 
 	return utils.GenerateTemplateWithDropdown(utils.TemplateConfig{
-		SheetName:       "Input Stok",
-		Headers:         []string{"SKU", "LT (Lokasi)", "ACTUAL", "NOTES"},
+		SheetName:       i18n.TFallback(ctx, "wms.stock.template_sheet_adjustment", "Input Stok"),
+		Headers:         []string{"SKU", i18n.TFallback(ctx, "wms.stock.template_col_location", "LT (Lokasi)"), "ACTUAL", "NOTES"},
 		ColWidths:       map[string]float64{"A": 25, "B": 20, "C": 10, "D": 35},
 		ValidationCol:   "B",
 		ValidationList:  locCodes,
-		ValidationTitle: "Lokasi Tidak Valid",
-		ValidationMsg:   "Silakan pilih lokasi yang valid dari daftar dropdown.",
+		ValidationTitle: i18n.TFallback(ctx, "wms.stock.template_val_loc_title", "Lokasi Tidak Valid"),
+		ValidationMsg:   i18n.TFallback(ctx, "wms.stock.template_val_loc_msg", "Silakan pilih lokasi yang valid dari daftar dropdown."),
 	}), nil
 }
 
@@ -561,13 +561,13 @@ func (s *stockServiceImpl) GenerateInboundTemplate(ctx context.Context) (*exceli
 	}
 
 	return utils.GenerateTemplateWithDropdown(utils.TemplateConfig{
-		SheetName:       "Inbound Stok",
-		Headers:         []string{"SKU", "LT (Lokasi)", "QTY", "NOTES"},
+		SheetName:       i18n.TFallback(ctx, "wms.stock.template_sheet_inbound", "Inbound Stok"),
+		Headers:         []string{"SKU", i18n.TFallback(ctx, "wms.stock.template_col_location", "LT (Lokasi)"), "QTY", "NOTES"},
 		ColWidths:       map[string]float64{"A": 25, "B": 20, "C": 10, "D": 35},
 		ValidationCol:   "B",
 		ValidationList:  locCodes,
-		ValidationTitle: "Lokasi Tidak Valid",
-		ValidationMsg:   "Silakan pilih lokasi yang valid dari daftar dropdown.",
+		ValidationTitle: i18n.TFallback(ctx, "wms.stock.template_val_loc_title", "Lokasi Tidak Valid"),
+		ValidationMsg:   i18n.TFallback(ctx, "wms.stock.template_val_loc_msg", "Silakan pilih lokasi yang valid dari daftar dropdown."),
 	}), nil
 }
 
@@ -578,7 +578,7 @@ func (s *stockServiceImpl) ValidateReturn(_ context.Context, _ inventory_dto.Val
 func (s *stockServiceImpl) ProcessStockImport(ctx context.Context, jobID int, filePath string, userID int, isDryRun bool) (string, error) {
 	filePath = utils.ResolveStoragePath(filePath)
 	log.Printf("[ProcessStockImport] Starting Job %d. File: %s, DryRun: %v", jobID, filePath, isDryRun)
-	records, err := parser.ReadExcelFile(filePath)
+	records, err := parser.ReadExcelFileWithContext(ctx, filePath)
 	if err != nil {
 		return "", err
 	}
@@ -614,19 +614,27 @@ func (s *stockServiceImpl) ProcessStockImport(ctx context.Context, jobID int, fi
 		}
 
 		if sku == "" {
-			validationErrors = append(validationErrors, fmt.Sprintf("Baris %d: SKU kosong", lineNum))
+			validationErrors = append(validationErrors, i18n.TFallback(ctx, "wms.stock.err_row_sku_empty", "Baris {line}: SKU kosong", map[string]any{
+				"line": lineNum,
+			}))
 			continue
 		}
 
 		locID, ok := locMap[strings.ToUpper(locCode)]
 		if !ok {
-			validationErrors = append(validationErrors, fmt.Sprintf("Baris %d: Lokasi '%s' tidak valid", lineNum, locCode))
+			validationErrors = append(validationErrors, i18n.TFallback(ctx, "wms.stock.err_row_loc_invalid", "Baris {line}: Lokasi '{loc}' tidak valid", map[string]any{
+				"line": lineNum,
+				"loc":  locCode,
+			}))
 			continue
 		}
 
 		actual, err := strconv.Atoi(actualStr)
 		if err != nil || actual < 0 {
-			validationErrors = append(validationErrors, fmt.Sprintf("Baris %d: Stok Aktual '%s' tidak valid (harus angka >= 0)", lineNum, actualStr))
+			validationErrors = append(validationErrors, i18n.TFallback(ctx, "wms.stock.err_row_actual_invalid", "Baris {line}: Stok Aktual '{actual}' tidak valid (harus angka >= 0)", map[string]any{
+				"line":   lineNum,
+				"actual": actualStr,
+			}))
 			continue
 		}
 
@@ -667,8 +675,8 @@ func (s *stockServiceImpl) ProcessStockImport(ctx context.Context, jobID int, fi
 
 	if isDryRun {
 		utils.ReportJobProgress(ctx, len(movements), len(movements))
-		summary := i18n.T(ctx, "wms.stock.summary_movement_success", map[string]any{
-			"mode":    "[SIMULASI] ",
+		summary := i18n.TFallback(ctx, "wms.stock.summary_movement_success", "{mode}Selesai: {success} mutasi sukses.", map[string]any{
+			"mode":    i18n.TFallback(ctx, "common.label.dry_run_prefix", "[SIMULASI] "),
 			"success": len(movements),
 		})
 		log.Printf("[ProcessStockImport] %s", summary)
@@ -692,7 +700,7 @@ func (s *stockServiceImpl) ProcessStockImport(ctx context.Context, jobID int, fi
 	}
 
 	s.publishStockEvents(ctx, pendingEvents)
-	return i18n.T(ctx, "wms.stock.summary_movement_success", map[string]any{
+	return i18n.TFallback(ctx, "wms.stock.summary_movement_success", "{mode}Selesai: {success} mutasi sukses.", map[string]any{
 		"mode":    "",
 		"success": processedTotal,
 	}), nil
@@ -779,7 +787,7 @@ func (s *stockServiceImpl) processBatchOpnameTx(ctx context.Context, movements [
 func (s *stockServiceImpl) ProcessImportBatchInbound(ctx context.Context, jobID int, filePath string, userID int, isDryRun bool) (string, error) {
 	filePath = utils.ResolveStoragePath(filePath)
 	log.Printf("[ProcessImportBatchInbound] Starting Job %d. File: %s, DryRun: %v", jobID, filePath, isDryRun)
-	records, err := parser.ReadExcelFile(filePath)
+	records, err := parser.ReadExcelFileWithContext(ctx, filePath)
 	if err != nil {
 		return "", err
 	}
@@ -872,8 +880,8 @@ func (s *stockServiceImpl) ProcessImportBatchInbound(ctx context.Context, jobID 
 
 	if isDryRun {
 		utils.ReportJobProgress(ctx, len(batchReq.Movements), len(batchReq.Movements))
-		return i18n.T(ctx, "wms.stock.summary_inbound_success", map[string]any{
-			"mode":    "[SIMULASI] ",
+		return i18n.TFallback(ctx, "wms.stock.summary_inbound_success", "{mode}Selesai: {success} inbound sukses.", map[string]any{
+			"mode":    i18n.TFallback(ctx, "common.label.dry_run_prefix", "[SIMULASI] "),
 			"success": len(batchReq.Movements),
 		}), nil
 	}
@@ -886,7 +894,7 @@ func (s *stockServiceImpl) ProcessImportBatchInbound(ctx context.Context, jobID 
 		return "", apperror.Internal("wms.stock.err_batch_inbound_failed", "gagal memproses inbound batch", err)
 	}
 
-	summary := i18n.T(ctx, "wms.stock.summary_inbound_success", map[string]any{
+	summary := i18n.TFallback(ctx, "wms.stock.summary_inbound_success", "{mode}Selesai: {success} inbound sukses.", map[string]any{
 		"mode":    "",
 		"success": len(batchReq.Movements),
 	})

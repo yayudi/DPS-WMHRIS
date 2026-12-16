@@ -345,3 +345,60 @@ func TestLocalizationRepository_IncrementVersion(t *testing.T) {
 	}
 }
 
+func TestLocalizationRepository_GetCachedEntry(t *testing.T) {
+	db, _ := createTestDB(t)
+	defer db.Close()
+
+	repo := sys_mysql.NewLocalizationRepository(db)
+
+	// 1. Cold cache miss
+	if val, ver, found, cached := repo.GetCachedEntry("en-US", "common.btn.save"); cached || found || ver != 0 || val != "" {
+		t.Fatalf("expected cold cache miss, got val=%q ver=%d found=%v cached=%v", val, ver, found, cached)
+	}
+
+	repo.SetCachedDictionary(&domain.LocalizationDictionary{
+		Locale:  "en-US",
+		Version: 100002,
+		Entries: map[string]string{
+			"common.btn.save": "Save",
+		},
+	})
+
+	// 2. Warm cache hit for existing key
+	val, ver, found, cached := repo.GetCachedEntry("en-US", "common.btn.save")
+	if !cached || !found || ver != 100002 || val != "Save" {
+		t.Fatalf("expected hit ('Save', 100002, true, true), got val=%q ver=%d found=%v cached=%v", val, ver, found, cached)
+	}
+
+	// 3. Warm cache hit for missing key (dict cached, entry absent)
+	val, ver, found, cached = repo.GetCachedEntry("en-US", "nonexistent.key")
+	if !cached || found || ver != 100002 || val != "" {
+		t.Fatalf("expected cached miss ('', 100002, false, true), got val=%q ver=%d found=%v cached=%v", val, ver, found, cached)
+	}
+}
+
+func BenchmarkLocalizationLookup_HotPath(b *testing.B) {
+	db, _ := createTestDB(&testing.T{})
+	defer db.Close()
+
+	repo := sys_mysql.NewLocalizationRepository(db)
+	entries := make(map[string]string, 2500)
+	for i := 0; i < 2500; i++ {
+		entries[fmt.Sprintf("module.key_%d", i)] = fmt.Sprintf("Translated Value %d", i)
+	}
+	repo.SetCachedDictionary(&domain.LocalizationDictionary{
+		Locale:  "en-US",
+		Version: 100002,
+		Entries: entries,
+	})
+
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		val, ver, found, cached := repo.GetCachedEntry("en-US", "module.key_1234")
+		if !cached || !found || ver != 100002 || val == "" {
+			b.Fatalf("unexpected miss in hot-path benchmark")
+		}
+	}
+}
+

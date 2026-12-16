@@ -129,7 +129,10 @@ func ParseAttendanceCSV(r io.Reader, thresholds map[string]int) (map[string]*Use
 			if errors.Is(err, io.EOF) {
 				return nil, apperror.Validation("hris.attendance.err_read_headers", "Gagal membaca header CSV absensi")
 			}
-			return nil, apperror.Validation("hris.attendance.err_skip_line", fmt.Sprintf("Error skipping line %d: %v", i+1, err))
+			return nil, apperror.Validation("hris.attendance.err_skip_line", fmt.Sprintf("Error skipping line %d: %v", i+1, err), map[string]any{
+				"line":  i + 1,
+				"error": err.Error(),
+			})
 		}
 	}
 

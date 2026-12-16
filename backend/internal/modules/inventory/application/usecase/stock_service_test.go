@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	catalog_dto "github.com/dps-wmhris/backend/internal/modules/catalog/application/dto"
@@ -14,7 +15,9 @@ import (
 	"github.com/dps-wmhris/backend/internal/modules/inventory/domain"
 	inventory_port "github.com/dps-wmhris/backend/internal/modules/inventory/port"
 	"github.com/dps-wmhris/backend/internal/shared/apperror"
+	"github.com/dps-wmhris/backend/internal/shared/i18n"
 	"github.com/dps-wmhris/backend/internal/shared/kernel"
+	"github.com/dps-wmhris/backend/internal/shared/utils"
 	"github.com/xuri/excelize/v2"
 )
 
@@ -266,5 +269,103 @@ func TestStockQueryService_GetStockBalances(t *testing.T) {
 	got, err := svc.GetStockBalances(context.Background(), nil, nil)
 	if err != nil || len(got) != 1 || got[0].AvailableQuantity != 7 {
 		t.Fatalf("unexpected balances: %+v err=%v", got, err)
+	}
+}
+
+func TestStockUseCase_LocalizedTemplatesAndImportErrors(t *testing.T) {
+	mockEN := map[string]string{
+		"common.label.dry_run_prefix":         "[DRY RUN] ",
+		"wms.stock.template_col_location":     "Location",
+		"wms.stock.template_sheet_adjustment": "Stock Input",
+		"wms.stock.template_sheet_inbound":    "Inbound Stock",
+		"wms.stock.template_val_loc_title":    "Invalid Location",
+		"wms.stock.template_val_loc_msg":      "Please select a valid location from the dropdown list.",
+		"wms.stock.err_row_loc_invalid":       "Row {line}: Location '{loc}' is invalid",
+		"wms.stock.err_validation_failed":     "Found {count} validation errors:\n{errors}",
+		"wms.stock.summary_movement_success":  "{mode}Finished: {success} movements successful.",
+	}
+	i18n.RegisterLookupHook(func(_ context.Context, locale, key string) (string, bool) {
+		if locale == "en-US" {
+			v, ok := mockEN[key]
+			return v, ok
+		}
+		return "", false
+	})
+	t.Cleanup(func() { i18n.RegisterLookupHook(nil) })
+
+	ctxEN := context.WithValue(context.Background(), i18n.LocaleContextKey, "en-US")
+	locRepo := &mockLocRepo7BList{
+		locations: []domain.Location{{ImmutableEntity: kernel.ImmutableEntity{ID: 10}, Code: "LOC-1"}},
+	}
+	prodRepo := &mockProductRepo7B{
+		bySKU: map[string]catalog_dto.ProductDetailResponse{"SKU-1": {ID: 1, SKU: "SKU-1"}},
+	}
+	stockRepo := &mockStockRepo7B{stocks: map[stockKey7B]*domain.StockLocation{}}
+	uc := usecase.NewStockUseCase(&mockTxManager{}, stockRepo, prodRepo, locRepo, &mockUserRepo7B{}, &mockEventBus{})
+
+	f, err := uc.GenerateAdjustmentTemplate(ctxEN)
+	if err != nil {
+		t.Fatalf("GenerateAdjustmentTemplate failed: %v", err)
+	}
+	defer f.Close()
+	if idx, err := f.GetSheetIndex("Stock Input"); err != nil || idx < 0 {
+		t.Fatalf("expected English sheet 'Stock Input', got idx=%d err=%v", idx, err)
+	}
+	if b1, err := f.GetCellValue("Stock Input", "B1"); err != nil || b1 != "Location" {
+		t.Fatalf("expected English adjustment header B1='Location', got %q err=%v", b1, err)
+	}
+
+	fIn, err := uc.GenerateInboundTemplate(ctxEN)
+	if err != nil {
+		t.Fatalf("GenerateInboundTemplate failed: %v", err)
+	}
+	defer fIn.Close()
+	if b1, err := fIn.GetCellValue("Inbound Stock", "B1"); err != nil || b1 != "Location" {
+		t.Fatalf("expected English inbound header B1='Location', got %q err=%v", b1, err)
+	}
+
+	fID, err := uc.GenerateAdjustmentTemplate(context.Background())
+	if err != nil {
+		t.Fatalf("GenerateAdjustmentTemplate (id-ID) failed: %v", err)
+	}
+	defer fID.Close()
+	if b1, err := fID.GetCellValue("Input Stok", "B1"); err != nil || b1 != "LT (Lokasi)" {
+		t.Fatalf("expected Indonesian adjustment header B1='LT (Lokasi)', got %q err=%v", b1, err)
+	}
+
+	// Verify dry-run prefix and localized validation errors
+	tmpBad := filepath.Join(t.TempDir(), "bad_opname.xlsx")
+	bf := excelize.NewFile()
+	_ = bf.SetSheetRow("Sheet1", "A1", &[]any{"SKU", "LT (Lokasi)", "ACTUAL"})
+	_ = bf.SetSheetRow("Sheet1", "A2", &[]any{"SKU-1", "NOPE", "5"})
+	if err := bf.SaveAs(tmpBad); err != nil {
+		t.Fatalf("failed to write bad excel: %v", err)
+	}
+	_ = bf.Close()
+
+	_, err = uc.ProcessStockImport(ctxEN, 1, tmpBad, 7, true)
+	if err == nil {
+		t.Fatalf("expected validation error for invalid location")
+	}
+	localizedErr := utils.FormatLocalizedError(ctxEN, err)
+	if !strings.Contains(localizedErr, "Row 2: Location 'NOPE' is invalid") {
+		t.Errorf("expected en-US row error, got %q", localizedErr)
+	}
+
+	tmpGood := filepath.Join(t.TempDir(), "good_opname.xlsx")
+	gf := excelize.NewFile()
+	_ = gf.SetSheetRow("Sheet1", "A1", &[]any{"SKU", "Location", "ACTUAL"})
+	_ = gf.SetSheetRow("Sheet1", "A2", &[]any{"SKU-1", "LOC-1", "5"})
+	if err := gf.SaveAs(tmpGood); err != nil {
+		t.Fatalf("failed to write good excel: %v", err)
+	}
+	_ = gf.Close()
+
+	summary, err := uc.ProcessStockImport(ctxEN, 2, tmpGood, 7, true)
+	if err != nil {
+		t.Fatalf("expected dry-run success, got %v", err)
+	}
+	if summary != "[DRY RUN] Finished: 1 movements successful." {
+		t.Errorf("unexpected en-US dry-run summary: %q", summary)
 	}
 }

@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"net/http"
+	"strings"
 	"testing"
 
 	system_dto "github.com/dps-wmhris/backend/internal/modules/system/application/dto"
@@ -147,20 +148,34 @@ func TestStorageAndFirebaseSanitization(t *testing.T) {
 		}
 	}
 
-	// Uninitialized storage client returns clear error without panic
+	// Uninitialized storage client returns structured AppError without exposing internal credentials/client details
 	prevPresign := config.R2PresignClient
+	prevClient := config.R2Client
 	config.R2PresignClient = nil
-	t.Cleanup(func() { config.R2PresignClient = prevPresign })
+	config.R2Client = nil
+	t.Cleanup(func() {
+		config.R2PresignClient = prevPresign
+		config.R2Client = prevClient
+	})
 
 	storageSvc := usecase.NewStorageService()
-	if _, _, _, err := storageSvc.GeneratePresignedUploadUrl(context.Background(), "a.png", "image/png", "main", 0); err == nil {
-		t.Fatalf("expected error when R2PresignClient is nil")
+	var appErr *apperror.AppError
+	if _, _, _, err := storageSvc.GeneratePresignedUploadUrl(context.Background(), "a.png", "image/png", "main", 0); !errors.As(err, &appErr) || appErr.I18nKey != "system.storage.err_not_configured" || appErr.HTTPStatus != http.StatusInternalServerError || appErr.Cause == nil {
+		t.Fatalf("expected structured system.storage.err_not_configured AppError when R2PresignClient is nil, got %v", err)
+	} else if strings.Contains(appErr.FallbackID, "R2") || strings.Contains(appErr.FallbackID, "S3") {
+		t.Fatalf("FallbackID must not leak internal storage implementation details: %q", appErr.FallbackID)
 	}
-	if _, _, _, err := storageSvc.GeneratePresignedUploadUrl(context.Background(), "a.png", "image/png", "main", -1); err == nil {
-		t.Fatalf("expected error for negative contentLength")
+	if _, err := storageSvc.UploadFile(context.Background(), []byte("x"), "a.png", "image/png", "exports"); !errors.As(err, &appErr) || appErr.I18nKey != "system.storage.err_not_configured" {
+		t.Fatalf("expected structured system.storage.err_not_configured AppError from UploadFile, got %v", err)
 	}
-	if _, _, _, err := storageSvc.GeneratePresignedUploadUrl(context.Background(), "a.png", "image/png", "main", (20<<20)+1); err == nil {
-		t.Fatalf("expected error for oversized contentLength")
+	if _, err := storageSvc.GeneratePresignedDownloadUrl(context.Background(), "exports/a.png"); !errors.As(err, &appErr) || appErr.I18nKey != "system.storage.err_not_configured" {
+		t.Fatalf("expected structured system.storage.err_not_configured AppError from GeneratePresignedDownloadUrl, got %v", err)
+	}
+	if _, _, _, err := storageSvc.GeneratePresignedUploadUrl(context.Background(), "a.png", "image/png", "main", -1); !errors.As(err, &appErr) || appErr.I18nKey != "errors.file_too_large" || appErr.HTTPStatus != http.StatusBadRequest {
+		t.Fatalf("expected structured errors.file_too_large AppError for negative contentLength, got %v", err)
+	}
+	if _, _, _, err := storageSvc.GeneratePresignedUploadUrl(context.Background(), "a.png", "image/png", "main", (20<<20)+1); !errors.As(err, &appErr) || appErr.I18nKey != "errors.file_too_large" || appErr.Params["max_mb"] != int64(20) {
+		t.Fatalf("expected structured errors.file_too_large AppError with max_mb=20 for oversized contentLength, got %v", err)
 	}
 
 	// Uninitialized Firebase returns nil cleanly

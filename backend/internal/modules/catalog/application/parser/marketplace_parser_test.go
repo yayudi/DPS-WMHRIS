@@ -2,7 +2,11 @@ package catalog_parser
 
 import (
 	"bytes"
+	"context"
+	"strings"
 	"testing"
+
+	"github.com/dps-wmhris/backend/internal/shared/i18n"
 )
 
 func TestParseMassProductFile_NamaPaket(t *testing.T) {
@@ -10,7 +14,7 @@ func TestParseMassProductFile_NamaPaket(t *testing.T) {
 PKG-001,Paket Bundling Super,Elektronik,150000
 `
 	reader := bytes.NewReader([]byte(csvData))
-	res, rows := ParseMassProductFile(reader, ".csv")
+	res, rows := ParseMassProductFile(context.Background(), reader, ".csv")
 
 	if !res.Success {
 		t.Fatalf("expected success, got errors: %v", res.Errors)
@@ -31,7 +35,7 @@ func TestParseMassProductFile_NamaProduk(t *testing.T) {
 PRD-001,Produk Reguler,Pakaian,75000
 `
 	reader := bytes.NewReader([]byte(csvData))
-	res, rows := ParseMassProductFile(reader, ".csv")
+	res, rows := ParseMassProductFile(context.Background(), reader, ".csv")
 
 	if !res.Success {
 		t.Fatalf("expected success, got errors: %v", res.Errors)
@@ -46,7 +50,7 @@ func TestParseMassProductFile_NumberFormatsAndValidation(t *testing.T) {
 		"PRD-ID,Format Indonesia,\"Rp. 1.250.000,50\",500,\"12,5\",\"0,75\",1.5\n" +
 		"PRD-US,Format US,\"1,250.50\",150.000,12.50,0.75,3.25\n"
 
-	res, rows := ParseMassProductFile(bytes.NewReader([]byte(csvData)), ".csv")
+	res, rows := ParseMassProductFile(context.Background(), bytes.NewReader([]byte(csvData)), ".csv")
 	if !res.Success || len(rows) != 2 {
 		t.Fatalf("expected 2 valid rows, got success=%v len=%d errors=%v", res.Success, len(rows), res.Errors)
 	}
@@ -67,7 +71,7 @@ func TestParseMassProductFile_NumberFormatsAndValidation(t *testing.T) {
 	badCSV := "SKU,Nama Produk,Harga,Berat\n" +
 		"PRD-NEG,Negatif,-5000,100\n" +
 		"PRD-TXT,TextHarga,Rp abc,100\n"
-	badRes, badRows := ParseMassProductFile(bytes.NewReader([]byte(badCSV)), ".csv")
+	badRes, badRows := ParseMassProductFile(context.Background(), bytes.NewReader([]byte(badCSV)), ".csv")
 	if badRes.Success || len(badRows) != 0 || len(badRes.Errors) != 2 {
 		t.Fatalf("expected 2 errors and 0 valid rows for bad numbers, got success=%v rows=%d errors=%v", badRes.Success, len(badRows), badRes.Errors)
 	}
@@ -79,7 +83,7 @@ func TestParseMarketplaceFile_ValidatesQtyAndDateOnly(t *testing.T) {
 		"INV-002,SKU-B,0,31/01/2026,Selesai\n" +
 		"INV-003,SKU-C,abc,31/01/2026,Selesai\n"
 
-	res, rows := ParseMarketplaceFile(bytes.NewReader([]byte(offlineCSV)), ".csv", "Offline")
+	res, rows := ParseMarketplaceFile(context.Background(), bytes.NewReader([]byte(offlineCSV)), ".csv", "Offline")
 	if res.Success {
 		t.Fatalf("expected res.Success=false due to invalid Qty rows")
 	}
@@ -91,5 +95,35 @@ func TestParseMarketplaceFile_ValidatesQtyAndDateOnly(t *testing.T) {
 	}
 	if len(res.Errors) != 2 {
 		t.Fatalf("expected 2 errors for Qty=0 and Qty=abc, got %v", res.Errors)
+	}
+}
+
+func TestParseMassProductFile_LocalizedEnglishErrors(t *testing.T) {
+	mockEN := map[string]string{
+		"common.label.price":                         "Price",
+		"master_data.product.err_parse_sku_empty":    "SKU is empty",
+		"master_data.product.err_parse_field_invalid": "Invalid {field} (\"{raw}\"): {error}",
+		"master_data.product.err_parse_negative_number": "numeric value cannot be negative",
+	}
+	i18n.RegisterLookupHook(func(_ context.Context, locale, key string) (string, bool) {
+		if locale == "en-US" {
+			v, ok := mockEN[key]
+			return v, ok
+		}
+		return "", false
+	})
+	t.Cleanup(func() { i18n.RegisterLookupHook(nil) })
+
+	ctxEN := context.WithValue(context.Background(), i18n.LocaleContextKey, "en-US")
+	csvData := "SKU,Nama Produk,Harga\n,No SKU,1000\nPRD-NEG,Neg,-50\n"
+	res, _ := ParseMassProductFile(ctxEN, bytes.NewReader([]byte(csvData)), ".csv")
+	if res.Success || len(res.Errors) != 2 {
+		t.Fatalf("expected 2 errors, got success=%v errors=%v", res.Success, res.Errors)
+	}
+	if res.Errors[0].Message != "SKU is empty" {
+		t.Errorf("expected English empty SKU error, got %q", res.Errors[0].Message)
+	}
+	if !strings.Contains(res.Errors[1].Message, "Invalid Price") || !strings.Contains(res.Errors[1].Message, "numeric value cannot be negative") {
+		t.Errorf("expected English negative price error, got %q", res.Errors[1].Message)
 	}
 }

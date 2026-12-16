@@ -36,12 +36,7 @@ func NewLocalizationService(repo port.LocalizationRepository, txManager database
 	}
 
 	i18n.RegisterLookupHook(func(ctx context.Context, locale, fullKey string) (string, bool) {
-		dict, err := svc.GetMergedDictionary(ctx, locale)
-		if err != nil || dict == nil {
-			return "", false
-		}
-		val, ok := dict.Entries[fullKey]
-		return val, ok
+		return svc.lookupKey(ctx, locale, fullKey)
 	})
 
 	return svc
@@ -68,13 +63,12 @@ func (s *localizationServiceImpl) GetAvailableLocales(ctx context.Context) ([]sy
 	return result, nil
 }
 
-func (s *localizationServiceImpl) GetMergedDictionary(ctx context.Context, localeCode string) (*domain.LocalizationDictionary, error) {
-	// 1. Resolve dynamic baseline locale
+func (s *localizationServiceImpl) resolveTargetLocaleAndVersion(ctx context.Context, localeCode string) (*domain.Locale, string, uint, error) {
 	baseLoc, err := s.repo.GetDefaultLocale(ctx)
 	if err != nil || baseLoc == nil {
 		baseLoc, err = s.repo.GetLocaleByCode(ctx, "id-ID")
 		if err != nil || baseLoc == nil {
-			return nil, fmt.Errorf("default locale not found in database: %v", err)
+			return nil, "", 0, fmt.Errorf("default locale not found in database: %v", err)
 		}
 	}
 
@@ -86,7 +80,7 @@ func (s *localizationServiceImpl) GetMergedDictionary(ctx context.Context, local
 	if localeCode != baseLoc.Code {
 		loc, err := s.repo.GetLocaleByCode(ctx, localeCode)
 		if err != nil {
-			return nil, err
+			return nil, "", 0, err
 		}
 		if loc != nil && loc.IsActive {
 			targetLoc = loc
@@ -99,6 +93,36 @@ func (s *localizationServiceImpl) GetMergedDictionary(ctx context.Context, local
 	effectiveVersion := baseLoc.Version
 	if localeCode != baseLoc.Code {
 		effectiveVersion = (baseLoc.Version * 100000) + targetLoc.Version
+	}
+
+	return baseLoc, localeCode, effectiveVersion, nil
+}
+
+// lookupKey resolves a single translation key in O(1) via GetCachedEntry when cache is warm and version-coherent,
+// falling back to GetMergedDictionary only on cold cache or version invalidation.
+func (s *localizationServiceImpl) lookupKey(ctx context.Context, localeCode, fullKey string) (string, bool) {
+	_, resolvedLocale, effectiveVersion, err := s.resolveTargetLocaleAndVersion(ctx, localeCode)
+	if err != nil {
+		return "", false
+	}
+
+	if val, version, entryFound, dictCached := s.repo.GetCachedEntry(resolvedLocale, fullKey); dictCached && version == effectiveVersion {
+		return val, entryFound
+	}
+
+	dict, err := s.GetMergedDictionary(ctx, resolvedLocale)
+	if err != nil || dict == nil {
+		return "", false
+	}
+	val, ok := dict.Entries[fullKey]
+	return val, ok
+}
+
+func (s *localizationServiceImpl) GetMergedDictionary(ctx context.Context, localeCode string) (*domain.LocalizationDictionary, error) {
+	// 1. Resolve dynamic baseline locale and composite cache version
+	baseLoc, localeCode, effectiveVersion, err := s.resolveTargetLocaleAndVersion(ctx, localeCode)
+	if err != nil {
+		return nil, err
 	}
 
 	// 2. Check in-memory cache with composite version coherence check (Fast Path)

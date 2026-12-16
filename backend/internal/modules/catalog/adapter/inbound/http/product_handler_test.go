@@ -12,6 +12,7 @@ import (
 	catalog_http "github.com/dps-wmhris/backend/internal/modules/catalog/adapter/inbound/http"
 	catalog_dto "github.com/dps-wmhris/backend/internal/modules/catalog/application/dto"
 	"github.com/dps-wmhris/backend/internal/modules/catalog/domain"
+	"github.com/dps-wmhris/backend/internal/shared/i18n"
 	"github.com/gin-gonic/gin"
 )
 
@@ -307,6 +308,67 @@ func TestSearchProducts_ExcludeMediaIDParam(t *testing.T) {
 			}
 			if capturedExcludeMediaID != tc.wantExcludeMediaID {
 				t.Fatalf("expected excludeMediaID=%d, got %d", tc.wantExcludeMediaID, capturedExcludeMediaID)
+			}
+		})
+	}
+}
+
+func TestProductHandler_LocalizedListMessages(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	mockDict := map[string]map[string]string{
+		"id-ID": {
+			"master_data.product.fetch_success": "Berhasil mengambil data produk.",
+			"master_data.package.fetch_success": "Berhasil mengambil data paket.",
+		},
+		"en-US": {
+			"master_data.product.fetch_success": "Product data retrieved successfully.",
+			"master_data.package.fetch_success": "Packages retrieved successfully.",
+		},
+	}
+	i18n.RegisterLookupHook(func(ctx context.Context, locale, fullKey string) (string, bool) {
+		val, ok := mockDict[locale][fullKey]
+		return val, ok
+	})
+	t.Cleanup(func() { i18n.RegisterLookupHook(nil) })
+
+	mockUC := &mockProductUseCase{
+		getProductsWithFiltersFunc: func(ctx context.Context, filters catalog_dto.ProductFilterRequest) ([]catalog_dto.ProductDetailResponse, int, error) {
+			return []catalog_dto.ProductDetailResponse{}, 0, nil
+		},
+	}
+
+	r := setupRouter(mockUC)
+
+	tests := []struct {
+		name    string
+		path    string
+		locale  string
+		wantMsg string
+	}{
+		{name: "GetProducts id-ID", path: "/products", locale: "id-ID", wantMsg: "Berhasil mengambil data produk."},
+		{name: "GetProducts en-US", path: "/products", locale: "en-US", wantMsg: "Product data retrieved successfully."},
+		{name: "GetPackages id-ID", path: "/packages", locale: "id-ID", wantMsg: "Berhasil mengambil data paket."},
+		{name: "GetPackages en-US", path: "/packages", locale: "en-US", wantMsg: "Packages retrieved successfully."},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			req, _ := http.NewRequest(http.MethodGet, tc.path, nil)
+			req = req.WithContext(i18n.WithLocale(req.Context(), tc.locale))
+			w := httptest.NewRecorder()
+			r.ServeHTTP(w, req)
+
+			if w.Code != http.StatusOK {
+				t.Fatalf("expected 200, got %d: %s", w.Code, w.Body.String())
+			}
+
+			var resp APIResponse
+			if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil {
+				t.Fatalf("failed to parse json: %v", err)
+			}
+			if resp.Message != tc.wantMsg {
+				t.Errorf("expected localized message %q, got %q", tc.wantMsg, resp.Message)
 			}
 		})
 	}

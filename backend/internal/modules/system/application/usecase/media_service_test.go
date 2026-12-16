@@ -15,6 +15,7 @@ import (
 	"github.com/dps-wmhris/backend/internal/modules/system/application/usecase"
 	"github.com/dps-wmhris/backend/internal/modules/system/domain"
 	"github.com/dps-wmhris/backend/internal/shared/config"
+	"github.com/dps-wmhris/backend/internal/shared/i18n"
 	"github.com/dps-wmhris/backend/internal/shared/kernel"
 	"github.com/dps-wmhris/backend/internal/shared/utils"
 	"github.com/go-sql-driver/mysql"
@@ -221,13 +222,37 @@ func TestMediaService_SaveMediaBatch_AndTemplateNoHardcode(t *testing.T) {
 	config.AppConfig.R2PublicURL = "https://cdn.example.test"
 	t.Cleanup(func() { config.AppConfig.R2PublicURL = prevR2 })
 
-	f := svc.GenerateBulkLinkTemplate()
+	f := svc.GenerateBulkLinkTemplate(context.Background())
 	val, _ := f.GetCellValue("Template Tautkan Media", "B2")
 	if strings.Contains(val, "dpvindonesia.com") {
 		t.Fatalf("hardcoded domain leaked into bulk link template: %s", val)
 	}
 	if !strings.HasPrefix(val, "https://cdn.example.test/") {
 		t.Fatalf("expected template sample URL to use R2PublicURL, got %s", val)
+	}
+
+	// Verify en-US localization for bulk link template sheet name and SSRF errors
+	i18n.RegisterLookupHook(func(_ context.Context, locale, key string) (string, bool) {
+		if locale != "en-US" {
+			return "", false
+		}
+		switch key {
+		case "settings.media.template_sheet_name":
+			return "Bulk Link Media Template", true
+		case "settings.media.err_url_internal_host_blocked":
+			return "Access to internal host is not allowed", true
+		}
+		return "", false
+	})
+	t.Cleanup(func() { i18n.RegisterLookupHook(nil) })
+
+	ctxEN := context.WithValue(context.Background(), i18n.LocaleContextKey, "en-US")
+	fEN := svc.GenerateBulkLinkTemplate(ctxEN)
+	if idx, err := fEN.GetSheetIndex("Bulk Link Media Template"); err != nil || idx < 0 {
+		t.Fatalf("expected English sheet 'Bulk Link Media Template', got idx=%d err=%v", idx, err)
+	}
+	if _, err := usecase.ValidateExternalImageURL(ctxEN, "http://localhost:8080/admin"); err == nil || err.Error() != "Access to internal host is not allowed" {
+		t.Fatalf("expected localized en-US SSRF error, got %v", err)
 	}
 }
 

@@ -28,6 +28,7 @@ type SeedEntry struct {
 func main() {
 	checkOnly := flag.Bool("check", false, "Audit parity and scan codebase for missing translation keys without modifying database")
 	auditDry := flag.Bool("audit-dry", false, "Audit unused/orphan keys and duplicate translation pairs across modules")
+	failOnOrphans := flag.Bool("fail-on-orphans", false, "Fail audit with non-zero exit code when unreferenced/orphan keys exist in seed JSON")
 	purgeOrphans := flag.Bool("purge-orphans", false, "Purge unreferenced orphan keys from seed JSON and frontend dictionaries")
 	syncFe := flag.Bool("sync-fe", false, "Deterministically sort seed JSON and auto-generate frontend defaultDictionaries.ts")
 	pruneDB := flag.Bool("prune", false, "Delete obsolete keys from database that are no longer present in seed JSON")
@@ -68,7 +69,8 @@ func main() {
 
 	// Purge unreferenced orphan keys if requested
 	if *purgeOrphans {
-		orphans := runParityAndCodeAudit(entries, true)
+		report := runParityAndCodeAudit(entries, true, false)
+		orphans := report.orphanKeys
 		if len(orphans) > 0 {
 			orphanMap := make(map[string]bool, len(orphans))
 			for _, k := range orphans {
@@ -90,11 +92,14 @@ func main() {
 		} else {
 			log.Println("[PURGE] Zero orphan keys found. Nothing to purge.")
 		}
-		if *checkOnly || *auditDry {
+		if *checkOnly || *auditDry || *failOnOrphans {
 			log.Println("\n=====================================================")
 			log.Println("  POST-PURGE VERIFICATION AUDIT")
 			log.Println("=====================================================")
-			runParityAndCodeAudit(entries, *auditDry)
+			postReport := runParityAndCodeAudit(entries, *auditDry || *failOnOrphans, *failOnOrphans)
+			if postReport.hasFailure {
+				os.Exit(1)
+			}
 			return
 		}
 		if !*pruneDB && *targetLocale == "" && !*dryRun {
@@ -102,9 +107,12 @@ func main() {
 		}
 	}
 
-	// If audit mode requested, run parity, codebase, and optional DRY scan then return
-	if *checkOnly || *auditDry {
-		runParityAndCodeAudit(entries, *auditDry)
+	// If audit mode requested, run parity, codebase, and optional DRY scan then exit non-zero on P0 failure
+	if *checkOnly || *auditDry || *failOnOrphans {
+		report := runParityAndCodeAudit(entries, *auditDry || *failOnOrphans, *failOnOrphans)
+		if report.hasFailure {
+			os.Exit(1)
+		}
 		return
 	}
 
@@ -356,41 +364,82 @@ func resolveFrontendDictPath() string {
 	return filepath.Join("frontend", "src", "core", "domain", "defaultDictionaries.ts")
 }
 
-func syncFrontendDictionaries(seedPath string, entries []SeedEntry) error {
-	sort.Slice(entries, func(i, j int) bool {
-		if entries[i].Module != entries[j].Module {
-			return entries[i].Module < entries[j].Module
+type auditReport struct {
+	hasFailure bool
+	orphanKeys []string
+}
+
+var (
+	placeholderRegex = regexp.MustCompile(`\{([a-zA-Z0-9_]+)\}`)
+	nonI18nExts      = []string{
+		".xlsx", ".xls", ".csv", ".json", ".png", ".jpg", ".jpeg", ".webp",
+		".pdf", ".zip", ".go", ".ts", ".vue", ".svg", ".html", ".css", ".env", ".sql", ".log", ".txt",
+	}
+)
+
+func extractSortedPlaceholders(val string) []string {
+	matches := placeholderRegex.FindAllStringSubmatch(val, -1)
+	if len(matches) == 0 {
+		return nil
+	}
+	seen := make(map[string]bool, len(matches))
+	out := make([]string, 0, len(matches))
+	for _, m := range matches {
+		if len(m) > 1 && !seen[m[1]] {
+			seen[m[1]] = true
+			out = append(out, m[1])
 		}
-		return entries[i].Key < entries[j].Key
-	})
-
-	seedBytes, err := encodeJSONUnescaped(entries)
-	if err != nil {
-		return fmt.Errorf("encode seed JSON: %w", err)
 	}
-	if err := os.WriteFile(seedPath, seedBytes, 0644); err != nil {
-		return fmt.Errorf("write seed JSON: %w", err)
-	}
-	log.Printf("[SYNC-FE] Sorted and formatted master SSoT: %s (%d entries)\n", seedPath, len(entries))
+	sort.Strings(out)
+	return out
+}
 
+func stringSlicesEqual(a, b []string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
+}
+
+func isNonI18nDotLiteral(candidate string) bool {
+	lower := strings.ToLower(strings.TrimSpace(candidate))
+	if lower == "" || strings.HasSuffix(lower, ".") || strings.Contains(lower, "://") {
+		return true
+	}
+	for _, ext := range nonI18nExts {
+		if strings.HasSuffix(lower, ext) {
+			return true
+		}
+	}
+	return false
+}
+
+func renderFrontendDictionaries(entries []SeedEntry) (string, error) {
 	idDict := make(map[string]string, len(entries))
 	enDict := make(map[string]string, len(entries))
 	for _, item := range entries {
 		fullKey := strings.TrimSpace(item.Module) + "." + strings.TrimSpace(item.Key)
+		if _, exists := idDict[fullKey]; exists {
+			return "", fmt.Errorf("duplicate (module, key) entry detected in seed JSON: %s", fullKey)
+		}
 		idDict[fullKey] = item.Translations["id-ID"]
 		enDict[fullKey] = item.Translations["en-US"]
 	}
 
 	idBytes, err := encodeJSONUnescaped(idDict)
 	if err != nil {
-		return fmt.Errorf("encode id-ID dict: %w", err)
+		return "", fmt.Errorf("encode id-ID dict: %w", err)
 	}
 	enBytes, err := encodeJSONUnescaped(enDict)
 	if err != nil {
-		return fmt.Errorf("encode en-US dict: %w", err)
+		return "", fmt.Errorf("encode en-US dict: %w", err)
 	}
 
-	dictPath := resolveFrontendDictPath()
 	content := fmt.Sprintf(`/**
  * Baseline Default Dictionaries for DPS-WMHRIS (id-ID and en-US).
  * Generated automatically from backend/scripts/data/translations_seed.json.
@@ -411,11 +460,36 @@ export function getBaselineDictionary(locale: string): Record<string, string> {
   return { ...DEFAULT_ID_DICTIONARY }
 }
 `,
-		len(entries),
+		len(idDict),
 		strings.TrimSpace(string(idBytes)),
 		strings.TrimSpace(string(enBytes)),
 	)
+	return content, nil
+}
 
+func syncFrontendDictionaries(seedPath string, entries []SeedEntry) error {
+	content, err := renderFrontendDictionaries(entries)
+	if err != nil {
+		return err
+	}
+
+	sort.Slice(entries, func(i, j int) bool {
+		if entries[i].Module != entries[j].Module {
+			return entries[i].Module < entries[j].Module
+		}
+		return entries[i].Key < entries[j].Key
+	})
+
+	seedBytes, err := encodeJSONUnescaped(entries)
+	if err != nil {
+		return fmt.Errorf("encode seed JSON: %w", err)
+	}
+	if err := os.WriteFile(seedPath, seedBytes, 0644); err != nil {
+		return fmt.Errorf("write seed JSON: %w", err)
+	}
+	log.Printf("[SYNC-FE] Sorted and formatted master SSoT: %s (%d entries)\n", seedPath, len(entries))
+
+	dictPath := resolveFrontendDictPath()
 	if err := os.WriteFile(dictPath, []byte(content), 0644); err != nil {
 		return fmt.Errorf("write frontend defaultDictionaries.ts: %w", err)
 	}
@@ -423,17 +497,25 @@ export function getBaselineDictionary(locale: string): Record<string, string> {
 	return nil
 }
 
-func runParityAndCodeAudit(entries []SeedEntry, includeDryAudit bool) []string {
+func runParityAndCodeAudit(entries []SeedEntry, includeDryAudit bool, failOnOrphans bool) auditReport {
 	log.Println("-----------------------------------------------------")
-	log.Println("  AUDIT 1: Parity Check in Seed JSON (id-ID vs en-US)")
+	log.Println("  AUDIT 1: Parity & Integrity Check in Seed JSON (id-ID vs en-US)")
 	log.Println("-----------------------------------------------------")
 
-	masterKeys := make(map[string]bool)
+	masterKeys := make(map[string]bool, len(entries))
+	seenCounts := make(map[string]int, len(entries))
+	duplicateKeys := 0
 	missingInEn := 0
 	missingInId := 0
+	paramMismatch := 0
 
 	for _, e := range entries {
 		fullKey := fmt.Sprintf("%s.%s", strings.TrimSpace(e.Module), strings.TrimSpace(e.Key))
+		seenCounts[fullKey]++
+		if seenCounts[fullKey] == 2 {
+			log.Printf("  [DUPLICATE KEY] Key: %s\n", fullKey)
+			duplicateKeys++
+		}
 		masterKeys[fullKey] = true
 
 		idVal := strings.TrimSpace(e.Translations["id-ID"])
@@ -447,24 +529,35 @@ func runParityAndCodeAudit(entries []SeedEntry, includeDryAudit bool) []string {
 			log.Printf("  [MISSING en-US] Key: %s\n", fullKey)
 			missingInEn++
 		}
+		if idVal != "" && enVal != "" {
+			idParams := extractSortedPlaceholders(idVal)
+			enParams := extractSortedPlaceholders(enVal)
+			if !stringSlicesEqual(idParams, enParams) {
+				log.Printf("  [PARAM MISMATCH] Key: %s (id-ID=%v, en-US=%v)\n", fullKey, idParams, enParams)
+				paramMismatch++
+			}
+		}
 	}
 
-	log.Printf("  Total Seed Entries: %d\n", len(entries))
-	log.Printf("  Missing in id-ID : %d\n", missingInId)
-	log.Printf("  Missing in en-US : %d\n", missingInEn)
+	log.Printf("  Total Seed Entries     : %d (unique: %d)\n", len(entries), len(masterKeys))
+	log.Printf("  Duplicate Keys         : %d\n", duplicateKeys)
+	log.Printf("  Missing in id-ID       : %d\n", missingInId)
+	log.Printf("  Missing in en-US       : %d\n", missingInEn)
+	log.Printf("  Placeholder Mismatches : %d\n", paramMismatch)
 
 	log.Println("-----------------------------------------------------")
-	log.Println("  AUDIT 2: Codebase Translation Key Scan")
+	log.Println("  AUDIT 2: Codebase Translation Key & Raw Leak Scan")
 	log.Println("-----------------------------------------------------")
 
-	frontendRegex := regexp.MustCompile(`(?:\$t|\bt|getTranslation)\(\s*['"]([a-z_0-9]+\.[a-zA-Z0-9_.-]+)['"]`)
-	backendRegex := regexp.MustCompile(`(?:i18n\.T|TranslateByLocale|LocalizedError|LocalizedSuccess|apperror\.(?:New|NotFound|Conflict|Validation|Forbidden|Unauthorized|Internal|Wrap))\([^)]*?["']([a-z_0-9]+\.[a-zA-Z0-9_.-]+)["']`)
+	frontendRegex := regexp.MustCompile(`(?:(?:\$t|\btp|\bt|getTranslation)\(\s*|\btitleKey:\s*)['"]([a-z_][a-z_0-9]*\.[a-zA-Z0-9_.-]+)['"]`)
+	backendRegex := regexp.MustCompile(`(?:i18n\.T(?:Fallback|Plural|PluralFallback)?|Translate(?:Plural)?ByLocale|LocalizedError|LocalizedSuccess|localizedValidationError|ErrorResponse|SuccessResponse|JobCreatedResponse|apperror\.(?:New|NotFound|Conflict|Validation|Forbidden|Unauthorized|Internal|Wrap))\([^)]*?["']([a-z_][a-z_0-9]*\.[a-zA-Z0-9_.-]+)["']`)
+	rawMessageKeyRegex := regexp.MustCompile(`"message"\s*:\s*"([a-z_][a-z_0-9]*\.[a-zA-Z0-9_.-]+)"`)
 	literalKeyRegex := regexp.MustCompile(`['"]([a-z_]+\.[a-zA-Z0-9_.-]+)['"]`)
 	hardcodedResponseRegex := regexp.MustCompile(`(?:SuccessResponse|JobCreatedResponse)\([^,]+,\s*[^,]+,\s*"([^"]+)"`)
 	setLocalizedHeadersRegex := regexp.MustCompile(`SetLocalizedHeaders\([^)]*?\[\]string\s*\{([^}]*)\}`)
 	sliceStringLiteralRegex := regexp.MustCompile(`["']([a-z_0-9]+\.[a-zA-Z0-9_.-]+)["']`)
 	upperErrorCodeRegex := regexp.MustCompile(`"([A-Z][A-Z0-9_]{2,})"`)
-	feTemplatePrefixRegex := regexp.MustCompile("(?:\\$t|\\bt|getTranslation)\\(\\s*\\x60([a-z_0-9]+\\.[a-zA-Z0-9_.-]+?)\\$\\{")
+	feTemplatePrefixRegex := regexp.MustCompile("(?:\\$t|\\btp|\\bt|getTranslation)\\(\\s*\\x60([a-z_0-9]+\\.[a-zA-Z0-9_.-]+?)\\$\\{")
 
 	foundKeys := make(map[string][]string) // key -> []fileNames
 	allReferencedLiterals := make(map[string]bool)
@@ -473,6 +566,7 @@ func runParityAndCodeAudit(entries []SeedEntry, includeDryAudit bool) []string {
 		"common.day.":            true,
 	}
 	var hardcodedResponses []string
+	rawMessageLeaks := 0
 
 	scanDirs := []struct {
 		path  string
@@ -532,12 +626,23 @@ func runParityAndCodeAudit(entries []SeedEntry, includeDryAudit bool) []string {
 			for _, m := range matches {
 				if len(m) > 1 {
 					k := m[1]
+					if isNonI18nDotLiteral(k) {
+						continue
+					}
 					foundKeys[k] = append(foundKeys[k], filepath.Base(path))
 					allReferencedLiterals[k] = true
 				}
 			}
 
 			if strings.HasSuffix(info.Name(), ".go") {
+				// Detect raw dot-key literals written directly into c.JSON / RawResponse "message" fields
+				for _, rm := range rawMessageKeyRegex.FindAllStringSubmatch(text, -1) {
+					if len(rm) > 1 && !isNonI18nDotLiteral(rm[1]) {
+						rawMessageLeaks++
+						log.Printf("  [RAW JSON KEY LEAK] '%s' in %s (wrap with i18n.T)\n", rm[1], filepath.Base(path))
+					}
+				}
+
 				// Map uppercase error code literals to errors.<lowercase> keys resolved dynamically by i18n.TranslateErrorCode
 				for _, cm := range upperErrorCodeRegex.FindAllStringSubmatch(text, -1) {
 					if len(cm) > 1 {
@@ -609,8 +714,39 @@ func runParityAndCodeAudit(entries []SeedEntry, includeDryAudit bool) []string {
 		}
 	}
 
-	log.Printf("  Total Unique Keys in Codebase: %d\n", len(foundKeys))
-	log.Printf("  Keys Missing from Seed JSON : %d\n", missingFromSeed)
+	log.Printf("  Total Unique Keys in Codebase : %d\n", len(foundKeys))
+	log.Printf("  Keys Missing from Seed JSON   : %d\n", missingFromSeed)
+	log.Printf("  Raw JSON Message Key Leaks    : %d\n", rawMessageLeaks)
+
+	// AUDIT 2B: Frontend Baseline Dictionary Sync Drift Check
+	log.Println("-----------------------------------------------------")
+	log.Println("  AUDIT 2B: Frontend defaultDictionaries.ts Drift Check")
+	log.Println("-----------------------------------------------------")
+	feDictDrift := false
+	dictPath := resolveFrontendDictPath()
+	if diskBytes, readErr := os.ReadFile(dictPath); readErr != nil {
+		log.Printf("  [FE DICT DRIFT] Failed to read %s: %v\n", dictPath, readErr)
+		feDictDrift = true
+	} else if duplicateKeys == 0 {
+		expectedContent, renderErr := renderFrontendDictionaries(entries)
+		if renderErr != nil {
+			log.Printf("  [FE DICT DRIFT] Failed to render expected dictionary: %v\n", renderErr)
+			feDictDrift = true
+		} else {
+			normDisk := strings.ReplaceAll(string(diskBytes), "\r\n", "\n")
+			normExpected := strings.ReplaceAll(expectedContent, "\r\n", "\n")
+			if normDisk != normExpected {
+				log.Printf("  [FE DICT DRIFT] %s is out of sync with translations_seed.json.\n", dictPath)
+				log.Println("  [HINT] Run: cd backend; go run scripts/seed_localization.go -sync-fe")
+				feDictDrift = true
+			} else {
+				log.Printf("  Frontend dictionary is 100%% synchronized (%s).\n", filepath.Base(dictPath))
+			}
+		}
+	} else {
+		log.Println("  [FE DICT DRIFT] Skipped rendering due to duplicate keys in seed JSON (fix duplicates first).")
+		feDictDrift = true
+	}
 
 	var orphanKeys []string
 	if includeDryAudit {
@@ -687,10 +823,15 @@ func runParityAndCodeAudit(entries []SeedEntry, includeDryAudit bool) []string {
 		}
 	}
 
-	if missingInEn == 0 && missingInId == 0 && missingFromSeed == 0 {
-		log.Println("[AUDIT RESULT] 100% PARITY & ZERO UNREGISTERED KEYS! All good.")
+	orphanFailure := failOnOrphans && len(orphanKeys) > 0
+	hasFailure := duplicateKeys > 0 || missingInId > 0 || missingInEn > 0 || paramMismatch > 0 || missingFromSeed > 0 || rawMessageLeaks > 0 || feDictDrift || orphanFailure
+	if !hasFailure {
+		log.Println("[AUDIT RESULT] PASS — 100% parity, 0 duplicates, 0 unregistered keys, 0 raw leaks, 0 FE drift.")
 	} else {
-		log.Println("[AUDIT RESULT] Action items found above. Please review and update dictionary.")
+		log.Println("[AUDIT RESULT] FAILED — P0 localization violations detected above. Fix before merging/deploying.")
 	}
-	return orphanKeys
+	return auditReport{
+		hasFailure: hasFailure,
+		orphanKeys: orphanKeys,
+	}
 }

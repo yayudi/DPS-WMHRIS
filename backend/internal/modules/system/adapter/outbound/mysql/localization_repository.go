@@ -270,6 +270,18 @@ func (r *localizationRepositoryImpl) GetCachedDictionary(localeCode string) (*do
 	}, true
 }
 
+// GetCachedEntry performs an O(1) read-only lookup for a single translation key without cloning the dictionary map.
+func (r *localizationRepositoryImpl) GetCachedEntry(localeCode, fullKey string) (string, uint, bool, bool) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	dict, exists := r.cache[localeCode]
+	if !exists || dict == nil {
+		return "", 0, false, false
+	}
+	val, found := dict.Entries[fullKey]
+	return val, dict.Version, found, true
+}
+
 func (r *localizationRepositoryImpl) SetCachedDictionary(dict *domain.LocalizationDictionary) {
 	if dict == nil {
 		return

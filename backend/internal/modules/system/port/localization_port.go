@@ -18,6 +18,7 @@ type LocalizationRepository interface {
 	UpsertTranslations(ctx context.Context, localeCode string, items []domain.TranslationItem) error
 	IncrementVersion(ctx context.Context, localeCode string) (uint, error)
 	GetCachedDictionary(localeCode string) (*domain.LocalizationDictionary, bool)
+	GetCachedEntry(localeCode, fullKey string) (val string, version uint, entryFound bool, dictCached bool)
 	SetCachedDictionary(dict *domain.LocalizationDictionary)
 	InvalidateCache(localeCode string)
 }

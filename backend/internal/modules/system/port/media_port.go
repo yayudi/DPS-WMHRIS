@@ -43,5 +43,5 @@ type MediaService interface {
 	UpdateMediaTags(ctx context.Context, mediaID int, tags []string) error
 	UpdateMediaTitle(ctx context.Context, mediaID int, title string) error
 	ProcessMediaLinkImport(ctx context.Context, filePath string, userID int) (string, error)
-	GenerateBulkLinkTemplate() *excelize.File
+	GenerateBulkLinkTemplate(ctx context.Context) *excelize.File
 }

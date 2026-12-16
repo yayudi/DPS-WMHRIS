@@ -93,5 +93,62 @@ func TestI18n_ContextAndTranslation(t *testing.T) {
 	if unknownErr != "Pesan default" {
 		t.Errorf("expected fallback message, got: %s", unknownErr)
 	}
+
+	// Test TranslateErrorCode: registered key-format fallbackMsg resolves directly in both locales
+	regKeyID := i18n.TranslateErrorCode(ctxID, "id-ID", "BAD_REQUEST", "errors.forbidden")
+	if regKeyID != "Anda tidak memiliki akses ke fitur ini" {
+		t.Errorf("expected resolved registered key for id-ID, got: %s", regKeyID)
+	}
+	regKeyEN := i18n.TranslateErrorCode(ctxEN, "en-US", "BAD_REQUEST", "errors.forbidden")
+	if regKeyEN != "You do not have access to this feature" {
+		t.Errorf("expected resolved registered key for en-US, got: %s", regKeyEN)
+	}
+
+	// Test TranslateErrorCode: unregistered key-format fallbackMsg falls through to errors.<codeKey> instead of leaking raw dot-key
+	unregKeyID := i18n.TranslateErrorCode(ctxID, "id-ID", "BAD_REQUEST", "settings.media.unregistered_key")
+	if unregKeyID != "Format permintaan tidak valid" {
+		t.Errorf("expected errors.bad_request fallback for id-ID on missing key, got: %s", unregKeyID)
+	}
+	unregKeyEN := i18n.TranslateErrorCode(ctxEN, "en-US", "BAD_REQUEST", "settings.media.unregistered_key")
+	if unregKeyEN != "Invalid request format" {
+		t.Errorf("expected errors.bad_request fallback for en-US on missing key, got: %s", unregKeyEN)
+	}
+
+	// Test TFallback: resolves registered key in en-US and falls back with interpolation when key is missing
+	fbFound := i18n.TFallback(ctxEN, "common.hello", "Default {name} ({qty})", map[string]any{"name": "Ada", "qty": 3})
+	if fbFound != "Hello Ada, stock: 3" {
+		t.Errorf("expected translated value from TFallback, got: %s", fbFound)
+	}
+	fbMiss := i18n.TFallback(ctxEN, "common.unregistered_key", "Row {row}: missing {item}", map[string]any{"row": 4, "item": "SKU"})
+	if fbMiss != "Row 4: missing SKU" {
+		t.Errorf("expected interpolated fallback from TFallback, got: %s", fbMiss)
+	}
+
+	// Test TPlural / TPluralFallback across en-US and id-ID (1-form, 2-form, 3-form, pipe in param)
+	mockDict["en-US"]["common.items"] = "{count} item ({detail}) | {count} items ({detail})"
+	mockDict["id-ID"]["common.items"] = "{count} item ({detail})"
+	mockDict["en-US"]["common.zero_items"] = "No items | {count} item | {count} items"
+
+	if got := i18n.TPlural(ctxEN, "common.items", 1, map[string]any{"detail": "A | B"}); got != "1 item (A | B)" {
+		t.Errorf("unexpected en-US singular plural with pipe in param: %s", got)
+	}
+	if got := i18n.TPlural(ctxEN, "common.items", 4, map[string]any{"detail": "A | B"}); got != "4 items (A | B)" {
+		t.Errorf("unexpected en-US plural: %s", got)
+	}
+	if got := i18n.TPlural(ctxID, "common.items", 1, map[string]any{"detail": "X"}); got != "1 item (X)" {
+		t.Errorf("unexpected id-ID invariant plural: %s", got)
+	}
+	if got := i18n.TPlural(ctxEN, "common.zero_items", 0); got != "No items" {
+		t.Errorf("unexpected 3-form zero plural: %s", got)
+	}
+	if got := i18n.TPlural(ctxEN, "common.zero_items", 1); got != "1 item" {
+		t.Errorf("unexpected 3-form one plural: %s", got)
+	}
+	if got := i18n.TPlural(ctxEN, "common.zero_items", 3); got != "3 items" {
+		t.Errorf("unexpected 3-form other plural: %s", got)
+	}
+	if got := i18n.TPluralFallback(ctxEN, "common.missing_plural", "{count} row | {count} rows", 2); got != "2 rows" {
+		t.Errorf("unexpected TPluralFallback miss: %s", got)
+	}
 }
 

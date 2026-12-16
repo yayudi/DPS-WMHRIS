@@ -14,6 +14,7 @@ import (
 	"github.com/dps-wmhris/backend/internal/modules/system/domain"
 	"github.com/dps-wmhris/backend/internal/modules/system/port"
 	"github.com/dps-wmhris/backend/internal/shared/database"
+	"github.com/dps-wmhris/backend/internal/shared/i18n"
 	"github.com/dps-wmhris/backend/internal/shared/utils"
 	"github.com/gin-gonic/gin"
 )
@@ -201,7 +202,7 @@ func (h *MediaHandler) ConfirmUpload(c *gin.Context) {
 		if errors.As(err, &dupErr) {
 			utils.RawResponse(c, http.StatusConflict, gin.H{
 				"success":    false,
-				"message":    "settings.media.duplicate_file",
+				"message":    i18n.T(c.Request.Context(), "settings.media.duplicate_file"),
 				"error_code": "DUPLICATE_MEDIA",
 				"duplicate":  dupErr.DuplicateOf,
 				"title":      dupErr.Title,
@@ -279,7 +280,7 @@ func (h *MediaHandler) UpdateMediaTitle(c *gin.Context) {
 
 // DownloadBulkLinkTemplate generates and returns the Excel template for bulk linking media.
 func (h *MediaHandler) DownloadBulkLinkTemplate(c *gin.Context) {
-	f := h.mediaService.GenerateBulkLinkTemplate()
+	f := h.mediaService.GenerateBulkLinkTemplate(c.Request.Context())
 	utils.WriteExcelResponse(c, f, "Template_Tautkan_Media.xlsx")
 }
 

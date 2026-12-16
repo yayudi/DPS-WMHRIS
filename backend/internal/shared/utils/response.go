@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
+	"github.com/go-playground/validator/v10"
 
 	"github.com/dps-wmhris/backend/internal/shared/apperror"
 	"github.com/dps-wmhris/backend/internal/shared/database"
@@ -110,22 +111,103 @@ func LocalizedError(c *gin.Context, statusCode int, i18nKey string, params map[s
 	})
 }
 
-// BindAndValidate mencoba melakukan binding JSON ke struct generik.
-// Mengembalikan true jika berhasil, atau false (beserta respons error otomatis) jika gagal.
+// localizedValidationError writes a 400 VALIDATION_ERROR response using i18nKey when registered,
+// falling back to ErrorResponse with fallbackID when the dictionary hook has no matching entry.
+func localizedValidationError(c *gin.Context, i18nKey string, params map[string]any, fallbackID string) {
+	ctx, locale := extractContextAndLocale(c)
+	msg := i18n.TranslateByLocale(ctx, locale, i18nKey, params)
+	if msg != i18nKey {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"success":    false,
+			"message":    msg,
+			"error_code": "VALIDATION_ERROR",
+		})
+		return
+	}
+	ErrorResponse(c, http.StatusBadRequest, fallbackID, "VALIDATION_ERROR")
+}
+
+// formatBindingErrorDetail translates go-playground validator.ValidationErrors into localized field-level
+// messages using the locale stored in ctx, falling back to err.Error() for syntax or type-binding errors.
+func formatBindingErrorDetail(ctx context.Context, err error) string {
+	var valErrs validator.ValidationErrors
+	if !errors.As(err, &valErrs) || len(valErrs) == 0 {
+		return err.Error()
+	}
+
+	parts := make([]string, 0, len(valErrs))
+	for _, fe := range valErrs {
+		parts = append(parts, formatFieldValidationError(ctx, fe))
+	}
+	return strings.Join(parts, "; ")
+}
+
+func formatFieldValidationError(ctx context.Context, fe validator.FieldError) string {
+	param := fe.Param()
+	if fe.Tag() == "oneof" {
+		param = strings.Join(strings.Fields(param), ", ")
+	}
+	params := map[string]any{
+		"field": fe.Field(),
+		"param": param,
+		"tag":   fe.Tag(),
+	}
+
+	switch fe.Tag() {
+	case "required":
+		return i18n.TFallback(ctx, "errors.validation_tag_required", "Field '{field}' wajib diisi", params)
+	case "min":
+		return i18n.TFallback(ctx, "errors.validation_tag_min", "Field '{field}' minimal {param}", params)
+	case "max":
+		return i18n.TFallback(ctx, "errors.validation_tag_max", "Field '{field}' maksimal {param}", params)
+	case "oneof":
+		return i18n.TFallback(ctx, "errors.validation_tag_oneof", "Field '{field}' harus salah satu dari: {param}", params)
+	case "email":
+		return i18n.TFallback(ctx, "errors.validation_tag_email", "Field '{field}' harus berupa alamat email yang valid", params)
+	case "gt":
+		return i18n.TFallback(ctx, "errors.validation_tag_gt", "Field '{field}' harus lebih besar dari {param}", params)
+	case "gte":
+		return i18n.TFallback(ctx, "errors.validation_tag_gte", "Field '{field}' harus lebih besar atau sama dengan {param}", params)
+	case "lte":
+		return i18n.TFallback(ctx, "errors.validation_tag_lte", "Field '{field}' harus kurang dari atau sama dengan {param}", params)
+	case "len":
+		return i18n.TFallback(ctx, "errors.validation_tag_len", "Field '{field}' harus memiliki panjang tepat {param}", params)
+	case "datetime":
+		return i18n.TFallback(ctx, "errors.validation_tag_datetime", "Field '{field}' harus sesuai format tanggal {param}", params)
+	default:
+		return i18n.TFallback(ctx, "errors.validation_tag_default", "Field '{field}' tidak memenuhi aturan '{tag}'", params)
+	}
+}
+
+// BindAndValidate binds a JSON request body to T and writes a localized 400 validation response on failure.
 func BindAndValidate[T any](c *gin.Context) (*T, bool) {
 	var req T
 	if err := c.ShouldBindJSON(&req); err != nil {
-		ErrorResponse(c, http.StatusBadRequest, fmt.Sprintf("Format input tidak valid: %s", err.Error()), "VALIDATION_ERROR")
+		ctx, locale := extractContextAndLocale(c)
+		detail := formatBindingErrorDetail(i18n.WithLocale(ctx, locale), err)
+		localizedValidationError(
+			c,
+			"errors.invalid_input_format",
+			map[string]any{"detail": detail},
+			fmt.Sprintf("Format input tidak valid: %s", detail),
+		)
 		return nil, false
 	}
 	return &req, true
 }
 
-// BindQueryAndValidate mencoba melakukan binding Query Param ke struct generik.
+// BindQueryAndValidate binds URL query parameters to T and writes a localized 400 validation response on failure.
 func BindQueryAndValidate[T any](c *gin.Context) (*T, bool) {
 	var req T
 	if err := c.ShouldBindQuery(&req); err != nil {
-		ErrorResponse(c, http.StatusBadRequest, fmt.Sprintf("Parameter tidak valid: %s", err.Error()), "VALIDATION_ERROR")
+		ctx, locale := extractContextAndLocale(c)
+		detail := formatBindingErrorDetail(i18n.WithLocale(ctx, locale), err)
+		localizedValidationError(
+			c,
+			"errors.invalid_query_param",
+			map[string]any{"detail": detail},
+			fmt.Sprintf("Parameter tidak valid: %s", detail),
+		)
 		return nil, false
 	}
 	return &req, true
@@ -157,17 +239,26 @@ func PaginatedResponse(c *gin.Context, statusCode int, data any, page int, limit
 	})
 }
 
-// ParseIntParam membaca path parameter berupa integer dari URL.
-// Mengembalikan nilai integer dan true jika valid, atau 0 dan false (beserta response 400 otomatis) jika gagal.
+// ParseIntParam parses an integer URL path parameter and writes a localized 400 response preserving paramName on error.
 func ParseIntParam(c *gin.Context, paramName string) (int, bool) {
 	valStr := c.Param(paramName)
 	if valStr == "" {
-		ErrorResponse(c, http.StatusBadRequest, fmt.Sprintf("Parameter '%s' wajib diisi", paramName), "VALIDATION_ERROR")
+		localizedValidationError(
+			c,
+			"errors.param_required",
+			map[string]any{"param": paramName},
+			fmt.Sprintf("Parameter '%s' wajib diisi", paramName),
+		)
 		return 0, false
 	}
 	val, err := strconv.Atoi(valStr)
 	if err != nil {
-		ErrorResponse(c, http.StatusBadRequest, fmt.Sprintf("Parameter '%s' harus berupa angka bulat valid", paramName), "VALIDATION_ERROR")
+		localizedValidationError(
+			c,
+			"errors.param_invalid_int",
+			map[string]any{"param": paramName},
+			fmt.Sprintf("Parameter '%s' harus berupa angka bulat valid", paramName),
+		)
 		return 0, false
 	}
 	return val, true
@@ -233,13 +324,31 @@ func mapCodeToHTTPStatus(code string) int {
 	}
 }
 
-// HandleDomainError memetakan domain & database error ke HTTP response standar:
-// - AppError terstruktur -> Status & terjemahan sesuai definisi
-// - MySQL 1062 (Duplicate Key) -> 409 Conflict, code: CONFLICT
-// - MySQL 1452 (Foreign Key Constraint) -> 400 Bad Request, code: INVALID_REFERENCE
-// - sql.ErrNoRows / "tidak ditemukan" -> 404 Not Found, code: NOT_FOUND
-// - Aturan validasi domain spesifik -> 400 Bad Request
-// - Fallback default -> 500 Internal Server Error, code: INTERNAL_ERROR
+// FormatLocalizedError translates structured *apperror.AppError messages using the locale stored in ctx,
+// falling back to FallbackID (or err.Error()) when lookup misses or err is not an AppError.
+func FormatLocalizedError(ctx context.Context, err error) string {
+	return formatLocalizedErrorByLocale(ctx, i18n.GetLocaleFromContext(ctx), err)
+}
+
+func formatLocalizedErrorByLocale(ctx context.Context, locale string, err error) string {
+	if err == nil {
+		return ""
+	}
+	var appErr *apperror.AppError
+	if errors.As(err, &appErr) {
+		if appErr.I18nKey != "" {
+			msg := i18n.TranslateByLocale(ctx, locale, appErr.I18nKey, appErr.Params)
+			if msg == appErr.I18nKey && appErr.FallbackID != "" {
+				return appErr.FallbackID
+			}
+			return msg
+		}
+		return appErr.Error()
+	}
+	return err.Error()
+}
+
+// HandleDomainError maps domain & database errors to standard HTTP JSON error responses.
 func HandleDomainError(c *gin.Context, err error) {
 	if err == nil {
 		return
@@ -252,15 +361,7 @@ func HandleDomainError(c *gin.Context, err error) {
 			status = mapCodeToHTTPStatus(appErr.Code)
 		}
 		ctx, locale := extractContextAndLocale(c)
-		var msg string
-		if appErr.I18nKey != "" {
-			msg = i18n.TranslateByLocale(ctx, locale, appErr.I18nKey, appErr.Params)
-			if msg == appErr.I18nKey && appErr.FallbackID != "" {
-				msg = appErr.FallbackID
-			}
-		} else {
-			msg = appErr.Error()
-		}
+		msg := formatLocalizedErrorByLocale(ctx, locale, appErr)
 		c.JSON(status, gin.H{
 			"success":    false,
 			"message":    msg,

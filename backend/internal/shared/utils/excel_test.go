@@ -273,4 +273,36 @@ func TestInitExcelStyles_DateAndSetDataColStyles(t *testing.T) {
 	}
 }
 
+func TestWriteExcelResponse_NilFileReturnsLocalizedError(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	i18n.RegisterLookupHook(func(ctx context.Context, locale, key string) (string, bool) {
+		if key == "errors.template_generate_failed" {
+			if locale == "en-US" {
+				return "Failed to generate Excel template.", true
+			}
+			return "Gagal membuat template Excel.", true
+		}
+		return "", false
+	})
+	t.Cleanup(func() { i18n.RegisterLookupHook(nil) })
+
+	for locale, wantMsg := range map[string]string{
+		"id-ID": "Gagal membuat template Excel.",
+		"en-US": "Failed to generate Excel template.",
+	} {
+		w := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(w)
+		c.Set(i18n.GinLocaleKey, locale)
+
+		utils.WriteExcelResponse(c, nil, "Template.xlsx")
+		if w.Code != http.StatusInternalServerError {
+			t.Fatalf("[%s] expected 500, got %d", locale, w.Code)
+		}
+		if !strings.Contains(w.Body.String(), wantMsg) {
+			t.Errorf("[%s] expected body to contain %q, got %s", locale, wantMsg, w.Body.String())
+		}
+	}
+}
+
 

@@ -176,6 +176,9 @@ func TestLocaleContextMiddleware_Priorities(t *testing.T) {
 
 		// Register de-DE dynamically
 		i18n.RegisterSupportedLocales([]string{"id-ID", "en-US", "de-DE"})
+		t.Cleanup(func() {
+			i18n.RegisterSupportedLocales([]string{"id-ID", "en-US"})
+		})
 
 		// Now de-DE must be recognized
 		req2 := httptest.NewRequest(http.MethodGet, "/test-locale", nil)
@@ -186,5 +189,71 @@ func TestLocaleContextMiddleware_Priorities(t *testing.T) {
 			t.Errorf("expected de-DE after dynamic registration, got gin=%s ctx=%s", *ginLoc, *ctxLoc)
 		}
 	})
+}
+
+func TestLocaleContextMiddleware_AcceptLanguageRFC9110(t *testing.T) {
+	i18n.RegisterSupportedLocales([]string{"id-ID", "en-US"})
+
+	tests := []struct {
+		name           string
+		acceptLanguage string
+		want           string
+	}{
+		{
+			name:           "unsupported primary falls through to supported secondary",
+			acceptLanguage: "fr-FR,en-US;q=0.9",
+			want:           "en-US",
+		},
+		{
+			name:           "higher quality weight wins over lower earlier tag",
+			acceptLanguage: "id-ID;q=0.5,en-US;q=0.9",
+			want:           "en-US",
+		},
+		{
+			name:           "q=0 explicitly excludes en-US and selects id-ID",
+			acceptLanguage: "en-US;q=0,id-ID;q=0.8",
+			want:           "id-ID",
+		},
+		{
+			name:           "q=0 explicitly excludes id-ID and selects en fallback",
+			acceptLanguage: "id-ID;q=0,en;q=0.7",
+			want:           "en-US",
+		},
+		{
+			name:           "equal quality weights preserve header order",
+			acceptLanguage: "en-US;q=0.8,id-ID;q=0.8",
+			want:           "en-US",
+		},
+		{
+			name:           "malformed quality value is skipped without breaking valid fallback",
+			acceptLanguage: "id-ID;q=invalid,en-GB;q=0.6",
+			want:           "en-US",
+		},
+		{
+			name:           "all unsupported tags fall back to default locale",
+			acceptLanguage: "fr-FR,ja-JP;q=0.8",
+			want:           "id-ID",
+		},
+		{
+			name:           "wildcard resolves to default locale when highest priority",
+			acceptLanguage: "fr-FR,*;q=0.9,en-US;q=0.5",
+			want:           "id-ID",
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			r, ginLoc, ctxLoc := setupTestRouter(nil)
+			req := httptest.NewRequest(http.MethodGet, "/test-locale", nil)
+			req.Header.Set("Accept-Language", tc.acceptLanguage)
+			w := httptest.NewRecorder()
+
+			r.ServeHTTP(w, req)
+
+			if *ginLoc != tc.want || *ctxLoc != tc.want {
+				t.Errorf("Accept-Language=%q: expected %s, got gin=%s ctx=%s", tc.acceptLanguage, tc.want, *ginLoc, *ctxLoc)
+			}
+		})
+	}
 }
 

@@ -15,6 +15,7 @@ import (
 	system_dto "github.com/dps-wmhris/backend/internal/modules/system/application/dto"
 	"github.com/dps-wmhris/backend/internal/modules/system/domain"
 	"github.com/dps-wmhris/backend/internal/shared/apperror"
+	"github.com/dps-wmhris/backend/internal/shared/i18n"
 	"github.com/dps-wmhris/backend/internal/shared/middleware"
 	"github.com/dps-wmhris/backend/internal/shared/utils"
 	"github.com/gin-gonic/gin"
@@ -85,7 +86,9 @@ func (s *stubMediaService) UpdateMediaTitle(ctx context.Context, mediaID int, ti
 func (s *stubMediaService) ProcessMediaLinkImport(ctx context.Context, filePath string, userID int) (string, error) {
 	return "", nil
 }
-func (s *stubMediaService) GenerateBulkLinkTemplate() *excelize.File { return excelize.NewFile() }
+func (s *stubMediaService) GenerateBulkLinkTemplate(ctx context.Context) *excelize.File {
+	return excelize.NewFile()
+}
 
 type stubStorageService struct {
 	presignErr         error
@@ -491,5 +494,57 @@ func TestMediaAndUploadHandlers_ValidationAndDeleteRBAC(t *testing.T) {
 	r.ServeHTTP(wCheckOK, reqCheckOK)
 	if wCheckOK.Code != http.StatusOK || !strings.Contains(wCheckOK.Body.String(), `"512"`) && !strings.Contains(wCheckOK.Body.String(), `:512`) {
 		t.Fatalf("expected 200 with existing hash mapping 512, got %d: %s", wCheckOK.Code, wCheckOK.Body.String())
+	}
+}
+
+func TestMediaHandler_DuplicateConflictMessageLocalized(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	mockDict := map[string]map[string]string{
+		"id-ID": {"settings.media.duplicate_file": "File sudah pernah diunggah sebelumnya."},
+		"en-US": {"settings.media.duplicate_file": "File has already been uploaded previously."},
+	}
+	i18n.RegisterLookupHook(func(ctx context.Context, locale, fullKey string) (string, bool) {
+		val, ok := mockDict[locale][fullKey]
+		return val, ok
+	})
+	t.Cleanup(func() { i18n.RegisterLookupHook(nil) })
+
+	mediaSvc := &stubMediaService{
+		saveBatchErr: domain.DuplicateMediaError{DuplicateOf: 88, Title: "dup.png", Hash: strings.Repeat("a", 64)},
+	}
+	handler := system_http.NewMediaHandler(mediaSvc, &stubStorageService{}, &stubJobService{})
+	r := gin.New()
+	r.Use(func(c *gin.Context) {
+		c.Set(middleware.ContextUserIDKey, 5)
+		c.Next()
+	})
+	r.POST("/media/confirm", handler.ConfirmUpload)
+
+	payload := `{"assets":[{"title":"a","mainPath":"main/a.png","thumbnailPath":"thumb/a.png","hash":"` + strings.Repeat("a", 64) + `","sizeBytes":1024,"width":800,"height":600}]}`
+
+	for locale, wantMsg := range map[string]string{
+		"id-ID": "File sudah pernah diunggah sebelumnya.",
+		"en-US": "File has already been uploaded previously.",
+	} {
+		req := httptest.NewRequest(http.MethodPost, "/media/confirm", bytes.NewBufferString(payload))
+		req.Header.Set("Content-Type", "application/json")
+		req = req.WithContext(i18n.WithLocale(req.Context(), locale))
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, req)
+
+		if w.Code != http.StatusConflict {
+			t.Fatalf("[%s] expected 409, got %d: %s", locale, w.Code, w.Body.String())
+		}
+		var resp map[string]any
+		if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil {
+			t.Fatalf("[%s] failed to unmarshal json: %v", locale, err)
+		}
+		if resp["error_code"] != "DUPLICATE_MEDIA" {
+			t.Errorf("[%s] expected error_code DUPLICATE_MEDIA, got %v", locale, resp["error_code"])
+		}
+		if resp["message"] != wantMsg {
+			t.Errorf("[%s] expected localized message %q, got %q", locale, wantMsg, resp["message"])
+		}
 	}
 }

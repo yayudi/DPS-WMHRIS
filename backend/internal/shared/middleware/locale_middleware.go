@@ -2,6 +2,9 @@ package middleware
 
 import (
 	"context"
+	"math"
+	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/dps-wmhris/backend/internal/shared/i18n"
@@ -87,9 +90,8 @@ func resolveLocale(c *gin.Context) string {
 
 	// Priority 3: Accept-Language Header (Guest requests)
 	if acceptLang := strings.TrimSpace(c.GetHeader("Accept-Language")); acceptLang != "" {
-		parsed := parseAcceptLanguage(acceptLang)
-		if parsed != "" && isValidLocale(parsed) {
-			return normalizeLocale(parsed)
+		if parsed := parseAcceptLanguage(acceptLang); parsed != "" {
+			return parsed
 		}
 	}
 
@@ -105,14 +107,64 @@ func normalizeLocale(loc string) string {
 	return i18n.NormalizeLocale(loc)
 }
 
+type acceptLangCandidate struct {
+	tag string
+	q   float64
+}
+
+// parseAcceptLanguage parses an RFC 9110 Accept-Language header with quality weights (q=0..1),
+// skips q=0 exclusions and unsupported locales, and returns the highest-weighted supported locale.
 func parseAcceptLanguage(header string) string {
-	// e.g. "en-US,en;q=0.9,id;q=0.8"
 	parts := strings.Split(header, ",")
+	candidates := make([]acceptLangCandidate, 0, len(parts))
+
 	for _, part := range parts {
-		sub := strings.Split(strings.TrimSpace(part), ";")
-		lang := strings.TrimSpace(sub[0])
-		if lang != "" {
-			return normalizeLocale(lang)
+		trimmed := strings.TrimSpace(part)
+		if trimmed == "" {
+			continue
+		}
+
+		sub := strings.Split(trimmed, ";")
+		tag := strings.TrimSpace(sub[0])
+		if tag == "" {
+			continue
+		}
+
+		q := 1.0
+		validQ := true
+		for _, param := range sub[1:] {
+			kv := strings.SplitN(strings.TrimSpace(param), "=", 2)
+			if len(kv) != 2 {
+				continue
+			}
+			if !strings.EqualFold(strings.TrimSpace(kv[0]), "q") {
+				continue
+			}
+			parsedQ, err := strconv.ParseFloat(strings.TrimSpace(kv[1]), 64)
+			if err != nil || math.IsNaN(parsedQ) || math.IsInf(parsedQ, 0) || parsedQ < 0 || parsedQ > 1 {
+				validQ = false
+				break
+			}
+			q = parsedQ
+		}
+
+		if !validQ || q <= 0 {
+			continue
+		}
+		candidates = append(candidates, acceptLangCandidate{tag: tag, q: q})
+	}
+
+	sort.SliceStable(candidates, func(i, j int) bool {
+		return candidates[i].q > candidates[j].q
+	})
+
+	for _, cand := range candidates {
+		if cand.tag == "*" {
+			return DefaultLocale
+		}
+		normalized := normalizeLocale(cand.tag)
+		if normalized != "" && isValidLocale(normalized) {
+			return normalized
 		}
 	}
 	return ""

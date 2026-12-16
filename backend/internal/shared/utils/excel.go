@@ -330,7 +330,7 @@ func sanitizeExportFileName(raw string) string {
 // and guarantees that f.Close() is called to prevent resource leaks.
 func WriteExcelResponse(c *gin.Context, f *excelize.File, fileName string) {
 	if f == nil {
-		ErrorResponse(c, http.StatusInternalServerError, "Gagal generate template", "INTERNAL_ERROR")
+		ErrorResponse(c, http.StatusInternalServerError, "errors.template_generate_failed", "INTERNAL_ERROR")
 		return
 	}
 	defer func() {

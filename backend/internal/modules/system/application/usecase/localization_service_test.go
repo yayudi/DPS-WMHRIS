@@ -11,6 +11,7 @@ import (
 	"github.com/dps-wmhris/backend/internal/modules/system/application/usecase"
 	"github.com/dps-wmhris/backend/internal/modules/system/domain"
 	"github.com/dps-wmhris/backend/internal/shared/eventbus"
+	"github.com/dps-wmhris/backend/internal/shared/i18n"
 )
 
 type mockTxManager struct {
@@ -28,10 +29,12 @@ func (m *mockTxManager) WithTransaction(ctx context.Context, fn func(ctx context
 
 // mockLocalizationRepo implements port.LocalizationRepository in memory for unit testing.
 type mockLocalizationRepo struct {
-	locales       map[string]domain.Locale
-	translations  map[string][]domain.TranslationItem
-	cache         map[string]*domain.LocalizationDictionary
-	rawQueryCount map[string]int
+	locales             map[string]domain.Locale
+	translations        map[string][]domain.TranslationItem
+	cache               map[string]*domain.LocalizationDictionary
+	rawQueryCount       map[string]int
+	getCachedDictCalls  int
+	getCachedEntryCalls int
 }
 
 func newMockRepo() *mockLocalizationRepo {
@@ -116,8 +119,19 @@ func (m *mockLocalizationRepo) IncrementVersion(ctx context.Context, localeCode 
 }
 
 func (m *mockLocalizationRepo) GetCachedDictionary(localeCode string) (*domain.LocalizationDictionary, bool) {
+	m.getCachedDictCalls++
 	dict, ok := m.cache[localeCode]
 	return dict, ok
+}
+
+func (m *mockLocalizationRepo) GetCachedEntry(localeCode, fullKey string) (string, uint, bool, bool) {
+	m.getCachedEntryCalls++
+	dict, ok := m.cache[localeCode]
+	if !ok || dict == nil {
+		return "", 0, false, false
+	}
+	val, found := dict.Entries[fullKey]
+	return val, dict.Version, found, true
 }
 
 func (m *mockLocalizationRepo) SetCachedDictionary(dict *domain.LocalizationDictionary) {
@@ -565,6 +579,56 @@ func TestLocalizationService_ConcurrentCacheStampede(t *testing.T) {
 	// And baseline id-ID must be queried exactly 1 time
 	if repo.rawQueryCount["id-ID"] != 1 {
 		t.Errorf("expected 1 baseline raw query for id-ID, got %d", repo.rawQueryCount["id-ID"])
+	}
+}
+
+func TestLocalizationService_LookupHookUsesZeroCopyFastPath(t *testing.T) {
+	repo := newMockRepo()
+	txManager := &mockTxManager{}
+	_ = usecase.NewLocalizationService(repo, txManager)
+	t.Cleanup(func() { i18n.RegisterLookupHook(nil) })
+
+	ctxEN := i18n.WithLocale(context.Background(), "en-US")
+
+	// 1. First lookup on cold cache warms cache via GetMergedDictionary
+	if got := i18n.T(ctxEN, "common.btn.save"); got != "Save" {
+		t.Fatalf("expected 'Save' on cold lookup, got %q", got)
+	}
+	dictCallsAfterWarmup := repo.getCachedDictCalls
+	entryCallsAfterWarmup := repo.getCachedEntryCalls
+
+	// 2. Steady-state lookups MUST hit GetCachedEntry without calling GetCachedDictionary
+	for i := 0; i < 50; i++ {
+		if got := i18n.T(ctxEN, "common.btn.save"); got != "Save" {
+			t.Fatalf("expected 'Save' on warm lookup #%d, got %q", i, got)
+		}
+		if got := i18n.T(ctxEN, "common.btn.cancel"); got != "Batal" {
+			t.Fatalf("expected fallback 'Batal' on warm lookup #%d, got %q", i, got)
+		}
+	}
+
+	if repo.getCachedDictCalls != dictCallsAfterWarmup {
+		t.Errorf("expected zero GetCachedDictionary calls during warm i18n.T hot path, got +%d calls", repo.getCachedDictCalls-dictCallsAfterWarmup)
+	}
+	if repo.getCachedEntryCalls != entryCallsAfterWarmup+100 {
+		t.Errorf("expected 100 GetCachedEntry calls on hot path, got %d", repo.getCachedEntryCalls-entryCallsAfterWarmup)
+	}
+
+	// 3. External version bump on base locale invalidates fast path and refreshes cache
+	idLoc := repo.locales["id-ID"]
+	idLoc.Version++
+	repo.locales["id-ID"] = idLoc
+	repo.translations["id-ID"] = append(repo.translations["id-ID"], domain.TranslationItem{
+		Module: "common",
+		Key:    "label.updated",
+		Value:  "Diperbarui",
+	})
+
+	if got := i18n.T(ctxEN, "common.label.updated"); got != "Diperbarui" {
+		t.Fatalf("expected refreshed translation 'Diperbarui' after base version bump, got %q", got)
+	}
+	if repo.getCachedDictCalls <= dictCallsAfterWarmup {
+		t.Errorf("expected cache rebuild via GetMergedDictionary after version bump")
 	}
 }
 

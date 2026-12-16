@@ -3,6 +3,7 @@ package usecase
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"path"
@@ -13,6 +14,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/dps-wmhris/backend/internal/modules/system/domain"
 	"github.com/dps-wmhris/backend/internal/modules/system/port"
+	"github.com/dps-wmhris/backend/internal/shared/apperror"
 	"github.com/dps-wmhris/backend/internal/shared/config"
 	"github.com/google/uuid"
 )
@@ -80,7 +82,9 @@ func ResolveStorageObjectExtension(originalName, mimeType string) string {
 func resolveR2BucketName() (string, error) {
 	bucket := strings.TrimSpace(config.AppConfig.R2BucketName)
 	if bucket == "" {
-		return "", fmt.Errorf("R2_BUCKET_NAME belum dikonfigurasi")
+		cause := errors.New("R2_BUCKET_NAME is not configured")
+		log.Printf("[STORAGE_SERVICE] %v", cause)
+		return "", apperror.Internal("system.storage.err_not_configured", "Layanan penyimpanan belum dikonfigurasi", cause)
 	}
 	return bucket, nil
 }
@@ -89,10 +93,17 @@ func resolveR2BucketName() (string, error) {
 // When contentLength > 0, it binds ContentLength in the SigV4 signature to prevent oversized uploads.
 func (s *storageServiceImpl) GeneratePresignedUploadUrl(ctx context.Context, originalName, mimeType, folder string, contentLength int64) (string, string, string, error) {
 	if contentLength < 0 || contentLength > domain.MaxGenericUploadSizeBytes {
-		return "", "", "", fmt.Errorf("ukuran file melebihi batas maksimum")
+		maxMB := domain.MaxGenericUploadSizeBytes >> 20
+		return "", "", "", apperror.Validation(
+			"errors.file_too_large",
+			fmt.Sprintf("Ukuran file melebihi batas maksimum %d MB.", maxMB),
+			map[string]any{"max_mb": maxMB},
+		)
 	}
 	if config.R2PresignClient == nil {
-		return "", "", "", fmt.Errorf("S3 Client belum diinisialisasi. Periksa kredensial R2")
+		cause := errors.New("R2 presign client is not initialized; check R2 credentials")
+		log.Printf("[STORAGE_SERVICE] %v", cause)
+		return "", "", "", apperror.Internal("system.storage.err_not_configured", "Layanan penyimpanan belum dikonfigurasi", cause)
 	}
 	bucketName, err := resolveR2BucketName()
 	if err != nil {
@@ -163,7 +174,9 @@ func (s *storageServiceImpl) DeleteFromR2(ctx context.Context, key string) (bool
 // UploadFile uploads a binary payload to Cloudflare R2 and returns its object key.
 func (s *storageServiceImpl) UploadFile(ctx context.Context, fileContent []byte, originalName, mimeType, folder string) (string, error) {
 	if config.R2Client == nil {
-		return "", fmt.Errorf("S3 Client belum diinisialisasi")
+		cause := errors.New("R2 S3 client is not initialized")
+		log.Printf("[STORAGE_SERVICE] %v", cause)
+		return "", apperror.Internal("system.storage.err_not_configured", "Layanan penyimpanan belum dikonfigurasi", cause)
 	}
 	bucketName, err := resolveR2BucketName()
 	if err != nil {
@@ -193,7 +206,9 @@ func (s *storageServiceImpl) UploadFile(ctx context.Context, fileContent []byte,
 // GeneratePresignedDownloadUrl creates a 5-minute presigned GET URL to download an object from R2.
 func (s *storageServiceImpl) GeneratePresignedDownloadUrl(ctx context.Context, r2Key string) (string, error) {
 	if config.R2PresignClient == nil {
-		return "", fmt.Errorf("S3 Presign Client belum diinisialisasi")
+		cause := errors.New("R2 presign client is not initialized")
+		log.Printf("[STORAGE_SERVICE] %v", cause)
+		return "", apperror.Internal("system.storage.err_not_configured", "Layanan penyimpanan belum dikonfigurasi", cause)
 	}
 	bucketName, err := resolveR2BucketName()
 	if err != nil {

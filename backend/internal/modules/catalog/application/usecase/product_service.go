@@ -562,13 +562,21 @@ func (s *productServiceImpl) processMassCatalogUpdate(ctx context.Context, jobID
 	}
 	defer file.Close()
 
-	parseRes, parsedRows := catalog_parser.ParseMassProductFile(file, ext)
+	parseRes, parsedRows := catalog_parser.ParseMassProductFile(ctx, file, ext)
 	if !parseRes.Success {
 		errMsgs := make([]string, 0, len(parseRes.Errors))
 		for _, e := range parseRes.Errors {
-			errMsgs = append(errMsgs, fmt.Sprintf("Baris %d: %s", e.Row, e.Message))
+			errMsgs = append(errMsgs, i18n.TFallback(ctx, "common.import.row_error", "Baris {row}: {message}", map[string]any{
+				"row":     e.Row,
+				"message": e.Message,
+			}))
 		}
-		return "", apperror.Validation("master_data.product.err_validation_failed", fmt.Sprintf("Ditemukan %d error validasi: %s", len(errMsgs), strings.Join(errMsgs, " | ")), map[string]any{"count": len(errMsgs)})
+		joined := strings.Join(errMsgs, " | ")
+		return "", apperror.Validation(
+			"master_data.product.err_validation_failed",
+			fmt.Sprintf("Ditemukan %d error validasi: %s", len(errMsgs), joined),
+			map[string]any{"count": len(errMsgs), "details": joined},
+		)
 	}
 
 	if len(parsedRows) == 0 {
@@ -615,16 +623,25 @@ func (s *productServiceImpl) processMassCatalogUpdate(ctx context.Context, jobID
 		rowNum := i + 2
 		dbProduct, exists := productMap[strings.ToLower(strings.TrimSpace(row.SKU))]
 		if !exists {
-			finalErrors = append(finalErrors, fmt.Sprintf("Baris %d: SKU '%s' tidak ditemukan. Batch edit hanya untuk update.", rowNum, row.SKU))
+			finalErrors = append(finalErrors, i18n.TFallback(ctx, "master_data.product.err_row_sku_not_found_update_only", "Baris {row}: SKU '{sku}' tidak ditemukan. Batch edit hanya untuk update.", map[string]any{
+				"row": rowNum,
+				"sku": row.SKU,
+			}))
 			continue
 		}
 
 		if !expectPackage && dbProduct.IsPackage {
-			finalErrors = append(finalErrors, fmt.Sprintf("Baris %d: SKU '%s' adalah Paket. Batch edit hanya untuk Produk.", rowNum, row.SKU))
+			finalErrors = append(finalErrors, i18n.TFallback(ctx, "master_data.product.err_row_is_package_not_product", "Baris {row}: SKU '{sku}' adalah Paket. Batch edit hanya untuk Produk.", map[string]any{
+				"row": rowNum,
+				"sku": row.SKU,
+			}))
 			continue
 		}
 		if expectPackage && !dbProduct.IsPackage {
-			finalErrors = append(finalErrors, fmt.Sprintf("Baris %d: SKU '%s' adalah Produk Satuan. Menu ini khusus untuk Paket.", rowNum, row.SKU))
+			finalErrors = append(finalErrors, i18n.TFallback(ctx, "master_data.product.err_row_is_product_not_package", "Baris {row}: SKU '{sku}' adalah Produk Satuan. Menu ini khusus untuk Paket.", map[string]any{
+				"row": rowNum,
+				"sku": row.SKU,
+			}))
 			continue
 		}
 
@@ -648,7 +665,10 @@ func (s *productServiceImpl) processMassCatalogUpdate(ctx context.Context, jobID
 		if row.Category != "" {
 			catID, ok := categoryMap[strings.ToLower(strings.TrimSpace(row.Category))]
 			if !ok {
-				finalErrors = append(finalErrors, fmt.Sprintf("Baris %d: Kategori '%s' tidak ditemukan.", rowNum, row.Category))
+				finalErrors = append(finalErrors, i18n.TFallback(ctx, "master_data.product.err_row_category_not_found", "Baris {row}: Kategori '{category}' tidak ditemukan.", map[string]any{
+					"row":      rowNum,
+					"category": row.Category,
+				}))
 				continue
 			}
 			req.CategoryID = &catID
@@ -673,7 +693,10 @@ func (s *productServiceImpl) processMassCatalogUpdate(ctx context.Context, jobID
 		}
 
 		if err := domain.ValidateProductMetrics(req.Price, req.Weight, req.Length, req.Width, req.Height); err != nil {
-			finalErrors = append(finalErrors, fmt.Sprintf("Baris %d: Harga atau dimensi SKU '%s' tidak valid.", rowNum, row.SKU))
+			finalErrors = append(finalErrors, i18n.TFallback(ctx, "master_data.product.err_row_metrics_invalid", "Baris {row}: Harga atau dimensi SKU '{sku}' tidak valid.", map[string]any{
+				"row": rowNum,
+				"sku": row.SKU,
+			}))
 			continue
 		}
 
@@ -687,28 +710,29 @@ func (s *productServiceImpl) processMassCatalogUpdate(ctx context.Context, jobID
 
 	modeStr := ""
 	if isDryRun {
-		modeStr = "[SIMULASI] "
+		modeStr = i18n.TFallback(ctx, "common.label.dry_run_prefix", "[SIMULASI] ")
 	}
 
-	entityName := "produk"
-	if expectPackage {
-		entityName = "paket"
+	resolveEntity := func(count int) string {
+		if expectPackage {
+			return i18n.TPluralFallback(ctx, "master_data.product.entity_package", "paket", count)
+		}
+		return i18n.TPluralFallback(ctx, "master_data.product.entity_product", "produk", count)
 	}
 
 	if len(finalErrors) > 0 {
-		summary := i18n.T(ctx, "master_data.product.summary_partial", map[string]any{
+		entityName := resolveEntity(len(finalErrors))
+		summary := i18n.TFallback(ctx, "master_data.product.summary_partial", "{mode}Berhasil: {success} {entity}. Gagal: {failed} {entity}.", map[string]any{
 			"mode":    modeStr,
 			"success": 0,
 			"entity":  entityName,
 			"failed":  len(finalErrors),
 		})
-		if summary == "master_data.product.summary_partial" {
-			summary = fmt.Sprintf("%sBerhasil: 0 %s. Gagal: %d %s.", modeStr, entityName, len(finalErrors), entityName)
-		}
+		joined := strings.Join(finalErrors, " | ")
 		return summary, apperror.Validation(
 			"master_data.product.err_batch_validation",
-			fmt.Sprintf("Ditemukan %d error: %s", len(finalErrors), strings.Join(finalErrors, " | ")),
-			map[string]any{"count": len(finalErrors)},
+			fmt.Sprintf("Ditemukan %d error: %s", len(finalErrors), joined),
+			map[string]any{"count": len(finalErrors), "details": joined},
 		)
 	}
 
@@ -737,13 +761,10 @@ func (s *productServiceImpl) processMassCatalogUpdate(ctx context.Context, jobID
 	}
 
 	successCount := len(plannedUpdates)
-	summary := i18n.T(ctx, "master_data.product.summary_success", map[string]any{
+	summary := i18n.TFallback(ctx, "master_data.product.summary_success", "{mode}Selesai. Berhasil mengupdate {success} {entity}.", map[string]any{
 		"mode":    modeStr,
 		"success": successCount,
-		"entity":  entityName,
+		"entity":  resolveEntity(successCount),
 	})
-	if summary == "master_data.product.summary_success" {
-		summary = fmt.Sprintf("%sSelesai. Berhasil mengupdate %d %s.", modeStr, successCount, entityName)
-	}
 	return summary, nil
 }

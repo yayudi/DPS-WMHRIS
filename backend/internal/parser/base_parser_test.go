@@ -2,11 +2,15 @@ package parser_test
 
 import (
 	"bytes"
+	"context"
+	"errors"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/dps-wmhris/backend/internal/parser"
+	"github.com/dps-wmhris/backend/internal/shared/apperror"
 	"github.com/xuri/excelize/v2"
 )
 
@@ -74,6 +78,34 @@ func TestReadExcel_And_ReadExcelFile(t *testing.T) {
 		_, err := parser.ReadExcelFile(filepath.Join(tempDir, "not_found.xlsx"))
 		if err == nil {
 			t.Fatal("expected error for non-existent file, got nil")
+		}
+		var appErr *apperror.AppError
+		if !errors.As(err, &appErr) {
+			t.Fatalf("expected *apperror.AppError, got %T: %v", err, err)
+		}
+		if appErr.I18nKey != "common.excel.err_open_failed" {
+			t.Errorf("expected I18nKey common.excel.err_open_failed, got %q", appErr.I18nKey)
+		}
+		if appErr.Params["error"] == "" || appErr.Cause == nil {
+			t.Errorf("expected error param and wrapped cause, got params=%+v cause=%v", appErr.Params, appErr.Cause)
+		}
+	})
+
+	t.Run("ReadExcelFileWithContext_CanceledAndCorrupt", func(t *testing.T) {
+		canceledCtx, cancel := context.WithCancel(context.Background())
+		cancel()
+		if _, err := parser.ReadExcelFileWithContext(canceledCtx, excelPath); !errors.Is(err, context.Canceled) {
+			t.Fatalf("expected context.Canceled, got %v", err)
+		}
+
+		corruptPath := filepath.Join(tempDir, "corrupt.xlsx")
+		if err := os.WriteFile(corruptPath, []byte("not a zip archive"), 0o600); err != nil {
+			t.Fatalf("failed to write corrupt file: %v", err)
+		}
+		_, err := parser.ReadExcelFileWithContext(context.Background(), corruptPath)
+		var appErr *apperror.AppError
+		if !errors.As(err, &appErr) || appErr.I18nKey != "common.excel.err_open_failed" {
+			t.Fatalf("expected common.excel.err_open_failed AppError, got %v", err)
 		}
 	})
 

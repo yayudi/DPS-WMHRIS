@@ -11,6 +11,7 @@ import (
 	catalog_port "github.com/dps-wmhris/backend/internal/modules/catalog/port"
 	system_dto "github.com/dps-wmhris/backend/internal/modules/system/application/dto"
 	system_port "github.com/dps-wmhris/backend/internal/modules/system/port"
+	"github.com/dps-wmhris/backend/internal/shared/i18n"
 	"github.com/dps-wmhris/backend/internal/shared/utils"
 	"github.com/gin-gonic/gin"
 )
@@ -99,7 +100,7 @@ func (h *ProductHandler) GetProducts(c *gin.Context) {
 
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
-		"message": "master_data.product.fetch_success",
+		"message": i18n.T(c.Request.Context(), "master_data.product.fetch_success"),
 		"data":    results,
 		"total":   total,
 		"meta": gin.H{
@@ -128,7 +129,7 @@ func (h *ProductHandler) GetPackages(c *gin.Context) {
 
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
-		"message": "master_data.package.fetch_success",
+		"message": i18n.T(c.Request.Context(), "master_data.package.fetch_success"),
 		"data":    results,
 		"total":   total,
 		"meta": gin.H{

@@ -12,6 +12,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/dps-wmhris/backend/internal/shared/apperror"
 	"github.com/dps-wmhris/backend/internal/shared/i18n"
 )
 
@@ -338,6 +339,21 @@ func TestErrorResponse_Localization(t *testing.T) {
 			t.Errorf("expected fallback message 'Custom unmapped business error', got %v", resp["message"])
 		}
 	})
+
+	t.Run("Falls through to errors.<errorCode> when key-formatted message is unregistered", func(t *testing.T) {
+		w := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(w)
+		c.Set(i18n.GinLocaleKey, "en-US")
+
+		ErrorResponse(c, http.StatusBadRequest, "settings.media.unregistered_key", "VALIDATION_ERROR")
+
+		var resp map[string]any
+		_ = json.Unmarshal(w.Body.Bytes(), &resp)
+
+		if resp["message"] != "Validation failed" {
+			t.Errorf("expected errors.validation_error fallback 'Validation failed', got %v", resp["message"])
+		}
+	})
 }
 
 func TestLocalizedError(t *testing.T) {
@@ -457,5 +473,256 @@ func TestJobCreatedResponse(t *testing.T) {
 	if body.Data.JobIDUpper != 42 || body.Data.JobIDSnake != 42 {
 		t.Errorf("expected data.jobId and data.job_id to be 42, got upper=%d, snake=%d", body.Data.JobIDUpper, body.Data.JobIDSnake)
 	}
+}
+
+func TestLocalizedBindingHelpersAndFormatLocalizedError(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	mockDict := map[string]map[string]string{
+		"id-ID": {
+			"errors.invalid_input_format": "Format input tidak valid: {detail}",
+			"errors.invalid_query_param":  "Parameter query tidak valid: {detail}",
+			"errors.param_required":       "Parameter '{param}' wajib diisi.",
+			"errors.param_invalid_int":    "Parameter '{param}' harus berupa angka bulat yang valid.",
+			"wms.stock.err_sku_not_found": "SKU '{sku}' tidak ditemukan di database",
+		},
+		"en-US": {
+			"errors.invalid_input_format": "Invalid input format: {detail}",
+			"errors.invalid_query_param":  "Invalid query parameter: {detail}",
+			"errors.param_required":       "Parameter '{param}' is required.",
+			"errors.param_invalid_int":    "Parameter '{param}' must be a valid integer.",
+			"wms.stock.err_sku_not_found": "SKU '{sku}' not found in database",
+		},
+	}
+	i18n.RegisterLookupHook(func(ctx context.Context, locale, key string) (string, bool) {
+		val, ok := mockDict[locale][key]
+		return val, ok
+	})
+	t.Cleanup(func() { i18n.RegisterLookupHook(nil) })
+
+	t.Run("ParseIntParam preserves paramName in en-US for missing and non-integer params", func(t *testing.T) {
+		wMissing := httptest.NewRecorder()
+		cMissing, _ := gin.CreateTestContext(wMissing)
+		cMissing.Set(i18n.GinLocaleKey, "en-US")
+		if _, ok := ParseIntParam(cMissing, "productId"); ok {
+			t.Fatal("expected ParseIntParam to fail when param is empty")
+		}
+		var respMissing map[string]any
+		_ = json.Unmarshal(wMissing.Body.Bytes(), &respMissing)
+		if respMissing["message"] != "Parameter 'productId' is required." {
+			t.Errorf("unexpected en-US missing param message: %v", respMissing["message"])
+		}
+
+		wBad := httptest.NewRecorder()
+		cBad, _ := gin.CreateTestContext(wBad)
+		cBad.Set(i18n.GinLocaleKey, "en-US")
+		cBad.Params = gin.Params{{Key: "warehouseId", Value: "abc"}}
+		if _, ok := ParseIntParam(cBad, "warehouseId"); ok {
+			t.Fatal("expected ParseIntParam to fail on non-integer param")
+		}
+		var respBad map[string]any
+		_ = json.Unmarshal(wBad.Body.Bytes(), &respBad)
+		if respBad["message"] != "Parameter 'warehouseId' must be a valid integer." {
+			t.Errorf("unexpected en-US invalid int message: %v", respBad["message"])
+		}
+	})
+
+	t.Run("BindAndValidate and BindQueryAndValidate return localized detail prefixes", func(t *testing.T) {
+		wBody := httptest.NewRecorder()
+		cBody, _ := gin.CreateTestContext(wBody)
+		reqBody := httptest.NewRequest(http.MethodPost, "/test", strings.NewReader(`{}`))
+		reqBody.Header.Set("Content-Type", "application/json")
+		cBody.Request = reqBody
+		cBody.Set(i18n.GinLocaleKey, "en-US")
+		if _, ok := BindAndValidate[testSampleReq](cBody); ok {
+			t.Fatal("expected BindAndValidate to fail")
+		}
+		var respBody map[string]any
+		_ = json.Unmarshal(wBody.Body.Bytes(), &respBody)
+		msgBody, _ := respBody["message"].(string)
+		if !strings.HasPrefix(msgBody, "Invalid input format: ") {
+			t.Errorf("expected 'Invalid input format: ' prefix, got %q", msgBody)
+		}
+
+		type queryReq struct {
+			Limit int `form:"limit" binding:"required"`
+		}
+		wQuery := httptest.NewRecorder()
+		cQuery, _ := gin.CreateTestContext(wQuery)
+		cQuery.Request = httptest.NewRequest(http.MethodGet, "/test?limit=abc", nil)
+		cQuery.Set(i18n.GinLocaleKey, "en-US")
+		if _, ok := BindQueryAndValidate[queryReq](cQuery); ok {
+			t.Fatal("expected BindQueryAndValidate to fail")
+		}
+		var respQuery map[string]any
+		_ = json.Unmarshal(wQuery.Body.Bytes(), &respQuery)
+		msgQuery, _ := respQuery["message"].(string)
+		if !strings.HasPrefix(msgQuery, "Invalid query parameter: ") {
+			t.Errorf("expected 'Invalid query parameter: ' prefix, got %q", msgQuery)
+		}
+	})
+
+	t.Run("FormatLocalizedError resolves AppError params in worker context locale", func(t *testing.T) {
+		appErr := apperror.NotFound("wms.stock.err_sku_not_found", "SKU 'ABC-1' tidak ditemukan di database", map[string]any{"sku": "ABC-1"})
+
+		ctxEN := i18n.WithLocale(context.Background(), "en-US")
+		if got := FormatLocalizedError(ctxEN, appErr); got != "SKU 'ABC-1' not found in database" {
+			t.Errorf("expected en-US worker error, got %q", got)
+		}
+
+		ctxID := i18n.WithLocale(context.Background(), "id-ID")
+		if got := FormatLocalizedError(ctxID, appErr); got != "SKU 'ABC-1' tidak ditemukan di database" {
+			t.Errorf("expected id-ID worker error, got %q", got)
+		}
+
+		unregisteredErr := apperror.Validation("unregistered.worker.key", "Fallback Indonesia")
+		if got := FormatLocalizedError(ctxEN, unregisteredErr); got != "Fallback Indonesia" {
+			t.Errorf("expected FallbackID on missing key, got %q", got)
+		}
+
+		plainErr := errors.New("plain db error")
+		if got := FormatLocalizedError(ctxEN, plainErr); got != "plain db error" {
+			t.Errorf("expected plain error unchanged, got %q", got)
+		}
+	})
+}
+
+func TestBindAndValidate_LocalizedValidatorTags(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	mockDict := map[string]map[string]string{
+		"id-ID": {
+			"errors.invalid_input_format":    "Format input tidak valid: {detail}",
+			"errors.invalid_query_param":     "Parameter query tidak valid: {detail}",
+			"errors.validation_tag_required": "Field '{field}' wajib diisi",
+			"errors.validation_tag_min":      "Field '{field}' minimal {param}",
+			"errors.validation_tag_max":      "Field '{field}' maksimal {param}",
+			"errors.validation_tag_oneof":    "Field '{field}' harus salah satu dari: {param}",
+			"errors.validation_tag_email":    "Field '{field}' harus berupa alamat email yang valid",
+			"errors.validation_tag_gt":       "Field '{field}' harus lebih besar dari {param}",
+			"errors.validation_tag_gte":      "Field '{field}' harus lebih besar atau sama dengan {param}",
+			"errors.validation_tag_lte":      "Field '{field}' harus kurang dari atau sama dengan {param}",
+			"errors.validation_tag_len":      "Field '{field}' harus memiliki panjang tepat {param}",
+			"errors.validation_tag_datetime": "Field '{field}' harus sesuai format tanggal {param}",
+			"errors.validation_tag_default":  "Field '{field}' tidak memenuhi aturan '{tag}'",
+		},
+		"en-US": {
+			"errors.invalid_input_format":    "Invalid input format: {detail}",
+			"errors.invalid_query_param":     "Invalid query parameter: {detail}",
+			"errors.validation_tag_required": "Field '{field}' is required",
+			"errors.validation_tag_min":      "Field '{field}' must be at least {param}",
+			"errors.validation_tag_max":      "Field '{field}' must be at most {param}",
+			"errors.validation_tag_oneof":    "Field '{field}' must be one of: {param}",
+			"errors.validation_tag_email":    "Field '{field}' must be a valid email address",
+			"errors.validation_tag_gt":       "Field '{field}' must be greater than {param}",
+			"errors.validation_tag_gte":      "Field '{field}' must be greater than or equal to {param}",
+			"errors.validation_tag_lte":      "Field '{field}' must be less than or equal to {param}",
+			"errors.validation_tag_len":      "Field '{field}' must have length {param}",
+			"errors.validation_tag_datetime": "Field '{field}' must match date format {param}",
+			"errors.validation_tag_default":  "Field '{field}' failed validation on '{tag}'",
+		},
+	}
+	i18n.RegisterLookupHook(func(_ context.Context, locale, key string) (string, bool) {
+		val, ok := mockDict[locale][key]
+		return val, ok
+	})
+	t.Cleanup(func() { i18n.RegisterLookupHook(nil) })
+
+	type validatedPayload struct {
+		Name     string `json:"name" binding:"required"`
+		Code     string `json:"code" binding:"omitempty,min=3,max=6"`
+		Status   string `json:"status" binding:"omitempty,oneof=APPROVE REJECT"`
+		Email    string `json:"email" binding:"omitempty,email"`
+		Qty      int    `json:"qty" binding:"omitempty,gt=0"`
+		Score    *int   `json:"score" binding:"omitempty,gte=10,lte=100"`
+		Hash     string `json:"hash" binding:"omitempty,len=4,hexadecimal"`
+		WorkDate string `json:"work_date" binding:"omitempty,datetime=2006-01-02"`
+	}
+
+	cases := []struct {
+		name      string
+		locale    string
+		body      string
+		wantSubstr []string
+	}{
+		{
+			name:       "id-ID required + min + oneof + email",
+			locale:     "id-ID",
+			body:       `{"code":"AB","status":"INVALID","email":"not-an-email"}`,
+			wantSubstr: []string{"Format input tidak valid: ", "Field 'Name' wajib diisi", "Field 'Code' minimal 3", "Field 'Status' harus salah satu dari: APPROVE, REJECT", "Field 'Email' harus berupa alamat email yang valid"},
+		},
+		{
+			name:       "en-US required + max + gte + datetime + default hexadecimal",
+			locale:     "en-US",
+			body:       `{"code":"TOOLONG","score":5,"work_date":"31-12-2026","hash":"ZZZZ"}`,
+			wantSubstr: []string{"Invalid input format: ", "Field 'Name' is required", "Field 'Code' must be at most 6", "Field 'Score' must be greater than or equal to 10", "Field 'WorkDate' must match date format 2006-01-02", "Field 'Hash' failed validation on 'hexadecimal'"},
+		},
+		{
+			name:       "en-US gt + lte + len",
+			locale:     "en-US",
+			body:       `{"name":"ok","qty":-2,"score":150,"hash":"ab"}`,
+			wantSubstr: []string{"Field 'Qty' must be greater than 0", "Field 'Score' must be less than or equal to 100", "Field 'Hash' must have length 4"},
+		},
+		{
+			name:       "malformed JSON syntax falls back cleanly without panic",
+			locale:     "en-US",
+			body:       `{"name":`,
+			wantSubstr: []string{"Invalid input format: "},
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			w := httptest.NewRecorder()
+			c, _ := gin.CreateTestContext(w)
+			req := httptest.NewRequest(http.MethodPost, "/validate", strings.NewReader(tc.body))
+			req.Header.Set("Content-Type", "application/json")
+			c.Request = req
+			c.Set(i18n.GinLocaleKey, tc.locale)
+
+			if _, ok := BindAndValidate[validatedPayload](c); ok {
+				t.Fatalf("expected validation failure for %s", tc.name)
+			}
+			var resp map[string]any
+			if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil {
+				t.Fatalf("failed to decode JSON: %v", err)
+			}
+			msg, _ := resp["message"].(string)
+			for _, sub := range tc.wantSubstr {
+				if !strings.Contains(msg, sub) {
+					t.Errorf("expected message %q to contain %q", msg, sub)
+				}
+			}
+			if strings.Contains(msg, "Field validation for") {
+				t.Errorf("raw go-playground validator text leaked into localized message: %q", msg)
+			}
+		})
+	}
+
+	t.Run("BindQueryAndValidate localizes validator tag errors in id-ID and en-US", func(t *testing.T) {
+		type queryFilter struct {
+			Sort string `form:"sort" binding:"required,oneof=asc desc"`
+		}
+		for _, tc := range []struct {
+			locale string
+			want   string
+		}{
+			{locale: "id-ID", want: "Parameter query tidak valid: Field 'Sort' harus salah satu dari: asc, desc"},
+			{locale: "en-US", want: "Invalid query parameter: Field 'Sort' must be one of: asc, desc"},
+		} {
+			w := httptest.NewRecorder()
+			c, _ := gin.CreateTestContext(w)
+			c.Request = httptest.NewRequest(http.MethodGet, "/items?sort=random", nil)
+			c.Set(i18n.GinLocaleKey, tc.locale)
+			if _, ok := BindQueryAndValidate[queryFilter](c); ok {
+				t.Fatalf("expected BindQueryAndValidate to fail")
+			}
+			var resp map[string]any
+			_ = json.Unmarshal(w.Body.Bytes(), &resp)
+			if resp["message"] != tc.want {
+				t.Errorf("locale %s: got %q, want %q", tc.locale, resp["message"], tc.want)
+			}
+		}
+	})
 }
 

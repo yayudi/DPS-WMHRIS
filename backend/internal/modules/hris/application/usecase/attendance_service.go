@@ -289,6 +289,10 @@ func (s *attendanceUseCaseImpl) ProcessImport(ctx context.Context, jobID int, fi
 
 	data, err := hris_parser.ParseAttendanceCSV(file, thresholds)
 	if err != nil {
+		var appErr *apperror.AppError
+		if errors.As(err, &appErr) {
+			return "", err
+		}
 		return "", apperror.Validation("hris.attendance.err_parse_csv", "gagal memparsing CSV absensi", map[string]any{"error": err.Error()})
 	}
 
@@ -297,11 +301,7 @@ func (s *attendanceUseCaseImpl) ProcessImport(ctx context.Context, jobID int, fi
 	if isDryRun {
 		utils.ReportJobProgress(ctx, len(data), len(data))
 		log.Println("Dry run absensi selesai. Tidak ada perubahan yang disimpan.")
-		summary := i18n.T(ctx, "hris.attendance.dry_run_summary", map[string]any{"count": len(data)})
-		if summary == "hris.attendance.dry_run_summary" {
-			summary = fmt.Sprintf("Validasi sukses untuk %d baris/user", len(data))
-		}
-		return summary, nil
+		return i18n.TPluralFallback(ctx, "hris.attendance.dry_run_summary", "Validasi sukses untuk {count} baris/user.", len(data)), nil
 	}
 
 	// Preload all active users once to eliminate N+1 FindByUsername lookups.
@@ -453,11 +453,7 @@ func (s *attendanceUseCaseImpl) ProcessImport(ctx context.Context, jobID int, fi
 
 	log.Printf("Import absensi berhasil disimpan ke DB untuk %d user", successCount)
 
-	summary := i18n.T(ctx, "hris.attendance.import_summary", map[string]any{"count": successCount})
-	if summary == "hris.attendance.import_summary" {
-		summary = fmt.Sprintf("Berhasil mengimpor data untuk %d user", successCount)
-	}
-	return summary, nil
+	return i18n.TPluralFallback(ctx, "hris.attendance.import_summary", "Berhasil mengimpor data untuk {count} user.", successCount), nil
 }
 
 func (s *attendanceUseCaseImpl) UpdateLog(ctx context.Context, req hris_dto.UpdateLogRequest) error {

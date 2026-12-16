@@ -2,8 +2,8 @@
 package catalog_parser
 
 import (
+	"context"
 	"errors"
-	"fmt"
 	"io"
 	"math"
 	"regexp"
@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/dps-wmhris/backend/internal/parser"
+	"github.com/dps-wmhris/backend/internal/shared/i18n"
 )
 
 // Normalized marketplace order statuses produced by ParseMarketplaceFile.
@@ -57,7 +58,7 @@ type MassProductRow struct {
 }
 
 // ParseMarketplaceFile parses Tokopedia, Shopee, or Offline order exports into normalized MarketplaceRow entries.
-func ParseMarketplaceFile(r io.ReadSeeker, ext string, source string) (parser.ParseResult, []MarketplaceRow) {
+func ParseMarketplaceFile(ctx context.Context, r io.ReadSeeker, ext string, source string) (parser.ParseResult, []MarketplaceRow) {
 	var res parser.ParseResult
 	var parsedRows []MarketplaceRow
 
@@ -95,7 +96,12 @@ func ParseMarketplaceFile(r io.ReadSeeker, ext string, source string) (parser.Pa
 
 	if err != nil {
 		res.Success = false
-		res.Errors = append(res.Errors, parser.ParserError{Row: 0, Message: fmt.Sprintf("Gagal membaca file: %v", err)})
+		res.Errors = append(res.Errors, parser.ParserError{
+			Row: 0,
+			Message: i18n.TFallback(ctx, "master_data.product.err_parse_read_file", "Gagal membaca file: {error}", map[string]any{
+				"error": err.Error(),
+			}),
+		})
 		return res, nil
 	}
 
@@ -122,7 +128,7 @@ func ParseMarketplaceFile(r io.ReadSeeker, ext string, source string) (parser.Pa
 		} else if !isValid {
 			res.Errors = append(res.Errors, parser.ParserError{
 				Row:     i + 2,
-				Message: "Baris tidak valid atau data wajib (Invoice/SKU/Qty) kosong.",
+				Message: i18n.TFallback(ctx, "master_data.product.err_parse_invalid_marketplace_row", "Baris tidak valid atau data wajib (Invoice/SKU/Qty) kosong."),
 			})
 		}
 	}
@@ -309,7 +315,7 @@ func parseOfflineRow(row map[string]string) (MarketplaceRow, bool) {
 }
 
 // ParseMassProductFile reads a CSV or Excel file for bulk product/package updates and validates each row's numeric fields.
-func ParseMassProductFile(r io.ReadSeeker, ext string) (parser.ParseResult, []MassProductRow) {
+func ParseMassProductFile(ctx context.Context, r io.ReadSeeker, ext string) (parser.ParseResult, []MassProductRow) {
 	var res parser.ParseResult
 	var parsedRows []MassProductRow
 
@@ -342,12 +348,23 @@ func ParseMassProductFile(r io.ReadSeeker, ext string) (parser.ParseResult, []Ma
 
 	if err != nil {
 		res.Success = false
-		res.Errors = append(res.Errors, parser.ParserError{Row: 0, Message: fmt.Sprintf("Gagal membaca file: %v", err)})
+		res.Errors = append(res.Errors, parser.ParserError{
+			Row: 0,
+			Message: i18n.TFallback(ctx, "master_data.product.err_parse_read_file", "Gagal membaca file: {error}", map[string]any{
+				"error": err.Error(),
+			}),
+		})
 		return res, nil
 	}
 
 	res.Success = true
 	res.Data = rawRows
+
+	priceLabel := i18n.TFallback(ctx, "common.label.price", "Harga")
+	weightLabel := i18n.TFallback(ctx, "common.label.weight", "Berat")
+	lengthLabel := i18n.TFallback(ctx, "common.label.length", "Panjang")
+	widthLabel := i18n.TFallback(ctx, "common.label.width", "Lebar")
+	heightLabel := i18n.TFallback(ctx, "common.label.height", "Tinggi")
 
 	for i, row := range rawRows {
 		rowNum := i + 2
@@ -355,7 +372,7 @@ func ParseMassProductFile(r io.ReadSeeker, ext string) (parser.ParseResult, []Ma
 		if sku == "" {
 			res.Errors = append(res.Errors, parser.ParserError{
 				Row:     rowNum,
-				Message: "SKU kosong",
+				Message: i18n.TFallback(ctx, "master_data.product.err_parse_sku_empty", "SKU kosong"),
 			})
 			continue
 		}
@@ -371,20 +388,31 @@ func ParseMassProductFile(r io.ReadSeeker, ext string) (parser.ParseResult, []Ma
 			val, parseErr := parseMassFloat(raw)
 			if parseErr != nil {
 				rowHasErr = true
+				errText := parseErr.Error()
+				switch {
+				case errors.Is(parseErr, errInvalidNumber):
+					errText = i18n.TFallback(ctx, "master_data.product.err_parse_invalid_number", errInvalidNumber.Error())
+				case errors.Is(parseErr, errNegativeNumber):
+					errText = i18n.TFallback(ctx, "master_data.product.err_parse_negative_number", errNegativeNumber.Error())
+				}
 				res.Errors = append(res.Errors, parser.ParserError{
-					Row:     rowNum,
-					Message: fmt.Sprintf("%s tidak valid (%q): %v", label, raw, parseErr),
+					Row: rowNum,
+					Message: i18n.TFallback(ctx, "master_data.product.err_parse_field_invalid", "{field} tidak valid (\"{raw}\"): {error}", map[string]any{
+						"field": label,
+						"raw":   raw,
+						"error": errText,
+					}),
 				})
 				return
 			}
 			*target = val
 		}
 
-		parseField("Harga", &parsed.Price, "price", "harga", "harga jual")
-		parseField("Berat", &parsed.Weight, "weight", "berat", "bobot")
-		parseField("Panjang", &parsed.Length, "length", "panjang")
-		parseField("Lebar", &parsed.Width, "width", "lebar")
-		parseField("Tinggi", &parsed.Height, "height", "tinggi")
+		parseField(priceLabel, &parsed.Price, "price", "harga", "harga jual")
+		parseField(weightLabel, &parsed.Weight, "weight", "berat", "bobot")
+		parseField(lengthLabel, &parsed.Length, "length", "panjang")
+		parseField(widthLabel, &parsed.Width, "width", "lebar")
+		parseField(heightLabel, &parsed.Height, "height", "tinggi")
 
 		if rowHasErr {
 			continue

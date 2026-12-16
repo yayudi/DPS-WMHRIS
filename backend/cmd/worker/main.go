@@ -371,7 +371,7 @@ func processPendingImportJobs(
 
 			if processErr != nil {
 				log.Printf("Job %d failed: %v", job.ID, processErr)
-				errSummary := processErr.Error()
+				errSummary := utils.FormatLocalizedError(jobCtx, processErr)
 				if logSummary != "" {
 					errSummary = fmt.Sprintf("%s | %s", logSummary, errSummary)
 				}
@@ -472,7 +472,7 @@ func processPendingExportJobs(
 
 			if processErr != nil {
 				log.Printf("Export Job %d failed: %v", job.ID, processErr)
-				errMsg := processErr.Error()
+				errMsg := utils.FormatLocalizedError(jobCtx, processErr)
 				if errLog := jobService.UpdateExportJobStatus(statusCtx, job.ID, "FAILED", nil, &errMsg); errLog != nil {
 					log.Printf("Failed to update job status: %v", errLog)
 				}

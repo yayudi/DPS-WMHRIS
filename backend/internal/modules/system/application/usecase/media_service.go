@@ -168,7 +168,7 @@ func (s *mediaServiceImpl) UpdateMediaTitle(ctx context.Context, mediaID int, ti
 // ProcessMediaLinkImport parses an uploaded Excel workbook and links SKUs to existing or remote media assets.
 func (s *mediaServiceImpl) ProcessMediaLinkImport(ctx context.Context, filePath string, userID int) (string, error) {
 	filePath = utils.ResolveStoragePath(filePath)
-	records, err := parser.ReadExcelFile(filePath)
+	records, err := parser.ReadExcelFileWithContext(ctx, filePath)
 	if err != nil {
 		return "", err
 	}
@@ -206,14 +206,19 @@ func (s *mediaServiceImpl) ProcessMediaLinkImport(ctx context.Context, filePath 
 		imageRef := strings.TrimSpace(record[titleKey])
 
 		if sku == "" || imageRef == "" {
-			errorsList = append(errorsList, fmt.Sprintf("Baris %d dilewati: SKU atau Link kosong", lineNum))
+			errorsList = append(errorsList, i18n.TFallback(ctx, "settings.media.err_row_skipped_empty", "Baris {line} dilewati: SKU atau Link kosong", map[string]any{
+				"line": lineNum,
+			}))
 			utils.ReportJobProgress(ctx, rowIndex+1, totalRecords)
 			continue
 		}
 
 		products, err := s.productRepo.GetBySKUs(ctx, []string{sku})
 		if err != nil || len(products) == 0 {
-			errorsList = append(errorsList, fmt.Sprintf("Baris %d: Produk dengan SKU %s tidak ditemukan", lineNum, sku))
+			errorsList = append(errorsList, i18n.TFallback(ctx, "settings.media.err_row_sku_not_found", "Baris {line}: Produk dengan SKU {sku} tidak ditemukan", map[string]any{
+				"line": lineNum,
+				"sku":  sku,
+			}))
 			failCount++
 			utils.ReportJobProgress(ctx, rowIndex+1, totalRecords)
 			continue
@@ -229,7 +234,11 @@ func (s *mediaServiceImpl) ProcessMediaLinkImport(ctx context.Context, filePath 
 		if isHotlink {
 			mID, err := s.processExternalImage(ctx, imageRef, userID)
 			if err != nil {
-				errorsList = append(errorsList, fmt.Sprintf("Baris %d: Gagal proses hotlink '%s': %v", lineNum, imageRef, err))
+				errorsList = append(errorsList, i18n.TFallback(ctx, "settings.media.err_row_hotlink_failed", "Baris {line}: Gagal proses hotlink '{url}': {error}", map[string]any{
+					"line":  lineNum,
+					"url":   imageRef,
+					"error": err.Error(),
+				}))
 				failCount++
 				utils.ReportJobProgress(ctx, rowIndex+1, totalRecords)
 				continue
@@ -253,7 +262,10 @@ func (s *mediaServiceImpl) ProcessMediaLinkImport(ctx context.Context, filePath 
 		}
 
 		if !found {
-			errorsList = append(errorsList, fmt.Sprintf("Baris %d: Media '%s' tidak ditemukan", lineNum, imageRef))
+			errorsList = append(errorsList, i18n.TFallback(ctx, "settings.media.err_row_media_not_found", "Baris {line}: Media '{ref}' tidak ditemukan", map[string]any{
+				"line": lineNum,
+				"ref":  imageRef,
+			}))
 			failCount++
 			utils.ReportJobProgress(ctx, rowIndex+1, totalRecords)
 			continue
@@ -263,7 +275,10 @@ func (s *mediaServiceImpl) ProcessMediaLinkImport(ctx context.Context, filePath 
 		if err == nil && !linked {
 			err = s.productRepo.LinkMediaToProduct(ctx, productID, mediaID, 0)
 			if err != nil {
-				errorsList = append(errorsList, fmt.Sprintf("Baris %d: Gagal link media ke produk: %v", lineNum, err))
+				errorsList = append(errorsList, i18n.TFallback(ctx, "settings.media.err_row_link_failed", "Baris {line}: Gagal link media ke produk: {error}", map[string]any{
+					"line":  lineNum,
+					"error": utils.FormatLocalizedError(ctx, err),
+				}))
 				failCount++
 				utils.ReportJobProgress(ctx, rowIndex+1, totalRecords)
 				continue
@@ -273,15 +288,14 @@ func (s *mediaServiceImpl) ProcessMediaLinkImport(ctx context.Context, filePath 
 		utils.ReportJobProgress(ctx, rowIndex+1, totalRecords)
 	}
 
-	summary := i18n.T(ctx, "settings.media.import_summary", map[string]any{
+	summary := i18n.TFallback(ctx, "settings.media.import_summary", "Berhasil: {success}, Gagal: {failed}.", map[string]any{
 		"success": successCount,
 		"failed":  failCount,
 	})
-	if summary == "settings.media.import_summary" {
-		summary = fmt.Sprintf("Berhasil: %d, Gagal: %d.", successCount, failCount)
-	}
 	if len(errorsList) > 0 {
-		summary += " Error: " + strings.Join(errorsList, " | ")
+		summary += " " + i18n.TFallback(ctx, "common.import.error_prefix", "Error: {details}", map[string]any{
+			"details": strings.Join(errorsList, " | "),
+		})
 	}
 	return summary, nil
 }
@@ -304,33 +318,43 @@ func isBlockedExternalIP(ip net.IP) bool {
 func ValidateExternalImageURL(ctx context.Context, rawURL string) (*url.URL, error) {
 	parsed, err := url.Parse(strings.TrimSpace(rawURL))
 	if err != nil {
-		return nil, fmt.Errorf("URL tidak valid: %w", err)
+		return nil, errors.New(i18n.TFallback(ctx, "settings.media.err_url_invalid", "URL tidak valid: {error}", map[string]any{
+			"error": err.Error(),
+		}))
 	}
 	scheme := strings.ToLower(parsed.Scheme)
 	if scheme != "http" && scheme != "https" {
-		return nil, fmt.Errorf("skema URL '%s' tidak diizinkan", parsed.Scheme)
+		return nil, errors.New(i18n.TFallback(ctx, "settings.media.err_url_scheme_blocked", "Skema URL '{scheme}' tidak diizinkan", map[string]any{
+			"scheme": parsed.Scheme,
+		}))
 	}
 	host := parsed.Hostname()
 	if host == "" {
-		return nil, errors.New("hostname URL kosong")
+		return nil, errors.New(i18n.TFallback(ctx, "settings.media.err_url_host_empty", "Hostname URL kosong"))
 	}
 	if strings.EqualFold(host, "localhost") {
-		return nil, errors.New("akses ke host internal tidak diizinkan")
+		return nil, errors.New(i18n.TFallback(ctx, "settings.media.err_url_internal_host_blocked", "Akses ke host internal tidak diizinkan"))
 	}
 	if ip := net.ParseIP(host); ip != nil {
 		if isBlockedExternalIP(ip) {
-			return nil, fmt.Errorf("akses ke alamat IP internal %s tidak diizinkan", ip.String())
+			return nil, errors.New(i18n.TFallback(ctx, "settings.media.err_url_internal_ip_blocked", "Akses ke alamat IP internal {ip} tidak diizinkan", map[string]any{
+				"ip": ip.String(),
+			}))
 		}
 		return parsed, nil
 	}
 
 	ips, err := net.DefaultResolver.LookupIPAddr(ctx, host)
 	if err != nil || len(ips) == 0 {
-		return nil, fmt.Errorf("gagal resolve hostname '%s'", host)
+		return nil, errors.New(i18n.TFallback(ctx, "settings.media.err_url_resolve_failed", "Gagal resolve hostname '{host}'", map[string]any{
+			"host": host,
+		}))
 	}
 	for _, addr := range ips {
 		if isBlockedExternalIP(addr.IP) {
-			return nil, fmt.Errorf("akses ke alamat IP internal %s tidak diizinkan", addr.IP.String())
+			return nil, errors.New(i18n.TFallback(ctx, "settings.media.err_url_internal_ip_blocked", "Akses ke alamat IP internal {ip} tidak diizinkan", map[string]any{
+				"ip": addr.IP.String(),
+			}))
 		}
 	}
 	return parsed, nil
@@ -346,11 +370,15 @@ func newSafeExternalHTTPClient() *http.Client {
 			}
 			ips, err := net.DefaultResolver.LookupIPAddr(ctx, host)
 			if err != nil || len(ips) == 0 {
-				return nil, fmt.Errorf("gagal resolve host %s", host)
+				return nil, errors.New(i18n.TFallback(ctx, "settings.media.err_url_resolve_failed", "Gagal resolve hostname '{host}'", map[string]any{
+					"host": host,
+				}))
 			}
 			for _, addr := range ips {
 				if isBlockedExternalIP(addr.IP) {
-					return nil, fmt.Errorf("koneksi ke IP internal %s diblokir", addr.IP.String())
+					return nil, errors.New(i18n.TFallback(ctx, "settings.media.err_url_conn_internal_ip_blocked", "Koneksi ke IP internal {ip} diblokir", map[string]any{
+						"ip": addr.IP.String(),
+					}))
 				}
 			}
 			return dialer.DialContext(ctx, network, net.JoinHostPort(ips[0].IP.String(), port))
@@ -362,7 +390,7 @@ func newSafeExternalHTTPClient() *http.Client {
 		Transport: transport,
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			if len(via) >= maxExternalImageRedirects {
-				return errors.New("terlalu banyak redirect")
+				return errors.New(i18n.TFallback(req.Context(), "settings.media.err_url_too_many_redirects", "Terlalu banyak redirect"))
 			}
 			_, err := ValidateExternalImageURL(req.Context(), req.URL.String())
 			return err
@@ -389,7 +417,9 @@ func (s *mediaServiceImpl) processExternalImage(ctx context.Context, imageURL st
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return 0, fmt.Errorf("status HTTP %d", resp.StatusCode)
+		return 0, errors.New(i18n.TFallback(ctx, "settings.media.err_download_http_status", "Status HTTP {status}", map[string]any{
+			"status": resp.StatusCode,
+		}))
 	}
 
 	data, err := io.ReadAll(io.LimitReader(resp.Body, maxExternalImageBytes+1))
@@ -397,7 +427,9 @@ func (s *mediaServiceImpl) processExternalImage(ctx context.Context, imageURL st
 		return 0, err
 	}
 	if len(data) > maxExternalImageBytes {
-		return 0, fmt.Errorf("ukuran file melebihi batas %d MB", maxExternalImageBytes/(1<<20))
+		return 0, errors.New(i18n.TFallback(ctx, "settings.media.err_download_exceeds_limit", "Ukuran file melebihi batas {max_mb} MB", map[string]any{
+			"max_mb": maxExternalImageBytes / (1 << 20),
+		}))
 	}
 
 	hashBytes := sha256.Sum256(data)
@@ -421,19 +453,25 @@ func (s *mediaServiceImpl) processExternalImage(ctx context.Context, imageURL st
 
 	putReq, err := http.NewRequestWithContext(ctx, http.MethodPut, mainURL, bytes.NewReader(data))
 	if err != nil {
-		return 0, fmt.Errorf("gagal menyiapkan request upload ke storage: %w", err)
+		return 0, errors.New(i18n.TFallback(ctx, "settings.media.err_storage_upload_prepare", "Gagal menyiapkan request upload ke storage: {error}", map[string]any{
+			"error": err.Error(),
+		}))
 	}
 	putReq.Header.Set("Content-Type", mimeType)
 
 	uploadClient := &http.Client{Timeout: storageUploadHTTPTimeout}
 	putResp, err := uploadClient.Do(putReq)
 	if err != nil {
-		return 0, fmt.Errorf("gagal upload ke storage: %w", err)
+		return 0, errors.New(i18n.TFallback(ctx, "settings.media.err_storage_upload_failed", "Gagal upload ke storage: {error}", map[string]any{
+			"error": err.Error(),
+		}))
 	}
 	defer putResp.Body.Close()
 
 	if putResp.StatusCode < http.StatusOK || putResp.StatusCode >= http.StatusMultipleChoices {
-		return 0, fmt.Errorf("gagal upload ke storage (status %d)", putResp.StatusCode)
+		return 0, errors.New(i18n.TFallback(ctx, "settings.media.err_storage_upload_status", "Gagal upload ke storage (status {status})", map[string]any{
+			"status": putResp.StatusCode,
+		}))
 	}
 
 	payload := map[string]any{
@@ -646,9 +684,9 @@ func (s *mediaServiceImpl) DeleteMediaAndQueueTrash(ctx context.Context, mediaID
 }
 
 // GenerateBulkLinkTemplate creates an Excel workbook template for bulk linking media assets to product SKUs.
-func (s *mediaServiceImpl) GenerateBulkLinkTemplate() *excelize.File {
+func (s *mediaServiceImpl) GenerateBulkLinkTemplate(ctx context.Context) *excelize.File {
 	f := excelize.NewFile()
-	sheetName := "Template Tautkan Media"
+	sheetName := i18n.TFallback(ctx, "settings.media.template_sheet_name", "Template Tautkan Media")
 	_ = f.SetSheetName("Sheet1", sheetName) // #nosec G104
 
 	styles := utils.InitExcelStyles(f)
