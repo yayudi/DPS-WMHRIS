@@ -12,10 +12,10 @@ describe('useLocationHierarchyFilter & useAnalyticsFilterOptions', () => {
     store.dictionary = {
       'common.filter.all': 'Semua',
       'common.label.floor': 'Lantai',
-      'analytics.inventory.opt_single': 'Tunggal',
-      'analytics.inventory.opt_package': 'Paket',
-      'analytics.export.status_positive': 'Positif',
-      'analytics.movement.status_negative_short': 'Minus',
+      'wms.type.single': 'Tunggal',
+      'common.label.package': 'Paket',
+      'wms.stock.positive': 'Positif',
+      'wms.stock.negative': 'Minus',
       'common.time.last_7_days': '7 Hari Terakhir',
       'common.time.last_30_days': '30 Hari Terakhir',
       'common.time.this_month': 'Bulan Ini'

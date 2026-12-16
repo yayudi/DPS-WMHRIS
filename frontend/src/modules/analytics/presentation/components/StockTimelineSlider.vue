@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { analyticsApi } from '@/modules/analytics/infrastructure/analytics.api';
+import { isCueOpen } from '@/core/presentation/composables/useCue';
 import { useI18n } from '@/core/infrastructure/localization';
 
 const { t, dt } = useI18n();
@@ -104,12 +105,12 @@ const nextPage = () => {
 // UI helpers
 const formatDate = (dateString?: string) => {
   if (!dateString) return '-';
-  return dt(dateString, { dateStyle: 'long', timeStyle: 'short' });
+  return dt(dateString) || '-';
 };
 
 // Keyboard Navigation & Sparkline
 const handleKeydown = (e: KeyboardEvent) => {
-  if (reversedData.value.length === 0) return;
+  if (isCueOpen() || reversedData.value.length === 0) return;
   // Jangan navigasi jika user sedang mengetik di input box (seperti kotak pencarian)
   const target = e.target as HTMLElement | null;
   if (target && ['INPUT', 'TEXTAREA'].includes(target.tagName)) return;

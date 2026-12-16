@@ -81,6 +81,9 @@ const emit = defineEmits(['update:modelValue', 'search-change'])
 
 const isOpen = ref(false)
 const searchQuery = ref('')
+const resolvedPlaceholder = computed(() =>
+  !props.placeholder || props.placeholder === 'Pilih opsi...' ? t('common.select.placeholder') : props.placeholder
+)
 const containerRef = ref(null)
 const triggerRef = ref(null)
 const dropdownRef = ref(null)
@@ -378,22 +381,22 @@ onUnmounted(() => {
         :class="isPlaceholderState ? 'text-text/40 font-normal' : 'text-text font-medium'"
         :title="
           isPlaceholderState && preferPlaceholder
-            ? placeholder
+            ? resolvedPlaceholder
             : labelPrefix && !isPlaceholderState
               ? `${labelPrefix}: ${displayValue}`
-              : String(displayValue || placeholder)
+              : String(displayValue || resolvedPlaceholder)
         "
       >
         <span v-if="labelPrefix && !isPlaceholderState" class="text-text/50 font-normal mr-1">{{ labelPrefix }}:</span>{{
           isPlaceholderState && (preferPlaceholder || !displayValue || displayValue === modelValue)
-            ? placeholder
-            : displayValue || placeholder
+            ? resolvedPlaceholder
+            : displayValue || resolvedPlaceholder
         }}
       </span>
 
       <!-- Placeholder for Multiple -->
       <span v-if="multiple && selectedItems.length === 0" class="text-sm text-text/40 truncate flex-grow select-none">
-        {{ placeholder }}
+        {{ resolvedPlaceholder }}
       </span>
 
       <!-- Action Icons -->

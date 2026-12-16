@@ -119,12 +119,16 @@ export function calculateSummaryForUser(user, year, month, globalInfo, auth) {
   const summary = {
     workMinutes: totalWork,
     workHours: formatJamMenit(totalWork),
+    lemburMinutes: totalLembur,
     lemburHours: formatJamMenit(totalLembur),
     uangLemburKotor, // Akan 0 jika bukan admin
     dendaTelat: totalDenda,
     uangLembur, // Akan 0 jika bukan admin
+    telatMinutes: totalTelat,
     telatHours: formatJamMenit(totalTelat),
+    earlyOutMinutes: totalEarly,
     earlyOutHours: formatJamMenit(totalEarly),
+    breakMinutes: totalBreaks,
     breakHours: formatJamMenit(totalBreaks),
     dendaPerHari,
 

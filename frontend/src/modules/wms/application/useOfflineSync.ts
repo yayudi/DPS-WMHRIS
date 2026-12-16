@@ -1,4 +1,5 @@
 import { ref, onMounted, getCurrentInstance } from 'vue'
+import { ApiError, resolveApiErrorMessage } from '@/core/domain/api.types'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 import type { ExecutePickingPayload } from '../infrastructure/wms.api'
 import { wmsApi } from '../infrastructure/wms.api'
@@ -79,8 +80,8 @@ export function useOfflineSync() {
         synced: successCount,
         failed: failureCount
       }
-    } catch (err: any) {
-      syncError.value = err?.message || t('wms.offline.sync_error')
+    } catch (err: unknown) {
+      syncError.value = resolveApiErrorMessage(err, t, 'wms.offline.sync_error')
       return { synced: 0, failed: pendingCount.value }
     } finally {
       isSyncing.value = false
@@ -101,13 +102,18 @@ export function useOfflineSync() {
     try {
       await wmsApi.executeTransaction(payload)
       return { success: true, offline: false }
-    } catch (err: any) {
-      // If network unreachable, fallback to offline buffer
+    } catch (err: unknown) {
+      // If network unreachable, fallback to offline buffer (exclude explicit ApiError business rejections)
+      const errObj =
+        typeof err === 'object' && err !== null
+          ? (err as { code?: unknown; message?: unknown; response?: unknown })
+          : null
       const isNetworkError =
-        !navigator.onLine ||
-        err?.code === 'ERR_NETWORK' ||
-        err?.message?.includes('Network Error') ||
-        !err?.response
+        !(err instanceof ApiError) &&
+        (!navigator.onLine ||
+          errObj?.code === 'ERR_NETWORK' ||
+          (typeof errObj?.message === 'string' && errObj.message.includes('Network Error')) ||
+          !errObj?.response)
 
       if (isNetworkError) {
         isOnline.value = false
@@ -116,7 +122,11 @@ export function useOfflineSync() {
         return { success: true, offline: true }
       }
 
-      return { success: false, offline: false, error: err?.message || t('wms.offline.picking_failed') }
+      return {
+        success: false,
+        offline: false,
+        error: resolveApiErrorMessage(err, t, 'wms.offline.picking_failed')
+      }
     }
   }
 

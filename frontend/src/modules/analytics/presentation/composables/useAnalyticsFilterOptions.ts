@@ -21,14 +21,14 @@ export function useAnalyticsFilterOptions() {
 
   const productTypeOptions = computed<SelectOptionWithIcon<string>[]>(() => [
     { value: 'all', label: t('common.filter.all'), icon: 'fa-solid fa-layer-group' },
-    { value: '0', label: t('analytics.inventory.opt_single'), icon: 'fa-solid fa-box' },
-    { value: '1', label: t('analytics.inventory.opt_package'), icon: 'fa-solid fa-box-open' }
+    { value: '0', label: t('wms.type.single'), icon: 'fa-solid fa-box' },
+    { value: '1', label: t('common.label.package'), icon: 'fa-solid fa-box-open' }
   ])
 
   const stockStatusOptions = computed<SelectOptionWithIcon<string>[]>(() => [
     { value: 'all', label: t('common.filter.all'), icon: 'fa-solid fa-boxes-stacked' },
-    { value: 'positive', label: t('analytics.export.status_positive'), icon: 'fa-solid fa-plus' },
-    { value: 'negative', label: t('analytics.movement.status_negative_short'), icon: 'fa-solid fa-minus' }
+    { value: 'positive', label: t('wms.stock.positive'), icon: 'fa-solid fa-plus' },
+    { value: 'negative', label: t('wms.stock.negative'), icon: 'fa-solid fa-minus' }
   ])
 
   const periodPresetOptions = computed<PeriodPresetOption[]>(() => [

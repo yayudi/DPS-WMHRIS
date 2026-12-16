@@ -98,7 +98,7 @@ function closeModal() {
               {{ t('common.label.name') }}
             </th>
             <th class="px-6 py-3 text-center border-b border-secondary/10">{{ t('hris.summary.col_work_hours') }}</th>
-            <th class="px-6 py-3 text-center border-b border-secondary/10">{{ t('hris.summary.col_overtime') }}</th>
+            <th class="px-6 py-3 text-center border-b border-secondary/10">{{ t('hris.attendance.overtime') }}</th>
             <th class="px-6 py-3 text-center border-b border-secondary/10">{{ t('hris.summary.col_late') }}</th>
             <th class="px-6 py-3 text-center border-b border-secondary/10">{{ t('hris.summary.col_early_out') }}</th>
             <th class="px-6 py-3 text-center border-b border-secondary/10">{{ t('hris.summary.col_absent') }}</th>
@@ -150,7 +150,7 @@ function closeModal() {
               class="justify-between items-center px-2 md:px-6 py-1 md:py-4 text-center"
               :class="mobileLayout === 'compact' ? 'hidden md:table-cell' : 'flex md:table-cell'"
             >
-              <span class="md:hidden text-text/60 text-xs uppercase font-semibold">{{ t('hris.summary.col_overtime') }}</span>
+              <span class="md:hidden text-text/60 text-xs uppercase font-semibold">{{ t('hris.attendance.overtime') }}</span>
               <span class="font-mono text-primary">{{ s.lemburHours }}</span>
             </td>
             <td

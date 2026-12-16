@@ -7,12 +7,9 @@ const cycleLocaleMock = vi.fn()
 const toastMock = vi.fn()
 const routerPushMock = vi.fn()
 const isCueOpenMock = vi.fn(() => false)
-const confirmActiveCueMock = vi.fn()
-const activeCueMock = ref<{ focusCancel?: boolean; isProcessing?: boolean } | null>(null)
 
 const magicKeys = {
   Escape: ref(false),
-  Enter: ref(false),
   Alt_1: ref(false),
   Alt_2: ref(false),
   Alt_3: ref(false),
@@ -48,11 +45,7 @@ vi.mock('@/modules/auth/application/auth.store', () => ({
 }))
 
 vi.mock('./useCue', () => ({
-  get activeCue() {
-    return activeCueMock
-  },
-  isCueOpen: () => isCueOpenMock(),
-  confirmActiveCue: () => confirmActiveCueMock()
+  isCueOpen: () => isCueOpenMock()
 }))
 
 vi.mock('./useI18n', () => ({
@@ -156,81 +149,18 @@ describe('useAppHotkeys dialog integration', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
-    magicKeys.Enter.value = false
     magicKeys.Escape.value = false
     magicKeys.Alt_1.value = false
     magicKeys.Alt_Q.value = false
     magicKeys.Alt_Shift_L.value = false
     isCheatSheetOpen.value = false
     isCueOpenMock.mockReturnValue(false)
-    activeCueMock.value = null
     document.body.innerHTML = ''
   })
 
   afterEach(() => {
     scope?.stop()
     scope = null
-  })
-
-  it('confirms active dialog on Enter when focus is outside INPUT/TEXTAREA/BUTTON', async () => {
-    runHotkeysInScope()
-    isCueOpenMock.mockReturnValue(true)
-
-    magicKeys.Enter.value = true
-    await nextTick()
-    expect(confirmActiveCueMock).toHaveBeenCalledOnce()
-
-    // Reset and focus a BUTTON -> must not double-confirm via global hotkey
-    magicKeys.Enter.value = false
-    await nextTick()
-    confirmActiveCueMock.mockClear()
-
-    const btn = document.createElement('button')
-    document.body.appendChild(btn)
-    btn.focus()
-
-    magicKeys.Enter.value = true
-    await nextTick()
-    expect(confirmActiveCueMock).not.toHaveBeenCalled()
-
-    // Focus an INPUT -> must ignore
-    magicKeys.Enter.value = false
-    await nextTick()
-    const input = document.createElement('input')
-    document.body.appendChild(input)
-    input.focus()
-
-    magicKeys.Enter.value = true
-    await nextTick()
-    expect(confirmActiveCueMock).not.toHaveBeenCalled()
-
-    // Focus a SELECT -> must ignore
-    magicKeys.Enter.value = false
-    await nextTick()
-    const select = document.createElement('select')
-    document.body.appendChild(select)
-    select.focus()
-
-    magicKeys.Enter.value = true
-    await nextTick()
-    expect(confirmActiveCueMock).not.toHaveBeenCalled()
-  })
-
-  it('does not confirm via global Enter when focusCancel or isProcessing is active', async () => {
-    runHotkeysInScope()
-    isCueOpenMock.mockReturnValue(true)
-
-    activeCueMock.value = { focusCancel: true, isProcessing: false }
-    magicKeys.Enter.value = true
-    await nextTick()
-    expect(confirmActiveCueMock).not.toHaveBeenCalled()
-
-    magicKeys.Enter.value = false
-    await nextTick()
-    activeCueMock.value = { focusCancel: false, isProcessing: true }
-    magicKeys.Enter.value = true
-    await nextTick()
-    expect(confirmActiveCueMock).not.toHaveBeenCalled()
   })
 
   it('does not close cheat sheet on Escape while a dialog is open', async () => {

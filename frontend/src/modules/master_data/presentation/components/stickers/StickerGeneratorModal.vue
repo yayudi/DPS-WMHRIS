@@ -22,7 +22,8 @@ const props = defineProps({
 
 defineEmits(['close'])
 const { toast } = useToast()
-const { t } = useI18n()
+const { t, d } = useI18n()
+const getFormattedToday = () => d(new Date(), { day: '2-digit', month: 'short', year: 'numeric' })
 const { downloadBlob } = useDownload()
 
 // Data struktur: array of { id, line1, line2, copies }
@@ -207,8 +208,7 @@ const handleProductSelected = (product, sticker, varName) => {
   // Force update the selected field
   sticker.data[varName] = product.name
 
-  const today = new Date()
-  const formattedDate = today.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
+  const formattedDate = getFormattedToday()
 
   // Map standard product fields to common template variable names
   const mapping = {
@@ -256,8 +256,7 @@ watch(
   () => props.show,
   newVal => {
     if (newVal) {
-      const today = new Date()
-      const formattedDate = today.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
+      const formattedDate = getFormattedToday()
 
       if (props.initialBatch && props.initialBatch.length > 0) {
         // Batch print mode (dari BatchMovement)
@@ -311,8 +310,7 @@ watch(
 )
 
 function addSticker() {
-  const today = new Date()
-  const formattedDate = today.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
+  const formattedDate = getFormattedToday()
 
   stickers.value.push({
     id: Date.now(),
@@ -535,7 +533,7 @@ const printStickerHeight = computed(() => {
                   v-if="selectedTemplate"
                   @click="handleCopyTemplate"
                   class="px-2 text-text/60 hover:text-primary hover:bg-primary/10 rounded-lg transition-colors"
-                  title="Duplikat Template"
+                  :title="t('master_data.sticker.duplicate_template')"
                 >
                   <font-awesome-icon icon="fa-solid fa-copy" />
                 </button>
@@ -543,7 +541,7 @@ const printStickerHeight = computed(() => {
                   v-if="selectedTemplate && authStore.hasPermission('user.manage')"
                   @click="handleEditTemplate"
                   class="px-2 text-text/60 hover:text-accent hover:bg-accent/10 rounded-lg transition-colors"
-                  title="Edit Template"
+                  :title="t('master_data.sticker.edit_template')"
                 >
                   <font-awesome-icon icon="fa-solid fa-pen" />
                 </button>
@@ -551,7 +549,7 @@ const printStickerHeight = computed(() => {
                   v-if="selectedTemplate && authStore.hasPermission('user.manage')"
                   @click="deleteTemplate(selectedTemplate.id)"
                   class="px-2 text-danger hover:bg-danger/10 rounded-lg transition-colors"
-                  title="Hapus Template"
+                  :title="t('master_data.sticker.delete_template')"
                 >
                   <font-awesome-icon icon="fa-solid fa-trash" />
                 </button>
@@ -560,7 +558,8 @@ const printStickerHeight = computed(() => {
                 @click="openNewBuilder"
                 class="w-full mt-2 text-xs py-1.5 bg-primary/10 text-primary font-bold rounded-lg hover:bg-primary hover:text-white transition-colors"
               >
-                <font-awesome-icon icon="fa-solid fa-paint-roller" class="mr-1" /> Editor Template Baru
+                <font-awesome-icon icon="fa-solid fa-paint-roller" class="mr-1" />
+                {{ t('master_data.sticker.new_template_editor') }}
               </button>
             </div>
 
@@ -605,14 +604,18 @@ const printStickerHeight = computed(() => {
                 v-model="selectedPaperSize"
                 :disabled="!!selectedTemplate"
                 class="bg-secondary border border-primary/20 rounded-lg px-3 py-1.5 text-sm font-bold text-text focus:outline-none focus:border-primary disabled:opacity-50 disabled:cursor-not-allowed"
-                :title="selectedTemplate ? 'Ukuran kertas mengikuti template' : 'Pilih ukuran kertas'"
+                :title="
+                  selectedTemplate
+                    ? t('master_data.sticker.paper_size_from_template')
+                    : t('master_data.sticker.select_paper_size')
+                "
               >
                 <option v-for="size in paperSizes" :key="size.id" :value="size">{{ size.name }}</option>
               </select>
               <button
                 @click="showPaperSizeManager = true"
                 class="px-2 py-1 bg-primary/10 text-primary rounded hover:bg-primary hover:text-white transition-colors"
-                title="Kelola Ukuran Kertas"
+                :title="t('master_data.paper.modal_title')"
               >
                 <font-awesome-icon icon="fa-solid fa-cog" />
               </button>
@@ -623,14 +626,19 @@ const printStickerHeight = computed(() => {
                 v-model="paperOrientation"
                 :disabled="!!selectedTemplate"
                 class="bg-secondary border border-primary/20 rounded-lg px-3 py-1.5 text-sm font-bold text-text focus:outline-none focus:border-primary disabled:opacity-50 disabled:cursor-not-allowed"
-                :title="selectedTemplate ? 'Orientasi otomatis mengikuti ukuran kertas template' : 'Pilih orientasi'"
+                :title="
+                  selectedTemplate
+                    ? t('master_data.sticker.orientation_from_template')
+                    : t('master_data.sticker.select_orientation')
+                "
               >
                 <option value="landscape">{{ t('master_data.sticker.orientation_landscape') }}</option>
                 <option value="portrait">{{ t('master_data.sticker.orientation_portrait') }}</option>
               </select>
             </div>
             <div class="text-sm text-text/60 font-semibold border-l border-primary/20 pl-4 hidden lg:block">
-              Total: <span class="text-primary">{{ printStickers.length }}</span> sticker
+              {{ t('common.label.total') }}: <span class="text-primary">{{ printStickers.length }}</span>
+              {{ t('master_data.sticker.sticker_unit') }}
             </div>
           </div>
           <div class="flex flex-wrap sm:flex-nowrap gap-3 w-full lg:w-auto justify-center lg:justify-end mt-4 lg:mt-0">
@@ -644,10 +652,10 @@ const printStickerHeight = computed(() => {
               @click="handleDownloadZip"
               v-if="selectedTemplate && selectedTemplate.config_json"
               class="flex-1 sm:flex-none px-4 py-2 rounded-xl font-bold text-accent bg-accent/10 border border-accent/20 hover:bg-accent/20 transition-colors flex justify-center items-center gap-2"
-              title="Download semua stiker sebagai ZIP"
+              :title="t('master_data.sticker.download_zip_tooltip')"
             >
               <font-awesome-icon icon="fa-solid fa-file-zipper" />
-              Download ZIP
+              {{ t('common.btn.download_zip') }}
             </button>
             <button
               @click="handlePrint"

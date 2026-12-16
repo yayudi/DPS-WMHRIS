@@ -6,7 +6,7 @@ import { useTheme } from './useTheme'
 import { useI18n } from './useI18n'
 import { useToast } from './useToast'
 import { useAuthStore } from '@/modules/auth/application/auth.store'
-import { activeCue, confirmActiveCue, isCueOpen } from './useCue'
+import { isCueOpen } from './useCue'
 
 export const isCheatSheetOpen = ref(false)
 
@@ -41,7 +41,7 @@ export function useAppHotkeys(emitLogout?: () => void) {
   const router = useRouter()
   const auth = useAuthStore()
   const { themes, currentTheme, applyTheme } = useTheme()
-  const { Escape, Alt_1, Alt_2, Alt_3, Alt_4, Alt_5, Alt_H, Alt_T, Alt_Q, Alt_Shift_L, Enter } = useMagicKeys()
+  const { Escape, Alt_1, Alt_2, Alt_3, Alt_4, Alt_5, Alt_H, Alt_T, Alt_Q, Alt_Shift_L } = useMagicKeys()
 
   // Navigation
   watch(Alt_H, pressed => {
@@ -91,17 +91,6 @@ export function useAppHotkeys(emitLogout?: () => void) {
   watch(Alt_Shift_L, pressed => {
     if (pressed && !isCueOpen()) {
       if (emitLogout) emitLogout()
-    }
-  })
-
-  // Global Cue Dialog Hotkeys (cue.confirm / cue.alert / cue.choice / cue.prompt)
-  watch(Enter, pressed => {
-    if (pressed) {
-      const activeTag = (document.activeElement as HTMLElement | null)?.tagName ?? ''
-      if (['INPUT', 'TEXTAREA', 'BUTTON', 'SELECT'].includes(activeTag)) return
-      if (isCueOpen() && !activeCue.value?.focusCancel && !activeCue.value?.isProcessing) {
-        void confirmActiveCue()
-      }
     }
   })
 

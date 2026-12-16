@@ -40,7 +40,7 @@
                 v-if="getIsDryRun(job)"
                 class="text-[10px] bg-secondary/20 text-text/60 px-1.5 rounded"
               >
-                TEST (DRY RUN)
+                {{ t('core.import.badge_dry_run_test') }}
               </span>
             </div>
             <p class="text-xs text-text/40 mt-1 flex items-center gap-1">
@@ -101,7 +101,7 @@ const props = defineProps({
   }
 })
 
-const { t, d } = useI18n()
+const { t, dt } = useI18n()
 const uploadStore = useUploadStore()
 const loading = computed(() => uploadStore.jobs.length === 0 && !uploadStore.isExpanded)
 
@@ -123,7 +123,7 @@ const filteredJobs = computed(() => {
 
 const formatDate = (date) => {
   if (!date) return ''
-  return d(date, { dateStyle: 'medium', timeStyle: 'short' })
+  return dt(date)
 }
 
 const formatStatus = (status) => {

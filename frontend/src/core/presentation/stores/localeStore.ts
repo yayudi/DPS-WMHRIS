@@ -1,10 +1,11 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { localizationApi } from '@/core/infrastructure/localization.api'
 import { authApi } from '@/modules/auth/infrastructure/auth.api'
 import { getBaselineDictionary } from '@/core/domain/defaultDictionaries'
 import { DEFAULT_LOCALE, type LocaleItem, type UserPreference } from '@/core/domain/localization.types'
 import { setDayjsLocale } from '@/core/utils/time'
+import { setFormatterLocale } from '@/core/utils/formatters'
 
 function getInitialLocale(): string {
   if (typeof localStorage === 'undefined') return DEFAULT_LOCALE
@@ -35,6 +36,16 @@ function getInitialPreferences(): UserPreference | null {
 
 export const useLocaleStore = defineStore('locale', () => {
   const currentLocale = ref<string>(getInitialLocale())
+  watch(
+    currentLocale,
+    locale => {
+      setFormatterLocale(locale)
+      if (typeof document !== 'undefined') {
+        document.documentElement.lang = locale
+      }
+    },
+    { immediate: true, flush: 'sync' }
+  )
   const dictionary = ref<Record<string, string>>(loadCachedDictionary(currentLocale.value))
   const availableLocales = ref<LocaleItem[]>([
     { code: 'id-ID', name: 'Bahasa Indonesia', is_default: true, version: 1 },

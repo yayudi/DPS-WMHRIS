@@ -20,7 +20,7 @@ import type {
   ReplenishmentTab
 } from '../../domain/replenishment.entity'
 
-const { t, d, n } = useI18n()
+const { t, tp, d, n } = useI18n()
 const { copyToClipboard } = useClipboard()
 const { isMobile } = useMobile(1024)
 
@@ -161,9 +161,9 @@ const showActionsColumn = computed(() => {
 const tableColumnCount = computed(() => 7 + (showSelectionColumn.value ? 1 : 0) + (showActionsColumn.value ? 1 : 0))
 
 const statusColumnHeaderLabel = computed(() => {
-  if (activeTab.value === 'anomaly') return t('wms.replenishment.th_status')
+  if (activeTab.value === 'anomaly') return t('common.label.status')
   if (activeTab.value === 'blocked') return t('wms.replenishment.th_blocking_skus')
-  return t('wms.replenishment.th_deficit')
+  return t('common.label.deficit')
 })
 
 const sortableColumns = computed<
@@ -304,15 +304,11 @@ const isSourceFloorDisabled = computed(() => {
 })
 
 function formatSkuCountLabel(count: number): string {
-  return t(count === 1 ? 'wms.replenishment.sku_count_singular' : 'wms.replenishment.sku_count_plural', {
-    count: n(count)
-  })
+  return tp('wms.replenishment.sku_count_plural', count, { count: n(count) })
 }
 
 function formatOrderCountLabel(count: number): string {
-  return t(count === 1 ? 'wms.replenishment.order_count_singular' : 'wms.replenishment.orders_count_label', {
-    count: n(count)
-  })
+  return tp('wms.replenishment.orders_count_label', count, { count: n(count) })
 }
 
 const hasNonBuildingFilters = computed(() => Boolean(searchQuery.value.trim()) || Boolean(selectedSourceFloor.value))
@@ -845,7 +841,7 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
             v-if="sortKey"
             type="button"
             data-testid="mobile-sort-dir-btn"
-            :aria-label="sortDirection === 'asc' ? 'Sort ascending' : 'Sort descending'"
+            :aria-label="sortDirection === 'asc' ? t('common.a11y.sort_asc') : t('common.a11y.sort_desc')"
             class="h-[42px] w-[42px] shrink-0 rounded-lg border border-secondary/30 bg-background hover:bg-secondary/15 text-text/75 hover:text-text inline-flex items-center justify-center transition-colors"
             @click="toggleMobileSortDirection"
           >
@@ -917,7 +913,7 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
                 <button
                   type="button"
                   :data-testid="`copy-sku-${item.sku}`"
-                  :aria-label="`Copy ${item.sku}`"
+                  :aria-label="t('common.a11y.copy_value', { value: item.sku })"
                   :title="item.sku"
                   class="shrink-0 p-1 -m-0.5 rounded transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
                   :class="
@@ -1113,7 +1109,7 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
                   class="px-3 py-1.5 rounded-md bg-primary hover:bg-primary/90 text-white font-semibold text-xs transition-colors"
                   @click="openTransferDrawer(item)"
                 >
-                  {{ t('wms.replenishment.move_stock_btn') }}
+                  {{ t('wms.replenishment.drawer_title') }}
                 </button>
               </div>
             </div>
@@ -1247,7 +1243,7 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
                   <button
                     type="button"
                     :data-testid="`copy-sku-${item.sku}`"
-                    :aria-label="`Copy ${item.sku}`"
+                    :aria-label="t('common.a11y.copy_value', { value: item.sku })"
                     :title="item.sku"
                     class="shrink-0 p-1 -m-0.5 rounded transition-[opacity,color] focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 focus-visible:opacity-100"
                     :class="
@@ -1481,7 +1477,7 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
                   class="px-3 py-1 rounded-md bg-primary hover:bg-primary/90 text-white font-semibold text-xs transition-colors"
                   @click="openTransferDrawer(item)"
                 >
-                  {{ t('wms.replenishment.move_stock_btn') }}
+                  {{ t('wms.replenishment.drawer_title') }}
                 </button>
                 <span v-else :data-testid="`no-action-${item.sku}`" class="text-text/35 select-none" aria-hidden="true">
                   —

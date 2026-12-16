@@ -12,7 +12,7 @@ import { productApi } from '@/modules/master_data/infrastructure/product.api'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 
 const { isMobile } = useMobile()
-const { t } = useI18n()
+const { t, d } = useI18n()
 
 const props = defineProps({
   products: { type: Array, required: true, default: () => [] },
@@ -208,7 +208,7 @@ const getReadinessScore = product => {
   const percentage = Math.round((score / total) * 100)
   return {
     percentage,
-    tooltip: missing.length ? t('master_data.package.data_incomplete', { fields: missing.join(', ') }) : t('master_data.package.data_complete'),
+    tooltip: missing.length ? t('master_data.product.data_incomplete', { fields: missing.join(', ') }) : t('master_data.product.data_complete'),
     color: percentage === 100 ? 'bg-success' : percentage >= 50 ? 'bg-warning' : 'bg-danger'
   }
 }
@@ -229,7 +229,7 @@ const getValidationClass = product => {
     <div v-if="isSaving" class="absolute inset-0 z-50 flex items-center justify-center bg-white/60 backdrop-blur-sm">
       <div class="flex flex-col items-center gap-2">
         <div class="w-8 h-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin"></div>
-        <span class="text-sm font-bold text-primary">{{ t('master_data.package.saving') }}</span>
+        <span class="text-sm font-bold text-primary">{{ t('master_data.product.saving') }}</span>
       </div>
     </div>
 
@@ -323,7 +323,7 @@ const getValidationClass = product => {
                   <font-awesome-icon icon="fa-solid fa-box-open" />
                 </div>
                 <h3 class="text-lg font-bold text-text mb-2">{{ t('master_data.package.empty_title') }}</h3>
-                <p class="text-sm text-text/60 max-w-xs mx-auto">{{ t('master_data.package.empty_hint') }}</p>
+                <p class="text-sm text-text/60 max-w-xs mx-auto">{{ t('master_data.product.empty_hint') }}</p>
               </div>
             </td>
           </tr>
@@ -379,7 +379,7 @@ const getValidationClass = product => {
                       <div
                         class="font-bold text-text text-sm truncate focus:whitespace-normal focus:overflow-visible outline-none focus:ring-2 focus:ring-inset focus:ring-primary focus:bg-background/80 px-1 -mx-1 w-full"
                         :contenteditable="getRow(virtualRow.index).is_active && !isSaving"
-                        :title="col.meta?.type === 'number' ? t('master_data.package.number_only_hint') : ''"
+                        :title="col.meta?.type === 'number' ? t('master_data.product.number_only_hint') : ''"
                         @blur="handleCellBlur($event, getRow(virtualRow.index), 'name', 'string')"
                         @keydown="onCellKeydown($event, col.meta?.type)"
                       >
@@ -476,7 +476,7 @@ const getValidationClass = product => {
                     <button
                       @click.stop="openContextMenu($event, getRow(virtualRow.index), col.id)"
                       class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-primary/10 text-text/40 hover:text-primary transition-colors"
-                      :title="t('master_data.package.more_options')"
+                      :title="t('master_data.product.more_options')"
                     >
                       <font-awesome-icon icon="fa-solid fa-ellipsis-vertical" />
                     </button>
@@ -488,7 +488,7 @@ const getValidationClass = product => {
                     class="text-sm font-medium text-text outline-none focus:ring-2 focus:ring-inset focus:ring-primary focus:bg-background/80 px-1 -mx-1"
                     :class="col.meta?.type === 'number' ? 'font-mono' : ''"
                     :contenteditable="col.meta?.editable && getRow(virtualRow.index).is_active && !isSaving"
-                    :title="col.meta?.type === 'number' ? t('master_data.package.number_only_hint') : ''"
+                    :title="col.meta?.type === 'number' ? t('master_data.product.number_only_hint') : ''"
                     @focus="handleCellFocus($event, getRow(virtualRow.index)[col.id], col.meta?.type)"
                     @blur="handleCellBlur($event, getRow(virtualRow.index), col.id, col.meta?.type)"
                     @keydown="onCellKeydown($event, col.meta?.type)"
@@ -554,7 +554,7 @@ const getValidationClass = product => {
                       </div>
                       <div>
                         <span class="text-xs text-text/50 block mb-1">{{ t('master_data.package.last_updated') }}</span>
-                        <div class="text-xs text-text/80">{{ new Date().toLocaleDateString('id-ID') }}</div>
+                        <div class="text-xs text-text/80">{{ d(new Date()) }}</div>
                       </div>
                     </div>
                   </div>
@@ -577,7 +577,7 @@ const getValidationClass = product => {
             <td :colspan="columns.length" class="py-6 text-center text-primary/70 font-bold text-sm">
               <div class="flex items-center justify-center gap-2">
                 <font-awesome-icon icon="fa-solid fa-circle-notch" spin />
-                <span>{{ t('master_data.package.loading_next') }}</span>
+                <span>{{ t('master_data.product.loading_next') }}</span>
               </div>
             </td>
           </tr>

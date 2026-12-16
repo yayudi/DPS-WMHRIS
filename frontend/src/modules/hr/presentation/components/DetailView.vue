@@ -7,7 +7,7 @@ import AttendanceEditModal from '@/modules/hr/presentation/components/Attendance
 import { usePagination } from '@/core/presentation/composables/usePagination'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 
-const { t, activeLocale } = useI18n()
+const { t, d } = useI18n()
 
 const props = defineProps({
   user: { type: Object, default: null }, // For single user mode { id, nama, logs[] }
@@ -41,8 +41,7 @@ function formatRow(log, nama) {
 
   if (log.fullDate) {
     fullDate = log.fullDate
-    const d = new Date(log.fullDate)
-    displayDate = d.toLocaleDateString(activeLocale.value || 'id-ID', {
+    displayDate = d(log.fullDate, {
       day: '2-digit',
       month: '2-digit',
       year: 'numeric'

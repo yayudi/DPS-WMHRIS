@@ -149,7 +149,7 @@ async function handleRequestExport() {
           <template #filters>
             <div class="space-y-5 w-full">
               <div>
-                <label class="label-input">{{ t('analytics.export.label_search') }}</label>
+                <label class="label-input">{{ t('common.filter.search_product') }}</label>
                 <SearchInput
                   id="search-filter"
                   v-model="selectedFilters.searchQuery"
@@ -180,7 +180,7 @@ async function handleRequestExport() {
               </div>
 
               <SegmentedControl
-                :label="t('analytics.export.label_type')"
+                :label="t('common.label.type')"
                 label-variant="compact"
                 v-model="selectedFilters.isPackage"
                 :options="typeOptions"
@@ -188,7 +188,7 @@ async function handleRequestExport() {
               />
 
               <SegmentedControl
-                :label="t('analytics.export.label_stock_status')"
+                :label="t('common.label.stock_status')"
                 label-variant="compact"
                 v-model="selectedFilters.stockStatus"
                 :options="stockStatusOptions"
@@ -239,7 +239,7 @@ async function handleRequestExport() {
                 <th
                   class="px-3 py-3 font-bold text-xs text-text/60 uppercase sticky left-0 z-10 bg-background/95 backdrop-blur-md border-b border-secondary/10 shadow-[4px_0_8px_-4px_rgba(0,0,0,0.05)]"
                 >
-                  {{ t('analytics.reports.col_file') }}
+                  {{ t('common.label.file') }}
                 </th>
                 <th
                   class="px-3 py-3 font-bold text-xs text-text/60 uppercase sticky left-0 z-10 bg-background/95 backdrop-blur-md border-b border-secondary/10 shadow-[4px_0_8px_-4px_rgba(0,0,0,0.05)]"
@@ -249,7 +249,7 @@ async function handleRequestExport() {
                 <th
                   class="px-3 py-3 font-bold text-xs text-text/60 uppercase sticky left-0 z-10 bg-background/95 backdrop-blur-md border-b border-secondary/10 shadow-[4px_0_8px_-4px_rgba(0,0,0,0.05)]"
                 >
-                  {{ t('analytics.reports.col_type') }}
+                  {{ t('common.label.type') }}
                 </th>
                 <th class="px-3 py-3 font-bold text-xs text-text/60 uppercase border-b border-secondary/10">{{ t('common.label.status') }}</th>
                 <th

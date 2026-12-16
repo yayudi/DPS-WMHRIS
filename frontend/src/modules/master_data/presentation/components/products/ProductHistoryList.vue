@@ -1,14 +1,14 @@
 <script setup>
 import { ref, watch } from 'vue'
 import { productApi } from '@/modules/master_data/infrastructure/product.api'
-import { formatCurrency, formatDate } from '@/core/utils/formatters'
+import { formatCurrency } from '@/core/utils/formatters'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 
 const props = defineProps({
   productId: { type: Number, required: true },
 })
 
-const { t } = useI18n()
+const { t, dt } = useI18n()
 const history = ref([])
 const loading = ref(false)
 
@@ -30,7 +30,7 @@ watch(() => props.productId, fetchHistory, { immediate: true })
 function formatValue(field, val) {
   if (field === 'price') return formatCurrency(val)
   if (field === 'weight') return `${val} gr`
-  if (field === 'is_package') return val == 1 ? t('master_data.product.badge_package') : t('master_data.product.unit_single')
+  if (field === 'is_package') return val == 1 ? t('common.label.package') : t('master_data.product.unit_single')
   if (field === 'status') return val // Active / Archived
   return val
 }
@@ -83,7 +83,7 @@ function getBadgeColor(action) {
           <tr v-for="log in history" :key="log.id" class="hover:bg-secondary/5 transition-colors">
             <!-- Waktu -->
             <td class="px-4 py-2 text-text/70 whitespace-nowrap">
-              {{ formatDate(log.created_at) }}
+              {{ dt(log.created_at) || '-' }}
             </td>
             <!-- User -->
             <td class="px-4 py-2 font-medium text-text">

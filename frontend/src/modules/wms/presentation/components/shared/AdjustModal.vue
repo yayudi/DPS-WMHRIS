@@ -53,7 +53,7 @@ function handleConfirm() {
 </script>
 
 <template>
-  <BaseModal :show="show" @close="emit('close')" :title="t('wms.adjust.title')">
+  <BaseModal :show="show" @close="emit('close')" :title="t('nav.batch_adjustment')">
     <div v-if="product" class="space-y-4">
       <p class="text-sm text-text/80">
         {{ t('wms.adjust.prompt') }}<strong class="text-text">{{ product.name }}</strong>

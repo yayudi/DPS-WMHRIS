@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { formatDate, formatFileName, isZipArchiveFile } from '@/core/utils/formatters'
+import { formatFileName, isZipArchiveFile } from '@/core/utils/formatters'
 import { useDownload } from '@/core/presentation/composables/useDownload'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 
-const { t } = useI18n()
+const { t, dt } = useI18n()
 
 export interface JobItem {
   id?: string | number
@@ -84,7 +84,7 @@ const getStatusClass = (status?: string): string => {
 
 const getJobDate = (job: JobItem): string => {
   const rawDate = job.created_at || job.createdAt
-  return rawDate ? formatDate(rawDate) || '-' : '-'
+  return rawDate ? dt(rawDate) || '-' : '-'
 }
 
 const getJobFileName = (job: JobItem): string => {
@@ -166,7 +166,7 @@ const handleDownload = (job: JobItem) => {
               v-if="showDryRunBadge && isDryRun(job)"
               class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-secondary/20 text-text/60"
             >
-              DRY RUN
+              {{ t('core.import.badge_dry_run') }}
             </span>
             <span class="text-xs text-text/40 font-medium flex items-center gap-1">
               <font-awesome-icon icon="fa-solid fa-clock" />
@@ -270,7 +270,7 @@ const handleDownload = (job: JobItem) => {
                 v-if="showDryRunBadge && isDryRun(job)"
                 class="ml-1.5 px-1.5 py-0.5 rounded text-[9px] font-bold bg-secondary/20 text-text/60"
               >
-                DRY RUN
+                {{ t('core.import.badge_dry_run') }}
               </span>
             </td>
             <td v-if="showDownload" class="p-3 text-right whitespace-nowrap">

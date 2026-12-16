@@ -35,7 +35,7 @@ export function useStickerLayers(getFabricCanvas, getActiveObject, saveHistory) 
           if (obj.type === 'i-text' || obj.type === 'text' || obj.type === 'textbox') {
             text = obj.text.substring(0, 15) || t('master_data.sticker.layer_empty_text')
           } else if (obj.type === 'image') {
-            text = t('master_data.sticker.layer_image')
+            text = t('common.label.image')
           } else if (obj.type === 'rect') {
             text = t('master_data.sticker.layer_rect')
           } else if (obj.type === 'circle') {

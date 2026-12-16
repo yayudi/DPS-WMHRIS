@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { useToast, type ToastType } from '@/core/presentation/composables/useToast'
+import { useOptionalI18n } from '@/core/presentation/composables/useI18n'
 
 const { toasts, dismissToast, pauseToast, resumeToast } = useToast()
+const { t } = useOptionalI18n()
 
 const colorVarMap: Record<ToastType, string> = {
   success: 'success',
@@ -22,29 +24,35 @@ const iconMap: Record<ToastType, string> = {
   <Teleport to="body">
     <div
       role="region"
-      aria-live="polite"
-      aria-label="Notifications"
+      :aria-label="t('settings.notifications.title')"
       class="fixed top-4 right-4 z-[var(--z-toast)] flex flex-col gap-2.5 w-[min(calc(100vw-2rem),24rem)] pointer-events-none"
     >
       <TransitionGroup name="toast-stack">
         <div
           v-for="item in toasts"
           :key="item.id"
-          role="status"
+          :role="item.type === 'error' ? 'alert' : 'status'"
+          :aria-live="item.type === 'error' ? 'assertive' : 'polite'"
           data-testid="toast-item"
           :data-toast-type="item.type"
           :style="{ background: `hsl(var(--color-${colorVarMap[item.type]}))` }"
-          class="pointer-events-auto relative overflow-hidden rounded-lg shadow-xl text-white px-4 py-3 flex items-start gap-3 select-none"
+          :class="item.type === 'warning' ? 'text-slate-950' : 'text-white'"
+          class="pointer-events-auto relative overflow-hidden rounded-lg shadow-xl px-4 py-3 flex items-start gap-3 select-none"
           @mouseenter="pauseToast(item.id)"
           @mouseleave="resumeToast(item.id)"
         >
-          <font-awesome-icon :icon="iconMap[item.type]" class="text-base shrink-0 mt-0.5 text-white" />
+          <font-awesome-icon :icon="iconMap[item.type]" class="text-base shrink-0 mt-0.5" />
           <p class="flex-1 text-sm font-medium leading-snug break-words">{{ item.message }}</p>
           <button
             type="button"
-            aria-label="Close notification"
+            :aria-label="t('common.a11y.close_notification')"
             data-testid="toast-close"
-            class="shrink-0 -mr-1 -mt-0.5 p-1 rounded hover:bg-black/15 transition-colors text-white/85 hover:text-white"
+            :class="
+              item.type === 'warning'
+                ? 'hover:bg-black/10 text-slate-950/80 hover:text-slate-950'
+                : 'hover:bg-black/15 text-white/85 hover:text-white'
+            "
+            class="shrink-0 -mr-1 -mt-0.5 p-1 rounded transition-colors"
             @click="dismissToast(item.id)"
           >
             <font-awesome-icon icon="fa-solid fa-xmark" class="text-xs" />
@@ -52,7 +60,8 @@ const iconMap: Record<ToastType, string> = {
 
           <div
             v-if="item.duration > 0"
-            class="toast-progress-bar absolute bottom-0 left-0 right-0 h-1 bg-white/35 origin-left"
+            :class="item.type === 'warning' ? 'bg-slate-950/30' : 'bg-white/35'"
+            class="toast-progress-bar absolute bottom-0 left-0 right-0 h-1 origin-left"
             :style="{
               animationDuration: `${item.duration}ms`,
               animationPlayState: item.paused ? 'paused' : 'running'

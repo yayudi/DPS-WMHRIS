@@ -158,7 +158,13 @@ const closeModal = () => {
         <span class="text-sm">{{ t('core.media.cropper_preparing') }}</span>
       </div>
       <cropper-canvas v-if="isModalReady" :key="cropperKey" background class="w-full h-full block fade-in">
-        <cropper-image ref="cropperImage" :src="imageObjectUrl" alt="Picture" rotatable scalable></cropper-image>
+        <cropper-image
+          ref="cropperImage"
+          :src="imageObjectUrl"
+          :alt="t('core.media.cropper_image_alt')"
+          rotatable
+          scalable
+        ></cropper-image>
         <cropper-shade hidden></cropper-shade>
         <cropper-handle action="select" plain></cropper-handle>
         <cropper-selection :aspect-ratio="aspectRatio" initial-coverage="1" movable resizable ref="cropperSelection">

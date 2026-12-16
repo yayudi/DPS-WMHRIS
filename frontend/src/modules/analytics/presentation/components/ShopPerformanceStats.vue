@@ -12,7 +12,7 @@ const VueApexCharts = defineAsyncComponent(() => import('vue3-apexcharts'))
 import { formatNumber, formatCurrency } from '@/core/utils/formatters'
 
 const { themeColors, isDarkTheme, isThemeChanging } = useTheme()
-const { t, d } = useI18n()
+const { t, getMonthOptions } = useI18n()
 const isDataLoading = ref(false)
 const activeTab = ref('summary')
 const showFilters = ref(false)
@@ -35,32 +35,25 @@ const filterValues = ref({
 })
 
 const tabs = computed(() => [
-  { id: 'summary', label: t('analytics.shop.tab_summary'), icon: 'fa-solid fa-chart-pie' },
-  { id: 'trend', label: t('analytics.shop.tab_trend'), icon: 'fa-solid fa-chart-line' },
+  { id: 'summary', label: t('hris.tab.summary'), icon: 'fa-solid fa-chart-pie' },
+  { id: 'trend', label: t('analytics.attendance.daily_trend'), icon: 'fa-solid fa-chart-line' },
   { id: 'top-products', label: t('analytics.shop.tab_top_products'), icon: 'fa-solid fa-ranking-star' },
   { id: 'comparison', label: t('analytics.shop.tab_comparison'), icon: 'fa-solid fa-right-left' }
 ])
 
 const reportTypeOptions = computed(() => [
-  { value: 'monthly', label: t('analytics.shop.opt_monthly'), icon: 'fa-solid fa-calendar' },
-  { value: 'annual', label: t('analytics.shop.opt_annual'), icon: 'fa-solid fa-calendar-days' },
+  { value: 'monthly', label: t('common.label.month'), icon: 'fa-solid fa-calendar' },
+  { value: 'annual', label: t('analytics.reports.year'), icon: 'fa-solid fa-calendar-days' },
   { value: 'custom', label: t('analytics.shop.opt_custom'), icon: 'fa-solid fa-calendar-plus' }
 ])
 
-const sourceOptions = [
+const sourceOptions = computed(() => [
   { id: 'Tokopedia', label: 'Tokopedia / TikTok' },
   { id: 'Shopee', label: 'Shopee' },
-  { id: 'Offline', label: 'Offline / Lainnya' }
-]
+  { id: 'Offline', label: `Offline / ${t('common.label.other')}` }
+])
 
-const availableMonths = computed(() => {
-  return Array.from({ length: 12 }, (_, i) => {
-    const monthNum = String(i + 1).padStart(2, '0')
-    const date = new Date(2025, i, 1)
-    const label = d(date, { month: 'long' })
-    return { value: monthNum, label: label.charAt(0).toUpperCase() + label.slice(1) }
-  })
-})
+const availableMonths = computed(() => getMonthOptions('long'))
 
 const availableYears = computed(() => {
   const current = new Date().getFullYear()
@@ -122,7 +115,7 @@ const mainFilters = computed(() => {
     filters.push({
       type: 'select',
       key: 'selectedMonth',
-      label: t('analytics.reports.month'),
+      label: t('common.label.month'),
       options: availableMonths.value,
       trackBy: 'value',
       clearable: false,
@@ -151,7 +144,7 @@ const mainFilters = computed(() => {
       type: 'triselect',
       key: 'source',
       label: t('analytics.shop.channel'),
-      options: sourceOptions,
+      options: sourceOptions.value,
       optionLabel: 'label',
       trackBy: 'id',
       placeholder: t('analytics.shop.all_channels')
@@ -268,13 +261,13 @@ const trendSeries = computed(() => {
   if (trendMetric.value === 'omset') {
     return [
       {
-        name: `${t('analytics.shop.opt_omset')} (Rp)`,
+        name: `${t('analytics.shop.col_revenue')} (Rp)`,
         type: 'area',
         data: dailyTrendData.value.map(d => d.totalRevenue)
       }
     ]
   } else if (trendMetric.value === 'qty') {
-    return [{ name: t('analytics.shop.opt_qty'), type: 'area', data: dailyTrendData.value.map(d => d.totalItemsSold) }]
+    return [{ name: t('analytics.shop.col_qty_sold'), type: 'area', data: dailyTrendData.value.map(d => d.totalItemsSold) }]
   } else {
     return [{ name: t('analytics.shop.opt_orders'), type: 'area', data: dailyTrendData.value.map(d => d.totalOrders) }]
   }
@@ -292,7 +285,7 @@ const trendOptions = computed(() => ({
       title: {
         text:
           trendMetric.value === 'omset'
-            ? `${t('analytics.shop.opt_omset')} (Rp)`
+            ? `${t('analytics.shop.col_revenue')} (Rp)`
             : trendMetric.value === 'qty'
               ? 'Qty'
               : t('analytics.shop.opt_orders'),
@@ -337,7 +330,7 @@ const compMetrics = computed(() => [
     format: 'currency'
   },
   {
-    label: t('analytics.shop.total_orders'),
+    label: t('analytics.shop.col_orders'),
     current: comparisonData.value.current?.totalOrders ?? 0,
     previous: comparisonData.value.previous?.totalOrders ?? 0,
     delta: comparisonData.value.delta?.orders ?? 0,
@@ -385,7 +378,7 @@ const periodLabel = computed(() => {
       previous: `${prevMonthName} ${prevDate.getFullYear()}`
     }
   }
-  return { current: `${f.startDate} s/d ${f.endDate}`, previous: 'Periode sebelumnya' }
+  return { current: `${f.startDate} - ${f.endDate}`, previous: t('analytics.shop.prev_period') }
 })
 </script>
 
@@ -482,7 +475,7 @@ const periodLabel = computed(() => {
           </p>
         </div>
         <div class="bg-background border border-secondary rounded-xl p-5 shadow-sm">
-          <p class="text-xs font-semibold text-text/50 uppercase">{{ t('analytics.shop.total_orders') }}</p>
+          <p class="text-xs font-semibold text-text/50 uppercase">{{ t('analytics.shop.col_orders') }}</p>
           <p class="text-2xl font-bold text-text mt-1">{{ formatNumber(totalOrdersOverall) }}</p>
         </div>
         <div class="bg-background border border-secondary rounded-xl p-5 shadow-sm">
@@ -642,8 +635,8 @@ const periodLabel = computed(() => {
               v-model="trendMetric"
               class="px-3 py-1.5 bg-background border border-secondary rounded-lg text-sm font-medium text-text focus:outline-none focus:ring-2 focus:ring-primary/50 cursor-pointer"
             >
-              <option value="omset">{{ t('analytics.shop.opt_omset') }}</option>
-              <option value="qty">{{ t('analytics.shop.opt_qty') }}</option>
+              <option value="omset">{{ t('analytics.shop.col_revenue') }}</option>
+              <option value="qty">{{ t('analytics.shop.col_qty_sold') }}</option>
               <option value="resi">{{ t('analytics.shop.opt_orders') }}</option>
             </select>
           </div>
@@ -679,8 +672,8 @@ const periodLabel = computed(() => {
                 <th class="px-6 py-4 font-semibold text-text/80" :title="t('analytics.shop.col_product_sku_tooltip')">
                   SKU
                 </th>
-                <th class="px-6 py-4 font-semibold text-text/80" :title="t('analytics.shop.col_product_name_tooltip')">
-                  {{ t('analytics.shop.col_product') }}
+                <th class="px-6 py-4 font-semibold text-text/80" :title="t('common.label.product_name')">
+                  {{ t('common.label.product') }}
                 </th>
                 <th class="px-6 py-4 font-semibold text-text/80" :title="t('analytics.shop.col_product_shop_tooltip')">
                   {{ t('analytics.shop.col_shop_name') }}
@@ -788,7 +781,7 @@ const periodLabel = computed(() => {
               <span class="text-[10px] text-text/40">vs {{ periodLabel.previous }}</span>
             </div>
             <p class="text-xs text-text/40 mt-1">
-              Sebelumnya:
+              {{ t('analytics.shop.previous_period_label') }}
               {{ metric.format === 'currency' ? formatCurrency(metric.previous) : formatNumber(metric.previous) }}
             </p>
           </div>

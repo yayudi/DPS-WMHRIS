@@ -1,7 +1,9 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { RouterView, useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '@/modules/auth/application/auth.store'
+import { useLocaleStore } from '@/core/presentation/stores/localeStore'
+import { resolveRouteDocumentTitle } from '@/app/router'
 import AppHeader from '@/app/layouts/components/AppHeader.vue'
 import GlobalSidebar from '@/app/layouts/components/GlobalSidebar.vue'
 import { useTheme } from '@/core/presentation/composables/useTheme'
@@ -16,12 +18,23 @@ import { useMobile } from '@/core/presentation/composables/useMobile'
 const router = useRouter()
 const route = useRoute()
 const auth = useAuthStore()
+const localeStore = useLocaleStore()
 const { initTheme } = useTheme()
 useLanguageHotkey()
 const { isMobile } = useMobile()
 const showHeader = computed(() => route.name && route.name !== 'Login' && auth.isAuthenticated)
 const showLayout = computed(() => showHeader.value && !route.meta.hideLayout)
 const isSidebarCollapsed = ref(true)
+
+watch(
+  [() => route.meta.titleKey, () => localeStore.dictionary],
+  () => {
+    if (typeof document !== 'undefined') {
+      document.title = resolveRouteDocumentTitle(route.meta, localeStore.dictionary)
+    }
+  },
+  { immediate: true }
+)
 
 onMounted(() => {
   initTheme()

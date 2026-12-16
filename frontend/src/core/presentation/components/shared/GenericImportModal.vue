@@ -108,7 +108,7 @@
             <div class="flex justify-between items-start">
               <div>
                 <div class="font-bold text-sm text-text">{{ job.originalFilename || job.original_filename || t('core.import.file_upload') }}</div>
-                <div class="text-xs text-text/60">{{ formatDate(job.createdAt || job.created_at) }}</div>
+                <div class="text-xs text-text/60">{{ dt(job.createdAt || job.created_at) || '-' }}</div>
               </div>
               <div>
                 <span
@@ -202,7 +202,6 @@ import { useUploadStore } from '@/core/presentation/stores/uploadStore'
 import { useToast } from '@/core/presentation/composables/useToast'
 import { useDownload } from '@/core/presentation/composables/useDownload'
 import { useUpload } from '@/core/presentation/composables/useUpload'
-import { formatDate } from '@/core/utils/formatters'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 
 const props = defineProps({
@@ -219,7 +218,7 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['close', 'success'])
-const { t } = useI18n()
+const { t, dt } = useI18n()
 const { toast } = useToast()
 const { downloadFile } = useDownload()
 const { uploadFile } = useUpload()
@@ -295,16 +294,16 @@ const upload = async () => {
     
     // Asumsi standar API sukses mengembalikan success: true
     if (res.data && res.data.success !== false) {
-      toast(res.data.message || 'File berhasil diunggah. Proses import berjalan di background.', 'success')
+      toast(res.data.message || t('core.import.upload_success_bg'), 'success')
       emit('success')
       uploadStore.notifyNewJob()
       if (effectiveJobTypes.value.length === 0) close()
     } else {
-      errorMessage.value = res.data.message || 'Gagal mengunggah file.'
+      errorMessage.value = res.data.message || t('core.import.upload_failed')
     }
   } catch (error) {
     console.error(error)
-    errorMessage.value = error.response?.data?.message || 'Gagal mengunggah file.'
+    errorMessage.value = error.response?.data?.message || t('core.import.upload_failed')
   } finally {
     isUploading.value = false
   }

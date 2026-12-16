@@ -356,18 +356,18 @@ onMounted(async () => {
           />
         </div>
         <div>
-          <label class="block text-sm font-medium leading-6 text-text mb-1">{{ t('analytics.capacity.filter_category') }}</label>
+          <label class="block text-sm font-medium leading-6 text-text mb-1">{{ t('common.label.product_category') }}</label>
           <TriStateSelect
             v-model="filters.categoryId"
             :options="categoryOptions"
             label="label"
             track-by="value"
-            :placeholder="t('analytics.capacity.all_categories')"
+            :placeholder="t('common.filter.all_categories')"
             @update:model-value="fetchData"
           />
         </div>
         <div>
-          <label class="block text-sm font-medium leading-6 text-text mb-1">{{ t('analytics.capacity.filter_search') }}</label>
+          <label class="block text-sm font-medium leading-6 text-text mb-1">{{ t('common.filter.search_product') }}</label>
           <ProductSearchSelector v-model="selectedProduct" :placeholder="t('analytics.capacity.search_placeholder')" />
         </div>
         <div class="flex items-center gap-3 ml-2 pt-4">

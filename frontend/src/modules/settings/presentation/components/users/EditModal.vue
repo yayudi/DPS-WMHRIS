@@ -83,7 +83,7 @@ watch(Alt_S, (pressed) => {
         <input v-model="editableUser.nickname" type="text" class="w-full input-field" />
       </div>
       <div>
-        <label class="block text-sm font-medium text-text/80 mb-1">{{ t('settings.user.new_password_optional') }}</label>
+        <label class="block text-sm font-medium text-text/80 mb-1">{{ t('auth.profile.new_password') }}</label>
         <input v-model="editableUser.newPassword" type="password" :placeholder="t('settings.user.new_password_hint')"
           class="w-full input-field" />
       </div>

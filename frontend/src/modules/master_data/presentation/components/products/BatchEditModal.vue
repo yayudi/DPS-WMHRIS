@@ -352,7 +352,7 @@ const close = () => {
             >
               <font-awesome-icon v-if="isImporting" icon="fa-solid fa-spinner" spin />
               <font-awesome-icon v-else icon="fa-solid fa-cloud-arrow-up" />
-              <span>{{ isImporting ? t('master_data.batch_edit.btn_uploading') : t('master_data.batch_edit.btn_start_import') }}</span>
+              <span>{{ isImporting ? t('hris.attendance.uploading_file') : t('master_data.batch_edit.btn_start_import') }}</span>
             </button>
             <p class="text-xs text-center mt-3.5 text-text/50 font-medium">
               {{ t('master_data.batch_edit.import_bg_note') }}

@@ -1,5 +1,5 @@
 import { http } from '@/core/infrastructure/http.client'
-import type { ApiResponse } from '@/core/domain/api.types'
+import { ApiError, type ApiResponse } from '@/core/domain/api.types'
 import type { Product } from '../domain/product.entity'
 import type { WmsFilterParams } from '../domain/wms.types'
 import type { BatchExecuteResult } from '../domain/offline_scan.entity'
@@ -23,6 +23,15 @@ interface ProductPaginatedApiResponse extends ApiResponse<Product[]> {
   total?: number
 }
 
+function assertApiSuccess(
+  response: Pick<ApiResponse<unknown>, 'success' | 'message' | 'error_code'>,
+  fallbackKey: string
+): void {
+  if (!response.success) {
+    throw new ApiError(response.message, fallbackKey, response.error_code)
+  }
+}
+
 export const wmsApi = {
   /**
    * Fetches products with server-side filters, pagination, and search.
@@ -32,9 +41,7 @@ export const wmsApi = {
   ): Promise<{ products: Product[]; total: number }> {
     try {
       const response = (await http.get<Product[]>('/products', { params })) as ProductPaginatedApiResponse
-      if (!response.success) {
-        throw new Error(response.message || 'Gagal memuat data produk')
-      }
+      assertApiSuccess(response, 'wms.dashboard.product_fetch_error')
       if (response.data && Array.isArray(response.data)) {
         return {
           products: response.data,
@@ -43,7 +50,7 @@ export const wmsApi = {
       }
       return { products: [], total: 0 }
     } catch (error) {
-      console.error('Gagal mengambil produk dari API:', error)
+      console.error('Failed to fetch products from API:', error)
       throw error
     }
   },
@@ -53,9 +60,7 @@ export const wmsApi = {
    */
   async executeTransaction(payload: ExecutePickingPayload): Promise<void> {
     const response = await http.post<unknown>('/wms/transactions/execute', payload)
-    if (!response.success) {
-      throw new Error(response.message || 'Gagal mengeksekusi transaksi')
-    }
+    assertApiSuccess(response, 'wms.offline.picking_failed')
   },
 
   /**
@@ -63,9 +68,7 @@ export const wmsApi = {
    */
   async batchExecuteTransactions(items: ExecutePickingPayload[]): Promise<BatchExecuteResult> {
     const response = await http.post<BatchExecuteResult>('/wms/transactions/batch-execute', { items })
-    if (!response.success) {
-      throw new Error(response.message || 'Gagal memproses batch picking')
-    }
+    assertApiSuccess(response, 'wms.offline.sync_error')
     return response.data
   },
 
@@ -82,9 +85,7 @@ export const wmsApi = {
     const response = await http.get<ReplenishmentQueueResponse>('/wms/replenishment/queue', {
       params: cleanParams
     })
-    if (!response.success) {
-      throw new Error(response.message || 'Gagal memuat antrean replenishment')
-    }
+    assertApiSuccess(response, 'wms.replenishment.load_failed')
     return (
       response.data ?? {
         items: [],
@@ -102,9 +103,7 @@ export const wmsApi = {
     payload: ReplenishmentTransferPayload
   ): Promise<ReplenishmentTransferResult> {
     const response = await http.post<ReplenishmentTransferResult>('/wms/replenishment/transfer', payload)
-    if (!response.success) {
-      throw new Error(response.message || 'Gagal memproses transfer stok replenishment')
-    }
+    assertApiSuccess(response, 'wms.replenishment.transfer_failed')
     return response.data
   },
 
@@ -118,9 +117,7 @@ export const wmsApi = {
       '/wms/replenishment/reconcile',
       payload ?? {}
     )
-    if (!response.success) {
-      throw new Error(response.message || 'Gagal merekonsiliasi antrean anomali')
-    }
+    assertApiSuccess(response, 'wms.replenishment.reconcile_failed')
     return response.data
   }
 }

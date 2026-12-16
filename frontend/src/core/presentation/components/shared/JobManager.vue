@@ -7,7 +7,7 @@ import { formatFileName } from '@/core/utils/formatters'
 import { useDownload } from '@/core/presentation/composables/useDownload'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 
-const { t, d } = useI18n()
+const { t, dt } = useI18n()
 const downloadStore = useDownloadStore()
 const uploadStore = useUploadStore()
 const { openDownloadUrl } = useDownload()
@@ -98,7 +98,7 @@ const getStatusClass = status => {
 
 const formatDate = date => {
   if (!date) return ''
-  return d(date, { dateStyle: 'medium', timeStyle: 'short' })
+  return dt(date)
 }
 
 const recentDownloads = computed(() => downloadStore.jobs.slice(0, 5))
@@ -273,7 +273,7 @@ const getErrorUrl = job => {
                     v-if="(job.job_type || '').endsWith('_DRY_RUN')"
                     class="text-[9px] bg-secondary/20 text-text/60 px-1.5 rounded"
                   >
-                    DRY RUN
+                    {{ t('core.import.badge_dry_run') }}
                   </span>
                 </div>
                 <span class="text-[10px] text-text/40 font-medium">{{ formatDate(job.created_at) }}</span>
@@ -312,7 +312,7 @@ const getErrorUrl = job => {
                   target="_blank"
                   class="px-2 py-1 bg-danger/10 text-danger hover:bg-danger hover:text-secondary rounded text-[10px] font-bold transition-all flex items-center gap-1"
                 >
-                  <font-awesome-icon icon="fa-solid fa-download" /> Error Log
+                  <font-awesome-icon icon="fa-solid fa-download" /> {{ t('core.import.btn_error_log') }}
                 </a>
               </div>
             </div>

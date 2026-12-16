@@ -14,7 +14,7 @@ const authStore = useAuthStore()
 const currentUser = computed(() => authStore.user)
 
 const { toast } = useToast()
-const { t } = useI18n()
+const { t, d } = useI18n()
 
 const requests = ref([])
 const isLoading = ref(false)
@@ -218,36 +218,52 @@ function openReceiveForm(req) {
   toggleRow(req.id, true)
 }
 
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;')
+}
+
 function printRequest(req) {
   const printWindow = window.open('', '_blank')
+  if (!printWindow) return
 
-  const dateStr = new Date(req.created_at).toLocaleDateString('id-ID', {
+  const dateStr = d(req.created_at, {
     weekday: 'long',
     year: 'numeric',
     month: 'long',
     day: 'numeric'
   })
 
-  const itemsHtml = req.items
+  const itemsHtml = (req.items || [])
     .map(
       (item, index) => `
     <tr>
       <td style="border: 1px solid #ccc; padding: 8px; text-align: center;">${index + 1}</td>
-      <td style="border: 1px solid #ccc; padding: 8px;">${item.sku}</td>
-      <td style="border: 1px solid #ccc; padding: 8px;">${item.product_name}</td>
-      <td style="border: 1px solid #ccc; padding: 8px; text-align: right;">${item.quantity}</td>
+      <td style="border: 1px solid #ccc; padding: 8px;">${escapeHtml(item.sku)}</td>
+      <td style="border: 1px solid #ccc; padding: 8px;">${escapeHtml(item.product_name)}</td>
+      <td style="border: 1px solid #ccc; padding: 8px; text-align: right;">${escapeHtml(item.quantity)}</td>
     </tr>
   `
     )
     .join('')
 
   const docTitle =
-    req.status === 'SHIPPED' || req.status === 'COMPLETED' ? 'SURAT JALAN / DELIVERY ORDER' : 'DOKUMEN PERMINTAAN STOK'
+    req.status === 'SHIPPED' || req.status === 'COMPLETED'
+      ? t('wms.stock_requests.print_title_delivery')
+      : t('wms.stock_requests.print_title_request')
+
+  const notesHtml = req.notes
+    ? `<div class="notes" style="margin: 30px 0;"><p><strong>${escapeHtml(t('common.label.notes'))}:</strong> ${escapeHtml(req.notes)}</p></div>`
+    : ''
 
   const html = `
     <html>
       <head>
-        <title>${docTitle} - ${req.request_number}</title>
+        <title>${escapeHtml(docTitle)} - ${escapeHtml(req.request_number)}</title>
         <style>
           body { font-family: Arial, sans-serif; padding: 20px; color: #333; }
           .header { text-align: center; border-bottom: 2px solid #333; padding-bottom: 10px; margin-bottom: 20px; }
@@ -269,23 +285,23 @@ function printRequest(req) {
       </head>
       <body>
         <div class="header">
-          <h1 class="title">${docTitle}</h1>
-          <p class="subtitle">Nomor Dokumen: ${req.request_number}</p>
-          <p class="subtitle">${dateStr}</p>
+          <h1 class="title">${escapeHtml(docTitle)}</h1>
+          <p class="subtitle">${escapeHtml(t('wms.stock_requests.print_doc_number'))}: ${escapeHtml(req.request_number)}</p>
+          <p class="subtitle">${escapeHtml(dateStr)}</p>
         </div>
 
         <table class="info-table">
           <tr>
-            <td class="label">Status</td>
-            <td>: <strong>${req.status}</strong></td>
-            <td class="label">Peminta</td>
-            <td>: ${req.requester_name}</td>
+            <td class="label">${escapeHtml(t('common.label.status'))}</td>
+            <td>: <strong>${escapeHtml(getFilterLabel(req.status))}</strong></td>
+            <td class="label">${escapeHtml(t('wms.stock_requests.th_requester'))}</td>
+            <td>: ${escapeHtml(req.requester_name)}</td>
           </tr>
           <tr>
-            <td class="label">Dari Lokasi (Asal)</td>
-            <td>: ${req.from_location_code}</td>
-            <td class="label">Ke Lokasi (Tujuan)</td>
-            <td>: ${req.to_location_code}</td>
+            <td class="label">${escapeHtml(t('common.label.from_location'))}</td>
+            <td>: ${escapeHtml(req.from_location_code)}</td>
+            <td class="label">${escapeHtml(t('common.label.to_location'))}</td>
+            <td>: ${escapeHtml(req.to_location_code)}</td>
           </tr>
         </table>
 
@@ -293,9 +309,9 @@ function printRequest(req) {
           <thead>
             <tr>
               <th style="width: 50px; text-align: center;">No</th>
-              <th style="width: 150px;">SKU</th>
-              <th>Nama Barang</th>
-              <th style="width: 100px; text-align: right;">Kuantitas</th>
+              <th style="width: 150px;">${escapeHtml(t('common.label.sku'))}</th>
+              <th>${escapeHtml(t('common.label.product_name'))}</th>
+              <th style="width: 100px; text-align: right;">${escapeHtml(t('common.label.quantity'))}</th>
             </tr>
           </thead>
           <tbody>
@@ -303,23 +319,21 @@ function printRequest(req) {
           </tbody>
         </table>
 
-        <div v-if="req.notes" class="notes" style="margin: 30px 0;">
-          <p><strong>Catatan:</strong> ${req.notes}</p>
-        </div>
+        ${notesHtml}
 
         <div class="signature-section">
           <div class="signature-box">
-            <p>Dibuat Oleh</p>
+            <p>${escapeHtml(t('wms.stock_requests.print_created_by'))}</p>
             <div class="signature-line"></div>
-            <p>(${req.requester_name})</p>
+            <p>(${escapeHtml(req.requester_name)})</p>
           </div>
           <div class="signature-box">
-            <p>Disetujui Oleh</p>
+            <p>${escapeHtml(t('wms.stock_requests.print_approved_by'))}</p>
             <div class="signature-line"></div>
             <p>(...................................)</p>
           </div>
           <div class="signature-box">
-            <p>Penerima Barang</p>
+            <p>${escapeHtml(t('wms.stock_requests.print_received_by'))}</p>
             <div class="signature-line"></div>
             <p>(...................................)</p>
           </div>
@@ -450,7 +464,7 @@ function printRequest(req) {
               />
             </th>
             <th class="p-3 text-xs font-bold text-text/60 uppercase">{{ t('wms.stock_requests.th_req_no') }}</th>
-            <th class="p-3 text-xs font-bold text-text/60 uppercase">{{ t('common.label.date') || 'Tanggal' }}</th>
+            <th class="p-3 text-xs font-bold text-text/60 uppercase">{{ t('common.label.date') }}</th>
             <th class="p-3 text-xs font-bold text-text/60 uppercase">{{ t('wms.stock_requests.th_route') }}</th>
             <th class="p-3 text-xs font-bold text-text/60 uppercase">{{ t('wms.stock_requests.th_requester') }}</th>
             <th class="p-3 text-xs font-bold text-text/60 uppercase">{{ t('common.label.status') }}</th>
@@ -510,7 +524,7 @@ function printRequest(req) {
                   </span>
                 </button>
               </td>
-              <td class="p-3 text-sm">{{ new Date(req.created_at).toLocaleDateString('id-ID') }}</td>
+              <td class="p-3 text-sm">{{ d(req.created_at) }}</td>
               <td class="p-3 text-sm">
                 <div class="font-bold">
                   <template v-if="req.type === 'STOCK_OPNAME'">
@@ -576,7 +590,8 @@ function printRequest(req) {
                 <div class="bg-background rounded-lg border border-secondary/20 p-4">
                   <div class="flex justify-between items-center mb-2">
                     <p class="text-sm font-bold">
-                      Daftar Barang <span class="text-text/60 font-normal">(Catatan: {{ req.notes || '-' }})</span>
+                      {{ t('wms.stock_requests.item_list') }}
+                      <span class="text-text/60 font-normal">({{ t('common.label.notes') }}: {{ req.notes || '-' }})</span>
                     </p>
                     <button
                       @click="printRequest(req)"
@@ -589,10 +604,22 @@ function printRequest(req) {
                   <table class="w-full text-left text-sm border-collapse">
                     <thead>
                       <tr class="border-b border-secondary/20 text-text/60">
-                        <th class="py-1">SKU</th>
-                        <th class="py-1">Nama Produk</th>
-                        <th class="py-1 text-right">{{ req.type === 'STOCK_OPNAME' ? 'Tercatat' : 'Diminta' }}</th>
-                        <th class="py-1 text-right">{{ req.type === 'STOCK_OPNAME' ? 'Fisik' : 'Diterima' }}</th>
+                        <th class="py-1">{{ t('common.label.sku') }}</th>
+                        <th class="py-1">{{ t('common.label.product_name') }}</th>
+                        <th class="py-1 text-right">
+                          {{
+                            req.type === 'STOCK_OPNAME'
+                              ? t('wms.stock_requests.col_recorded')
+                              : t('wms.stock_requests.col_requested')
+                          }}
+                        </th>
+                        <th class="py-1 text-right">
+                          {{
+                            req.type === 'STOCK_OPNAME'
+                              ? t('wms.stock_requests.col_physical')
+                              : t('wms.stock_requests.col_received')
+                          }}
+                        </th>
                       </tr>
                     </thead>
                     <tbody class="divide-y divide-secondary/10">

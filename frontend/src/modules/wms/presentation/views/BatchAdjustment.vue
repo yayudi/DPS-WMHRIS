@@ -15,7 +15,7 @@ import ProductSearchAddForm from '@/modules/wms/presentation/components/transfer
 import BatchItemList from '@/modules/wms/presentation/components/transfer/BatchItemList.vue'
 
 const { toast } = useToast()
-const { t } = useI18n()
+const { t, d, tTime } = useI18n()
 const { isMobile } = useMobile()
 const { downloadFile } = useDownload()
 
@@ -135,9 +135,9 @@ watch(adjustmentLocation, async (newVal, oldVal) => {
   }
   if (batchList.value.length > 0 && newVal && oldVal && newVal.id !== oldVal.id) {
     const isConfirmed = await cue.confirm(
-      t('wms.batch_adj_view.reset_location_title'),
+      t('wms.common.reset_product_list_title'),
       t('wms.batch_adj_view.reset_location_msg'),
-      t('wms.batch_adj_view.reset_confirm'),
+      t('common.btn.confirm_reset'),
       t('common.btn.cancel')
     )
     if (isConfirmed) {
@@ -398,7 +398,7 @@ watch(Alt_S, pressed => {
         >
           <font-awesome-icon v-if="isUploading" icon="fa-solid fa-spinner" class="animate-spin" />
           <font-awesome-icon v-else icon="fa-solid fa-cloud-arrow-up" />
-          <span>{{ isUploading ? t('wms.batch_adj_view.btn_uploading') : t('wms.batch_adj_view.btn_upload') }}</span>
+          <span>{{ isUploading ? t('common.status.uploading') : t('wms.batch_adj_view.btn_upload') }}</span>
           <kbd
             v-if="!isUploading"
             class="hidden md:inline-block ml-1 px-1.5 py-0.5 text-[10px] bg-secondary/20 text-secondary border border-secondary/30 rounded font-mono shadow-sm group-hover:bg-secondary/30 transition-colors"
@@ -416,7 +416,7 @@ watch(Alt_S, pressed => {
             <thead :class="isMobile ? 'hidden' : 'bg-secondary/10'">
               <tr>
                 <th class="px-4 py-3 text-left text-xs font-bold text-text/60 uppercase">{{ t('common.label.date') }}</th>
-                <th class="px-4 py-3 text-left text-xs font-bold text-text/60 uppercase">{{ t('wms.batch_adj_view.th_file') }}</th>
+                <th class="px-4 py-3 text-left text-xs font-bold text-text/60 uppercase">{{ t('common.label.file') }}</th>
                 <th class="px-4 py-3 text-left text-xs font-bold text-text/60 uppercase">{{ t('common.label.notes') }}</th>
                 <th class="px-4 py-3 text-left text-xs font-bold text-text/60 uppercase">{{ t('wms.batch_adj_view.th_uploader') }}</th>
                 <th class="px-4 py-3 text-left text-xs font-bold text-text/60 uppercase">{{ t('common.label.status') }}</th>
@@ -459,10 +459,10 @@ watch(Alt_S, pressed => {
                   <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">{{ t('common.label.date') }}</span>
                   <div class="flex flex-col" :class="isMobile ? 'items-end' : ''">
                     <div class="font-medium">
-                      {{ new Date(job.created_at || job.createdAt).toLocaleDateString('id-ID') }}
+                      {{ d(job.created_at || job.createdAt) }}
                     </div>
                     <div class="text-text/40">
-                      {{ new Date(job.created_at || job.createdAt).toLocaleTimeString('id-ID') }}
+                      {{ tTime(job.created_at || job.createdAt) }}
                     </div>
                   </div>
                 </td>
@@ -473,7 +473,7 @@ watch(Alt_S, pressed => {
                       : 'px-4 py-3 text-xs text-text/80 font-mono'
                   "
                 >
-                  <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">{{ t('wms.batch_adj_view.th_file') }}</span>
+                  <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">{{ t('common.label.file') }}</span>
                   <span class="font-mono text-xs">{{ job.original_filename }}</span>
                 </td>
                 <td

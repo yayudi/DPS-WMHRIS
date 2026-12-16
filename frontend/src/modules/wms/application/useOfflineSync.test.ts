@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { ApiError } from '@/core/domain/api.types'
+import { DEFAULT_ID_DICTIONARY, DEFAULT_EN_DICTIONARY } from '@/core/domain/defaultDictionaries'
 import { useOfflineSync } from './useOfflineSync'
 import { wmsApi } from '../infrastructure/wms.api'
 import * as buffer from '../infrastructure/offline_buffer'
@@ -122,5 +124,55 @@ describe('useOfflineSync Composable', () => {
       { transaction_id: 2, movement_id: 20, location_id: 51, qty_done: 4 }
     ])
     expect(buffer.removeOfflineScans).toHaveBeenCalledWith([101, 102])
+  })
+
+  it('does not buffer ApiError business rejections without message and resolves localized fallback', async () => {
+    const { isOnline, recordPickingScan } = useOfflineSync()
+    isOnline.value = true
+
+    vi.mocked(wmsApi.executeTransaction).mockRejectedValueOnce(
+      new ApiError('', 'wms.offline.picking_failed')
+    )
+
+    const res = await recordPickingScan({
+      transaction_id: 4,
+      movement_id: 40,
+      location_id: 103,
+      qty_done: 1
+    })
+
+    expect(res.success).toBe(false)
+    expect(res.offline).toBe(false)
+    expect(isOnline.value).toBe(true)
+    expect(buffer.enqueueOfflineScan).not.toHaveBeenCalled()
+    expect(res.error).not.toBe('wms.offline.picking_failed')
+    expect([
+      DEFAULT_ID_DICTIONARY['wms.offline.picking_failed'],
+      DEFAULT_EN_DICTIONARY['wms.offline.picking_failed']
+    ]).toContain(res.error)
+  })
+
+  it('preserves explicit server message on ApiError without offline buffering', async () => {
+    const { isOnline, recordPickingScan } = useOfflineSync()
+    isOnline.value = true
+
+    vi.mocked(wmsApi.executeTransaction).mockRejectedValueOnce(
+      new ApiError('Insufficient display stock', 'wms.offline.picking_failed')
+    )
+
+    const res = await recordPickingScan({
+      transaction_id: 5,
+      movement_id: 50,
+      location_id: 104,
+      qty_done: 2
+    })
+
+    expect(res).toEqual({
+      success: false,
+      offline: false,
+      error: 'Insufficient display stock'
+    })
+    expect(isOnline.value).toBe(true)
+    expect(buffer.enqueueOfflineScan).not.toHaveBeenCalled()
   })
 })

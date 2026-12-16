@@ -12,7 +12,7 @@ import { useMasterDataStore } from '@/modules/master_data/application/masterData
 
 const router = useRouter()
 const { toast } = useToast()
-const { t } = useI18n()
+const { t, tp } = useI18n()
 const { createReturn } = useReturns()
 
 const conditionOptions = computed(() => [
@@ -189,7 +189,7 @@ watch(Alt_S, pressed => {
             class="hidden md:flex bg-secondary border-b border-primary px-6 py-3 items-center gap-4 text-xs font-bold text-text uppercase tracking-wider"
           >
             <div class="w-8 text-center">#</div>
-            <div class="flex-1">{{ t('wms.batch_logs.th_product') }}</div>
+            <div class="flex-1">{{ t('common.label.product') }}</div>
             <div class="w-32">{{ t('common.filter.condition') }}</div>
             <div class="w-40">{{ t('common.label.location') }}</div>
             <div class="w-24 text-center">{{ t('common.label.qty') }}</div>
@@ -208,7 +208,7 @@ watch(Alt_S, pressed => {
               </div>
               <div class="md:hidden flex items-center gap-2 mb-2">
                 <span class="bg-secondary text-text/60 text-[10px] font-bold px-2 py-1 rounded"
-                  >Item #{{ index + 1 }}</span
+                  >{{ t('wms.manual_return.item_index', { index: index + 1 }) }}</span
                 >
               </div>
 
@@ -239,7 +239,7 @@ watch(Alt_S, pressed => {
                     :options="locationOptions"
                     label="label"
                     track-by="id"
-                    :placeholder="t('wms.manual_return.location_placeholder')"
+                    :placeholder="t('common.placeholder.select_location')"
                     :searchable="true"
                     emit-value
                   />
@@ -272,7 +272,7 @@ watch(Alt_S, pressed => {
                   <button
                     @click="removeItemRow(index)"
                     class="w-8 h-8 flex items-center justify-center text-text/30 hover:text-danger hover:bg-danger/10 rounded-lg transition-all"
-                    :title="t('wms.manual_return.delete_row_title')"
+                    :title="t('wms.inbound_modal.delete_row')"
                   >
                     <font-awesome-icon icon="fa-solid fa-trash-alt" />
                   </button>
@@ -308,9 +308,9 @@ watch(Alt_S, pressed => {
     >
       <div class="max-w-7xl mx-auto flex items-center justify-between">
         <div class="hidden md:flex flex-col">
-          <span class="text-xs text-text/50 font-bold uppercase">{{ t('common.label.total') }} Item</span>
+          <span class="text-xs text-text/50 font-bold uppercase">{{ t('wms.manual_return.total_items') }}</span>
           <span class="text-xl font-bold text-text"
-            >{{ form.items.length }} <span class="text-sm font-normal text-text/50">Baris</span></span
+            >{{ form.items.length }} <span class="text-sm font-normal text-text/50">{{ tp('wms.manual_return.row_count_label', form.items.length) }}</span></span
           >
         </div>
         <div class="flex gap-4 w-full md:w-auto">

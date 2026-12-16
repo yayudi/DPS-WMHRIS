@@ -269,7 +269,7 @@ defineExpose({ focusInput })
                 class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded border whitespace-nowrap ml-2"
                 :class="getStockColor(item.current_stock)"
               >
-                {{ t('wms.product_selector.stock') }}: {{ item.current_stock }}
+                {{ t('common.label.stock') }}: {{ item.current_stock }}
               </div>
             </li>
 
@@ -286,7 +286,7 @@ defineExpose({ focusInput })
               class="px-3 py-2 text-center text-text/50 text-xs flex justify-center items-center gap-2"
             >
               <font-awesome-icon icon="fa-solid fa-circle-notch" spin class="text-primary" />
-              <span>{{ t('wms.product_selector.loading') }}</span>
+              <span>{{ t('common.status.loading') }}</span>
             </li>
           </ul>
         </div>

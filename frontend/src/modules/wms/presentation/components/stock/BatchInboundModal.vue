@@ -169,7 +169,7 @@
               <!-- Mode Dry Run (Excel) -->
               <div v-if="file && !file.name.endsWith('.pdf')" class="flex items-center justify-between p-3.5 bg-secondary/5 rounded-xl border border-secondary/20">
                 <div>
-                  <div class="font-bold text-text text-sm">{{ t('wms.inbound_modal.dry_run_title') }}</div>
+                  <div class="font-bold text-text text-sm">{{ t('wms.batch_adj_view.dry_run_title') }}</div>
                   <div class="text-xs text-text/50">{{ t('wms.inbound_modal.dry_run_desc') }}</div>
                 </div>
                 <label class="relative inline-flex items-center cursor-pointer">
@@ -275,7 +275,7 @@
                           :options="locationOptions"
                           label="label"
                           track-by="id"
-                          :placeholder="t('wms.inbound_modal.select_location_placeholder')"
+                          :placeholder="t('common.placeholder.select_location')"
                           :searchable="true"
                           emit-value
                         />
@@ -341,7 +341,7 @@
                           :options="locationOptions"
                           label="label"
                           track-by="id"
-                          :placeholder="t('wms.inbound_modal.select_location_placeholder')"
+                          :placeholder="t('common.placeholder.select_location')"
                           :searchable="true"
                           emit-value
                         />

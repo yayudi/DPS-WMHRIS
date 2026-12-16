@@ -5,6 +5,7 @@ import { useMasterDataStore } from '@/modules/master_data/application/masterData
 import { useDownloadStore } from '@/core/presentation/stores/downloadStore'
 import { useToast } from '@/core/presentation/composables/useToast'
 import { useI18n } from '@/core/presentation/composables/useI18n'
+import { resolveApiErrorMessage } from '@/core/domain/api.types'
 import BaseFilterPanel from '@/core/presentation/components/ui/BaseFilterPanel.vue'
 import DateRangeFilter from '@/core/presentation/components/ui/DateRangeFilter.vue'
 import TriStateSelect from '@/core/presentation/components/ui/TriStateSelect.vue'
@@ -20,7 +21,7 @@ const masterData = useMasterDataStore()
 const downloadStore = useDownloadStore()
 const { isMobile } = useMobile()
 const { toast } = useToast()
-const { t } = useI18n()
+const { t, d, tTime } = useI18n()
 
 // State Filter
 const startDate = ref('')
@@ -116,7 +117,10 @@ async function handleSearch() {
     }
   } catch (error) {
     console.error(error) // Auto-added to prevent unused var
-    toast(t('wms.batch_logs.load_failed', { error: error.message || 'Terjadi kesalahan' }), 'error')
+    toast(
+      t('wms.batch_logs.load_failed', { error: resolveApiErrorMessage(error, t, 'common.status.error') }),
+      'error'
+    )
   } finally {
     loading.value = false
   }
@@ -185,13 +189,16 @@ async function handleExport() {
 
     const res = await stockApi.requestBatchLogExport(payload)
     if (res && res.success === false) {
-      throw new Error(res.message || 'Terjadi kesalahan')
+      throw new Error(res.message || t('common.status.error'))
     }
     downloadStore.notifyNewJob()
     toast(res?.message || t('common.status.success'), 'success')
   } catch (error) {
     console.error(error)
-    toast(t('wms.batch_logs.export_failed', { error: error.message || 'Terjadi kesalahan' }), 'error')
+    toast(
+      t('wms.batch_logs.export_failed', { error: resolveApiErrorMessage(error, t, 'common.status.error') }),
+      'error'
+    )
   } finally {
     exportLoading.value = false
   }
@@ -207,7 +214,7 @@ async function handleExport() {
           <!-- Product Name -->
           <div class="space-y-1.5 w-full lg:w-[30%]">
             <label class="text-xs font-bold text-text/60 uppercase tracking-wide">{{
-              t('wms.batch_logs.product_label')
+              t('analytics.movement.filter_product_sku')
             }}</label>
             <div class="relative group">
               <font-awesome-icon
@@ -239,14 +246,14 @@ async function handleExport() {
               :options="movementTypeOptions"
               label="label"
               track="id"
-              :placeholder="t('wms.batch_logs.type_placeholder')"
+              :placeholder="t('common.filter.all_types')"
             />
           </div>
 
           <!-- Source Location -->
           <div class="space-y-1.5 w-full lg:w-[150px]">
             <label class="text-xs font-bold text-text/60 uppercase tracking-wide">{{
-              t('wms.batch_logs.source_loc_label')
+              t('wms.replenishment.print_group_header')
             }}</label>
             <TriStateSelect
               v-model="searchSourceLocation"
@@ -282,7 +289,7 @@ async function handleExport() {
               <input
                 v-model="searchUser"
                 type="text"
-                :placeholder="t('wms.batch_logs.user_placeholder')"
+                :placeholder="t('common.placeholder.search_user')"
                 class="w-full h-[42px] pl-9 pr-3 bg-background border border-secondary rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none transition-all placeholder:text-text/30"
                 @keyup.enter="
                   () => {
@@ -322,7 +329,7 @@ async function handleExport() {
           <!-- Date Filter -->
           <div class="space-y-1.5">
             <label class="text-xs font-bold text-text/60 uppercase tracking-wide">{{
-              t('wms.batch_logs.date_range_label')
+              t('analytics.reports.date_range')
             }}</label>
             <DateRangeFilter v-model:startDate="startDate" v-model:endDate="endDate" class="w-full" />
           </div>
@@ -396,13 +403,13 @@ async function handleExport() {
             :class="isMobile ? 'hidden' : 'sticky top-0'"
           >
             <tr>
-              <th class="p-3 text-left font-bold border-b border-secondary/20">{{ t('wms.batch_logs.th_time') }}</th>
-              <th class="p-3 text-left font-bold border-b border-secondary/20">{{ t('wms.batch_logs.th_product') }}</th>
+              <th class="p-3 text-left font-bold border-b border-secondary/20">{{ t('common.label.time') }}</th>
+              <th class="p-3 text-left font-bold border-b border-secondary/20">{{ t('common.label.product') }}</th>
               <th class="p-3 text-center font-bold border-b border-secondary/20">{{ t('common.label.qty') }}</th>
-              <th class="p-3 text-left font-bold border-b border-secondary/20">{{ t('wms.batch_logs.th_type') }}</th>
+              <th class="p-3 text-left font-bold border-b border-secondary/20">{{ t('common.label.type') }}</th>
               <th class="p-3 text-left font-bold border-b border-secondary/20">{{ t('wms.batch_logs.th_route') }}</th>
               <th class="p-3 text-left font-bold border-b border-secondary/20">{{ t('common.label.user') }}</th>
-              <th class="p-3 text-left font-bold border-b border-secondary/20">{{ t('wms.batch_logs.th_notes') }}</th>
+              <th class="p-3 text-left font-bold border-b border-secondary/20">{{ t('wms.batch_logs.notes_label') }}</th>
             </tr>
           </thead>
           <tbody :class="isMobile ? 'block' : 'divide-y divide-secondary/10'">
@@ -424,14 +431,14 @@ async function handleExport() {
                 "
               >
                 <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">{{
-                  t('wms.batch_logs.th_time')
+                  t('common.label.time')
                 }}</span>
                 <div class="flex flex-col" :class="isMobile ? 'items-end' : ''">
                   <div class="font-medium">
-                    {{ new Date(log.created_at || log.createdAt).toLocaleDateString('id-ID') }}
+                    {{ d(log.created_at || log.createdAt) }}
                   </div>
                   <div class="text-[10px] opacity-60">
-                    {{ new Date(log.created_at || log.createdAt).toLocaleTimeString('id-ID') }}
+                    {{ tTime(log.created_at || log.createdAt) }}
                   </div>
                 </div>
               </td>
@@ -441,7 +448,7 @@ async function handleExport() {
                 "
               >
                 <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">{{
-                  t('wms.batch_logs.th_product')
+                  t('common.label.product')
                 }}</span>
                 <div :class="isMobile ? 'text-right' : ''">
                   <div class="font-bold text-primary">{{ log.product_name }}</div>
@@ -470,7 +477,7 @@ async function handleExport() {
                 "
               >
                 <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">{{
-                  t('wms.batch_logs.th_type')
+                  t('common.label.type')
                 }}</span>
                 <span
                   class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider"
@@ -567,7 +574,7 @@ async function handleExport() {
                 :title="log.notes"
               >
                 <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">{{
-                  t('wms.batch_logs.th_notes')
+                  t('wms.batch_logs.notes_label')
                 }}</span>
                 <span class="text-text/60 italic">{{ log.notes || '-' }}</span>
               </td>

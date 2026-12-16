@@ -1,12 +1,22 @@
 import { z } from 'zod'
 
-export const shiftSchema = z.object({
-  name: z.string().min(1, 'Nama shift wajib diisi').max(50, 'Nama shift maksimal 50 karakter'),
-  start_time: z.string().regex(/^([01]\d|2[0-3]):?([0-5]\d)$/, 'Format jam masuk tidak valid'),
-  end_time: z.string().regex(/^([01]\d|2[0-3]):?([0-5]\d)$/, 'Format jam pulang tidak valid'),
-  flexible_minutes: z.number().min(0, 'Toleransi keterlambatan tidak boleh negatif'),
-  work_days: z.string().min(1, 'Pilih minimal 1 hari kerja'),
-  is_default: z.boolean().optional()
-})
+export type ValidationTranslator = (key: string) => string
 
-export type ShiftFormDTO = z.infer<typeof shiftSchema>
+export const createShiftSchema = (t: ValidationTranslator) =>
+  z.object({
+    name: z
+      .string()
+      .min(1, t('hris.shift.validation.name_required'))
+      .max(50, t('hris.shift.validation.name_max')),
+    start_time: z
+      .string()
+      .regex(/^([01]\d|2[0-3]):?([0-5]\d)$/, t('hris.shift.validation.start_time_invalid')),
+    end_time: z
+      .string()
+      .regex(/^([01]\d|2[0-3]):?([0-5]\d)$/, t('hris.shift.validation.end_time_invalid')),
+    flexible_minutes: z.number().min(0, t('hris.shift.validation.flexible_minutes_non_negative')),
+    work_days: z.string().min(1, t('hris.shift.validation.work_days_min')),
+    is_default: z.boolean().optional()
+  })
+
+export type ShiftFormDTO = z.infer<ReturnType<typeof createShiftSchema>>

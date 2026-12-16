@@ -10,7 +10,7 @@ import { formatCurrency } from '@/core/utils/formatters'
 import { useMobile } from '@/core/presentation/composables/useMobile'
 
 const { isMobile } = useMobile()
-const { t } = useI18n()
+const { t, n } = useI18n()
 
 defineProps({
   show: Boolean
@@ -128,11 +128,11 @@ const resetSimulation = () => {
 
 const formatWeight = val => {
   const unit = WEIGHT_UNITS.find(u => u.value === weightUnit.value)
-  return (val / unit.divisor).toLocaleString('id-ID', { maximumFractionDigits: 2 })
+  return n(Number(val) / unit.divisor, { maximumFractionDigits: 2 })
 }
 
 const formatCbm = val => {
-  return val.toLocaleString('id-ID', { maximumFractionDigits: 4 })
+  return n(Number(val), { maximumFractionDigits: 4 })
 }
 
 const close = () => {
@@ -147,7 +147,7 @@ const close = () => {
     <div class="p-6 space-y-6">
       <!-- Search Bar -->
       <div class="relative">
-        <label class="block text-sm font-bold text-text mb-2">{{ t('wms.simulation.search_label') }}</label>
+        <label class="block text-sm font-bold text-text mb-2">{{ t('common.filter.search_product') }}</label>
         <div class="relative">
           <input
             v-model="searchQuery"
@@ -227,10 +227,10 @@ const close = () => {
         <table class="w-full text-sm text-left" :class="isMobile ? 'block' : ''">
           <thead class="bg-secondary/5 text-text/70 uppercase text-xs font-bold" :class="isMobile ? 'hidden' : ''">
             <tr>
-              <th class="px-2 py-3 text-left">{{ t('wms.simulation.th_product') }}</th>
+              <th class="px-2 py-3 text-left">{{ t('common.label.product') }}</th>
               <th class="px-1 py-3 text-center w-20">{{ t('common.label.qty') }}</th>
               <th class="px-1 py-3 text-center w-40">{{ t('wms.simulation.th_discount') }}</th>
-              <th class="px-1 py-3 text-right w-28">{{ t('wms.simulation.th_weight') }}</th>
+              <th class="px-1 py-3 text-right w-28">{{ t('common.label.weight') }}</th>
               <th class="px-1 py-3 text-right w-28">{{ t('wms.simulation.th_volume') }}</th>
               <th class="px-1 py-3 text-right w-32">{{ t('common.label.total') }}</th>
               <th class="px-1 py-3 text-center w-10"></th>
@@ -294,7 +294,7 @@ const close = () => {
                     : 'px-1 py-3 text-right text-text/70'
                 "
               >
-                <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">{{ t('wms.simulation.th_weight') }}</span>
+                <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">{{ t('common.label.weight') }}</span>
                 <span>{{ formatWeight(item.weight * item.quantity) }} {{ weightUnit }}</span>
               </td>
               <td
@@ -337,7 +337,7 @@ const close = () => {
               <td colspan="3" class="px-4 py-3 text-right text-text/70">{{ t('common.label.total') }}:</td>
               <td class="px-4 py-3 text-right text-primary flex flex-col gap-1 items-end whitespace-nowrap">
                 <span
-                  >{{ totalWeightDisplay.toLocaleString('id-ID', { maximumFractionDigits: 2 }) }} {{ weightUnit }}</span
+                  >{{ n(totalWeightDisplay, { maximumFractionDigits: 2 }) }} {{ weightUnit }}</span
                 >
               </td>
               <td class="px-4 py-3 text-right text-primary whitespace-nowrap">{{ formatCbm(totalCbmRaw) }} CBM</td>

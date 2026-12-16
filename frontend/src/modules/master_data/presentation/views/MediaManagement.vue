@@ -38,15 +38,15 @@ import { useProductSearch } from '@/modules/wms/application/useProductSearch'
 import { usePagination } from '@/core/presentation/composables/usePagination'
 import { useFirebaseSync } from '@/core/presentation/composables/useFirebaseSync'
 
-const linkStatusOptions = [
-  { value: 'all', label: 'Semua', icon: 'fa-solid fa-layer-group' },
-  { value: 'linked', label: 'Sudah', icon: 'fa-solid fa-link' },
-  { value: 'orphaned', label: 'Belum', icon: 'fa-solid fa-link-slash' }
-]
-
 const { isMobile } = useMobile()
 const { toast } = useToast()
 const { t } = useI18n()
+
+const linkStatusOptions = computed(() => [
+  { value: 'all', label: t('common.filter.all'), icon: 'fa-solid fa-layer-group' },
+  { value: 'linked', label: t('master_data.media.filter_linked'), icon: 'fa-solid fa-link' },
+  { value: 'orphaned', label: t('master_data.media.filter_orphaned'), icon: 'fa-solid fa-link-slash' }
+])
 const authStore = useAuthStore()
 const canDelete = computed(() => authStore.hasPermission('product_image.delete'))
 const { downloadImage } = useImageActions()
@@ -225,9 +225,10 @@ const confirmBulkDelete = async () => {
       }
     }
 
-    let msg = `Selesai memproses pemusnahan massal.\nBerhasil: ${successCount}`
-    if (usageConflictCount > 0) msg += `\nDilewati: ${usageConflictCount} gambar (Masih ditautkan ke produk)`
-    if (failCount > 0) msg += `\nGagal sistem: ${failCount} gambar`
+    let msg = t('master_data.media.bulk_delete_done', { success: successCount })
+    if (usageConflictCount > 0)
+      msg += `\n${t('master_data.media.bulk_delete_skipped_linked', { count: usageConflictCount })}`
+    if (failCount > 0) msg += `\n${t('master_data.media.bulk_delete_failed_system', { count: failCount })}`
     await cue.alert(msg)
   } finally {
     fetchMedia(pagination.value.page, true)
@@ -427,7 +428,7 @@ const executeBulkUpload = async () => {
 
   isUploading.value = true
   uploadPercent.value = 0
-  uploadProgress.value = `Memproses & Mengunggah ${totalFiles} aset... (0%)`
+  uploadProgress.value = t('master_data.media.upload_progress_status', { total: totalFiles, progress: 0 })
 
   let committedFileCount = 0
   let committedAssetCount = 0
@@ -436,12 +437,13 @@ const executeBulkUpload = async () => {
     const result = await uploadMediaToR2(selectedFiles.value, fileTitles.value, tags, products, {
       chunkSize: 5,
       silentErrorToast: true,
+      t,
       onProgress: progress => {
         uploadPercent.value = progress
-        uploadProgress.value = `Memproses & Mengunggah ${totalFiles} aset... (${progress}%)`
+        uploadProgress.value = t('master_data.media.upload_progress_status', { total: totalFiles, progress })
       },
       onDuplicatesSkipped: dups => {
-        toast(formatSkippedDuplicatesMessage(dups), 'warning')
+        toast(formatSkippedDuplicatesMessage(dups, t), 'warning')
       },
       onChunkCommitted: (chunkFileCount, items) => {
         committedFileCount += chunkFileCount
@@ -469,7 +471,11 @@ const executeBulkUpload = async () => {
       fetchMedia(1)
       const reason = errData?.message || t('master_data.media.upload_partial_failed')
       await cue.alert(
-        `${committedAssetCount} gambar berhasil diunggah. ${selectedFiles.value.length} gambar tersisa gagal diunggah: ${reason}`
+        t('master_data.media.upload_partial_summary', {
+          uploaded: committedAssetCount,
+          remaining: selectedFiles.value.length,
+          reason
+        })
       )
     } else if (errData?.error_code === 'DUPLICATE_MEDIA') {
       await cue.alert(t('master_data.media.duplicate_detected', { message: errData.message }))
@@ -519,7 +525,7 @@ const bulkDownloadImages = async () => {
   const items = getSelectedItems()
   if (items.length === 0) return
   for (const item of items) {
-    await downloadImage(resolveUrl(item.main_path), item.title || t('core.media.image_default_title'))
+    await downloadImage(resolveUrl(item.main_path), item.title || t('common.label.image'))
   }
   toast(t('master_data.media.images_downloading', { count: items.length }), 'success')
 }
@@ -615,14 +621,14 @@ onUnmounted(() => {
           <button
             @click="bulkCopyLinks"
             class="px-3 py-1.5 rounded-lg hover:bg-primary/10 hover:text-primary text-text text-sm font-semibold transition-colors flex items-center whitespace-nowrap"
-            title="Salin semua tautan"
+            :title="t('master_data.media.copy_all_links_tooltip')"
           >
             <font-awesome-icon icon="fa-solid fa-link" class="mr-2" /> {{ t('core.media.copy_link') }}
           </button>
           <button
             @click="bulkDownloadImages"
             class="px-3 py-1.5 rounded-lg hover:bg-primary/10 hover:text-primary text-text text-sm font-semibold transition-colors flex items-center whitespace-nowrap"
-            title="Unduh semua gambar terpilih"
+            :title="t('master_data.media.download_selected_tooltip')"
           >
             <font-awesome-icon icon="fa-solid fa-download" class="mr-2" /> {{ t('common.btn.download') }}
           </button>
@@ -663,7 +669,7 @@ onUnmounted(() => {
         </div>
         <div class="w-full sm:w-auto shrink-0 min-w-[200px]">
           <SegmentedControl
-            label="Status Taut"
+            :label="t('master_data.media.link_status_label')"
             label-variant="compact"
             v-model="linkStatusFilter"
             :options="linkStatusOptions"
@@ -675,7 +681,7 @@ onUnmounted(() => {
         <!-- View Pattern Switcher -->
         <div class="w-full sm:w-auto sm:min-w-[240px] shrink-0">
           <SegmentedControl
-            label="Tampilan"
+            :label="t('master_data.media.view_mode_label')"
             label-variant="compact"
             v-model="viewMode"
             :options="[
@@ -689,7 +695,7 @@ onUnmounted(() => {
         <button
           @click="fetchMedia(pagination.page)"
           class="flex items-center justify-center w-10 h-10 rounded-lg bg-background border border-secondary text-text hover:border-primary transition-colors"
-          title="Refresh"
+          :title="t('common.btn.refresh')"
         >
           <font-awesome-icon icon="fa-solid fa-sync" :spin="isLoading" />
         </button>
@@ -709,7 +715,7 @@ onUnmounted(() => {
           @click="triggerExcelUpload"
           class="px-4 py-1.5 w-10 h-10 rounded-lg bg-accent text-background font-medium hover:brightness-110 transition-colors flex items-center justify-center whitespace-nowrap"
           :disabled="isUploading || isLoading"
-          title="Tautkan Massal via Excel"
+          :title="t('master_data.media.bulk_link_excel')"
         >
           <font-awesome-icon icon="fa-solid fa-file-excel" :class="isMobile ? 'mr-2' : ''" />
           <span v-if="isMobile">{{ t('master_data.media.bulk_link_excel') }}</span>
@@ -777,7 +783,7 @@ onUnmounted(() => {
 
           <div class="flex-1 min-w-0 flex flex-col justify-center">
             <div class="font-medium text-text truncate" :title="item.title">
-              {{ item.title || 'Gambar' }}
+              {{ item.title || t('common.label.image') }}
             </div>
             <div class="text-sm text-text/60 mt-1 flex items-center gap-x-4 gap-y-1">
               <span>{{ formatBytes(item.size_bytes) }}</span>
@@ -789,7 +795,7 @@ onUnmounted(() => {
                 class="badge text-xs bg-primary/20 text-primary border border-primary/20 hidden sm:inline-flex cursor-help px-2 py-0.5 rounded-md"
                 @mouseenter="e => handleTooltipOpen(e, item)"
                 @mouseleave="handleTooltipClose"
-                >{{ item.usage_count }} Produk</span
+                >{{ t('master_data.media.product_count', { count: item.usage_count }) }}</span
               >
             </div>
           </div>
@@ -829,7 +835,7 @@ onUnmounted(() => {
             <MediaCard
               :image-url="resolveUrl(item.thumbnail_path || item.main_path)"
               :image-id="item.id"
-              :display-name="item.title || 'Gambar'"
+              :display-name="item.title || t('common.label.image')"
               :status="item.status"
               :selected="selectedMediaIds.has(item.id)"
               :selectable="isSelectionMode && item.status === 'COMPLETED'"
@@ -904,10 +910,10 @@ onUnmounted(() => {
           v-if="hoveredMediaItem.linked_products.split('||').length > 7"
           class="text-[10px] text-text/60 italic mt-2 pt-1 border-t border-secondary/30 text-center"
         >
-          + {{ hoveredMediaItem.linked_products.split('||').length - 7 }} produk lainnya
+          {{ t('master_data.media.more_products', { count: hoveredMediaItem.linked_products.split('||').length - 7 }) }}
         </div>
       </template>
-      <p v-else class="text-xs">Memuat...</p>
+      <p v-else class="text-xs">{{ t('common.status.loading') }}</p>
     </FloatingTooltip>
 
     <!-- Loading State -->
@@ -925,7 +931,7 @@ onUnmounted(() => {
       </div>
       <h3 class="text-lg font-bold text-text">{{ t('master_data.media.empty_assets') }}</h3>
       <p class="text-text/60 text-sm mt-1 max-w-sm mx-auto">
-        Upload gambar dari komputer Anda untuk mulai mengisi galeri media.
+        {{ t('master_data.media.empty_assets_hint') }}
       </p>
     </div>
     <ImageCropperModal
@@ -962,11 +968,13 @@ onUnmounted(() => {
     >
       <template #title>
         <div class="flex items-center justify-between w-full pr-4">
-          <span class="font-bold text-xl font-display text-text">Unggah {{ selectedFiles.length }} Aset</span>
+          <span class="font-bold text-xl font-display text-text">{{
+            t('master_data.media.upload_assets_title', { count: selectedFiles.length })
+          }}</span>
           <button
             @click="autoCropAll"
             :disabled="autoCropAllProcessing || isUploading"
-            title="Otomatis potong semua gambar menjadi rasio 1:1 di tengah"
+            :title="t('master_data.media.auto_crop_all_tooltip')"
             class="px-3 py-1 ml-4 text-sm rounded-lg bg-primary/10 text-primary hover:bg-primary/20 transition-colors flex items-center gap-2 font-medium disabled:opacity-50"
           >
             <font-awesome-icon v-if="autoCropAllProcessing" icon="fa-solid fa-spinner" spin />
@@ -995,14 +1003,14 @@ onUnmounted(() => {
               <button
                 @click="openCropper(index)"
                 class="w-8 h-8 rounded-full bg-primary text-background flex items-center justify-center hover:scale-110 transition-transform shadow-lg"
-                title="Edit Gambar"
+                :title="t('core.media.cropper_title')"
               >
                 <font-awesome-icon icon="fa-solid fa-crop-simple" />
               </button>
               <button
                 @click="removeSelectedFile(index)"
                 class="w-8 h-8 rounded-full bg-danger text-white flex items-center justify-center hover:scale-110 transition-transform shadow-lg"
-                title="Hapus"
+                :title="t('common.btn.delete')"
               >
                 <font-awesome-icon icon="fa-solid fa-trash-can" />
               </button>
@@ -1020,7 +1028,7 @@ onUnmounted(() => {
       <div class="mb-4">
         <label class="block text-xs font-bold text-text/70 mb-2">
           <font-awesome-icon icon="fa-solid fa-pen" class="mr-1" />
-          Nama File ({{ selectedFiles.length }})
+          {{ t('master_data.media.file_names_label') }} ({{ selectedFiles.length }})
         </label>
         <div class="max-h-40 overflow-y-auto space-y-2 custom-scrollbar">
           <div
@@ -1043,7 +1051,7 @@ onUnmounted(() => {
       <!-- Tautan Produk Otomatis (Autocomplete) -->
       <div class="form-control mb-4">
         <label class="label"
-          ><span class="label-text text-text font-semibold">{{ t('master_data.media.link_to_product') }}</span></label
+          ><span class="label-text text-text font-semibold">{{ t('core.media.link_product_title') }}</span></label
         >
 
         <!-- Selected Products Pills -->
@@ -1122,7 +1130,7 @@ onUnmounted(() => {
 
       <div class="form-control mb-4">
         <label class="label"
-          ><span class="label-text text-text">{{ t('master_data.media.global_tags') }}</span></label
+          ><span class="label-text text-text">{{ t('core.media.global_tags') }}</span></label
         >
         <input
           type="text"

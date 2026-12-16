@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { watch } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
 import {
   activeCue,
@@ -79,9 +80,7 @@ describe('useCue', () => {
     await expect(overridePromise).resolves.toBe(false)
   })
 
-  it('resolves cue.alert as plain text and warns on HTML flag in dev', async () => {
-    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
-
+  it('resolves cue.alert as plain text without HTML execution', async () => {
     const p1 = cue.alert('Info', 'Baris 1\nBaris 2', 'success')
     expect(activeCue.value).toMatchObject({
       kind: 'alert',
@@ -94,8 +93,7 @@ describe('useCue', () => {
     await confirmActiveCue()
     await expect(p1).resolves.toBeUndefined()
 
-    const p2 = cue.alert('HTML Attempt', '<b>bold</b>', 'error', true)
-    expect(warnSpy).toHaveBeenCalled()
+    const p2 = cue.alert('HTML Attempt', '<b>bold</b>', 'error')
     expect(activeCue.value?.text).toBe('<b>bold</b>')
     cancelActiveCue()
     await expect(p2).resolves.toBeUndefined()
@@ -284,5 +282,144 @@ describe('useCue', () => {
     expect(toasts.value).toHaveLength(2)
     expect(toasts.value[0]).toMatchObject({ message: 'Saved via cue.toast', type: 'success' })
     expect(toasts.value[1]).toMatchObject({ message: 'Info via useCue', type: 'info' })
+  })
+
+  it('syncs select prompt default inputValue with first option when no defaultValue or placeholder is set', async () => {
+    const options = [
+      { value: 'A1', label: 'Rak A1' },
+      { value: 'B2', label: 'Rak B2' }
+    ]
+
+    const autoDefaultPromise = cue.prompt({
+      title: 'Pilih Rak',
+      inputType: 'select',
+      inputOptions: options
+    })
+    expect(activeCue.value?.inputValue).toBe('A1')
+    await confirmActiveCue()
+    await expect(autoDefaultPromise).resolves.toBe('A1')
+
+    const withPlaceholderPromise = cue.prompt({
+      title: 'Pilih Rak',
+      inputType: 'select',
+      inputPlaceholder: '-- Pilih --',
+      inputOptions: options
+    })
+    expect(activeCue.value?.inputValue).toBe('')
+    cancelActiveCue()
+    await expect(withPlaceholderPromise).resolves.toBeNull()
+
+    const withExplicitDefault = cue.prompt({
+      title: 'Pilih Rak',
+      inputType: 'select',
+      defaultValue: 'B2',
+      inputOptions: options
+    })
+    expect(activeCue.value?.inputValue).toBe('B2')
+    await confirmActiveCue()
+    await expect(withExplicitDefault).resolves.toBe('B2')
+  })
+
+  it('evaluates synchronous prompt validator without toggling isProcessing', async () => {
+    const processingSnapshots: boolean[] = []
+    const stopWatch = watch(
+      activeCue,
+      state => {
+        if (state) processingSnapshots.push(state.isProcessing)
+      },
+      { flush: 'sync' }
+    )
+
+    try {
+      const promptPromise = cue.prompt({
+        title: 'Kode Konfirmasi',
+        variant: 'danger',
+        validator: value => (value.trim() !== 'DELETE' ? 'Ketik DELETE untuk lanjut' : null)
+      })
+      expect(activeCue.value?.focusCancel).toBe(true)
+
+      await confirmActiveCue()
+      expect(activeCue.value?.errorMessage).toBe('Ketik DELETE untuk lanjut')
+      expect(processingSnapshots.every(flag => flag === false)).toBe(true)
+
+      updateActiveCueInput('DELETE')
+      await confirmActiveCue()
+      await expect(promptPromise).resolves.toBe('DELETE')
+      expect(processingSnapshots.every(flag => flag === false)).toBe(true)
+    } finally {
+      stopWatch()
+    }
+  })
+
+  it('fails fast instead of deadlocking when a blocking cue is invoked inside validator, onConfirm, or onDeny', async () => {
+    const confirmPromise = cue.confirm({
+      title: 'Nested Confirm',
+      onConfirm: async () => {
+        await cue.alert('Nested alert')
+      }
+    })
+
+    await confirmActiveCue()
+    expect(isCueOpen()).toBe(true)
+    expect(activeCue.value?.isProcessing).toBe(false)
+    expect(activeCue.value?.errorMessage).toContain('Cannot open a blocking Cue dialog')
+
+    cancelActiveCue()
+    await expect(confirmPromise).resolves.toBe(false)
+
+    const validatorPromise = cue.prompt({
+      title: 'Nested Validator',
+      validator: async () => {
+        await cue.confirm('Blocked nested')
+        return null
+      }
+    })
+    await confirmActiveCue()
+    expect(activeCue.value?.isProcessing).toBe(false)
+    expect(activeCue.value?.errorMessage).toContain('Cannot open a blocking Cue dialog')
+    cancelActiveCue()
+    await expect(validatorPromise).resolves.toBeNull()
+
+    // Ensure clearCues() resets hook ownership while an async hook is still pending
+    let releaseHook!: () => void
+    const pendingPromise = cue.confirm({
+      title: 'Pending Before Clear',
+      onConfirm: () =>
+        new Promise<void>(resolve => {
+          releaseHook = resolve
+        })
+    })
+    const confirmTask = confirmActiveCue()
+    clearCues()
+    await expect(pendingPromise).resolves.toBe(false)
+
+    const freshPromise = cue.alert('Fresh Cue After Clear')
+    expect(activeCue.value?.title).toBe('Fresh Cue After Clear')
+    releaseHook()
+    await confirmTask
+    await confirmActiveCue()
+    await expect(freshPromise).resolves.toBeUndefined()
+  })
+
+  it('handles async onDeny failure in cue.choice with inline error and allows retry', async () => {
+    let attempts = 0
+    const choicePromise = cue.choice({
+      title: 'Tutup Draf?',
+      onDeny: async () => {
+        attempts++
+        if (attempts === 1) {
+          throw { response: { data: { message: 'Gagal menghapus draf' } } }
+        }
+      }
+    })
+
+    await denyActiveCue()
+    expect(isCueOpen()).toBe(true)
+    expect(activeCue.value?.isProcessing).toBe(false)
+    expect(activeCue.value?.errorMessage).toBe('Gagal menghapus draf')
+
+    await denyActiveCue()
+    await expect(choicePromise).resolves.toBe('deny')
+    expect(isCueOpen()).toBe(false)
   })
 })

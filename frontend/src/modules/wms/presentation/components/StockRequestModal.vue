@@ -58,9 +58,9 @@ watch(fromLocationId, async (newVal, oldVal) => {
   }
   if (batchList.value.length > 0 && newVal && oldVal && newVal !== oldVal) {
     const isConfirmed = await cue.confirm(
-      t('wms.stock_req.confirm_reset_title'),
+      t('wms.common.reset_product_list_title'),
       t('wms.stock_req.confirm_reset_desc_from'),
-      t('wms.stock_req.confirm_reset_btn'),
+      t('common.btn.confirm_reset'),
       t('common.btn.cancel')
     )
     if (isConfirmed) {
@@ -80,9 +80,9 @@ watch(toLocationId, async (newVal, oldVal) => {
   }
   if (batchList.value.length > 0 && newVal && oldVal && newVal !== oldVal) {
     const isConfirmed = await cue.confirm(
-      t('wms.stock_req.confirm_reset_title'),
-      t('wms.stock_req.confirm_reset_desc_to'),
-      t('wms.stock_req.confirm_reset_btn'),
+      t('wms.common.reset_product_list_title'),
+      t('wms.batch_move_view.reset_to_loc_msg'),
+      t('common.btn.confirm_reset'),
       t('common.btn.cancel')
     )
     if (isConfirmed) {
@@ -232,7 +232,7 @@ async function closeModal() {
                   v-model="fromLocationId"
                   class="w-full p-2.5 bg-background border border-secondary/30 rounded-lg text-sm text-text focus:ring-1 focus:ring-primary outline-none"
                 >
-                  <option :value="null" disabled>{{ t('wms.stock_req.select_from_location') }}</option>
+                  <option :value="null" disabled>{{ t('common.label.select_origin_location') }}</option>
                   <option v-for="loc in allLocations" :key="loc.id" :value="loc.id">
                     {{ loc.code }} - {{ loc.name }}
                   </option>
@@ -247,7 +247,7 @@ async function closeModal() {
                   v-model="toLocationId"
                   class="w-full p-2.5 bg-background border border-secondary/30 rounded-lg text-sm text-text focus:ring-1 focus:ring-primary outline-none"
                 >
-                  <option :value="null" disabled>{{ t('wms.stock_req.select_location') }}</option>
+                  <option :value="null" disabled>{{ t('common.label.select_location') }}</option>
                   <!-- Untuk opname, operator bebas pilih semua lokasi -->
                   <option v-for="loc in type === 'TRANSFER' ? myLocations : allLocations" :key="loc.id" :value="loc.id">
                     {{ loc.code }} - {{ loc.name }}
@@ -257,7 +257,7 @@ async function closeModal() {
             </div>
 
             <div>
-              <label class="block text-xs font-bold text-text/60 uppercase mb-1.5">{{ t('wms.stock_req.notes_label') }}</label>
+              <label class="block text-xs font-bold text-text/60 uppercase mb-1.5">{{ t('common.label.notes_reason') }}</label>
               <textarea
                 v-model="notes"
                 rows="3"

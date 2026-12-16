@@ -12,7 +12,7 @@ export interface CatalogItem {
 }
 
 export interface UseCatalogManagementOptions<T extends CatalogItem = CatalogItem> {
-  entityLabel?: string
+  entityLabel?: string | (() => string)
   initialSortBy?: string
   initialSortOrder?: 'asc' | 'desc'
   onArchiveItem?: (id: number | string) => Promise<unknown>
@@ -25,13 +25,15 @@ export function useCatalogManagement<T extends CatalogItem = CatalogItem>(
 ) {
   const { t } = useI18n()
   const {
-    entityLabel = 'produk',
+    entityLabel = () => t('master_data.catalog.entity_product'),
     initialSortBy = 'sku',
     initialSortOrder = 'desc',
     onArchiveItem,
     onRestoreItem,
     onRefetch
   } = options
+
+  const resolveEntityLabel = (): string => (typeof entityLabel === 'function' ? entityLabel() : entityLabel)
 
   const { toast } = useToast()
 
@@ -102,8 +104,9 @@ export function useCatalogManagement<T extends CatalogItem = CatalogItem>(
     customDeleteFn?: (id: number | string) => Promise<unknown>
   ): Promise<void> => {
     const itemName = item.name || item.sku || String(item.id)
+    const resolvedEntity = resolveEntityLabel()
     const confirmed = await cue.confirm({
-      title: t('master_data.catalog.confirm_archive', { entity: entityLabel, name: itemName }),
+      title: t('master_data.catalog.confirm_archive', { entity: resolvedEntity, name: itemName }),
       variant: 'danger'
     })
     if (!confirmed) return
@@ -116,13 +119,18 @@ export function useCatalogManagement<T extends CatalogItem = CatalogItem>(
 
     try {
       await deleteFn(item.id)
-      toast(t('master_data.catalog.archive_success', { entity: entityLabel.charAt(0).toUpperCase() + entityLabel.slice(1) }), 'success')
+      toast(
+        t('master_data.catalog.archive_success', {
+          entity: resolvedEntity.charAt(0).toUpperCase() + resolvedEntity.slice(1)
+        }),
+        'success'
+      )
       if (selectedIds.value.has(item.id)) {
         selectedIds.value.delete(item.id)
       }
       if (onRefetch) await onRefetch()
     } catch (err) {
-      console.error(`[useCatalogManagement] Failed to delete ${entityLabel}:`, err)
+      console.error(`[useCatalogManagement] Failed to delete ${resolvedEntity}:`, err)
     }
   }
 
@@ -131,7 +139,8 @@ export function useCatalogManagement<T extends CatalogItem = CatalogItem>(
     customRestoreFn?: (id: number | string, item?: T) => Promise<unknown>
   ): Promise<void> => {
     const itemName = item.name || item.sku || String(item.id)
-    const confirmed = await cue.confirm(t('master_data.catalog.confirm_restore', { entity: entityLabel, name: itemName }))
+    const resolvedEntity = resolveEntityLabel()
+    const confirmed = await cue.confirm(t('master_data.catalog.confirm_restore', { entity: resolvedEntity, name: itemName }))
     if (!confirmed) return
 
     const restoreFn = customRestoreFn || onRestoreItem
@@ -142,13 +151,18 @@ export function useCatalogManagement<T extends CatalogItem = CatalogItem>(
 
     try {
       await restoreFn(item.id, item)
-      toast(t('master_data.catalog.restore_success', { entity: entityLabel.charAt(0).toUpperCase() + entityLabel.slice(1) }), 'success')
+      toast(
+        t('master_data.catalog.restore_success', {
+          entity: resolvedEntity.charAt(0).toUpperCase() + resolvedEntity.slice(1)
+        }),
+        'success'
+      )
       if (selectedIds.value.has(item.id)) {
         selectedIds.value.delete(item.id)
       }
       if (onRefetch) await onRefetch()
     } catch (err) {
-      console.error(`[useCatalogManagement] Failed to restore ${entityLabel}:`, err)
+      console.error(`[useCatalogManagement] Failed to restore ${resolvedEntity}:`, err)
     }
   }
 
@@ -163,12 +177,14 @@ export function useCatalogManagement<T extends CatalogItem = CatalogItem>(
   ): Promise<void> => {
     if (!selectedIds.value.size) return
 
-    const actionText = actionType === 'archive' ? 'Arsipkan' : 'Pulihkan'
+    const resolvedEntity = resolveEntityLabel()
+    const actionText =
+      actionType === 'archive' ? t('master_data.catalog.action_archive') : t('master_data.catalog.action_restore')
     const confirmed = await cue.confirm({
       title: t('master_data.catalog.confirm_bulk_action', {
         action: actionText,
         count: selectionCount.value,
-        entity: entityLabel
+        entity: resolvedEntity
       }),
       variant: actionType === 'archive' ? 'danger' : 'primary'
     })
@@ -201,7 +217,7 @@ export function useCatalogManagement<T extends CatalogItem = CatalogItem>(
       })
 
       await Promise.all(promises)
-      toast(t('master_data.catalog.bulk_action_success', { count: ids.length, entity: entityLabel }), 'success')
+      toast(t('master_data.catalog.bulk_action_success', { count: ids.length, entity: resolvedEntity }), 'success')
       selectedIds.value.clear()
       if (onRefetch) await onRefetch()
     } catch (err) {

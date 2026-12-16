@@ -265,19 +265,19 @@ defineExpose({ submitDetailedBatch, hasData, resetData })
     >
       <!-- Cari Produk -->
       <div class="md:col-span-2">
-        <label class="block text-sm font-medium text-text/90 mb-2">{{ t('wms.multi_transfer.search_product_label') }}</label>
+        <label class="block text-sm font-medium text-text/90 mb-2">{{ t('common.filter.search_product') }}</label>
         <ProductSearchSelector
           ref="productSearchRef"
           v-model="selectedProduct"
           @update:model-value="onProductSelect"
-          :placeholder="t('wms.multi_transfer.search_product_placeholder')"
+          :placeholder="t('analytics.capacity.search_placeholder')"
           :in-stock-only="true"
         />
       </div>
 
       <!-- Pindahkan Dari -->
       <div>
-        <label class="block text-sm font-medium text-text/90 mb-2">{{ t('wms.multi_transfer.from_location_label') }}</label>
+        <label class="block text-sm font-medium text-text/90 mb-2">{{ t('wms.batch_move.from_location_label') }}</label>
         <BaseSelect
           v-model="fromLocation"
           :options="stockDetails"
@@ -290,7 +290,7 @@ defineExpose({ submitDetailedBatch, hasData, resetData })
           <template #option="{ option }">
             <div class="flex justify-between w-full">
               <span>{{ option.location_code }}</span>
-              <span class="font-bold">{{ t('wms.multi_transfer.stock_label') }}: {{ option.quantity }}</span>
+              <span class="font-bold">{{ t('common.label.stock') }}: {{ option.quantity }}</span>
             </div>
           </template>
           <template #noResult>{{ t('wms.multi_transfer.no_stock_found') }}</template>
@@ -368,8 +368,8 @@ defineExpose({ submitDetailedBatch, hasData, resetData })
             <tr>
               <th class="p-2 text-left w-44">SKU</th>
               <th class="p-2 text-left w-[50%] min-w-[200px]">{{ t('common.label.product_name') }}</th>
-              <th class="p-2 text-left">{{ t('wms.multi_transfer.th_from') }}</th>
-              <th class="p-2 text-left">{{ t('wms.multi_transfer.th_to') }}</th>
+              <th class="p-2 text-left">{{ t('common.time.from') }}</th>
+              <th class="p-2 text-left">{{ t('wms.history.th_to') }}</th>
               <th class="p-2 text-center w-44">{{ t('common.label.quantity') }}</th>
               <th class="p-2 text-center w-20">{{ t('common.label.action') }}</th>
             </tr>
@@ -398,7 +398,7 @@ defineExpose({ submitDetailedBatch, hasData, resetData })
                 <span>{{ item.name }}</span>
               </td>
               <td :class="isMobile ? 'flex justify-between items-center py-1.5 border-b border-secondary/10' : 'p-2'">
-                <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">{{ t('wms.multi_transfer.th_from') }}</span>
+                <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">{{ t('common.time.from') }}</span>
                 <select
                   v-model="item.fromLocationId"
                   @change="onBatchItemLocationChange(item)"
@@ -415,7 +415,7 @@ defineExpose({ submitDetailedBatch, hasData, resetData })
                   isMobile ? 'flex justify-between items-center py-1.5 border-b border-secondary/10' : 'p-2 font-mono'
                 "
               >
-                <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">{{ t('wms.multi_transfer.th_to') }}</span>
+                <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">{{ t('wms.history.th_to') }}</span>
                 <select
                   v-model="item.toLocationId"
                   @change="onBatchItemToLocationChange(item)"
@@ -455,7 +455,7 @@ defineExpose({ submitDetailedBatch, hasData, resetData })
                   "
                 >
                   <font-awesome-icon icon="fa-solid fa-trash" />
-                  <span v-if="isMobile" class="text-sm font-semibold">{{ t('wms.multi_transfer.delete_item') }}</span>
+                  <span v-if="isMobile" class="text-sm font-semibold">{{ t('wms.batch_item.delete_item') }}</span>
                 </button>
               </td>
             </tr>
@@ -489,7 +489,7 @@ defineExpose({ submitDetailedBatch, hasData, resetData })
           class="px-6 py-3 bg-accent text-secondary rounded-lg font-bold disabled:opacity-50"
         >
           <font-awesome-icon icon="fa-solid fa-copy" />
-          {{ t('wms.multi_transfer.btn_copy_list') }}
+          {{ t('wms.batch_move_view.btn_copy_list') }}
         </button>
         <button
           @click="batchList = []"

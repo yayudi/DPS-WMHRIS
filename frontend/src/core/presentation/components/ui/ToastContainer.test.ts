@@ -1,12 +1,19 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
+import { createPinia, setActivePinia } from 'pinia'
 import ToastContainer from './ToastContainer.vue'
 import { useToast, clearToasts } from '@/core/presentation/composables/useToast'
+import { useLocaleStore } from '@/core/presentation/stores/localeStore'
+import { getBaselineDictionary } from '@/core/domain/defaultDictionaries'
 
 describe('ToastContainer.vue', () => {
+  let pinia: ReturnType<typeof createPinia>
+
   beforeEach(() => {
     vi.useFakeTimers()
+    pinia = createPinia()
+    setActivePinia(pinia)
     clearToasts()
   })
 
@@ -18,6 +25,7 @@ describe('ToastContainer.vue', () => {
   const mountContainer = () =>
     mount(ToastContainer, {
       global: {
+        plugins: [pinia],
         stubs: {
           Teleport: true,
           'font-awesome-icon': true
@@ -77,5 +85,64 @@ describe('ToastContainer.vue', () => {
     const remaining = wrapper.findAll('[data-testid="toast-item"]')
     expect(remaining).toHaveLength(1)
     expect(remaining[0].text()).toContain('Sukses kedua')
+  })
+
+  it('assigns assertive alert semantics to error toasts and polite status to others', async () => {
+    const wrapper = mountContainer()
+    const { toast } = useToast()
+
+    toast('Koneksi gagal', 'error')
+    toast('Sinkronisasi selesai', 'success')
+    toast('Periksa stok', 'warning')
+    toast('Informasi baru', 'info')
+    await nextTick()
+
+    const items = wrapper.findAll('[data-testid="toast-item"]')
+    expect(items[0].attributes('role')).toBe('alert')
+    expect(items[0].attributes('aria-live')).toBe('assertive')
+
+    for (const nonError of items.slice(1)) {
+      expect(nonError.attributes('role')).toBe('status')
+      expect(nonError.attributes('aria-live')).toBe('polite')
+    }
+  })
+
+  it('applies dark foreground contrast styling on warning toasts and white foreground on other types', async () => {
+    const wrapper = mountContainer()
+    const { toast } = useToast()
+
+    toast('Peringatan kontras', 'warning', 3000)
+    toast('Gagal simpan', 'error', 3000)
+    await nextTick()
+
+    const items = wrapper.findAll('[data-testid="toast-item"]')
+    expect(items[0].classes()).toContain('text-slate-950')
+    expect(items[0].find('[data-testid="toast-close"]').classes()).toContain('text-slate-950/80')
+    expect(items[0].find('.toast-progress-bar').classes()).toContain('bg-slate-950/30')
+
+    expect(items[1].classes()).toContain('text-white')
+    expect(items[1].find('[data-testid="toast-close"]').classes()).toContain('text-white/85')
+    expect(items[1].find('.toast-progress-bar').classes()).toContain('bg-white/35')
+  })
+
+  it('localizes region and close button aria-labels reactively across id-ID and en-US', async () => {
+    const localeStore = useLocaleStore()
+    localeStore.currentLocale = 'id-ID'
+    localeStore.dictionary = getBaselineDictionary('id-ID')
+
+    const wrapper = mountContainer()
+    const { toast } = useToast()
+    toast('Info', 'info')
+    await nextTick()
+
+    expect(wrapper.find('[role="region"]').attributes('aria-label')).toBe('Notifikasi')
+    expect(wrapper.find('[data-testid="toast-close"]').attributes('aria-label')).toBe('Tutup notifikasi')
+
+    localeStore.currentLocale = 'en-US'
+    localeStore.dictionary = getBaselineDictionary('en-US')
+    await nextTick()
+
+    expect(wrapper.find('[role="region"]').attributes('aria-label')).toBe('Notifications')
+    expect(wrapper.find('[data-testid="toast-close"]').attributes('aria-label')).toBe('Close notification')
   })
 })

@@ -101,7 +101,7 @@ const savePreferences = async () => {
     const res = await notificationApi.updatePreferences(preferences.value)
     toast(res?.message || t('common.status.success'), 'success')
   } catch {
-    toast(t('settings.notifications.save_pref_error'), 'error')
+    toast(t('auth.profile.toast_preferences_failed'), 'error')
   } finally {
     saving.value = false
   }

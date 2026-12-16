@@ -169,11 +169,12 @@ async function saveNewImages() {
       props.defaultTags.length > 0 ? props.defaultTags : [],
       [],
       {
+        t,
         onProgress: progress => {
           uploadPercent.value = progress
         },
         onDuplicatesSkipped: dups => {
-          toast(formatSkippedDuplicatesMessage(dups), 'warning')
+          toast(formatSkippedDuplicatesMessage(dups, t), 'warning')
         }
       }
     )
@@ -352,7 +353,7 @@ const getImageUrl = resolveUrl
               :key="img.id"
               :image-url="getImageUrl(img.thumbnail_path || img.main_path)"
               :image-id="img.id"
-              :display-name="img.title || t('core.media.image_default_title')"
+              :display-name="img.title || t('common.label.image')"
               @click="selectImage(img)"
               class="cursor-pointer hover:ring-2 hover:ring-primary transition-all"
             >

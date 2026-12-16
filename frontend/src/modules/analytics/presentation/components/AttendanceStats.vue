@@ -44,7 +44,7 @@ const props = defineProps({
 })
 
 const authStore = useAuthStore()
-const { t, d: formatDate } = useI18n()
+const { t, tp, d: formatDate, getMonthName } = useI18n()
 
 // --- Aggregation Logic ---
 
@@ -82,21 +82,12 @@ const kpiStats = computed(() => {
   const attendanceRate = maxManDays > 0 ? ((totalHadirDays / maxManDays) * 100).toFixed(1) : 0
 
   // B. Keterlambatan
-  const totalTelatUsers = userSummaries.value.filter(u => u.stats.telatHours !== '0j 0m').length
+  const totalTelatUsers = userSummaries.value.filter(u => u.stats.telatMinutes > 0).length
 
-  const totalTelatMinutes = userSummaries.value.reduce((sum, u) => {
-    // Check if dendaPerHari is robust? Better use aggregated 'lateness' from logs?
-    // Using pre-calculated 'telatHours' (string) -> minute conversion is risky if helper changed.
-    // Use helper sum:
-    const userTelat = u.stats.dendaPerHari.reduce((dSum, d) => dSum + d.telat, 0)
-    return sum + userTelat
-  }, 0)
+  const totalTelatMinutes = userSummaries.value.reduce((sum, u) => sum + u.stats.telatMinutes, 0)
 
   // C. Lembur
-  const totalLemburMinutes = userSummaries.value.reduce((sum, u) => {
-    const userLembur = u.stats.lemburPerHari.reduce((lSum, l) => lSum + l.lembur, 0)
-    return sum + userLembur
-  }, 0)
+  const totalLemburMinutes = userSummaries.value.reduce((sum, u) => sum + u.stats.lemburMinutes, 0)
 
   // D. Absen
   const totalAbsenceDays = userSummaries.value.reduce((sum, u) => sum + u.stats.absenceDays, 0)
@@ -113,7 +104,7 @@ const kpiStats = computed(() => {
     {
       label: t('analytics.attendance.lateness_label'),
       value: formatJamMenit(totalTelatMinutes),
-      sub: t('analytics.attendance.users_late', { count: totalTelatUsers }),
+      sub: tp('analytics.attendance.users_late', totalTelatUsers),
       color: 'text-warning',
       bg: 'bg-warning/10',
       icon: 'fa-solid fa-user-clock'
@@ -127,7 +118,7 @@ const kpiStats = computed(() => {
       icon: 'fa-solid fa-user-xmark'
     },
     {
-      label: t('analytics.attendance.total_overtime_label'),
+      label: t('analytics.attendance.total_overtime'),
       value: formatJamMenit(totalLemburMinutes),
       sub: t('analytics.attendance.monthly_accumulation'),
       color: 'text-primary',
@@ -397,7 +388,7 @@ const userOvertimeChartOptions = computed(() => ({
         <!-- Main Chart -->
         <div class="lg:col-span-2 bg-background border border-secondary/20 rounded-xl p-6 shadow-sm">
           <h4 class="text-sm font-bold text-text/70 uppercase mb-6">
-            {{ t('analytics.attendance.daily_trend') }} ({{ formatDate(new Date(2000, month - 1), { month: 'long' }) }} {{ year }})
+            {{ t('analytics.attendance.daily_trend') }} ({{ getMonthName(Number(month), 'long') }} {{ year }})
           </h4>
           <div class="h-[300px] w-full">
             <VueApexCharts type="area" height="100%" :options="chartOptions" :series="chartSeries" />
@@ -423,7 +414,9 @@ const userOvertimeChartOptions = computed(() => ({
                   <div class="text-[10px] text-text/40">{{ u.count }}x</div>
                 </div>
               </div>
-              <div v-if="!topLateUsers.length" class="text-center text-text/40 text-xs py-4">{{ t('analytics.attendance.none') }}</div>
+              <div v-if="!topLateUsers.length" class="text-center text-text/40 text-xs py-4">
+                {{ t('analytics.attendance.none') }}
+              </div>
             </div>
           </div>
 
@@ -443,7 +436,9 @@ const userOvertimeChartOptions = computed(() => ({
                   <div class="font-bold text-danger">{{ u.days }} {{ t('analytics.attendance.days') }}</div>
                 </div>
               </div>
-              <div v-if="!topAbsentUsers.length" class="text-center text-text/40 text-xs py-4">{{ t('analytics.attendance.none') }}</div>
+              <div v-if="!topAbsentUsers.length" class="text-center text-text/40 text-xs py-4">
+                {{ t('analytics.attendance.none') }}
+              </div>
             </div>
           </div>
 
@@ -461,7 +456,9 @@ const userOvertimeChartOptions = computed(() => ({
                 </div>
                 <div class="font-bold text-primary">{{ formatJamMenit(u.minutes) }}</div>
               </div>
-              <div v-if="!topOvertimeUsers.length" class="text-center text-text/40 text-xs py-4">{{ t('analytics.attendance.none') }}</div>
+              <div v-if="!topOvertimeUsers.length" class="text-center text-text/40 text-xs py-4">
+                {{ t('analytics.attendance.none') }}
+              </div>
             </div>
           </div>
         </div>
@@ -509,20 +506,24 @@ const userOvertimeChartOptions = computed(() => ({
                 </td>
 
                 <td class="flex justify-between items-center md:table-cell px-2 md:px-6 py-1 md:py-4 text-center">
-                  <span class="md:hidden text-text/60 text-xs uppercase font-semibold">{{ t('hris.attendance.present') }}</span>
+                  <span class="md:hidden text-text/60 text-xs uppercase font-semibold">{{
+                    t('hris.attendance.present')
+                  }}</span>
                   <span class="inline-block px-2 py-0.5 rounded-md bg-success/10 text-success font-bold text-xs">
                     {{ u.stats.hadirDays }} {{ t('analytics.attendance.days') }}
                   </span>
                 </td>
 
                 <td class="flex justify-between items-center md:table-cell px-2 md:px-6 py-1 md:py-4 text-center">
-                  <span class="md:hidden text-text/60 text-xs uppercase font-semibold">{{ t('hris.attendance.late') }}</span>
-                  <div v-if="u.stats.telatHours !== '0j 0m'" class="text-warning font-bold">
+                  <span class="md:hidden text-text/60 text-xs uppercase font-semibold">{{
+                    t('hris.attendance.late')
+                  }}</span>
+                  <div v-if="u.stats.telatMinutes > 0" class="text-warning font-bold">
                     {{ u.stats.telatHours }}
                   </div>
                   <div v-else class="text-text/30">
                     <span class="md:block hidden">-</span>
-                    <span class="md:hidden">0j 0m</span>
+                    <span class="md:hidden">{{ formatJamMenit(0) }}</span>
                   </div>
                 </td>
 
@@ -530,29 +531,35 @@ const userOvertimeChartOptions = computed(() => ({
                   v-if="mobileLayout !== 'compact'"
                   class="flex justify-between items-center md:table-cell px-2 md:px-6 py-1 md:py-4 text-center"
                 >
-                  <span class="md:hidden text-text/60 text-xs uppercase font-semibold">{{ t('hris.attendance.early') }}</span>
-                  <div v-if="u.stats.earlyOutHours !== '0j 0m'" class="text-danger font-bold">
+                  <span class="md:hidden text-text/60 text-xs uppercase font-semibold">{{
+                    t('hris.attendance.early')
+                  }}</span>
+                  <div v-if="u.stats.earlyOutMinutes > 0" class="text-danger font-bold">
                     {{ u.stats.earlyOutHours }}
                   </div>
                   <div v-else class="text-text/30">
                     <span class="md:block hidden">-</span>
-                    <span class="md:hidden">0j 0m</span>
+                    <span class="md:hidden">{{ formatJamMenit(0) }}</span>
                   </div>
                 </td>
 
                 <td class="flex justify-between items-center md:table-cell px-2 md:px-6 py-1 md:py-4 text-center">
-                  <span class="md:hidden text-text/60 text-xs uppercase font-semibold">{{ t('hris.attendance.overtime') }}</span>
-                  <div v-if="u.stats.lemburHours !== '0j 0m'" class="text-primary font-bold">
+                  <span class="md:hidden text-text/60 text-xs uppercase font-semibold">{{
+                    t('hris.attendance.overtime')
+                  }}</span>
+                  <div v-if="u.stats.lemburMinutes > 0" class="text-primary font-bold">
                     {{ u.stats.lemburHours }}
                   </div>
                   <div v-else class="text-text/30">
                     <span class="md:block hidden">-</span>
-                    <span class="md:hidden">0j 0m</span>
+                    <span class="md:hidden">{{ formatJamMenit(0) }}</span>
                   </div>
                 </td>
 
                 <td class="flex justify-between items-center md:table-cell px-2 md:px-6 py-1 md:py-4 text-center">
-                  <span class="md:hidden text-text/60 text-xs uppercase font-semibold">{{ t('hris.attendance.absent') }}</span>
+                  <span class="md:hidden text-text/60 text-xs uppercase font-semibold">{{
+                    t('hris.attendance.absent')
+                  }}</span>
                   <span v-if="u.stats.absenceDays > 0" class="text-danger font-bold"
                     >{{ u.stats.absenceDays }} {{ t('analytics.attendance.days') }}</span
                   >
@@ -566,7 +573,9 @@ const userOvertimeChartOptions = computed(() => ({
                   v-if="mobileLayout !== 'compact'"
                   class="flex justify-between items-center md:table-cell px-2 md:px-6 py-1 md:py-4 text-right font-mono text-text/70 border-t border-secondary/10 md:border-none mt-2 md:mt-0 pt-2 md:pt-4"
                 >
-                  <span class="md:hidden text-text/60 text-xs uppercase font-semibold">{{ t('hris.attendance.penalty') }}</span>
+                  <span class="md:hidden text-text/60 text-xs uppercase font-semibold">{{
+                    t('hris.attendance.penalty')
+                  }}</span>
                   <span>{{ formatCurrency(u.stats.dendaTelat) }}</span>
                 </td>
               </tr>
@@ -589,7 +598,7 @@ const userOvertimeChartOptions = computed(() => ({
         <div class="-mt-1">
           <h4 class="text-xl font-bold text-text">{{ selectedUser?.nama }}</h4>
           <p class="text-sm text-text/50 font-normal mt-1">
-            {{ t('analytics.attendance.detail_modal_subtitle', { month: formatDate(new Date(2000, month - 1), { month: 'long' }), year }) }}
+            {{ t('analytics.attendance.detail_modal_subtitle', { month: getMonthName(Number(month), 'long'), year }) }}
           </p>
         </div>
       </template>
@@ -599,7 +608,9 @@ const userOvertimeChartOptions = computed(() => ({
         <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
           <div class="bg-secondary/5 rounded-lg p-3 border border-secondary/10">
             <div class="text-xs text-text/50 uppercase font-bold">{{ t('analytics.attendance.total_present') }}</div>
-            <div class="text-lg font-bold text-success">{{ selectedUser.stats.hadirDays }} {{ t('analytics.attendance.days') }}</div>
+            <div class="text-lg font-bold text-success">
+              {{ selectedUser.stats.hadirDays }} {{ t('analytics.attendance.days') }}
+            </div>
           </div>
           <div class="bg-secondary/5 rounded-lg p-3 border border-secondary/10">
             <div class="text-xs text-text/50 uppercase font-bold">{{ t('analytics.attendance.total_late') }}</div>
@@ -610,7 +621,9 @@ const userOvertimeChartOptions = computed(() => ({
             <div class="text-lg font-bold text-primary">{{ selectedUser.stats.lemburHours }}</div>
           </div>
           <div class="bg-secondary/5 rounded-lg p-3 border border-secondary/10">
-            <div class="text-xs text-text/50 uppercase font-bold">{{ t('analytics.attendance.estimated_penalty') }}</div>
+            <div class="text-xs text-text/50 uppercase font-bold">
+              {{ t('analytics.attendance.estimated_penalty') }}
+            </div>
             <div class="text-lg font-bold text-danger">
               {{ formatCurrency(selectedUser.stats.dendaTelat) }}
             </div>

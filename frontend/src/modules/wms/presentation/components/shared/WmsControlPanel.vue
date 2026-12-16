@@ -56,9 +56,9 @@ const emit = defineEmits([
 const { isMobile } = useMobile(1024)
 
 const typeOptions = computed(() => [
-  { value: 'all', label: t('wms.type.all'), icon: 'fa-solid fa-list' },
+  { value: 'all', label: t('common.filter.all_types'), icon: 'fa-solid fa-list' },
   { value: 'unit', label: t('wms.type.single'), icon: 'fa-solid fa-box' },
-  { value: 'package', label: t('wms.type.package'), icon: 'fa-solid fa-boxes-stacked' }
+  { value: 'package', label: t('common.label.package'), icon: 'fa-solid fa-boxes-stacked' }
 ])
 
 const stockOptions = computed(() => [
@@ -192,7 +192,7 @@ onClickOutside(
             :options="typeOptions"
             class="h-[42px] w-full"
             :placeholder="t('wms.control.product_type')"
-            :label-prefix="t('wms.history.th_type')"
+            :label-prefix="t('common.label.type')"
             prefer-placeholder
             label="label"
             track-by="value"
@@ -209,8 +209,8 @@ onClickOutside(
             :options="stockOptions"
             class="w-full h-[42px]"
             :class="[stockStatusFilter !== 'all' ? 'ring-1 ring-primary/50 rounded-lg' : '']"
-            :placeholder="t('wms.control.stock_status')"
-            :label-prefix="t('wms.table.stock')"
+            :placeholder="t('common.label.stock_status')"
+            :label-prefix="t('common.label.stock')"
             prefer-placeholder
             label="label"
             track-by="value"

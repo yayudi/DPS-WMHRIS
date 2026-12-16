@@ -4,10 +4,11 @@ import { useMagicKeys } from '@vueuse/core'
 import { useToast } from '@/core/presentation/composables/useToast'
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
 import { useShift } from '@/modules/hr/application/useShift'
-import { shiftSchema } from '@/modules/hr/domain/shift.validator'
+import { createShiftSchema } from '@/modules/hr/domain/shift.validator'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 
 const { t } = useI18n()
+const shiftSchema = computed(() => createShiftSchema(t))
 const { createShift, updateShift } = useShift()
 
 const props = defineProps({
@@ -70,9 +71,9 @@ async function handleSave() {
   form.value.work_days = selectedDays.value.join(',')
 
   // Validate using Zod
-  const result = shiftSchema.safeParse(form.value)
+  const result = shiftSchema.value.safeParse(form.value)
   if (!result.success) {
-    const errorMessages = result.error.errors.map(e => e.message).join('\n')
+    const errorMessages = result.error.issues.map(e => e.message).join('\n')
     toast(errorMessages, 'warning')
     return
   }

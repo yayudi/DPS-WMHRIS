@@ -62,7 +62,7 @@ const {
   performBulkAction: executeCatalogBulkAction,
   handleSort
 } = useCatalogManagement({
-  entityLabel: 'produk',
+  entityLabel: () => t('master_data.catalog.entity_product'),
   initialSortBy: 'sku',
   initialSortOrder: 'desc',
   onArchiveItem: id => apiDeleteProduct(id),
@@ -79,7 +79,7 @@ const filterType = ref('all')
 const filterTypeTabs = computed(() => [
   { value: 'all', label: t('common.filter.all'), icon: 'fa-layer-group' },
   { value: 'single', label: t('master_data.product.unit_single'), icon: 'fa-box' },
-  { value: 'package', label: t('master_data.product.badge_package'), icon: 'fa-boxes-stacked' }
+  { value: 'package', label: t('common.label.package'), icon: 'fa-boxes-stacked' }
 ])
 
 const categoryOptions = ref([])
@@ -358,15 +358,15 @@ watch(Slash, pressed => {
         <button
           @click="showBatchEditModal = true"
           class="px-5 py-2 bg-background/30 hover:bg-secondary/80 text-text rounded-xl font-medium flex items-center gap-2 transition-all border-2 border-secondary hover:scale-105 active:scale-95 disabled:opacity-50 disabled:hover:scale-100"
-          title="Edit produk secara massal (Export & Import)"
+          :title="t('master_data.product.bulk_edit_tooltip')"
         >
           <font-awesome-icon icon="fa-solid fa-pen-to-square" />
-          <span class="hidden sm:inline">{{ t('master_data.product.btn_batch_edit') }}</span>
+          <span class="hidden sm:inline">{{ t('common.btn.batch_edit') }}</span>
         </button>
         <button
           @click="handleBulkPrintLabel"
           class="px-5 py-2 bg-accent/10 hover:bg-accent/20 text-accent rounded-xl font-medium flex items-center gap-2 transition-all border border-accent/50 hover:scale-105 active:scale-95 disabled:opacity-50 disabled:hover:scale-100"
-          title="Cetak Label untuk produk terpilih atau semua produk di halaman ini"
+          :title="t('master_data.product.print_label_tooltip')"
         >
           <font-awesome-icon icon="fa-solid fa-print" />
           <span class="hidden sm:inline">{{ t('master_data.product.btn_print_label') }}</span>
@@ -407,7 +407,7 @@ watch(Slash, pressed => {
                   :options="categoryOptions"
                   label="label"
                   track="id"
-                  :placeholder="t('master_data.product.all_categories')"
+                  :placeholder="t('common.filter.all_categories')"
                   :searchable="true"
                 />
               </div>

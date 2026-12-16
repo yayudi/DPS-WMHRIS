@@ -11,7 +11,7 @@ import { serializeFilterParams } from '@/core/utils/filterParams'
 import { formatNumber } from '@/core/utils/formatters'
 import { useMasterDataStore } from '@/modules/master_data/application/masterData.store'
 
-const { t, d } = useI18n()
+const { t, getMonthOptions } = useI18n()
 const masterStore = useMasterDataStore()
 const isDataLoading = ref(false)
 const analysisData = ref<any[]>([])
@@ -32,19 +32,12 @@ const filterValues = ref({
 
 
 const reportTypeOptions = computed(() => [
-  { value: 'monthly', label: t('analytics.shop.opt_monthly'), icon: 'fa-solid fa-calendar' },
-  { value: 'annual', label: t('analytics.shop.opt_annual'), icon: 'fa-solid fa-calendar-days' },
+  { value: 'monthly', label: t('common.label.month'), icon: 'fa-solid fa-calendar' },
+  { value: 'annual', label: t('analytics.reports.year'), icon: 'fa-solid fa-calendar-days' },
   { value: 'custom', label: t('analytics.shop.opt_custom'), icon: 'fa-solid fa-calendar-plus' }
 ])
 
-const availableMonths = computed(() => {
-  return Array.from({ length: 12 }, (_, i) => {
-    const monthNum = String(i + 1).padStart(2, '0')
-    const date = new Date(2025, i, 1)
-    const label = d(date, { month: 'long' })
-    return { value: monthNum, label: label.charAt(0).toUpperCase() + label.slice(1) }
-  })
-})
+const availableMonths = computed(() => getMonthOptions('long'))
 
 const availableYears = computed(() => {
   const current = new Date().getFullYear()
@@ -91,7 +84,7 @@ const mainFilters = computed(() => {
     filters.push({
       type: 'select',
       key: 'selectedMonth',
-      label: t('analytics.reports.month'),
+      label: t('common.label.month'),
       options: availableMonths.value,
       clearable: false,
       searchable: false,
@@ -119,7 +112,7 @@ const mainFilters = computed(() => {
       { id: 'WARNING', label: t('analytics.package.status_warning') },
       { id: 'DEFICIT', label: t('analytics.package.status_deficit') }
     ],
-    placeholder: t('analytics.package.all_status')
+    placeholder: t('common.filter.all_statuses')
   })
 
   // Category Filters (TriState)
@@ -317,7 +310,7 @@ const getStatusText = (status: string) => {
                 <th class="px-4 py-3 font-semibold text-text/80" :title="t('analytics.package.col_component_name_tooltip')">{{ t('analytics.package.col_component_name') }}</th>
                 <th class="px-4 py-3 font-semibold text-text/80 text-right" :title="t('analytics.package.col_current_stock_tooltip')">{{ t('common.label.current_stock') }}</th>
                 <th class="px-4 py-3 font-semibold text-text/80 text-right" :title="t('analytics.package.col_total_needed_tooltip')">{{ t('analytics.package.col_total_needed') }}</th>
-                <th class="px-4 py-3 font-semibold text-text/80 text-right" :title="t('analytics.package.col_deficit_tooltip')">{{ t('analytics.package.col_deficit') }}</th>
+                <th class="px-4 py-3 font-semibold text-text/80 text-right" :title="t('analytics.package.col_deficit_tooltip')">{{ t('common.label.deficit') }}</th>
                 <th class="px-4 py-3 font-semibold text-text/80 text-center" :title="t('analytics.package.col_status_tooltip')">{{ t('common.label.status') }}</th>
               </tr>
             </thead>
@@ -369,7 +362,7 @@ const getStatusText = (status: string) => {
                       >
                         <thead class="bg-secondary/10 text-text/60 border-b border-secondary/20">
                           <tr>
-                            <th class="px-3 py-2 font-semibold" :title="t('analytics.package.col_package_sku_tooltip')">{{ t('analytics.package.col_package_sku') }}</th>
+                            <th class="px-3 py-2 font-semibold" :title="t('analytics.package.col_package_sku_tooltip')">{{ t('master_data.package.sku') }}</th>
                             <th class="px-3 py-2 font-semibold" :title="t('analytics.package.col_package_name_tooltip')">{{ t('common.label.package_name') }}</th>
                             <th class="px-3 py-2 font-semibold text-right" :title="t('analytics.package.col_sold_tooltip')">{{ t('analytics.package.col_sold') }}</th>
                             <th class="px-3 py-2 font-semibold text-right" :title="t('analytics.package.col_qty_per_package_tooltip')">{{ t('analytics.package.col_qty_per_package') }}</th>

@@ -11,7 +11,7 @@ import type {
   WarehouseLocationOption
 } from '../../../domain/replenishment.entity'
 
-const { t, n } = useI18n()
+const { t, tp, n } = useI18n()
 
 interface Props {
   show: boolean
@@ -217,12 +217,9 @@ function initializeDrawerState(): void {
   const whLabel = !props.item.target_warehouse
     ? t('wms.replenishment.warehouse_global')
     : formatTargetWarehouseLabel(props.item.target_warehouse)
-  const orderCountLabel = t(
-    props.item.affected_order_count === 1
-      ? 'wms.replenishment.order_count_singular'
-      : 'wms.replenishment.orders_count_label',
-    { count: n(props.item.affected_order_count) }
-  )
+  const orderCountLabel = tp('wms.replenishment.orders_count_label', props.item.affected_order_count, {
+    count: n(props.item.affected_order_count)
+  })
   notes.value = `Replenishment ${props.item.sku} -> ${whLabel} (${orderCountLabel})`
 }
 
@@ -429,7 +426,7 @@ function handleConfirm(): void {
               <div class="text-sm font-bold text-text">{{ n(item.total_held_qty) }} pcs</div>
             </div>
             <div class="px-2 py-1">
-              <div class="text-[11px] text-danger font-medium">{{ t('wms.replenishment.col_deficit_short') }}</div>
+              <div class="text-[11px] text-danger font-medium">{{ t('common.label.deficit') }}</div>
               <div class="text-sm font-bold text-danger">{{ n(item.deficit_qty) }} pcs</div>
             </div>
           </div>
@@ -439,12 +436,9 @@ function handleConfirm(): void {
           >
             <span class="text-text/75 tabular-nums">
               {{
-                t(
-                  item.affected_order_count === 1
-                    ? 'wms.replenishment.order_count_singular'
-                    : 'wms.replenishment.orders_count_label',
-                  { count: n(item.affected_order_count) }
-                )
+                tp('wms.replenishment.orders_count_label', item.affected_order_count, {
+                  count: n(item.affected_order_count)
+                })
               }}
             </span>
             <span
@@ -606,7 +600,7 @@ function handleConfirm(): void {
                 <div class="grid grid-cols-3 gap-2">
                   <div>
                     <label class="block text-[10px] font-semibold text-text/75 mb-0.5">
-                      {{ t('wms.replenishment.inline_slot_room') }}
+                      {{ t('wms.slotting.room') }}
                     </label>
                     <input
                       v-model="slotRoom"
@@ -618,7 +612,7 @@ function handleConfirm(): void {
                   </div>
                   <div>
                     <label class="block text-[10px] font-semibold text-text/75 mb-0.5">
-                      {{ t('wms.replenishment.inline_slot_rack') }}
+                      {{ t('wms.slotting.rack') }}
                     </label>
                     <input
                       v-model="slotRack"

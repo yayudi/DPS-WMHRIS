@@ -19,8 +19,8 @@ const isSubmitting = ref(false)
 const transactionType = ref('TRANSFER_MULTI')
 
 const tabs = computed(() => [
-  { label: t('wms.spreadsheet_view.tab_inbound'), value: 'INBOUND' },
-  { label: t('wms.spreadsheet_view.tab_transfer'), value: 'TRANSFER_MULTI' },
+  { label: t('common.label.inbound'), value: 'INBOUND' },
+  { label: t('common.label.transfer'), value: 'TRANSFER_MULTI' },
   { label: t('wms.spreadsheet_view.tab_outbound'), value: 'OUTBOUND' }
 ])
 

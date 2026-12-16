@@ -137,7 +137,7 @@ async function handleCameraDetect(code) {
         v-if="(activeTab === 'TRANSFER' || activeTab === 'ADJUSTMENT') && selectedProduct"
         class="h-[42px] flex flex-col justify-center items-center px-3 bg-secondary/20 border border-secondary/20 shadow-sm rounded-lg min-w-[70px] shrink-0"
       >
-        <span class="text-[10px] text-text/70 uppercase font-bold leading-none mb-1">{{ t('wms.product_search.stock') }}</span>
+        <span class="text-[10px] text-text/70 uppercase font-bold leading-none mb-1">{{ t('common.label.stock') }}</span>
         <span
           class="font-bold text-sm leading-none"
           :class="{

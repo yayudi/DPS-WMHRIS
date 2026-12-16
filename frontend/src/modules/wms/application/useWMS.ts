@@ -19,11 +19,11 @@ export function useWms() {
   const availableColumns = computed(() => [
     { id: 'sku', label: t('common.label.sku') },
     { id: 'category', label: t('common.label.category') },
-    { id: 'weight', label: t('wms.table.weight') },
+    { id: 'weight', label: t('common.label.weight') },
     { id: 'dimension', label: t('wms.table.dimension') },
     { id: 'price', label: t('common.label.price') },
     { id: 'location', label: t('common.label.location') },
-    { id: 'stock', label: t('wms.table.stock') }
+    { id: 'stock', label: t('common.label.stock') }
   ])
   const allLocations = ref<MasterDataLocation[]>([])
   const activeView = ref('all')

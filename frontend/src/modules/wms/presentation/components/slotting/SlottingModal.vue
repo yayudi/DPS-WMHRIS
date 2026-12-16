@@ -4,7 +4,6 @@ import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
 import { useSlotting } from '@/modules/wms/application/useSlotting'
 import { useToast } from '@/core/presentation/composables/useToast'
 import { useI18n } from '@/core/presentation/composables/useI18n'
-import { formatDate } from '@/core/utils/time'
 
 const props = defineProps({
   show: {
@@ -27,7 +26,7 @@ const props = defineProps({
 
 const emit = defineEmits(['close', 'saved'])
 const { toast } = useToast()
-const { t } = useI18n()
+const { t, dt } = useI18n()
 
 const activeTab = ref('config') // 'config' | 'history'
 const selectedLocationId = ref(null)
@@ -214,17 +213,17 @@ function getActionBadge(action) {
         <!-- Location Dropdown Selector -->
         <div class="shrink-0 text-right">
           <label class="block text-[11px] font-semibold text-text/60 uppercase tracking-wider mb-1">
-            {{ t('wms.slotting.select_location') }}
+            {{ t('common.label.select_location') }}
           </label>
           <select
             v-model.number="selectedLocationId"
             class="px-3 py-1.5 bg-background border border-secondary/40 rounded-lg text-xs font-mono font-medium text-text focus:outline-none focus:border-primary transition-colors cursor-pointer"
           >
             <option v-if="availableLocations.length === 0" :value="null" disabled>
-              {{ t('wms.slotting.select_location_placeholder') }}
+              {{ t('common.placeholder.select_location') }}
             </option>
             <option v-for="loc in availableLocations" :key="loc.id" :value="loc.id">
-              {{ loc.code }} ({{ t('wms.slotting.stock_label') }}: {{ loc.quantity ?? 0 }})
+              {{ loc.code }} ({{ t('common.label.stock') }}: {{ loc.quantity ?? 0 }})
             </option>
           </select>
         </div>
@@ -297,7 +296,7 @@ function getActionBadge(action) {
                       class="px-1.5 py-0.2 rounded text-[9px] font-bold uppercase tracking-wider border"
                       :class="s.is_primary ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : 'bg-secondary/30 text-text/60 border-secondary/40'"
                     >
-                      {{ s.is_primary ? t('wms.slotting.primary') : t('wms.slotting.buffer') }}
+                      {{ s.is_primary ? t('common.label.primary') : t('wms.slotting.buffer') }}
                     </span>
                   </div>
                 </div>
@@ -448,7 +447,7 @@ function getActionBadge(action) {
                 {{ getActionBadge(log.action).label }}
               </span>
               <span class="text-[11px] text-text/50 font-mono">
-                {{ formatDate(log.created_at, true, true) }}
+                {{ dt(log.created_at) || '-' }}
               </span>
             </div>
 

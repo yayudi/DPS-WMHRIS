@@ -73,7 +73,7 @@ const getNetFlowInfo = (item: any) => {
   if (net > 0)
     return { value: `+${formatNumber(net)}`, label: t('analytics.movement.net_surplus'), class: 'text-success', icon: 'fa-solid fa-arrow-up' }
   if (net < 0)
-    return { value: formatNumber(net), label: t('analytics.movement.net_deficit'), class: 'text-danger', icon: 'fa-solid fa-arrow-down' }
+    return { value: formatNumber(net), label: t('common.label.deficit'), class: 'text-danger', icon: 'fa-solid fa-arrow-down' }
   return { value: '0', label: t('analytics.movement.net_balanced'), class: 'text-text/60', icon: 'fa-solid fa-minus' }
 }
 
@@ -168,20 +168,20 @@ const mainFilters = computed(() => [
   {
     type: 'triselect',
     key: 'status',
-    label: t('analytics.movement.filter_status'),
+    label: t('common.label.stock_status'),
     options: stockStatusOptions.value,
     optionLabel: 'label',
     trackBy: 'id',
-    placeholder: t('analytics.movement.filter_all_statuses')
+    placeholder: t('common.filter.all_statuses')
   },
   {
     type: 'triselect',
     key: 'categoryId',
-    label: t('analytics.movement.filter_category'),
+    label: t('common.label.product_category'),
     options: reportFilters.value.allCategories,
     optionLabel: 'label',
     trackBy: 'id',
-    placeholder: t('analytics.movement.filter_all_categories'),
+    placeholder: t('common.filter.all_categories'),
     searchable: true
   },
   {
@@ -261,7 +261,7 @@ const handleExport = async () => {
     const data = await analyticsApi.requestStatisticExport(serializeFilterParams(filtersPayload))
     if (data.success) {
       downloadStore.notifyNewJob()
-      toast(data.message || 'Sedang memproses export ke background', 'success')
+      toast(data.message || t('analytics.export.processing_bg'), 'success')
     }
   } catch (error) {
     console.error(error) // Auto-added to prevent unused var
@@ -302,7 +302,7 @@ const getStatusLabel = status => {
     case 'EMPTY':
       return t('analytics.movement.status_empty_short')
     case 'NEGATIVE':
-      return t('analytics.movement.status_negative_short')
+      return t('wms.stock.negative')
     default:
       return status
   }
@@ -350,7 +350,7 @@ const chartStatusOptions = computed(() => ({
     t('analytics.movement.status_critical_short'),
     t('analytics.movement.status_overstock'),
     t('analytics.movement.status_empty_short'),
-    t('analytics.movement.status_negative_short')
+    t('wms.stock.negative')
   ],
   colors: [
     themeColors.value.success,
@@ -587,7 +587,7 @@ const chartScatterSeries = computed(() => {
     { name: t('analytics.movement.status_warning'), data: warningData },
     { name: t('analytics.movement.status_overstock'), data: overstockData },
     { name: t('analytics.movement.status_empty_short'), data: emptyData },
-    { name: t('analytics.movement.status_negative_short'), data: negativeData }
+    { name: t('wms.stock.negative'), data: negativeData }
   ]
 })
 
@@ -667,8 +667,8 @@ const chartScatterOptions = computed(() => ({
         <BaseTabs
           v-model="viewMode"
           :tabs="[
-            { label: t('analytics.movement.tab_table'), value: 'table' },
-            { label: t('analytics.movement.tab_chart'), value: 'chart' }
+            { label: t('analytics.inventory.tab_table'), value: 'table' },
+            { label: t('analytics.inventory.tab_chart'), value: 'chart' }
           ]"
         />
       </div>
@@ -761,7 +761,7 @@ const chartScatterOptions = computed(() => ({
                   :title="t('analytics.movement.col_inbound_tooltip')"
                 >
                   <div class="flex items-center gap-2">
-                    {{ t('analytics.movement.col_inbound') }}
+                    {{ t('common.label.inbound') }}
                     <font-awesome-icon :icon="getSortIcon('total_inbound')" class="text-xs opacity-50" />
                   </div>
                 </th>
@@ -820,7 +820,7 @@ const chartScatterOptions = computed(() => ({
                 <tr>
                   <td colspan="8" class="text-center py-16 text-text/60">
                     <font-awesome-icon icon="fa-solid fa-folder-open" class="text-3xl mb-4 opacity-50" />
-                    <p class="font-medium">{{ t('analytics.movement.empty_filter') }}</p>
+                    <p class="font-medium">{{ t('common.empty.no_filter_data') }}</p>
                   </td>
                 </tr>
               </template>
@@ -986,7 +986,7 @@ const chartScatterOptions = computed(() => ({
                                     {{ t('analytics.movement.col_out') }}
                                   </th>
                                   <th class="px-3 py-2 text-right font-semibold text-xs uppercase tracking-wider">
-                                    {{ t('analytics.movement.col_inbound') }}
+                                    {{ t('common.label.inbound') }}
                                   </th>
                                 </tr>
                               </thead>

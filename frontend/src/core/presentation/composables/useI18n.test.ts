@@ -172,4 +172,75 @@ describe('useI18n composable', () => {
     expect(tTime('')).toBe('')
     expect(dt('')).toBe('')
   })
+
+  it('respects partial date options without injecting default year/day and localizes month helpers', () => {
+    const store = useLocaleStore()
+    const { d, getMonthName, getMonthOptions } = useI18n()
+
+    // Month-only d() option must not inject day or year
+    store.currentLocale = 'id-ID'
+    expect(d(new Date(Date.UTC(2025, 4, 15)), { month: 'long', timeZone: 'UTC' })).toBe('Mei')
+    expect(d(new Date(Date.UTC(2025, 7, 15)), { month: 'short', timeZone: 'UTC' })).toBe('Agu')
+
+    store.currentLocale = 'en-US'
+    expect(d(new Date(Date.UTC(2025, 4, 15)), { month: 'long', timeZone: 'UTC' })).toBe('May')
+    expect(d(new Date(Date.UTC(2025, 7, 15)), { month: 'short', timeZone: 'UTC' })).toBe('Aug')
+
+    // getMonthName & getMonthOptions reactive across locales and immune to timezone shifts
+    store.preferences = {
+      user_id: 1,
+      locale: 'en-US',
+      theme: 'light',
+      timezone: 'America/New_York',
+      date_format: 'YYYY-MM-DD'
+    }
+    const enMonths = getMonthOptions('long')
+    expect(enMonths).toHaveLength(12)
+    expect(enMonths[0]).toEqual({ value: '01', label: 'January' })
+    expect(enMonths[4]).toEqual({ value: '05', label: 'May' })
+    expect(enMonths[7]).toEqual({ value: '08', label: 'August' })
+    expect(enMonths[11]).toEqual({ value: '12', label: 'December' })
+    expect(getMonthName(10, 'short')).toBe('Oct')
+
+    store.currentLocale = 'id-ID'
+    const idMonths = getMonthOptions('long')
+    expect(idMonths[0]).toEqual({ value: '01', label: 'Januari' })
+    expect(idMonths[4]).toEqual({ value: '05', label: 'Mei' })
+    expect(idMonths[7]).toEqual({ value: '08', label: 'Agustus' })
+    expect(idMonths[11]).toEqual({ value: '12', label: 'Desember' })
+    expect(getMonthName(10, 'short')).toBe('Okt')
+
+    // Invalid month guards
+    expect(getMonthName(0)).toBe('')
+    expect(getMonthName(13)).toBe('')
+    expect(getMonthName(NaN)).toBe('')
+  })
+
+  it('selects pipe-delimited plural forms cleanly via tp() across en-US and id-ID', () => {
+    const store = useLocaleStore()
+    store.currentLocale = 'en-US'
+    store.dictionary = {
+      'test.two_form': '{count} Late User | {count} Late Users',
+      'test.three_form': 'No items | {count} item | {count} items',
+      'test.one_form': '{count} User Terlambat'
+    }
+
+    const { tp } = useI18n()
+    expect(tp('test.two_form', 0)).toBe('0 Late Users')
+    expect(tp('test.two_form', 1)).toBe('1 Late User')
+    expect(tp('test.two_form', 5)).toBe('5 Late Users')
+    // Formatted count override via params while plural rule still evaluates raw count
+    expect(tp('test.two_form', 1200, { count: '1,200' })).toBe('1,200 Late Users')
+
+    // 3-form zero | one | other
+    expect(tp('test.three_form', 0)).toBe('No items')
+    expect(tp('test.three_form', 1)).toBe('1 item')
+    expect(tp('test.three_form', 3)).toBe('3 items')
+
+    // Indonesian single-form invariant pluralization
+    store.currentLocale = 'id-ID'
+    expect(tp('test.one_form', 0)).toBe('0 User Terlambat')
+    expect(tp('test.one_form', 1)).toBe('1 User Terlambat')
+    expect(tp('test.one_form', 7)).toBe('7 User Terlambat')
+  })
 })

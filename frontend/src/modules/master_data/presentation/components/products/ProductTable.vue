@@ -139,7 +139,7 @@ const columns = computed(() => [
   },
   {
     id: 'stock',
-    header: t('master_data.product.stock'),
+    header: t('common.label.stock'),
     meta: { width: '8%', editable: false, align: 'center' }
   },
   {
@@ -409,7 +409,7 @@ const getValidationClass = product => {
                         v-if="getRow(virtualRow.index).is_package"
                         class="text-[9px] w-max bg-accent/10 text-accent px-1.5 py-0.5 rounded border border-accent/20 font-bold uppercase tracking-wider mr-1"
                       >
-                        {{ t('master_data.product.badge_package') }}
+                        {{ t('common.label.package') }}
                       </span>
                       <div class="w-full h-1.5 bg-secondary/20 rounded-full overflow-hidden flex-1">
                         <div

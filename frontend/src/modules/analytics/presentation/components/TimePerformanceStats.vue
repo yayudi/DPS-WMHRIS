@@ -10,7 +10,7 @@ import { analyticsApi } from '@/modules/analytics/infrastructure/analytics.api'
 import { serializeFilterParams } from '@/core/utils/filterParams'
 import { useMasterDataStore } from '@/modules/master_data/application/masterData.store'
 
-const { t } = useI18n()
+const { t, getMonthName, getMonthOptions } = useI18n()
 const masterData = useMasterDataStore()
 const VueApexCharts = defineAsyncComponent(() => import('vue3-apexcharts'))
 
@@ -55,20 +55,7 @@ const reportTypeOptions = computed(() => [
   { id: 'custom', label: t('analytics.time_perf.opt_custom') }
 ])
 
-const availableMonths = [
-  { value: '01', label: 'Januari' },
-  { value: '02', label: 'Februari' },
-  { value: '03', label: 'Maret' },
-  { value: '04', label: 'April' },
-  { value: '05', label: 'Mei' },
-  { value: '06', label: 'Juni' },
-  { value: '07', label: 'Juli' },
-  { value: '08', label: 'Agustus' },
-  { value: '09', label: 'September' },
-  { value: '10', label: 'Oktober' },
-  { value: '11', label: 'November' },
-  { value: '12', label: 'Desember' }
-]
+const availableMonths = computed(() => getMonthOptions('long'))
 
 const availableYears = computed(() => {
   const current = new Date().getFullYear()
@@ -135,48 +122,50 @@ const labelColor = computed(() => themeColors.value.text)
 
 const chartTimelineSeries = computed(() => {
   return [
-    { name: t('analytics.time_perf.series_in'), data: timelineList.value.map(t => t.total_in) },
+    { name: t('analytics.overview.series_inbound'), data: timelineList.value.map(t => t.total_in) },
     { name: t('analytics.time_perf.series_out'), data: timelineList.value.map(t => t.total_out * -1) }
   ]
 })
 
-const chartTimelineOptions = computed(() => ({
-  chart: { type: 'bar', stacked: true, background: 'transparent', toolbar: { show: false } },
-  colors: [themeColors.value.success, themeColors.value.danger],
-  plotOptions: { bar: { borderRadius: 4, columnWidth: '40%' } },
-  xaxis: {
-    categories: timelineList.value.map(t => t.date),
-    labels: {
-      style: { colors: labelColor.value, cssClass: 'text-xs' },
-      formatter: val => {
-        if (!val) return val
-        const parts = val.split('-')
-        if (activeResolution.value === 'monthly') {
-          // Format YYYY-MM
-          const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
-          const m = parseInt(parts[1], 10)
-          return `${monthNames[m - 1]}`
+const chartTimelineOptions = computed(() => {
+  const shortMonths = getMonthOptions('short')
+  return {
+    chart: { type: 'bar', stacked: true, background: 'transparent', toolbar: { show: false } },
+    colors: [themeColors.value.success, themeColors.value.danger],
+    plotOptions: { bar: { borderRadius: 4, columnWidth: '40%' } },
+    xaxis: {
+      categories: timelineList.value.map(t => t.date),
+      labels: {
+        style: { colors: labelColor.value, cssClass: 'text-xs' },
+        formatter: (val: string) => {
+          if (!val) return val
+          const parts = val.split('-')
+          if (activeResolution.value === 'monthly') {
+            // Format YYYY-MM
+            const m = parseInt(parts[1], 10)
+            return shortMonths[m - 1]?.label || val
+          }
+          return parts.length >= 3 ? `${parts[2]}/${parts[1]}` : val
         }
-        return parts.length >= 3 ? `${parts[2]}/${parts[1]}` : val
+      }
+    },
+    yaxis: {
+      labels: {
+        style: { colors: labelColor.value },
+        formatter: (val: number) => Math.abs(Math.round(val))
+      }
+    },
+    theme: { mode: isDarkTheme.value ? 'dark' : 'light' },
+    dataLabels: { enabled: false },
+    legend: { position: 'top', labels: { colors: labelColor.value } },
+    tooltip: {
+      theme: isDarkTheme.value ? 'dark' : 'light',
+      y: {
+        formatter: (val: number) => Math.abs(val) + ' Pcs'
       }
     }
-  },
-  yaxis: {
-    labels: {
-      style: { colors: labelColor.value },
-      formatter: val => Math.abs(Math.round(val))
-    }
-  },
-  theme: { mode: isDarkTheme.value ? 'dark' : 'light' },
-  dataLabels: { enabled: false },
-  legend: { position: 'top', labels: { colors: labelColor.value } },
-  tooltip: {
-    theme: isDarkTheme.value ? 'dark' : 'light',
-    y: {
-      formatter: val => Math.abs(val) + ' Pcs'
-    }
   }
-}))
+})
 
 // Table sorting
 const sortDesc = ref(true)
@@ -197,7 +186,7 @@ const toggleSort = () => {
 <template>
   <div class="space-y-6">
     <div class="mb-6 border-b border-secondary/20 pb-4">
-      <h3 class="text-lg font-bold text-text">{{ t('analytics.time_perf.title') }}</h3>
+      <h3 class="text-lg font-bold text-text">{{ t('nav.time_performance') }}</h3>
       <p class="text-sm text-text/50 mt-1">
         {{ t('analytics.time_perf.subtitle') }}
       </p>
@@ -209,7 +198,7 @@ const toggleSort = () => {
         <!-- Tipe Laporan -->
         <div>
           <label class="block text-xs font-semibold text-text/60 mb-2">{{
-            t('analytics.time_perf.report_type')
+            t('analytics.shop.report_type')
           }}</label>
           <BaseSelect v-model="filterValues.reportType" :options="reportTypeOptions" emitValue :searchable="false" />
         </div>
@@ -363,11 +352,7 @@ const toggleSort = () => {
                 <td class="px-6 py-3 font-medium text-text font-mono border-r border-secondary/10">
                   {{
                     filterValues.reportType === 'annual' && item.date.length >= 7
-                      ? ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'][
-                          parseInt(item.date.split('-')[1]) - 1
-                        ] +
-                        ' ' +
-                        filterValues.year
+                      ? `${getMonthName(parseInt(item.date.split('-')[1], 10), 'short')} ${filterValues.year}`
                       : item.date
                   }}
                 </td>

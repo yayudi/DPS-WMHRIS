@@ -1,15 +1,24 @@
-// Helper for formatting date
-export const formatDate = dateStr => {
+import { useI18n } from '@/core/presentation/composables/useI18n'
+import { DEFAULT_LOCALE } from '@/core/domain/localization.types'
+
+const INVESTIGATION_DATE_OPTIONS: Intl.DateTimeFormatOptions = {
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit'
+}
+
+// Standalone fallback helper for formatting investigation timestamps
+export const formatDate = (dateStr?: string | Date | number | null): string => {
   if (!dateStr) return '-'
-  const d = new Date(dateStr)
-  return d.toLocaleString('id-ID', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit'
-  })
+  try {
+    const { d } = useI18n()
+    return d(dateStr, INVESTIGATION_DATE_OPTIONS) || '-'
+  } catch {
+    return new Date(dateStr).toLocaleString(DEFAULT_LOCALE, INVESTIGATION_DATE_OPTIONS)
+  }
 }
 
 // Helper to group transactions by SKU for the inner table
@@ -37,8 +46,15 @@ export const groupTransactionsBySku = transactions => {
 }
 
 export function useInvestigationLogic() {
+  const { d } = useI18n()
+
+  const formatLocalizedDate = (dateStr?: string | Date | number | null): string => {
+    if (!dateStr) return '-'
+    return d(dateStr, INVESTIGATION_DATE_OPTIONS) || '-'
+  }
+
   return {
-    formatDate,
+    formatDate: formatLocalizedDate,
     groupTransactionsBySku
   }
 }

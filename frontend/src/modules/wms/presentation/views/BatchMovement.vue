@@ -122,9 +122,9 @@ watch(fromLocation, async (newVal, oldVal) => {
   }
   if (batchList.value.length > 0 && newVal && oldVal && newVal.id !== oldVal.id) {
     const isConfirmed = await cue.confirm(
-      t('wms.batch_move_view.reset_from_loc_title'),
+      t('wms.common.reset_product_list_title'),
       t('wms.batch_move_view.reset_from_loc_msg'),
-      t('wms.batch_move_view.reset_confirm'),
+      t('common.btn.confirm_reset'),
       t('common.btn.cancel')
     )
     if (isConfirmed) {
@@ -144,9 +144,9 @@ watch(toLocation, async (newVal, oldVal) => {
   }
   if (batchList.value.length > 0 && newVal && oldVal && newVal.id !== oldVal.id) {
     const isConfirmed = await cue.confirm(
-      t('wms.batch_move_view.reset_to_loc_title'),
+      t('wms.common.reset_product_list_title'),
       t('wms.batch_move_view.reset_to_loc_msg'),
-      t('wms.batch_move_view.reset_confirm'),
+      t('common.btn.confirm_reset'),
       t('common.btn.cancel')
     )
     if (isConfirmed) {
@@ -178,7 +178,7 @@ const batchSearchLocationId = computed(() => {
 
 function handleAddProduct({ product, quantity }) {
   if (!product || !quantity) {
-    toast(t('wms.batch_move_view.invalid_product_qty'), 'warning')
+    toast(t('wms.batch_adj_view.invalid_product_qty'), 'warning')
     return
   }
 

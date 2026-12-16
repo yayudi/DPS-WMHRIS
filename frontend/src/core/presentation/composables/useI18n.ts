@@ -1,8 +1,62 @@
 import { computed } from 'vue'
+import { getActivePinia } from 'pinia'
 import { useLocaleStore } from '@/core/presentation/stores/localeStore'
+import { getBaselineDictionary } from '@/core/domain/defaultDictionaries'
 import { DEFAULT_LOCALE, DEFAULT_USER_PREFERENCES } from '@/core/domain/localization.types'
 
+export interface MonthOption {
+  value: string
+  label: string
+}
+
 const warnedMissingKeys = new Set<string>()
+const pluralRulesCache = new Map<string, Intl.PluralRules>()
+
+function getPluralRules(locale: string): Intl.PluralRules | null {
+  const key = locale || DEFAULT_LOCALE
+  const cached = pluralRulesCache.get(key)
+  if (cached) return cached
+  try {
+    const rules = new Intl.PluralRules(key)
+    if (pluralRulesCache.size >= 16) pluralRulesCache.clear()
+    pluralRulesCache.set(key, rules)
+    return rules
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Selects a pipe-delimited plural form (`one | other` or `zero | one | other`)
+ * using browser-native `Intl.PluralRules`. Single-form strings (e.g. Indonesian)
+ * are returned untouched.
+ */
+export function selectPluralForm(template: string, count: number, locale: string = DEFAULT_LOCALE): string {
+  const forms = template.split(' | ')
+  if (forms.length <= 1) return template
+
+  if (forms.length >= 3 && count === 0) {
+    return forms[0]
+  }
+
+  const rules = getPluralRules(locale)
+  const category = rules ? rules.select(count) : Math.abs(count) === 1 ? 'one' : 'other'
+
+  if (forms.length >= 3) {
+    return category === 'one' ? forms[1] : forms[2]
+  }
+  return category === 'one' ? forms[0] : forms[1]
+}
+
+function interpolateParams(text: string, params?: Record<string, string | number>): string {
+  if (!params) return text
+  let result = text
+  for (const [paramKey, val] of Object.entries(params)) {
+    // Use replacer callback so '$' in values is never treated as regex replacement syntax
+    result = result.replaceAll(`{${paramKey}}`, () => String(val))
+  }
+  return result
+}
 
 function formatSafeDate(
   targetDate: Date,
@@ -12,18 +66,22 @@ function formatSafeDate(
 ): string {
   let finalOpts: Intl.DateTimeFormatOptions
   if (options) {
-    if (options.dateStyle || options.timeStyle) {
-      // ECMA-402: dateStyle/timeStyle cannot be combined with year, month, or day
-      finalOpts = { timeZone, ...options }
-    } else {
-      finalOpts = {
-        timeZone,
-        year: options.year ?? 'numeric',
-        month: options.month ?? 'short',
-        day: options.day ?? '2-digit',
-        ...options
-      }
-    }
+    const hasExplicitFormat = Boolean(
+      options.dateStyle ||
+      options.timeStyle ||
+      options.year ||
+      options.month ||
+      options.day ||
+      options.weekday ||
+      options.era ||
+      options.hour ||
+      options.minute ||
+      options.second
+    )
+    // Preserve caller-specified parts (e.g. { month: 'long' }) without injecting default year/day
+    finalOpts = hasExplicitFormat
+      ? { timeZone, ...options }
+      : { timeZone, year: 'numeric', month: 'short', day: '2-digit', ...options }
   } else {
     finalOpts = { timeZone, year: 'numeric', month: 'short', day: '2-digit' }
   }
@@ -88,14 +146,30 @@ export function useI18n() {
         console.warn(`[I18N Missing Key] Key "${key}" not found in locale "${store.currentLocale}"`)
       }
     }
-    let text = raw ?? defaultValue ?? key
-    if (params) {
-      for (const [paramKey, val] of Object.entries(params)) {
-        // Gunakan replacer function agar karakter '$' pada val tidak dianggap pattern regex/string substitution
-        text = text.replaceAll(`{${paramKey}}`, () => String(val))
+    const text = raw ?? defaultValue ?? key
+    return interpolateParams(text, params)
+  }
+
+  /**
+   * Translates a pipe-delimited plural key (`one | other` or `zero | one | other`)
+   * using `Intl.PluralRules` and automatically injects `{count}` before interpolation.
+   */
+  const tp = (
+    key: string,
+    count: number,
+    params?: Record<string, string | number>,
+    defaultValue?: string
+  ): string => {
+    const raw = store.dictionary[key]
+    if (raw === undefined) {
+      if (import.meta.env.DEV && store.isInitialized && !store.isLoading && !warnedMissingKeys.has(key)) {
+        warnedMissingKeys.add(key)
+        console.warn(`[I18N Missing Key] Key "${key}" not found in locale "${store.currentLocale}"`)
       }
     }
-    return text
+    const template = raw ?? defaultValue ?? key
+    const selected = selectPluralForm(template, count, store.currentLocale || DEFAULT_LOCALE)
+    return interpolateParams(selected, { count, ...params })
   }
 
   /**
@@ -190,12 +264,35 @@ export function useI18n() {
     }
   }
 
+  /**
+   * Returns a localized month name (1-based: 1..12) using UTC mid-month to avoid timezone boundary shifts.
+   */
+  const getMonthName = (month: number, format: 'long' | 'short' = 'long'): string => {
+    if (!Number.isInteger(month) || month < 1 || month > 12) return ''
+    const locale = store.currentLocale || DEFAULT_LOCALE
+    const label = formatSafeDate(new Date(Date.UTC(2025, month - 1, 15)), locale, 'UTC', { month: format })
+    return label ? label.charAt(0).toUpperCase() + label.slice(1) : ''
+  }
+
+  /**
+   * Returns localized month select options ('01'..'12') reactive to the active locale.
+   */
+  const getMonthOptions = (format: 'long' | 'short' = 'long'): MonthOption[] => {
+    return Array.from({ length: 12 }, (_, idx) => ({
+      value: String(idx + 1).padStart(2, '0'),
+      label: getMonthName(idx + 1, format)
+    }))
+  }
+
   return {
     t,
+    tp,
     d,
     tTime,
     dt,
     n,
+    getMonthName,
+    getMonthOptions,
     currentLocale: computed(() => store.currentLocale),
     activeLocale: computed(() => store.currentLocale),
     availableLocales: computed(() => store.availableLocales),
@@ -205,4 +302,33 @@ export function useI18n() {
     cycleLocale: store.cycleLocale,
     initLocale: store.initLocale
   }
+}
+
+/**
+ * Pinia-safe i18n helper for leaf UI primitives (e.g. ToastContainer, BaseSpinner)
+ * that may be mounted in isolated unit tests without an active Pinia instance.
+ */
+export function useOptionalI18n(): {
+  t: (key: string, params?: Record<string, string | number>, defaultValue?: string) => string
+  tp: (key: string, count: number, params?: Record<string, string | number>, defaultValue?: string) => string
+} {
+  if (getActivePinia()) {
+    return useI18n()
+  }
+  const locale =
+    typeof localStorage !== 'undefined' ? localStorage.getItem('user_locale') || DEFAULT_LOCALE : DEFAULT_LOCALE
+  const dict = getBaselineDictionary(locale)
+  const t = (key: string, params?: Record<string, string | number>, defaultValue?: string): string => {
+    return interpolateParams(dict[key] ?? defaultValue ?? key, params)
+  }
+  const tp = (
+    key: string,
+    count: number,
+    params?: Record<string, string | number>,
+    defaultValue?: string
+  ): string => {
+    const selected = selectPluralForm(dict[key] ?? defaultValue ?? key, count, locale)
+    return interpolateParams(selected, { count, ...params })
+  }
+  return { t, tp }
 }

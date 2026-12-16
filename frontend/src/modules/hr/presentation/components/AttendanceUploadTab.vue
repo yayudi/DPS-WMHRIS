@@ -6,7 +6,7 @@ import { useAttendance } from '@/modules/hr/application/useAttendance'
 import UploadForm from '@/core/presentation/components/ui/UploadForm.vue'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 
-const { t, activeLocale } = useI18n()
+const { t, d, tTime } = useI18n()
 const { toast } = useToast()
 const emit = defineEmits(['view-errors', 'switch-tab'])
 const { importJobHistory, isHistoryLoading, fetchJobHistory, handleVoidJob, getProgress } =
@@ -61,7 +61,7 @@ async function handleUpload(formData) {
           @submit="handleUpload"
           :loading="isUploading"
           accept=".csv,.xlsx,.xls"
-          :submit-label="t('hris.attendance.upload_submit_btn')"
+          :submit-label="t('core.import.start_import')"
           :show-dry-run="true"
         />
       </div>
@@ -113,15 +113,10 @@ async function handleUpload(formData) {
               <!-- Waktu -->
               <td class="p-4 whitespace-nowrap text-text/70 font-mono text-[11px] align-top">
                 <div class="font-bold">
-                  {{ new Date(job.created_at || job.createdAt).toLocaleDateString(activeLocale.value || 'id-ID') }}
+                  {{ d(job.created_at || job.createdAt) }}
                 </div>
                 <div>
-                  {{
-                    new Date(job.created_at || job.createdAt).toLocaleTimeString(activeLocale.value || 'id-ID', {
-                      hour: '2-digit',
-                      minute: '2-digit'
-                    })
-                  }}
+                  {{ tTime(job.created_at || job.createdAt, { hour: '2-digit', minute: '2-digit' }) }}
                 </div>
               </td>
 

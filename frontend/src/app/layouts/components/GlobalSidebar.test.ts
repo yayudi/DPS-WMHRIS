@@ -95,7 +95,7 @@ describe('GlobalSidebar.vue', () => {
 
     const inactiveButton = navButtons[1]
     expect(inactiveButton.classes()).toContain('group')
-    expect(inactiveButton.classes()).toContain('hover:bg-primary/10')
+    expect(inactiveButton.classes()).toContain('hover:bg-primary/5')
     expect(inactiveButton.classes()).toContain('hover:text-primary')
 
     const inactiveIcon = inactiveButton.find('font-awesome-icon-stub')

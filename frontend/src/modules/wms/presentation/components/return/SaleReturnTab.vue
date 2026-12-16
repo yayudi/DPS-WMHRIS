@@ -10,10 +10,9 @@ import FilterToggle from '@/core/presentation/components/ui/FilterToggle.vue'
 import BasePagination from '@/core/presentation/components/ui/BasePagination.vue'
 import { useReturnManager } from '@/modules/wms/application/useReturnManager'
 import { useI18n } from '@/core/presentation/composables/useI18n'
-import { formatDate } from '@/core/utils/time'
 
 const router = useRouter()
-const { t } = useI18n()
+const { t, dt } = useI18n()
 
 // Logic dari Composable
 const {
@@ -108,8 +107,8 @@ const returnFilters = computed(() => {
       label: t('common.filter.condition'),
       options: [
         { value: '', label: t('common.filter.all'), icon: 'fa-solid fa-list' },
-        { value: 'GOOD', label: t('wms.return.good_condition'), icon: 'fa-solid fa-thumbs-up' },
-        { value: 'BAD', label: t('wms.return.bad_condition'), icon: 'fa-solid fa-thumbs-down' }
+        { value: 'GOOD', label: t('wms.manual_return.condition_good'), icon: 'fa-solid fa-thumbs-up' },
+        { value: 'BAD', label: t('wms.manual_return.condition_bad'), icon: 'fa-solid fa-thumbs-down' }
       ]
     })
 
@@ -243,7 +242,7 @@ watch(Slash, pressed => {
         class="hidden md:grid grid-cols-12 gap-4 px-6 py-3 bg-secondary/10 border-b border-secondary/20 text-[10px] font-bold uppercase tracking-wider text-text/60"
       >
         <div class="md:col-span-3">{{ t('wms.return.invoice_ref') }}</div>
-        <div :class="activeTab === 'pending' ? 'md:col-span-4' : 'md:col-span-2'">{{ t('wms.return.product') }}</div>
+        <div :class="activeTab === 'pending' ? 'md:col-span-4' : 'md:col-span-2'">{{ t('common.label.product') }}</div>
         <div class="md:col-span-2 text-center">{{ t('common.label.qty') }}</div>
         <div class="md:col-span-2 text-center">{{ t('wms.return.source') }}</div>
         <div v-if="activeTab === 'history'" class="md:col-span-2">{{ t('wms.return.location_info') }}</div>
@@ -301,7 +300,7 @@ watch(Slash, pressed => {
                 </span>
                 <div class="flex items-center gap-1.5 text-[10px] text-text/50">
                   <font-awesome-icon icon="fa-solid fa-clock" />
-                  <span>{{ formatDate(item.date || item.created_at) || '-' }}</span>
+                  <span>{{ dt(item.date || item.created_at) || '-' }}</span>
                 </div>
                 <!-- Note badge (Only for Pending, History has its own column) -->
                 <div
@@ -345,7 +344,7 @@ watch(Slash, pressed => {
               v-if="activeTab === 'history'"
               class="col-span-12 md:col-span-2 flex flex-col items-start gap-1 mt-2 md:mt-0"
             >
-              <span class="md:hidden text-[10px] font-bold text-text/40 uppercase">Lokasi:</span>
+              <span class="md:hidden text-[10px] font-bold text-text/40 uppercase">{{ t('common.label.location') }}:</span>
               <div
                 v-if="item.location_code"
                 class="text-[10px] font-bold text-primary bg-primary/10 px-2 py-0.5 rounded border border-primary/20"
@@ -378,13 +377,13 @@ watch(Slash, pressed => {
                   v-if="item.condition === 'BAD'"
                   class="w-full md:w-auto justify-center inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold border bg-danger/10 text-danger border-danger/20"
                 >
-                  <font-awesome-icon icon="fa-solid fa-thumbs-down" /> {{ t('wms.return.bad_condition') }}
+                  <font-awesome-icon icon="fa-solid fa-thumbs-down" /> {{ t('wms.manual_return.condition_bad') }}
                 </span>
                 <span
                   v-else-if="item.condition === 'GOOD'"
                   class="w-full md:w-auto justify-center inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold border bg-success/10 text-success border-success/20"
                 >
-                  <font-awesome-icon icon="fa-solid fa-thumbs-up" /> {{ t('wms.return.good_condition') }}
+                  <font-awesome-icon icon="fa-solid fa-thumbs-up" /> {{ t('wms.manual_return.condition_good') }}
                 </span>
                 <span
                   v-else
@@ -419,7 +418,7 @@ watch(Slash, pressed => {
                 <!-- Indikator Sisa -->
                 <div class="flex items-center gap-2">
                   <span
-                    >{{ t('wms.return.total_label') }}: <b>{{ processForm.itemData?.quantity }}</b></span
+                    >{{ t('common.label.total') }}: <b>{{ processForm.itemData?.quantity }}</b></span
                   >
                   <span
                     class="px-2 py-0.5 rounded-full font-bold text-[10px] border"

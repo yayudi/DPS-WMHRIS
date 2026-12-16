@@ -7,6 +7,7 @@ import axios, {
 import { getActivePinia } from 'pinia'
 import { useAuthStore } from '@/modules/auth/application/auth.store'
 import { useLoadingStore } from '@/core/presentation/stores/loadingStore'
+import { getBaselineDictionary } from '@/core/domain/defaultDictionaries'
 import type { ApiResponse } from '../domain/api.types'
 
 declare module 'axios' {
@@ -35,7 +36,7 @@ instance.interceptors.request.use(
     }
 
     // Attach current active locale for backend context
-    const userLocale = localStorage.getItem('user_locale') || 'id-ID'
+    const userLocale = typeof localStorage !== 'undefined' ? localStorage.getItem('user_locale') || 'id-ID' : 'id-ID'
     config.headers['X-User-Locale'] = userLocale
     config.headers['Accept-Language'] = userLocale
 
@@ -54,19 +55,29 @@ instance.interceptors.request.use(
   }
 )
 
-function getTranslation(key: string, fallback: string, localeStore?: { dictionary?: Record<string, string> } | null): string {
+function getTranslation(
+  key: string,
+  fallback: string,
+  localeStore?: { currentLocale?: string; dictionary?: Record<string, string> } | null
+): string {
   if (localeStore?.dictionary?.[key]) {
     return localeStore.dictionary[key]
   }
+  const locale =
+    localeStore?.currentLocale ||
+    (typeof localStorage !== 'undefined' ? localStorage.getItem('user_locale') || 'id-ID' : 'id-ID')
   try {
-    const locale = typeof localStorage !== 'undefined' ? localStorage.getItem('user_locale') || 'id-ID' : 'id-ID'
     const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(`cached_dict_${locale}`) : null
     if (raw) {
       const dict = JSON.parse(raw)
       if (dict?.[key]) return dict[key]
     }
   } catch {
-    // fallback
+    // fallback to static baseline dictionary
+  }
+  const baseline = getBaselineDictionary(locale)
+  if (baseline?.[key]) {
+    return baseline[key]
   }
   return fallback
 }

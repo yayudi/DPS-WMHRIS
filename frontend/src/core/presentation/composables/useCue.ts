@@ -1,5 +1,5 @@
 import { readonly, ref } from 'vue'
-import { useI18n } from '@/core/presentation/composables/useI18n'
+import { useLocaleStore } from '@/core/presentation/stores/localeStore'
 import { useToast, type ToastType } from '@/core/presentation/composables/useToast'
 
 export type { ToastType }
@@ -102,6 +102,7 @@ const VALID_VARIANTS: ReadonlySet<string> = new Set<CueVariant>(['primary', 'dan
 
 const activeCueRef = ref<CueState | null>(null)
 let activeEntry: InternalCueEntry | null = null
+let hookOwnerEntry: InternalCueEntry | null = null
 const cueQueue: InternalCueEntry[] = []
 let nextCueId = 1
 
@@ -112,11 +113,19 @@ export const activeCue = readonly(activeCueRef)
 
 function resolveI18nFallback(key: string, fallback: string): string {
   try {
-    const { t } = useI18n()
-    return t(key, undefined, fallback)
+    const localeStore = useLocaleStore()
+    return localeStore.dictionary[key] ?? fallback
   } catch {
     return fallback
   }
+}
+
+function isPromiseLike<T>(value: unknown): value is PromiseLike<T> {
+  return (
+    (typeof value === 'object' || typeof value === 'function') &&
+    value !== null &&
+    typeof (value as { then?: unknown }).then === 'function'
+  )
 }
 
 function resolveSafeVariant(variant?: CueVariant): CueVariant {
@@ -153,6 +162,14 @@ function enqueueCue(
   descriptor: Omit<CueState, 'id' | 'errorMessage' | 'isProcessing' | 'processingAction'>,
   hooks?: Pick<InternalCueEntry, 'validator' | 'onConfirm' | 'onDeny'>
 ): Promise<InternalCueOutcome> {
+  if (hookOwnerEntry !== null && hookOwnerEntry === activeEntry) {
+    return Promise.reject(
+      new Error(
+        '[useCue] Cannot open a blocking Cue dialog while a validator/onConfirm/onDeny hook is active; use cue.toast() instead.'
+      )
+    )
+  }
+
   return new Promise<InternalCueOutcome>(resolve => {
     const entry: InternalCueEntry = {
       state: {
@@ -212,24 +229,35 @@ export async function confirmActiveCue(): Promise<void> {
   const entry = activeEntry
 
   if (entry.state.kind === 'prompt' && entry.validator) {
-    entry.state.errorMessage = ''
-    entry.state.isProcessing = true
-    entry.state.processingAction = 'confirm'
-    syncActiveCueState()
-
+    let validationError: string | null | undefined
+    hookOwnerEntry = entry
     try {
-      const validationError = await entry.validator(entry.state.inputValue)
-      if (activeEntry !== entry) return
-      if (typeof validationError === 'string' && validationError.trim().length > 0) {
-        entry.state.errorMessage = validationError.trim()
-        entry.state.isProcessing = false
-        entry.state.processingAction = null
+      const validationResult = entry.validator(entry.state.inputValue)
+      if (isPromiseLike<string | null | undefined>(validationResult)) {
+        entry.state.errorMessage = ''
+        entry.state.isProcessing = true
+        entry.state.processingAction = 'confirm'
         syncActiveCueState()
-        return
+        validationError = await validationResult
+      } else {
+        validationError = validationResult
       }
     } catch (err: unknown) {
       if (activeEntry !== entry) return
       entry.state.errorMessage = extractErrorMessage(err, resolveI18nFallback('common.status.error', 'Terjadi kesalahan'))
+      entry.state.isProcessing = false
+      entry.state.processingAction = null
+      syncActiveCueState()
+      return
+    } finally {
+      if (hookOwnerEntry === entry) {
+        hookOwnerEntry = null
+      }
+    }
+
+    if (activeEntry !== entry) return
+    if (typeof validationError === 'string' && validationError.trim().length > 0) {
+      entry.state.errorMessage = validationError.trim()
       entry.state.isProcessing = false
       entry.state.processingAction = null
       syncActiveCueState()
@@ -243,6 +271,7 @@ export async function confirmActiveCue(): Promise<void> {
     entry.state.processingAction = 'confirm'
     syncActiveCueState()
 
+    hookOwnerEntry = entry
     try {
       await entry.onConfirm(entry.state.inputValue)
       if (activeEntry !== entry) return
@@ -253,6 +282,10 @@ export async function confirmActiveCue(): Promise<void> {
       entry.state.processingAction = null
       syncActiveCueState()
       return
+    } finally {
+      if (hookOwnerEntry === entry) {
+        hookOwnerEntry = null
+      }
     }
   }
 
@@ -277,6 +310,7 @@ export async function denyActiveCue(): Promise<void> {
     entry.state.processingAction = 'deny'
     syncActiveCueState()
 
+    hookOwnerEntry = entry
     try {
       await entry.onDeny()
       if (activeEntry !== entry) return
@@ -287,6 +321,10 @@ export async function denyActiveCue(): Promise<void> {
       entry.state.processingAction = null
       syncActiveCueState()
       return
+    } finally {
+      if (hookOwnerEntry === entry) {
+        hookOwnerEntry = null
+      }
     }
   }
 
@@ -315,6 +353,7 @@ export function clearCues(): void {
     if (item) pending.push(item)
   }
   activeEntry = null
+  hookOwnerEntry = null
   syncActiveCueState()
 
   for (const entry of pending) {
@@ -387,13 +426,8 @@ export async function cueConfirm(
 export const cueAlert = async (
   title: string,
   content: string = '',
-  icon: CueIcon = 'info',
-  isHtml: boolean = false
+  icon: CueIcon = 'info'
 ): Promise<void> => {
-  if (isHtml && import.meta.env.DEV) {
-    console.warn('[useCue] HTML rendering in cue.alert is disabled for XSS safety; rendering plain text.')
-  }
-
   const safeIcon: CueIcon = VALID_ICONS.has(icon) ? icon : 'info'
   const resolvedClose = resolveI18nFallback('common.btn.close', 'Tutup')
 
@@ -462,7 +496,11 @@ export const cueChoice = async (options: CueChoiceOptions): Promise<CueChoiceRes
 export const cuePrompt = async (options: CuePromptOptions): Promise<string | null> => {
   const safeIcon: CueIcon = options.icon && VALID_ICONS.has(options.icon) ? options.icon : 'question'
   const variant = resolveSafeVariant(options.variant)
+  const focusCancel = variant === 'danger'
   const inputType: CueInputType = options.inputType ?? 'text'
+  const initialInputValue =
+    options.defaultValue ??
+    (inputType === 'select' && !options.inputPlaceholder ? (options.inputOptions?.[0]?.value ?? '') : '')
   const resolvedConfirm = options.confirmText ?? resolveI18nFallback('common.btn.confirm', 'Konfirmasi')
   const resolvedCancel = options.cancelText ?? resolveI18nFallback('common.btn.cancel_esc', 'Batal (Esc)')
 
@@ -473,7 +511,7 @@ export const cuePrompt = async (options: CuePromptOptions): Promise<string | nul
       text: options.text ?? '',
       icon: safeIcon,
       variant,
-      focusCancel: false,
+      focusCancel,
       confirmText: resolvedConfirm,
       denyText: '',
       cancelText: resolvedCancel,
@@ -483,7 +521,7 @@ export const cuePrompt = async (options: CuePromptOptions): Promise<string | nul
       inputLabel: options.inputLabel,
       inputPlaceholder: options.inputPlaceholder,
       inputOptions: options.inputOptions,
-      inputValue: options.defaultValue ?? ''
+      inputValue: initialInputValue
     },
     options.validator || options.onConfirm
       ? {

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted, watch } from 'vue'
 import { useMagicKeys } from '@vueuse/core'
-import { dayjs } from '@/core/utils/time' // Can be refactored later
 import DateRangeFilter from '@/core/presentation/components/ui/DateRangeFilter.vue'
 import SearchInput from '@/core/presentation/components/ui/SearchInput.vue'
 import BaseSkeleton from '@/core/presentation/components/ui/BaseSkeleton.vue'
@@ -14,7 +13,7 @@ import { useLogs } from '../../application/useLogs'
 import type { LogFilter } from '../../domain/log.entity'
 
 const { isMobile } = useMobile()
-const { t } = useI18n()
+const { t, dt } = useI18n()
 const { logs, total, isLoading, fetchLogs } = useLogs()
 
 const search = ref('')
@@ -76,7 +75,7 @@ const loadLogs = async () => {
 // Helpers
 const formatDate = (dateString?: string) => {
   if (!dateString) return '-'
-  return dayjs(dateString).format('DD MMM YYYY HH:mm')
+  return dt(dateString)
 }
 
 const formatChanges = (changesJson: any) => {
@@ -166,7 +165,7 @@ watch(Slash, pressed => {
               :options="targetOptions"
               label="label"
               track-by="id"
-              :placeholder="t('settings.log.all_types')"
+              :placeholder="t('common.filter.all_types')"
               :label-prefix="t('settings.log.col_target')"
               :searchable="true"
             />
@@ -196,7 +195,7 @@ watch(Slash, pressed => {
               <th
                 class="px-6 py-3 sticky left-0 z-30 bg-background/95 backdrop-blur-md border-b border-secondary/10 shadow-[4px_0_8px_-4px_rgba(0,0,0,0.05)] w-[180px]"
               >
-                {{ t('settings.log.col_time') }}
+                {{ t('common.label.time') }}
               </th>
               <th class="px-6 py-3 border-b border-secondary/10 w-[200px]">{{ t('common.label.user') }}</th>
               <th class="px-6 py-3 border-b border-secondary/10 w-[120px]">{{ t('common.label.action') }}</th>
@@ -239,7 +238,7 @@ watch(Slash, pressed => {
                     : 'px-6 py-4 sticky left-0 z-20 shadow-[4px_0_8px_-4px_rgba(0,0,0,0.05)]'
                 "
               >
-                <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">{{ t('settings.log.col_time') }}</span>
+                <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">{{ t('common.label.time') }}</span>
                 <div class="flex flex-col" :class="isMobile ? 'items-end' : ''">
                   <span class="font-bold text-sm text-text">{{ formatDate(log.created_at) }}</span>
                   <span class="text-[10px] text-text/40">{{ log.ip_address || '-' }}</span>

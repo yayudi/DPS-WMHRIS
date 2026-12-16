@@ -124,7 +124,7 @@ const saveChannel = async () => {
 const confirmDelete = async (item: any) => {
   if (
     !(await cue.confirm({
-      title: t('master_data.channel.confirm_delete_title'),
+      title: t('common.dialog.confirm_delete_title'),
       text: t('master_data.channel.confirm_delete_desc', { name: item.name }),
       variant: 'danger'
     }))
@@ -322,7 +322,7 @@ const handleContextAction = (action: string) => {
       :x="contextMenu.x"
       :y="contextMenu.y"
       :options="[
-        { label: t('master_data.location.context_edit'), action: 'edit', icon: 'fa-solid fa-pen-to-square' },
+        { label: t('common.btn.full_edit'), action: 'edit', icon: 'fa-solid fa-pen-to-square' },
         { label: t('master_data.channel.context_delete'), action: 'delete', icon: 'fa-solid fa-trash', danger: true }
       ]"
       @close="contextMenu.visible = false"
@@ -342,7 +342,7 @@ const handleContextAction = (action: string) => {
 
         <div class="space-y-4">
           <div>
-            <label class="block text-xs font-bold text-text/70 mb-1">{{ t('master_data.channel.platform_label') }} <span class="text-danger">*</span></label>
+            <label class="block text-xs font-bold text-text/70 mb-1">{{ t('master_data.channel.col_platform') }} <span class="text-danger">*</span></label>
             <select
               v-model="formData.platform"
               class="w-full bg-background border border-secondary/30 rounded-lg px-3 py-2 text-sm text-text focus:border-primary/50 focus:ring-1 focus:ring-primary/50 outline-none"
@@ -353,7 +353,7 @@ const handleContextAction = (action: string) => {
 
           <div>
             <label class="block text-xs font-bold text-text/70 mb-1"
-              >{{ t('master_data.channel.store_name_label') }} <span class="text-danger">*</span></label
+              >{{ t('master_data.channel.col_store_name') }} <span class="text-danger">*</span></label
             >
             <input
               v-model="formData.name"

@@ -68,7 +68,7 @@ function minutesToTimeStr(minutes) {
 }
 
 const statusOptions = computed(() => [
-  { value: 'HADIR', label: t('hris.attendance.status_present') },
+  { value: 'HADIR', label: t('hris.attendance.present') },
   { value: 'SAKIT', label: t('hris.attendance.status_sick') },
   { value: 'IZIN', label: t('hris.attendance.status_permit') },
   { value: 'ALPHA', label: t('hris.attendance.status_alpha') }

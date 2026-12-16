@@ -4,7 +4,7 @@
     class="inline-flex items-center justify-center text-primary"
     :class="[sizeClasses[size]]"
     role="status"
-    aria-label="Loading"
+    :aria-label="t('common.status.loading')"
   >
     <svg 
       class="animate-spin w-full h-full" 
@@ -30,6 +30,10 @@
 </template>
 
 <script setup>
+import { useOptionalI18n } from '@/core/presentation/composables/useI18n'
+
+const { t } = useOptionalI18n()
+
 defineProps({
   active: {
     type: Boolean,

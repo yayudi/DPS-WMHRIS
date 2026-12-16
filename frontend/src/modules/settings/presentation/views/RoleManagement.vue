@@ -75,7 +75,7 @@ const permissionGroupOptions = computed(() => Object.keys(groupedPermissions.val
 
 const permissionStatusOptions = computed(() => [
   { value: 'all', label: t('common.filter.all') },
-  { value: 'checked', label: t('settings.roles.status_checked') },
+  { value: 'checked', label: t('common.label.selected') },
   { value: 'unchecked', label: t('settings.roles.status_unchecked') }
 ])
 
@@ -496,7 +496,7 @@ watch(Slash, pressed => {
             type="text"
             required
             class="w-full input-field"
-            placeholder="e.g., supervisor_gudang"
+            :placeholder="t('settings.roles.placeholder_code')"
           />
           <p class="text-xs text-text/60 mt-1">{{ t('settings.roles.name_hint') }}</p>
         </div>
@@ -510,7 +510,7 @@ watch(Slash, pressed => {
             type="text"
             required
             class="w-full input-field"
-            placeholder="e.g., Supervisor Gudang"
+            :placeholder="t('settings.roles.placeholder_name')"
           />
           <p class="text-xs text-text/60 mt-1">{{ t('settings.roles.desc_hint') }}</p>
         </div>

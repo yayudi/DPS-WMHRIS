@@ -35,7 +35,7 @@ export function useProductContextMenu({ props, emit, features = [] }) {
     options.push({ label: t('master_data.context_menu.movement_history'), action: 'history', icon: 'fa-solid fa-clock-rotate-left' })
     
     if (features.includes('sticker')) {
-      options.push({ label: t('master_data.context_menu.print_sticker'), action: 'sticker', icon: 'fa-solid fa-print' })
+      options.push({ label: t('common.btn.print_sticker'), action: 'sticker', icon: 'fa-solid fa-print' })
     }
 
     if (isArchived(row)) {

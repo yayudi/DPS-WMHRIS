@@ -189,7 +189,7 @@ const trendSeries = computed(() => [
     data: movementTrend.value.map(item => item.total_outbound)
   },
   {
-    name: t('analytics.overview.series_transfer'),
+    name: t('common.label.transfer'),
     data: movementTrend.value.map(item => item.total_transfer)
   }
 ])
@@ -244,7 +244,7 @@ const trendChartOptions = computed(() => ({
           class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full border border-secondary/30 bg-background hover:bg-primary/10 hover:text-primary hover:border-primary/30 text-xs font-bold text-text/80 transition-colors disabled:opacity-50"
         >
           <font-awesome-icon icon="fa-solid fa-rotate" :spin="isRefreshing" />
-          <span>{{ t('analytics.overview.refresh') }}</span>
+          <span>{{ t('common.btn.refresh') }}</span>
         </button>
       </div>
     </div>

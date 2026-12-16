@@ -158,7 +158,7 @@ function clearFilters() {
 // --- EXPORT ---
 async function handleExportExcel() {
   if (displayedUsers.value.length === 0) {
-    toast(t('hris.attendance.no_data_export'), 'warning')
+    toast(t('common.empty.no_data_export'), 'warning')
     return
   }
   toast(t('hris.attendance.preparing_excel'), 'info')

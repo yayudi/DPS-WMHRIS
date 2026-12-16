@@ -26,7 +26,7 @@ const notes = defineModel('notes')
       <!-- ADJUSTMENT -->
       <div>
         <label class="block text-sm font-medium text-text/90 mb-2">{{ t('wms.batch_adj.location_label') }}</label>
-        <BaseSelect v-model="adjustmentLocation" :options="myLocations" :placeholder="t('wms.batch_adj.select_location')" label="code"
+        <BaseSelect v-model="adjustmentLocation" :options="myLocations" :placeholder="t('common.label.select_location')" label="code"
           track-by="id" :disabled="isLoading" />
       </div>
 

@@ -116,22 +116,22 @@ const purposeOptions = computed(() => {
 })
 
 const stockStatusOptions = computed(() => [
-  { id: 'positive', label: 'Positif (Berstok)' },
-  { id: 'negative', label: 'Minus / Error' },
-  { id: 'zero', label: 'Kosong (Nol)' }
+  { id: 'positive', label: t('analytics.inventory.opt_positive') },
+  { id: 'negative', label: t('analytics.inventory.opt_negative') },
+  { id: 'zero', label: t('analytics.inventory.opt_zero') }
 ])
 
 const isPackageOptions = computed(() => [
   { value: '', label: t('common.filter.all'), icon: 'fa-solid fa-list' },
-  { value: '0', label: t('analytics.inventory.opt_single'), icon: 'fa-solid fa-box' },
-  { value: '1', label: t('analytics.inventory.opt_package'), icon: 'fa-solid fa-boxes-stacked' }
+  { value: '0', label: t('wms.type.single'), icon: 'fa-solid fa-box' },
+  { value: '1', label: t('common.label.package'), icon: 'fa-solid fa-boxes-stacked' }
 ])
 
-const chartMaxCapOptions = [
-  { id: 10, label: 'Top 10 Kontributor' },
-  { id: 20, label: 'Top 20 Kontributor' },
-  { id: 50, label: 'Top 50 Kontributor' }
-]
+const chartMaxCapOptions = computed(() => [
+  { id: 10, label: t('analytics.inventory.opt_top_contributors', { count: 10 }) },
+  { id: 20, label: t('analytics.inventory.opt_top_contributors', { count: 20 }) },
+  { id: 50, label: t('analytics.inventory.opt_top_contributors', { count: 50 }) }
+])
 
 const mainFilters = computed(() => [
   {
@@ -144,11 +144,11 @@ const mainFilters = computed(() => [
   {
     type: 'triselect',
     key: 'categoryId',
-    label: t('analytics.inventory.category_label'),
+    label: t('common.label.product_category'),
     options: reportFilters.value.allCategories,
     optionLabel: 'label',
     trackBy: 'id',
-    placeholder: t('analytics.inventory.category_placeholder'),
+    placeholder: t('common.filter.all_categories'),
     searchable: true,
     class: 'md:col-span-1'
   },
@@ -172,11 +172,11 @@ const mainFilters = computed(() => [
   {
     type: 'triselect',
     key: 'stockStatus',
-    label: t('analytics.inventory.status_label'),
+    label: t('common.label.stock_status'),
     options: stockStatusOptions.value,
     optionLabel: 'label',
     trackBy: 'id',
-    placeholder: t('analytics.inventory.status_placeholder')
+    placeholder: t('common.filter.all_statuses')
   },
   {
     type: 'segmented',
@@ -445,7 +445,7 @@ const chartTopAssetProportionOptions = computed(() => {
                 <tr>
                   <td colspan="6" class="text-center py-16 text-text/60">
                     <font-awesome-icon icon="fa-solid fa-folder-open" class="text-3xl mb-4 opacity-50" />
-                    <p class="font-medium">{{ t('analytics.inventory.empty_filter') }}</p>
+                    <p class="font-medium">{{ t('common.empty.no_filter_data') }}</p>
                   </td>
                 </tr>
               </template>

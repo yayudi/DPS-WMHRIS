@@ -59,7 +59,7 @@
               class="w-full px-3 py-2 bg-background border border-secondary/30 text-text rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
             />
             <div class="mt-2 flex flex-wrap gap-2">
-              <span class="text-xs text-text/60 mt-0.5">Preset:</span>
+              <span class="text-xs text-text/60 mt-0.5">{{ t('wms.investigation.preset_label') }}</span>
               <button
                 type="button"
                 @click="filters.includeNotes = 'Sale Ref'"
@@ -77,14 +77,14 @@
               </button>
             </div>
             <p class="text-xs text-text/50 mt-1">
-              Anda juga bisa menggunakan simbol `.*` jika ingin mencari dua kata terpisah. (Misal:
+              {{ t('wms.investigation.regex_hint_prefix') }}
               <code class="bg-secondary/50 px-1 rounded">Sale.*Item</code>)
             </p>
           </div>
 
           <!-- Exclude Notes -->
           <div>
-            <label class="block text-sm font-medium text-text/80 mb-1">{{ t('wms.investigation.search_query') }} (Exclude)</label>
+            <label class="block text-sm font-medium text-text/80 mb-1">{{ t('wms.investigation.search_query') }} {{ t('wms.investigation.exclude_suffix') }}</label>
             <input
               type="text"
               v-model="filters.excludeNotes"
@@ -92,7 +92,7 @@
               class="w-full px-3 py-2 bg-background border border-secondary/30 text-text rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
             />
             <div class="mt-2 flex flex-wrap gap-2">
-              <span class="text-xs text-text/60 mt-0.5">Preset:</span>
+              <span class="text-xs text-text/60 mt-0.5">{{ t('wms.investigation.preset_label') }}</span>
               <button
                 type="button"
                 @click="filters.excludeNotes = 'Cancelled'"
@@ -117,7 +117,7 @@
               v-model="filters.location"
               class="w-full px-3 py-2 bg-background border border-secondary/30 text-text rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
             >
-              <option value="">{{ t('common.label.all_locations') || 'Semua Lokasi' }}</option>
+              <option value="">{{ t('common.label.all_locations') }}</option>
               <option v-for="loc in locationOptions" :key="loc.id" :value="loc.code">
                 {{ loc.code }} {{ loc.name ? '- ' + loc.name : '' }}
               </option>
@@ -218,8 +218,8 @@
             <label class="block text-sm font-medium text-text/80 mb-1">{{ t('wms.investigation.revert_status') }}</label>
             <TriStateSelect
               v-model="filters.revertStatus"
-              :options="[{ id: 'REVERTED', label: 'Di-revert' }]"
-              :placeholder="t('wms.investigation.revert_placeholder')"
+              :options="revertStatusOptions"
+              :placeholder="t('wms.investigation.revert_status')"
               label="label"
               track-by="id"
               class="w-full"
@@ -238,14 +238,14 @@
               <input
                 type="number"
                 v-model="filters.minOccurrences"
-                placeholder="Min"
+                :placeholder="t('common.label.min')"
                 min="1"
                 class="w-1/2 px-3 py-2 bg-background border border-secondary/30 text-text rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
               />
               <input
                 type="number"
                 v-model="filters.maxOccurrences"
-                placeholder="Max"
+                :placeholder="t('common.label.max')"
                 min="1"
                 class="w-1/2 px-3 py-2 bg-background border border-secondary/30 text-text rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
               />
@@ -259,43 +259,35 @@
               <input
                 type="number"
                 v-model="filters.minSku"
-                placeholder="Min"
+                :placeholder="t('common.label.min')"
                 min="1"
                 class="w-1/2 px-3 py-2 bg-background border border-secondary/30 text-text rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
               />
               <input
                 type="number"
                 v-model="filters.maxSku"
-                placeholder="Max"
+                :placeholder="t('common.label.max')"
                 min="1"
                 class="w-1/2 px-3 py-2 bg-background border border-secondary/30 text-text rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
               />
             </div>
           </div>
 
-          <!-- Urutkan Berdasarkan -->
+          <!-- Sort By -->
           <div class="col-span-1 md:col-span-2 lg:col-span-2">
             <SegmentedControl
-              label="Urutkan Berdasarkan"
+              :label="t('wms.investigation.sort_by')"
               v-model="filters.sortBy"
-              :options="[
-                { value: 'LATEST', label: 'Waktu', icon: 'fa-solid fa-clock' },
-                { value: 'OCCURRENCES', label: 'Transaksi', icon: 'fa-solid fa-list-ol' },
-                { value: 'TOTAL_SKU', label: 'SKU', icon: 'fa-solid fa-boxes-stacked' },
-                { value: 'TOTAL_QTY', label: 'Qty', icon: 'fa-solid fa-weight-hanging' }
-              ]"
+              :options="sortByOptions"
             />
           </div>
 
-          <!-- Arah Urutan -->
+          <!-- Sort Direction -->
           <div class="col-span-1">
             <SegmentedControl
-              label="Arah Urutan"
+              :label="t('wms.investigation.sort_direction')"
               v-model="filters.sortDirection"
-              :options="[
-                { value: 'DESC', label: 'Menurun', icon: 'fa-solid fa-arrow-down-wide-short' },
-                { value: 'ASC', label: 'Menaik', icon: 'fa-solid fa-arrow-up-wide-short' }
-              ]"
+              :options="sortDirectionOptions"
             />
           </div>
 
@@ -308,23 +300,24 @@
               class="w-4 h-4 text-primary bg-background border-secondary/30 rounded focus:ring-primary focus:ring-2"
             />
             <label for="exactQtyCheck" class="ml-2 text-sm font-medium text-text/80">
-              Eksak Qty (Abaikan duplikat jika Qty berbeda)
+              {{ t('wms.investigation.exact_qty_label') }}
             </label>
           </div>
 
           <!-- Max Time Gap -->
           <div class="mt-4">
-            <label class="block text-sm font-medium text-text/80 mb-1">Maksimal Jeda (Menit)</label>
+            <label class="block text-sm font-medium text-text/80 mb-1">{{
+              t('wms.investigation.max_time_gap_label')
+            }}</label>
             <input
               type="number"
               v-model="filters.maxTimeGap"
-              placeholder="Contoh: 5"
+              :placeholder="t('wms.investigation.max_time_gap_placeholder')"
               min="1"
               class="w-full md:w-1/2 px-3 py-2 bg-background border border-secondary/30 text-text rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
             />
             <p class="text-xs text-text/50 mt-1">
-              Hanya tampilkan jika jarak antara transaksi pertama & terakhir kurang dari angka ini. Kosongkan untuk
-              melihat semua.
+              {{ t('wms.investigation.max_time_gap_hint') }}
             </p>
           </div>
 
@@ -387,9 +380,9 @@
               <div class="flex-1">
                 <h3 class="font-medium text-text mt-2 break-words">{{ group.baseNote }}</h3>
                 <div class="text-sm text-text/60 mt-1 flex flex-wrap gap-3">
-                  <span><strong>Total Qty Movement:</strong> {{ group.totalQuantity }}</span>
+                  <span><strong>{{ t('wms.investigation.total_qty_movement') }}:</strong> {{ group.totalQuantity }}</span>
                   <span class="text-text/40"> | </span>
-                  <span><strong>Total Transaksi:</strong> {{ group.occurrences }}</span>
+                  <span><strong>{{ t('wms.investigation.total_transactions') }}:</strong> {{ group.occurrences }}</span>
                   <span class="text-text/40"> | </span>
                   <span><strong>Total SKU:</strong> {{ group.uniqueItemsCount }}</span>
                 </div>
@@ -421,18 +414,18 @@
 
 
               <h4 class="font-semibold text-text text-sm mb-3 border-b border-secondary/20 pb-2">
-                Riwayat Mutasi Stok (Duplikat)
+                {{ t('wms.investigation.history_title') }}
               </h4>
               <table class="min-w-full divide-y divide-secondary/20 text-sm">
                 <thead>
                   <tr
                     class="text-left bg-primary/5 border-b border-secondary text-xs font-medium text-text/60 uppercase tracking-wider"
                   >
-                    <th class="px-4 py-2">Waktu Eksekusi</th>
-                    <th class="px-4 py-2">Lokasi</th>
-                    <th class="px-4 py-2">Qty</th>
-                    <th class="px-4 py-2">User</th>
-                    <th class="px-4 py-2 text-right">ID Trx</th>
+                    <th class="px-4 py-2">{{ t('wms.investigation.col_executed_at') }}</th>
+                    <th class="px-4 py-2">{{ t('common.label.location') }}</th>
+                    <th class="px-4 py-2">{{ t('common.label.qty') }}</th>
+                    <th class="px-4 py-2">{{ t('common.label.user') }}</th>
+                    <th class="px-4 py-2 text-right">{{ t('wms.investigation.col_trx_id') }}</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-secondary/10 bg-background rounded-lg">
@@ -482,12 +475,12 @@
                         </td>
                         <td class="px-4 py-2">
                           <div class="flex items-center text-text/80">
-                            <span class="truncate w-16" title="Dari Lokasi">{{ trx.fromLocationCode || '-' }}</span>
+                            <span class="truncate w-16" :title="t('common.label.from_location')">{{ trx.fromLocationCode || '-' }}</span>
                             <font-awesome-icon
                               icon="fa-solid fa-arrow-right"
                               class="w-3 h-3 mx-1 text-text/40 flex-shrink-0"
                             />
-                            <span class="truncate w-16" title="Ke Lokasi">{{ trx.toLocationCode || '-' }}</span>
+                            <span class="truncate w-16" :title="t('common.label.to_location')">{{ trx.toLocationCode || '-' }}</span>
                           </div>
                         </td>
                         <td
@@ -511,7 +504,9 @@
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1">
 
                               <div>
-                                <span class="text-xs text-text/50 block mb-1">Catatan Sistem Asli</span>
+                                <span class="text-xs text-text/50 block mb-1">{{
+                                  t('wms.investigation.original_system_notes')
+                                }}</span>
                                 <span
                                   class="text-text/80 italic text-xs block break-words border-l-2 border-secondary/30 pl-2"
                                 >
@@ -524,21 +519,19 @@
                             <div class="ml-4 flex-shrink-0 self-center">
                               <button
                                 @click="confirmRevert(trx)"
-                                :disabled="
-                                  trx.notes && (trx.notes.includes('Reversal') || trx.notes.includes('[REVERTED]'))
-                                "
+                                :disabled="isTrxReverted(trx)"
                                 :class="[
                                   'px-3 py-1.5 rounded border text-xs font-semibold transition-colors flex items-center',
-                                  trx.notes && (trx.notes.includes('Reversal') || trx.notes.includes('[REVERTED]'))
+                                  isTrxReverted(trx)
                                     ? 'bg-secondary/20 text-text/40 border-secondary/20 cursor-not-allowed'
                                     : 'bg-accent/10 text-accent hover:bg-accent hover:text-white border-accent/30'
                                 ]"
                               >
                                 <font-awesome-icon icon="fa-solid fa-rotate-left" class="mr-1.5" />
                                 {{
-                                  trx.notes && (trx.notes.includes('Reversal') || trx.notes.includes('[REVERTED]'))
-                                    ? 'Sudah Di-revert'
-                                    : 'Revert Transaksi'
+                                  isTrxReverted(trx)
+                                    ? t('wms.investigation.already_reverted')
+                                    : t('wms.investigation.btn_revert')
                                 }}
                               </button>
                             </div>
@@ -566,7 +559,7 @@
 
 <script setup>
 import { cue } from '@/core/presentation/composables/useCue'
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 import { investigationApi } from '../../infrastructure/investigation.api'
 import { useToast } from '@/core/presentation/composables/useToast'
@@ -603,11 +596,27 @@ const {
 // 2. Logic via Composable
 const { formatDate, groupTransactionsBySku } = useInvestigationLogic()
 
+const revertStatusOptions = computed(() => [{ id: 'REVERTED', label: t('wms.investigation.status_reverted') }])
+
+const sortByOptions = computed(() => [
+  { value: 'LATEST', label: t('common.label.time'), icon: 'fa-solid fa-clock' },
+  { value: 'OCCURRENCES', label: t('wms.investigation.sort_transactions'), icon: 'fa-solid fa-list-ol' },
+  { value: 'TOTAL_SKU', label: t('common.label.sku'), icon: 'fa-solid fa-boxes-stacked' },
+  { value: 'TOTAL_QTY', label: t('common.label.qty'), icon: 'fa-solid fa-weight-hanging' }
+])
+
+const sortDirectionOptions = computed(() => [
+  { value: 'DESC', label: t('wms.investigation.sort_desc'), icon: 'fa-solid fa-arrow-down-wide-short' },
+  { value: 'ASC', label: t('wms.investigation.sort_asc'), icon: 'fa-solid fa-arrow-up-wide-short' }
+])
+
+const isTrxReverted = trx => Boolean(trx.notes && (trx.notes.includes('Reversal') || trx.notes.includes('[REVERTED]')))
+
 const confirmRevert = async trx => {
-  if (trx.notes && (trx.notes.includes('Reversal') || trx.notes.includes('[REVERTED]'))) return
+  if (isTrxReverted(trx)) return
 
   const isConfirmed = await cue.confirm({
-    title: `${t('wms.investigation.confirm_revert')}\n\nID Trx: #${trx.id}\nSKU: ${trx.sku}\nQty: ${trx.quantity}`,
+    title: `${t('wms.investigation.confirm_revert')}\n\n${t('wms.investigation.col_trx_id')}: #${trx.id}\n${t('common.label.sku')}: ${trx.sku}\n${t('common.label.qty')}: ${trx.quantity}`,
     variant: 'danger'
   })
 
@@ -618,7 +627,7 @@ const confirmRevert = async trx => {
       toast(res?.message || t('common.status.success'), 'success')
       fetchData() // Refresh data
     } catch (error) {
-      toast(error?.response?.data?.message || 'Terjadi kesalahan sistem', 'error')
+      toast(error?.response?.data?.message || t('common.operation_failed'), 'error')
     } finally {
       loading.value = false
     }
@@ -627,23 +636,21 @@ const confirmRevert = async trx => {
 
 const exportToCSV = () => {
   if (results.value.length === 0) {
-    toast(t('wms.investigation.no_export_data'), 'warning')
+    toast(t('common.empty.no_data_export'), 'warning')
     return
   }
 
   const headers = [
-    'Invoice / Group',
-
-    'SKU',
-    'Product Name',
-    'Waktu Eksekusi',
-    'Dari Lokasi',
-    'Ke Lokasi',
-    'Qty',
-    'User',
-    'ID Trx',
-
-    'Catatan Asli'
+    t('wms.investigation.col_invoice_group'),
+    t('common.label.sku'),
+    t('common.label.product_name'),
+    t('wms.investigation.col_executed_at'),
+    t('common.label.from_location'),
+    t('common.label.to_location'),
+    t('common.label.qty'),
+    t('common.label.user'),
+    t('wms.investigation.col_trx_id'),
+    t('wms.investigation.original_system_notes')
   ]
   const rows = [headers]
 
@@ -689,7 +696,7 @@ onMounted(async () => {
     const types = await stockApi.fetchMovementTypes()
     movementTypeOptions.value = types.map(t => ({ id: t, label: t }))
   } catch (e) {
-    console.error('Gagal load tipe pergerakan', e)
+    console.error('Failed to load movement types', e)
   }
 
   // Set default dates to last 30 days

@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { computed, ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useToast } from '@/core/presentation/composables/useToast'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 import { useAuthStore } from '@/modules/auth/application/auth.store'
 import { authApi } from '@/modules/auth/infrastructure/auth.api'
-import { loginSchema } from '@/modules/auth/domain/auth.validator'
+import { createLoginSchema } from '@/modules/auth/domain/auth.validator'
 import LanguageSwitcher from '@/core/presentation/components/ui/LanguageSwitcher.vue'
 
 // --- Variabel untuk Form Login ---
@@ -19,6 +19,7 @@ const auth = useAuthStore()
 const route = useRoute()
 const { toast } = useToast()
 const { t } = useI18n()
+const loginSchema = computed(() => createLoginSchema(t))
 
 // --- Variabel untuk Tes Koneksi ---
 const testResult = ref(null)
@@ -35,9 +36,9 @@ async function login() {
   }
 
   // Validate using Zod
-  const result = loginSchema.safeParse(payload)
+  const result = loginSchema.value.safeParse(payload)
   if (!result.success) {
-    const errorMessages = result.error.errors.map(e => e.message).join(' | ')
+    const errorMessages = result.error.issues.map(e => e.message).join(' | ')
     toast(errorMessages, 'warning')
     error.value = errorMessages
     loading.value = false

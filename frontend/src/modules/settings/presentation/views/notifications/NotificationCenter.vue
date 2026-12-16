@@ -141,7 +141,7 @@ import { useFirebaseSync } from '@/core/presentation/composables/useFirebaseSync
 import { useI18n } from '@/core/presentation/composables/useI18n'
 import { cue } from '@/core/presentation/composables/useCue'
 
-const { t, currentLocale } = useI18n()
+const { t, d } = useI18n()
 const router = useRouter()
 const authStore = useAuthStore()
 const currentUser = computed(() => authStore.user)
@@ -246,6 +246,6 @@ const formatTime = dateString => {
   if (diffInMinutes < 1440) return t('common.time.hours_ago', { n: Math.floor(diffInMinutes / 60) })
   if (diffInMinutes < 2880) return t('common.time.yesterday')
 
-  return date.toLocaleDateString(currentLocale.value || 'id-ID', { day: 'numeric', month: 'short' })
+  return d(date, { day: 'numeric', month: 'short' })
 }
 </script>

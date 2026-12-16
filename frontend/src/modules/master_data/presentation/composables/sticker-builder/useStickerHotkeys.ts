@@ -1,4 +1,28 @@
 import { onMounted, onUnmounted } from 'vue'
+import type { Canvas, FabricObject, FabricText } from 'fabric'
+import { isCueOpen } from '@/core/presentation/composables/useCue'
+
+type StickerFabricObject = FabricObject & { id?: string }
+
+export interface StickerHotkeysOptions {
+  getShow: () => boolean
+  getFabricCanvas: () => Canvas | null
+  deleteSelected: () => void
+  handleSelection: () => void
+  syncLayers: () => void
+  saveTemplate: () => void | Promise<void>
+  undo: () => void | Promise<void>
+  redo: () => void | Promise<void>
+  duplicateSelected: () => void | Promise<void>
+  copySelected: () => void | Promise<void>
+  pasteCopied: () => void | Promise<void>
+  groupSelected: () => void
+  ungroupSelected: () => void
+  updateProperty: (key: string, value: string | number | boolean) => void
+}
+
+const isTextObject = (obj: FabricObject | undefined): obj is FabricText =>
+  Boolean(obj && (obj.type === 'i-text' || obj.type === 'text'))
 
 export function useStickerHotkeys({
   getShow,
@@ -15,13 +39,15 @@ export function useStickerHotkeys({
   groupSelected,
   ungroupSelected,
   updateProperty
-}) {
-  const handleKeydown = e => {
-    if (!getShow() || !getFabricCanvas()) return
-    const target = e.target
-    if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') return
-
+}: StickerHotkeysOptions): void {
+  const handleKeydown = (e: KeyboardEvent): void => {
     const canvas = getFabricCanvas()
+    if (isCueOpen() || !getShow() || !canvas) return
+
+    const target = e.target
+    if (target instanceof HTMLElement && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
+      return
+    }
 
     if (e.key === 'Delete' || e.key === 'Backspace') {
       e.preventDefault()
@@ -60,24 +86,24 @@ export function useStickerHotkeys({
       } else if (k === 'b') {
         e.preventDefault()
         const activeObject = canvas.getActiveObject()
-        if (activeObject && (activeObject.type === 'i-text' || activeObject.type === 'text')) {
+        if (isTextObject(activeObject)) {
           updateProperty('fontWeight', activeObject.fontWeight === 'bold' ? 'normal' : 'bold')
         }
       } else if (k === 'i') {
         e.preventDefault()
         const activeObject = canvas.getActiveObject()
-        if (activeObject && (activeObject.type === 'i-text' || activeObject.type === 'text')) {
+        if (isTextObject(activeObject)) {
           updateProperty('fontStyle', activeObject.fontStyle === 'italic' ? 'normal' : 'italic')
         }
       } else if (k === 'u') {
         e.preventDefault()
         const activeObject = canvas.getActiveObject()
-        if (activeObject && (activeObject.type === 'i-text' || activeObject.type === 'text')) {
+        if (isTextObject(activeObject)) {
           updateProperty('underline', !activeObject.underline)
         }
       }
     } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-      const activeObject = canvas.getActiveObject()
+      const activeObject = canvas.getActiveObject() as StickerFabricObject | undefined
       if (activeObject && activeObject.id !== 'paper-bg') {
         e.preventDefault()
         const step = e.shiftKey ? 10 : 1

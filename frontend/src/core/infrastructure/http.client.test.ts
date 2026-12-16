@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, beforeAll, afterAll, vi } from 'vitest'
 import { http, _rawInstanceForTestingOnly } from '@/core/infrastructure/http.client'
+import { getBaselineDictionary } from '@/core/domain/defaultDictionaries'
 import { setActivePinia, createPinia } from 'pinia'
 import { useAuthStore } from '@/modules/auth/application/auth.store'
 
@@ -167,5 +168,27 @@ describe('Axios Interceptors & HTTP Helpers', () => {
 
   it('internal test instance should reference the underlying Axios instance for test assertions', () => {
     expect(_rawInstanceForTestingOnly.defaults.baseURL).toBeDefined()
+  })
+
+  it('uses getBaselineDictionary(en-US) when Pinia and localStorage cache are cold', async () => {
+    vi.useFakeTimers()
+    setActivePinia(undefined)
+    localStorage.setItem('user_locale', 'en-US')
+    localStorage.removeItem('cached_dict_en-US')
+
+    const enBase = getBaselineDictionary('en-US')
+    const rejectedHandler = (_rawInstanceForTestingOnly.interceptors.response as any).handlers[0].rejected
+
+    const unauthErr = { response: { status: 401, data: {} }, config: { url: '/api/orders' } } as any
+    await expect(rejectedHandler(unauthErr)).rejects.toBe(unauthErr)
+    expect(mockToast).toHaveBeenCalledWith(enBase['errors.unauthorized'], 'error')
+
+    mockToast.mockClear()
+    const networkErr = { config: { url: '/api/orders' } } as any
+    await expect(rejectedHandler(networkErr)).rejects.toBe(networkErr)
+    expect(mockToast).toHaveBeenCalledWith(enBase['errors.network_error'], 'error')
+
+    vi.advanceTimersByTime(2000)
+    vi.useRealTimers()
   })
 })

@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import { useAuthStore } from '@/modules/auth/application/auth.store'
+import { useLocaleStore } from '@/core/presentation/stores/localeStore'
 import { clearCues } from '@/core/presentation/composables/useCue'
 import NProgress from 'nprogress'
 import 'nprogress/nprogress.css'
@@ -69,10 +70,34 @@ router.beforeEach(async (to, from, next) => {
   next()
 })
 
+const APP_DEFAULT_TITLE = 'DPS Office - WMS & HRIS'
+
+/**
+ * Resolves a localized document title from route metadata (`meta.titleKey`).
+ * Falls back to the default application title when no matching key exists.
+ */
+export function resolveRouteDocumentTitle(
+  meta: Record<string, unknown>,
+  dictionary: Record<string, string>
+): string {
+  const titleKey = typeof meta.titleKey === 'string' ? meta.titleKey : ''
+  if (titleKey) {
+    const localized = dictionary[titleKey]
+    if (localized) {
+      return `${localized} — DPS Office`
+    }
+  }
+  return APP_DEFAULT_TITLE
+}
+
 router.afterEach((to, from) => {
   NProgress.done()
-  if (from.matched.length > 0 && to.fullPath !== from.fullPath) {
+  if (from.matched.length > 0 && to.path !== from.path) {
     clearCues()
+  }
+  if (typeof document !== 'undefined') {
+    const localeStore = useLocaleStore()
+    document.title = resolveRouteDocumentTitle(to.meta, localeStore.dictionary)
   }
 })
 

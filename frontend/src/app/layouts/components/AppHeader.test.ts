@@ -73,7 +73,8 @@ describe('AppHeader.vue', () => {
 
     await flushPromises()
 
-    const breadcrumbNav = wrapper.get('nav[aria-label="Breadcrumb"]')
+    const breadcrumbNav = wrapper.get('nav[aria-label]')
+    expect(breadcrumbNav.attributes('aria-label')).toBe('Navigasi halaman')
     expect(breadcrumbNav.text()).toContain('WMS')
     expect(breadcrumbNav.text()).toContain('Replenishment')
     expect(breadcrumbNav.text()).not.toContain('Wms')

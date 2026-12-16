@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { getActivePinia } from 'pinia'
 import {
   mediaApi,
   type ConfirmUploadAssetPayload,
@@ -9,6 +10,9 @@ import {
   type PresignedUrlFileRequest
 } from '@/modules/master_data/infrastructure/media.api'
 import { MAX_MEDIA_FILE_SIZE_BYTES } from './mediaUtils'
+import { selectPluralForm } from '@/core/presentation/composables/useI18n'
+import { useLocaleStore } from '@/core/presentation/stores/localeStore'
+import { DEFAULT_LOCALE } from '@/core/domain/defaultDictionaries'
 
 export const DEFAULT_UPLOAD_CHUNK_SIZE = 5
 export const MAX_UPLOAD_CHUNK_SIZE = 20
@@ -48,10 +52,29 @@ export interface DuplicateUploadInfo {
   reason: 'batch' | 'existing'
 }
 
+export type MediaTranslator = (
+  key: string,
+  params?: Record<string, string | number>,
+  defaultValue?: string
+) => string
+
+const getTranslator = (translator?: MediaTranslator): MediaTranslator =>
+  translator ??
+  ((_key: string, params?: Record<string, string | number>, defaultValue?: string): string => {
+    let resolved = defaultValue ?? _key
+    if (params) {
+      for (const [k, v] of Object.entries(params)) {
+        resolved = resolved.replaceAll(`{${k}}`, () => String(v))
+      }
+    }
+    return resolved
+  })
+
 export interface UploadMediaOptions {
   chunkSize?: number
   concurrency?: number
   silentErrorToast?: boolean
+  t?: MediaTranslator
   onProgress?: ((progress: number) => void) | null
   onDuplicatesSkipped?: ((duplicates: DuplicateUploadInfo[]) => void) | null
   onChunkCommitted?: ((chunkFileCount: number, items: ConfirmUploadItem[]) => void) | null
@@ -74,9 +97,9 @@ export interface DuplicateMediaErrorResponse {
 export class DuplicateMediaUploadError extends Error {
   response: DuplicateMediaErrorResponse
 
-  constructor(duplicates: DuplicateUploadInfo[]) {
+  constructor(duplicates: DuplicateUploadInfo[], translator?: MediaTranslator) {
     const firstExisting = duplicates.find(d => d.duplicateOf !== null) || duplicates[0]
-    const message = formatSkippedDuplicatesMessage(duplicates)
+    const message = formatSkippedDuplicatesMessage(duplicates, translator)
     super(message)
     this.name = 'DuplicateMediaUploadError'
     this.response = {
@@ -96,14 +119,36 @@ export class DuplicateMediaUploadError extends Error {
 /**
  * Formats a concise human-readable warning describing skipped duplicate media files.
  */
-export const formatSkippedDuplicatesMessage = (duplicates: DuplicateUploadInfo[]): string => {
+export const formatSkippedDuplicatesMessage = (
+  duplicates: DuplicateUploadInfo[],
+  translator?: MediaTranslator,
+  locale?: string
+): string => {
   if (duplicates.length === 0) return ''
+  const t = getTranslator(translator)
+  const activeLocale = locale ?? (getActivePinia() ? useLocaleStore().currentLocale : DEFAULT_LOCALE)
   const preview = duplicates
     .slice(0, 3)
-    .map(d => (d.duplicateOf ? `${d.title} (ID #${d.duplicateOf})` : `${d.title} (duplikat dalam batch)`))
+    .map(d =>
+      d.duplicateOf
+        ? `${d.title} (ID #${d.duplicateOf})`
+        : t('master_data.media.dup_in_batch', { title: d.title }, `${d.title} (duplikat dalam batch)`)
+    )
     .join(', ')
-  const extra = duplicates.length > 3 ? ` +${duplicates.length - 3} lainnya` : ''
-  return `${duplicates.length} gambar duplikat dilewati: ${preview}${extra}`
+  const extra =
+    duplicates.length > 3
+      ? t('master_data.media.dup_extra_more', { count: duplicates.length - 3 }, ` +${duplicates.length - 3} lainnya`)
+      : ''
+  const summaryTemplate = t(
+    'master_data.media.dup_skipped_summary',
+    undefined,
+    '{count} gambar duplikat dilewati: {preview}{extra}'
+  )
+  const selected = selectPluralForm(summaryTemplate, duplicates.length, activeLocale)
+  return selected
+    .replaceAll('{count}', () => String(duplicates.length))
+    .replaceAll('{preview}', () => preview)
+    .replaceAll('{extra}', () => extra)
 }
 
 /**
@@ -126,7 +171,11 @@ const computeHash = async (blob: Blob): Promise<string> => {
 /**
  * Memproses gambar: kompresi main image (1600px), crop thumbnail 1:1 (300px), dan komputasi metadata.
  */
-export const processMediaClientSide = async (file: File): Promise<ProcessedMedia> => {
+export const processMediaClientSide = async (
+  file: File,
+  translator?: MediaTranslator
+): Promise<ProcessedMedia> => {
+  const t = getTranslator(translator)
   // BUAT MAIN IMAGE (Max 1600px, WebP, Web Worker); file > 5MB dikompresi iteratif <= 4.8MB
   const standardMainOptions = {
     maxWidthOrHeight: 1600,
@@ -158,7 +207,13 @@ export const processMediaClientSide = async (file: File): Promise<ProcessedMedia
   }
 
   if (mainBlob.size > MAX_MEDIA_FILE_SIZE_BYTES) {
-    throw new Error(`Gambar "${file.name}" tetap melebihi batas 5MB setelah kompresi otomatis.`)
+    throw new Error(
+      t(
+        'master_data.media.err_exceeds_5mb_after_compress',
+        { name: file.name },
+        `Gambar "${file.name}" tetap melebihi batas 5MB setelah kompresi otomatis.`
+      )
+    )
   }
 
   // BUAT THUMBNAIL (Crop 1:1 di Tengah menggunakan Canvas)
@@ -169,7 +224,7 @@ export const processMediaClientSide = async (file: File): Promise<ProcessedMedia
   const ctx = canvas.getContext('2d')
   if (!ctx) {
     imageBitmap.close()
-    throw new Error('Canvas 2D context tidak tersedia')
+    throw new Error(t('master_data.media.err_canvas_2d_unavailable', undefined, 'Canvas 2D context tidak tersedia'))
   }
 
   // Kalkulasi Crop Tengah 1:1
@@ -186,7 +241,11 @@ export const processMediaClientSide = async (file: File): Promise<ProcessedMedia
     canvas.toBlob(
       blob => {
         if (!blob) {
-          reject(new Error(`Gagal membuat thumbnail untuk ${file.name}`))
+          reject(
+            new Error(
+              t('master_data.media.err_thumbnail_failed', { name: file.name }, `Gagal membuat thumbnail untuk ${file.name}`)
+            )
+          )
           return
         }
         resolve(blob)
@@ -213,13 +272,21 @@ export const processMediaClientSide = async (file: File): Promise<ProcessedMedia
 const resolvePresignedEntry = (
   urls: PresignedUrlEntry[],
   fileName: string,
-  index: number
+  index: number,
+  translator?: MediaTranslator
 ): PresignedUrlEntry => {
+  const t = getTranslator(translator)
   const indexed = urls[index]
   const entry = indexed?.originalName === fileName ? indexed : urls.find(u => u.originalName === fileName)
 
   if (!entry || !entry.main || !entry.thumb || !entry.mainKey || !entry.thumbKey) {
-    throw new Error(`URL presigned tidak ditemukan atau tidak valid untuk ${fileName}`)
+    throw new Error(
+      t(
+        'master_data.media.err_presigned_url_invalid',
+        { name: fileName },
+        `URL presigned tidak ditemukan atau tidak valid untuk ${fileName}`
+      )
+    )
   }
 
   return entry
@@ -243,6 +310,7 @@ const normalizeUploadOptions = (raw: UploadProgressOrOptions): UploadMediaOption
     chunkSize: raw?.chunkSize,
     concurrency: raw?.concurrency,
     silentErrorToast: raw?.silentErrorToast,
+    t: raw?.t,
     onProgress: raw?.onProgress ?? null,
     onDuplicatesSkipped: raw?.onDuplicatesSkipped ?? null,
     onChunkCommitted: raw?.onChunkCommitted ?? null
@@ -340,7 +408,7 @@ export async function uploadMediaToR2(
     for (let i = 0; i < chunkFiles.length; i++) {
       const file = chunkFiles[i]
       const title = chunkTitles[i] ? chunkTitles[i].trim() : file.name
-      const processed = await processMediaClientSide(file)
+      const processed = await processMediaClientSide(file, options.t)
       processedEntries.push({ file, title, processed })
       advanceSteps(1)
     }
@@ -425,7 +493,7 @@ export async function uploadMediaToR2(
     // 5. Unggah main & thumb secara paralel per file dengan bounded concurrency
     const assetsMetadata = new Array<ConfirmUploadAssetPayload>(uploadQueue.length)
     await runWithConcurrency(uploadQueue, effectiveConcurrency, async ({ file, title, processed }, idx) => {
-      const urlData = resolvePresignedEntry(urls, file.name, idx)
+      const urlData = resolvePresignedEntry(urls, file.name, idx, options.t)
 
       await Promise.all([
         axios
@@ -476,7 +544,7 @@ export async function uploadMediaToR2(
   }
 
   if (allUploaded.length === 0 && allSkippedDuplicates.length > 0) {
-    throw new DuplicateMediaUploadError(allSkippedDuplicates)
+    throw new DuplicateMediaUploadError(allSkippedDuplicates, options.t)
   }
 
   return allUploaded

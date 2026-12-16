@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
+import { nextTick } from 'vue'
 import JobHistoryTable, { type JobItem } from './JobHistoryTable.vue'
+import { useLocaleStore } from '@/core/presentation/stores/localeStore'
 
 vi.mock('@/core/presentation/composables/useDownload', () => ({
   useDownload: () => ({
@@ -77,6 +79,37 @@ describe('JobHistoryTable.vue', () => {
 
     expect(wrapper.emitted('download')).toBeTruthy()
     expect(wrapper.emitted('download')![0][0]).toEqual(sampleJobs[0])
+  })
+
+  it('formats job timestamps reactively according to user date_format and timezone preferences', async () => {
+    const localeStore = useLocaleStore()
+    localeStore.currentLocale = 'en-US'
+    localeStore.preferences = {
+      user_id: 1,
+      locale: 'en-US',
+      theme: 'light',
+      timezone: 'Asia/Jakarta',
+      date_format: 'DD/MM/YYYY'
+    }
+
+    const wrapper = mount(JobHistoryTable, {
+      props: { jobs: [sampleJobs[0]], layout: 'list' },
+      global: { stubs: { 'font-awesome-icon': true } }
+    })
+
+    // 2026-10-30T10:00:00Z -> 30/10/2026 05:00 PM (UTC+7)
+    expect(wrapper.text()).toContain('30/10/2026')
+
+    // Switch preference to YYYY-MM-DD and Asia/Makassar (UTC+8 -> 06:00 PM)
+    localeStore.preferences = {
+      ...localeStore.preferences,
+      timezone: 'Asia/Makassar',
+      date_format: 'YYYY-MM-DD'
+    }
+    await nextTick()
+
+    expect(wrapper.text()).toContain('2026-10-30')
+    expect(wrapper.text()).toMatch(/06[:.]00|18[:.]00/)
   })
 })
 

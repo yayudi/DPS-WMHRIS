@@ -1,7 +1,8 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, afterEach } from 'vitest'
 import {
   formatCurrency,
   formatNumber,
+  setFormatterLocale,
   formatTags,
   formatFileName,
   isZipArchiveFile,
@@ -82,6 +83,10 @@ describe('formatters utility', () => {
   })
 
   describe('formatNumber', () => {
+    afterEach(() => {
+      setFormatterLocale('id-ID')
+    })
+
     it('returns "-" for null, undefined, or empty string', () => {
       expect(formatNumber(null)).toBe('-')
       expect(formatNumber(undefined)).toBe('-')
@@ -91,6 +96,27 @@ describe('formatters utility', () => {
     it('formats numeric values with thousands separator', () => {
       expect(formatNumber(1000000)).toBe('1.000.000')
       expect(formatNumber(0)).toBe('0')
+    })
+
+    it('adapts to active UI locale while keeping formatCurrency anchored to IDR', () => {
+      expect(formatNumber(1234.56, 2)).toBe('1.234,56')
+      expect(formatNumber(320.5, 1)).toBe('320,5')
+
+      setFormatterLocale('en-US')
+      expect(formatNumber(1000000)).toBe('1,000,000')
+      expect(formatNumber(1234.56, 2)).toBe('1,234.56')
+      expect(formatNumber(0.0042, 4)).toBe('0.0042')
+      expect(formatNumber(12.3, { minimumFractionDigits: 2, maximumFractionDigits: 2 })).toBe('12.30')
+      expect(formatCurrency(50000)).toMatch(/Rp\s*50\.000/)
+
+      setFormatterLocale('id-ID')
+      expect(formatNumber(12.3, { minimumFractionDigits: 2, maximumFractionDigits: 2 })).toBe('12,30')
+    })
+
+    it('falls back safely without throwing on invalid locale', () => {
+      setFormatterLocale('bad_locale_$$')
+      expect(() => formatNumber(1000)).not.toThrow()
+      expect(formatNumber(1000)).toBe('1.000')
     })
   })
 

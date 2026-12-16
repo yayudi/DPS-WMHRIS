@@ -2,11 +2,14 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import {
   uploadMediaToR2,
   processMediaClientSide,
+  formatSkippedDuplicatesMessage,
   AUTO_COMPRESS_TARGET_MB,
   DuplicateMediaUploadError,
   type DuplicateUploadInfo,
+  type MediaTranslator,
   type MediaUploadClient
 } from './mediaUploader'
+import { getBaselineDictionary } from '@/core/domain/defaultDictionaries'
 import { MAX_MEDIA_FILE_SIZE_BYTES } from './mediaUtils'
 import { mediaApi } from '@/modules/master_data/infrastructure/media.api'
 
@@ -463,5 +466,39 @@ describe('mediaUploader', () => {
     // Still oversized after iterative compression -> reject before presign
     mockImageCompression.mockResolvedValueOnce(oversizedBlob).mockResolvedValueOnce(oversizedBlob)
     await expect(processMediaClientSide(file)).rejects.toThrow('tetap melebihi batas 5MB')
+  })
+
+  it('localizes duplicate summaries and client-side errors when an en-US translator is provided', async () => {
+    const enDict = getBaselineDictionary('en-US')
+    const tEn: MediaTranslator = (key, params, defaultValue) => {
+      let text = enDict[key] ?? defaultValue ?? key
+      if (params) {
+        for (const [k, v] of Object.entries(params)) {
+          text = text.replaceAll(`{${k}}`, () => String(v))
+        }
+      }
+      return text
+    }
+
+    const dups: DuplicateUploadInfo[] = [
+      { fileName: 'a.png', title: 'Alpha', hash: 'h1', duplicateOf: 12, reason: 'existing' },
+      { fileName: 'b.png', title: 'Beta', hash: 'h2', duplicateOf: null, reason: 'batch' },
+      { fileName: 'c.png', title: 'Gamma', hash: 'h3', duplicateOf: null, reason: 'batch' },
+      { fileName: 'd.png', title: 'Delta', hash: 'h4', duplicateOf: null, reason: 'batch' }
+    ]
+    const msg = formatSkippedDuplicatesMessage(dups, tEn, 'en-US')
+    expect(msg).toBe(
+      '4 duplicate images skipped: Alpha (ID #12), Beta (duplicate in batch), Gamma (duplicate in batch) +1 more'
+    )
+    expect(formatSkippedDuplicatesMessage([dups[0]], tEn, 'en-US')).toBe('1 duplicate image skipped: Alpha (ID #12)')
+
+    const file = new File(['dense'], 'big.png', { type: 'image/png' })
+    const oversizedBlob = new Blob(['still-big'], { type: 'image/webp' })
+    Object.defineProperty(oversizedBlob, 'size', { value: MAX_MEDIA_FILE_SIZE_BYTES + 1024, configurable: true })
+    mockImageCompression.mockResolvedValueOnce(oversizedBlob).mockResolvedValueOnce(oversizedBlob)
+
+    await expect(processMediaClientSide(file, tEn)).rejects.toThrow(
+      'Image "big.png" still exceeds the 5MB limit after automatic compression.'
+    )
   })
 })

@@ -49,7 +49,7 @@ const {
   performBulkAction: executeCatalogBulkAction,
   handleSort
 } = useCatalogManagement({
-  entityLabel: 'paket',
+  entityLabel: () => t('master_data.catalog.entity_package'),
   initialSortBy: 'name',
   initialSortOrder: 'asc',
   onArchiveItem: id => apiDeleteProduct(id),
@@ -299,10 +299,10 @@ watch(Slash, pressed => {
             <button
               @click="showBatchEditModal = true"
               class="px-5 py-2 bg-background/30 hover:bg-secondary/80 text-text rounded-xl font-medium flex items-center gap-2 transition-all border-2 border-secondary hover:scale-105 active:scale-95 disabled:opacity-50 disabled:hover:scale-100"
-              title="Edit paket secara massal (Export & Import)"
+              :title="t('master_data.package.bulk_edit_tooltip')"
             >
               <font-awesome-icon icon="fa-solid fa-pen-to-square" />
-              <span class="hidden sm:inline">{{ t('master_data.package.btn_batch_edit') }}</span>
+              <span class="hidden sm:inline">{{ t('common.btn.batch_edit') }}</span>
             </button>
 
             <button
@@ -359,7 +359,7 @@ watch(Slash, pressed => {
             <span class="bg-primary/10 text-primary w-6 h-6 flex items-center justify-center rounded-full text-xs">{{
               selectionCount
             }}</span>
-            <span>{{ t('master_data.package.selected_count') }}</span>
+            <span>{{ t('master_data.product.selected_count') }}</span>
           </div>
           <div class="flex items-center gap-3">
             <button

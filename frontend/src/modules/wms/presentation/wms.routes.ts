@@ -5,7 +5,7 @@ export const wmsRoutes: RouteRecordRaw[] = [
     path: '/wms/scanner-test',
     name: 'WMSScannerTest',
     component: () => import('./views/ScannerTestView.vue'),
-    meta: { requiresAuth: true }
+    meta: { requiresAuth: true, titleKey: 'wms.scanner.test_title' }
   },
   {
     path: '/wms',
@@ -15,55 +15,56 @@ export const wmsRoutes: RouteRecordRaw[] = [
       {
         path: '',
         name: 'WMS',
-        component: () => import('./views/WmsDashboard.vue')
+        component: () => import('./views/WmsDashboard.vue'),
+        meta: { titleKey: 'nav.wms' }
       },
       {
         path: 'return',
         name: 'WMSReturnView',
         component: () => import('./views/WmsReturn.vue'),
-        meta: { requiresPermission: 'stock_adjustment.manage' }
+        meta: { requiresPermission: 'stock_adjustment.manage', titleKey: 'nav.return' }
       },
       {
         path: 'batch-movement',
         name: 'WMSBatchMovement',
         component: () => import('./views/BatchMovement.vue'),
-        meta: { requiresPermission: 'stock_batch.move' }
+        meta: { requiresPermission: 'stock_batch.move', titleKey: 'nav.batch_movement' }
       },
       {
         path: 'spreadsheet',
         name: 'WMSSpreadsheet',
         component: () => import('./views/SpreadsheetTransaction.vue'),
-        meta: { requiresPermission: 'stock_batch.move' }
+        meta: { requiresPermission: 'stock_batch.move', titleKey: 'nav.spreadsheet' }
       },
       {
         path: 'batch-log',
         name: 'WMSBatchLog',
         component: () => import('./views/BatchLogs.vue'),
-        meta: { requiresPermission: 'stock_batch_log.view' }
+        meta: { requiresPermission: 'stock_batch_log.view', titleKey: 'nav.batch_log' }
       },
       {
         path: 'batch-adjustment',
         name: 'WMSBatchAdjustment',
         component: () => import('./views/BatchAdjustment.vue'),
-        meta: { requiresPermission: 'stock_adjustment.manage' }
+        meta: { requiresPermission: 'stock_adjustment.manage', titleKey: 'nav.batch_adjustment' }
       },
       {
         path: 'stock-requests',
         name: 'StockRequests',
         component: () => import('./views/StockRequests.vue'),
-        meta: { title: 'Permintaan Stok' }
+        meta: { titleKey: 'nav.stock_requests' }
       },
       {
         path: 'investigation-stock',
         name: 'InvestigationStock',
         component: () => import('./views/InvestigationStock.vue'),
-        meta: { requiresPermission: 'system_log.view', title: 'Investigasi Stok' }
+        meta: { requiresPermission: 'system_log.view', titleKey: 'nav.investigation' }
       },
       {
         path: 'replenishment',
         name: 'WMSReplenishmentQueue',
         component: () => import('./views/ReplenishmentQueue.vue'),
-        meta: { title: 'Antrean Replenishment' }
+        meta: { titleKey: 'wms.replenishment.title' }
       }
     ]
   },
@@ -73,7 +74,7 @@ export const wmsRoutes: RouteRecordRaw[] = [
     component: () => import('./views/ManualReturnView.vue'),
     meta: {
       requiresAuth: true,
-      title: 'Input Retur Manual',
+      titleKey: 'wms.manual_return.title',
       permission: 'stock_adjustment.manage'
     }
   }

@@ -37,7 +37,7 @@ function handleConfirm() {
     return
   }
   if (fromLocationId.value.id === toLocationId.value.id) {
-    error.value = t('wms.transfer.error_same_location')
+    error.value = t('wms.batch_move.same_location_error')
     return
   }
   if (quantity.value <= 0) {
@@ -55,7 +55,7 @@ function handleConfirm() {
 </script>
 
 <template>
-  <BaseModal :show="show" @close="emit('close')" :title="t('wms.transfer.modal_title')">
+  <BaseModal :show="show" @close="emit('close')" :title="t('wms.stock_req.type_transfer')">
     <div v-if="product" class="space-y-4">
       <p class="text-sm text-text/80">
         {{ t('wms.transfer.prompt_prefix') }} <strong class="text-text">{{ product.name }}</strong>
@@ -64,21 +64,21 @@ function handleConfirm() {
       <!-- From Location -->
       <div>
         <label class="block text-sm font-medium text-text/90 mb-1">{{ t('common.label.from_location') }}</label>
-        <BaseSelect v-model="fromLocationId" :options="locations" :placeholder="t('wms.transfer.select_from_placeholder')" label="code"
+        <BaseSelect v-model="fromLocationId" :options="locations" :placeholder="t('common.label.select_origin_location')" label="code"
           track-by="id" />
       </div>
 
       <!-- To Location -->
       <div>
         <label class="block text-sm font-medium text-text/90 mb-1">{{ t('common.label.to_location') }}</label>
-        <BaseSelect v-model="toLocationId" :options="locations" :placeholder="t('wms.transfer.select_to_placeholder')" label="code"
+        <BaseSelect v-model="toLocationId" :options="locations" :placeholder="t('wms.batch_move.select_to_location')" label="code"
           track-by="id">
           <template #option="{ option }">
             <div class="flex justify-between items-center w-full">
               <span class="font-medium font-mono text-xs">{{ option.code }}</span>
               <span class="text-[10px] px-1.5 py-0.5 rounded border"
                 :class="option.quantity === 0 ? 'bg-danger/10 text-danger border-danger/20' : 'bg-success/10 text-success border-success/20'">
-                {{ t('wms.transfer.stock_label') }}: {{ option.quantity }}
+                {{ t('common.label.stock') }}: {{ option.quantity }}
               </span>
             </div>
           </template>

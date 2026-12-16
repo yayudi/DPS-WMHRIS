@@ -93,8 +93,8 @@ onMounted(async () => {
             >
               #
             </th>
-            <th class="p-4 border-b border-secondary/10">{{ t('analytics.reports.col_type') }}</th>
-            <th class="p-4 border-b border-secondary/10">{{ t('analytics.reports.col_file') }}</th>
+            <th class="p-4 border-b border-secondary/10">{{ t('common.label.type') }}</th>
+            <th class="p-4 border-b border-secondary/10">{{ t('common.label.file') }}</th>
             <th class="p-4 border-b border-secondary/10">{{ t('analytics.reports.col_request_time') }}</th>
             <th class="p-4 border-b border-secondary/10">{{ t('common.label.status') }}</th>
             <th
@@ -153,7 +153,7 @@ onMounted(async () => {
               <span>{{ index + 1 }}</span>
             </td>
             <td :class="isMobile ? 'flex justify-between items-center py-2 border-b border-secondary/10' : 'p-4'">
-              <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">{{ t('analytics.reports.col_type') }}</span>
+              <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">{{ t('common.label.type') }}</span>
               <span
                 class="font-bold text-xs uppercase tracking-wider px-2 py-1 rounded border"
                 :class="getJobTypeClass(job.job_type || job.type)"
@@ -162,7 +162,7 @@ onMounted(async () => {
               </span>
             </td>
             <td :class="isMobile ? 'flex justify-between items-center py-2 border-b border-secondary/10' : 'p-4'">
-              <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">{{ t('analytics.reports.col_file') }}</span>
+              <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">{{ t('common.label.file') }}</span>
               <div class="flex flex-col" :class="isMobile ? 'items-end' : ''">
                 <div class="flex items-center gap-1.5 max-w-xs">
                   <div class="font-bold text-sm truncate" :title="job.file_path">{{ formatFileName(job.file_path, job.job_type || job.type, t) || t('analytics.reports.waiting_process') }}</div>

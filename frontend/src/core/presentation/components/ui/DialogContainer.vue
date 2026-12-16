@@ -16,6 +16,7 @@ const cancelBtnRef = ref<HTMLButtonElement | null>(null)
 const confirmBtnRef = ref<HTMLButtonElement | null>(null)
 let previouslyFocusedElement: HTMLElement | null = null
 let previousBodyOverflow: string | null = null
+let pointerDownInsidePanel = false
 
 function lockBodyScroll(): void {
   if (previousBodyOverflow !== null) return
@@ -60,7 +61,7 @@ const iconToneMap: Record<CueIcon, string> = {
 const confirmToneMap: Record<CueVariant, string> = {
   primary: 'bg-primary hover:opacity-90 text-white focus:ring-primary/50',
   danger: 'bg-danger hover:opacity-90 text-white focus:ring-danger/50',
-  warning: 'bg-warning hover:opacity-90 text-white focus:ring-warning/50'
+  warning: 'bg-warning hover:opacity-90 text-slate-950 focus:ring-warning/50'
 }
 
 const FOCUSABLE_SELECTOR =
@@ -72,9 +73,29 @@ function handleInputChange(event: Event): void {
   updateActiveCueInput(target.value)
 }
 
+function handleBackdropPointerDown(event: Event): void {
+  pointerDownInsidePanel = event.target !== event.currentTarget
+}
+
 function handleBackdropClick(): void {
-  if (!activeCue.value || activeCue.value.isProcessing) return
+  const startedInside = pointerDownInsidePanel
+  pointerDownInsidePanel = false
+  if (startedInside || !activeCue.value || activeCue.value.isProcessing) return
   cancelActiveCue()
+}
+
+function focusActiveControl(): void {
+  const current = activeCue.value
+  if (!current) return
+  if (current.kind === 'prompt' && inputRef.value) {
+    inputRef.value.focus()
+  } else if (current.focusCancel && current.showCancel && cancelBtnRef.value) {
+    cancelBtnRef.value.focus()
+  } else if (confirmBtnRef.value) {
+    confirmBtnRef.value.focus()
+  } else {
+    panelRef.value?.focus()
+  }
 }
 
 function handleConfirmClick(): void {
@@ -106,7 +127,11 @@ function handleKeydown(event: KeyboardEvent): void {
 
   if (event.key === 'Tab' && panelRef.value) {
     const focusables = Array.from(panelRef.value.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR))
-    if (focusables.length === 0) return
+    if (focusables.length === 0) {
+      event.preventDefault()
+      panelRef.value.focus()
+      return
+    }
 
     const first = focusables[0]
     const last = focusables[focusables.length - 1]
@@ -120,6 +145,21 @@ function handleKeydown(event: KeyboardEvent): void {
     } else if (!current || current === last || !panelRef.value.contains(current)) {
       event.preventDefault()
       first.focus()
+    }
+    return
+  }
+
+  // Self-contained fallback Enter confirmation when focus is outside interactive controls (e.g. panel or body)
+  if (event.key === 'Enter' && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey) {
+    if (event.isComposing || event.key === 'Process' || event.repeat) return
+    const activeTag = (document.activeElement as HTMLElement | null)?.tagName ?? ''
+    if (!['INPUT', 'TEXTAREA', 'BUTTON', 'SELECT', 'A'].includes(activeTag)) {
+      event.preventDefault()
+      event.stopPropagation()
+      event.stopImmediatePropagation()
+      if (!activeCue.value.isProcessing && !activeCue.value.focusCancel) {
+        void confirmActiveCue()
+      }
     }
     return
   }
@@ -146,6 +186,8 @@ function handleKeydown(event: KeyboardEvent): void {
 watch(
   () => activeCue.value?.id ?? null,
   async (newId, oldId) => {
+    pointerDownInsidePanel = false
+
     if (newId !== null && oldId == null) {
       previouslyFocusedElement = document.activeElement instanceof HTMLElement ? document.activeElement : null
       lockBodyScroll()
@@ -154,24 +196,32 @@ watch(
 
     if (newId !== null) {
       await nextTick()
-      const current = activeCue.value
-      if (!current) return
-      if (current.kind === 'prompt' && inputRef.value) {
-        inputRef.value.focus()
-      } else if (current.focusCancel && current.showCancel && cancelBtnRef.value) {
-        cancelBtnRef.value.focus()
-      } else {
-        confirmBtnRef.value?.focus()
-      }
+      if (activeCue.value?.id !== newId) return
+      focusActiveControl()
       return
     }
 
-    window.removeEventListener('keydown', handleKeydown, true)
-    unlockBodyScroll()
-    if (previouslyFocusedElement && previouslyFocusedElement.isConnected) {
-      previouslyFocusedElement.focus()
+    if (oldId != null) {
+      window.removeEventListener('keydown', handleKeydown, true)
+      unlockBodyScroll()
+      if (previouslyFocusedElement && previouslyFocusedElement.isConnected) {
+        previouslyFocusedElement.focus()
+      }
+      previouslyFocusedElement = null
     }
-    previouslyFocusedElement = null
+  },
+  { flush: 'post', immediate: true }
+)
+
+watch(
+  () => activeCue.value?.isProcessing ?? false,
+  async (isProcessing, wasProcessing) => {
+    if (!wasProcessing || isProcessing) return
+    const currentId = activeCue.value?.id ?? null
+    if (currentId === null) return
+    await nextTick()
+    if (activeCue.value?.id !== currentId || activeCue.value.isProcessing) return
+    focusActiveControl()
   },
   { flush: 'post' }
 )
@@ -180,6 +230,7 @@ onUnmounted(() => {
   window.removeEventListener('keydown', handleKeydown, true)
   unlockBodyScroll()
   previouslyFocusedElement = null
+  pointerDownInsidePanel = false
 })
 </script>
 
@@ -190,10 +241,13 @@ onUnmounted(() => {
         v-if="activeCue"
         data-testid="dialog-backdrop"
         class="fixed inset-0 z-[var(--z-dialog)] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+        @pointerdown="handleBackdropPointerDown"
+        @mousedown="handleBackdropPointerDown"
         @click.self="handleBackdropClick"
       >
         <div
           ref="panelRef"
+          tabindex="-1"
           :role="dialogRole"
           aria-modal="true"
           :aria-labelledby="titleId"
@@ -203,7 +257,8 @@ onUnmounted(() => {
           :data-dialog-kind="activeCue.kind"
           :data-dialog-icon="activeCue.icon"
           :data-dialog-variant="activeCue.variant"
-          class="dialog-panel w-full max-w-md rounded-xl bg-background text-text border border-secondary/50 shadow-2xl p-6 flex flex-col items-center text-center gap-4"
+          class="dialog-panel w-full max-w-md rounded-xl bg-background text-text border border-secondary/50 shadow-2xl p-6 flex flex-col items-center text-center gap-4 focus:outline-none"
+          @keydown.stop
         >
           <div
             class="w-14 h-14 rounded-full border flex items-center justify-center text-2xl shrink-0"
@@ -218,6 +273,7 @@ onUnmounted(() => {
 
           <p
             v-if="activeCue.text"
+            :key="activeCue.id"
             :id="descId"
             data-testid="dialog-text"
             class="text-sm text-text/85 leading-relaxed whitespace-pre-line break-words max-h-60 overflow-y-auto custom-scrollbar w-full"

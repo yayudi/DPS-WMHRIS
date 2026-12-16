@@ -163,7 +163,7 @@ function hasDistinctTransactionNo(ord: AffectedOrderSummary): boolean {
             <button
               type="button"
               :data-testid="`copy-invoice-${ord.transaction_id}`"
-              :aria-label="`Copy ${ord.reference_id || ord.transaction_no}`"
+              :aria-label="t('common.a11y.copy_value', { value: ord.reference_id || ord.transaction_no })"
               :title="ord.reference_id || ord.transaction_no"
               class="shrink-0 p-1 -m-0.5 rounded transition-[opacity,color] focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 focus-visible:opacity-100"
               :class="

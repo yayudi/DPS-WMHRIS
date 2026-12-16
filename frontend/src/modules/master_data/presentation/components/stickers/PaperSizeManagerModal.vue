@@ -166,7 +166,7 @@ const previewScale = computed(() => {
                   v-model="formData.name"
                   type="text"
                   class="w-full bg-background border border-primary/20 rounded-lg px-4 py-2 text-text focus:outline-none focus:border-primary"
-                  placeholder="Contoh: A4 Label (3x7)"
+                  :placeholder="t('master_data.paper.label_name_placeholder')"
                 />
               </div>
 
@@ -197,7 +197,7 @@ const previewScale = computed(() => {
                     type="number"
                     step="0.1"
                     class="w-full bg-background border border-primary/20 rounded-lg px-3 py-1.5 text-text focus:outline-none focus:border-primary"
-                    title="Jarak dari kiri label 1 ke kiri label di kanannya"
+                    :title="t('master_data.paper.horizontal_pitch_tooltip')"
                   />
                 </div>
                 <div class="space-y-1">
@@ -207,7 +207,7 @@ const previewScale = computed(() => {
                     type="number"
                     step="0.1"
                     class="w-full bg-background border border-primary/20 rounded-lg px-3 py-1.5 text-text focus:outline-none focus:border-primary"
-                    title="Jarak dari atas label 1 ke atas label di bawahnya"
+                    :title="t('master_data.paper.vertical_pitch_tooltip')"
                   />
                 </div>
 
@@ -237,7 +237,7 @@ const previewScale = computed(() => {
                     type="number"
                     step="1"
                     class="w-full bg-background border border-primary/20 rounded-lg px-3 py-1.5 text-text focus:outline-none focus:border-primary"
-                    title="Jumlah kolom label"
+                    :title="t('master_data.paper.number_across_tooltip')"
                   />
                 </div>
                 <div class="space-y-1">
@@ -247,7 +247,7 @@ const previewScale = computed(() => {
                     type="number"
                     step="1"
                     class="w-full bg-background border border-primary/20 rounded-lg px-3 py-1.5 text-text focus:outline-none focus:border-primary"
-                    title="Jumlah baris label"
+                    :title="t('master_data.paper.number_down_tooltip')"
                   />
                 </div>
 
@@ -275,7 +275,7 @@ const previewScale = computed(() => {
             <!-- Right: Live Preview -->
             <div class="w-full lg:w-[350px] shrink-0 flex flex-col gap-4">
               <div class="bg-background rounded-xl border border-primary/20 p-4 flex flex-col h-full">
-                <h4 class="font-bold text-text/80 text-sm mb-4 text-center">{{ t('master_data.paper.live_preview') }}</h4>
+                <h4 class="font-bold text-text/80 text-sm mb-4 text-center">{{ t('master_data.sticker.live_preview') }}</h4>
                 <div
                   class="flex-1 w-full bg-gray-200/50 dark:bg-gray-800/50 rounded-lg flex items-center justify-center overflow-hidden border border-gray-300 dark:border-gray-700 min-h-[300px]"
                 >
@@ -304,7 +304,7 @@ const previewScale = computed(() => {
                           <span
                             v-if="formData.numberAcross <= 5 && formData.numberDown <= 10"
                             class="text-[6px] text-primary font-bold opacity-50 select-none"
-                            >Label</span
+                            >{{ t('master_data.paper.preview_label') }}</span
                           >
                         </div>
                       </template>
@@ -312,7 +312,7 @@ const previewScale = computed(() => {
                   </div>
                 </div>
                 <div class="text-xs text-text/50 mt-3 text-center">
-                  Preview berskala proporsional. Harap pastikan margin dan pitch tidak membuat label keluar dari kertas.
+                  {{ t('master_data.paper.preview_disclaimer') }}
                 </div>
               </div>
 
@@ -336,12 +336,12 @@ const previewScale = computed(() => {
           <!-- List Mode -->
           <div v-else>
             <div class="flex justify-between items-center mb-6">
-              <h4 class="font-bold text-text">Daftar Label Tersimpan</h4>
+              <h4 class="font-bold text-text">{{ t('master_data.paper.saved_list_title') }}</h4>
               <button
                 @click="openAddForm"
                 class="text-xs px-4 py-2 bg-primary/10 text-primary rounded-xl font-bold hover:bg-primary hover:text-white transition-colors flex items-center gap-2"
               >
-                <font-awesome-icon icon="fa-solid fa-plus" /> Buat Template Label
+                <font-awesome-icon icon="fa-solid fa-plus" /> {{ t('master_data.paper.btn_create') }}
               </button>
             </div>
 
@@ -354,7 +354,7 @@ const previewScale = computed(() => {
               v-else-if="paperSizes.length === 0"
               class="text-center py-12 text-text/50 border-2 border-dashed border-primary/20 rounded-2xl"
             >
-              Belum ada ukuran kertas yang disimpan.
+              {{ t('master_data.paper.empty_list') }}
             </div>
 
             <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -389,19 +389,21 @@ const previewScale = computed(() => {
 
                 <div class="space-y-1.5 mt-4 text-sm">
                   <div class="flex justify-between border-b border-primary/10 pb-1">
-                    <span class="text-text/60">Page Size:</span>
+                    <span class="text-text/60">{{ t('master_data.paper.page_size_label') }}</span>
                     <span class="font-mono font-medium text-text">{{ item.pageWidth }} × {{ item.pageHeight }} mm</span>
                   </div>
                   <div class="flex justify-between border-b border-primary/10 pb-1">
-                    <span class="text-text/60">Label Size:</span>
+                    <span class="text-text/60">{{ t('master_data.paper.label_size_label') }}</span>
                     <span class="font-mono font-medium text-text"
                       >{{ item.labelWidth }} × {{ item.labelHeight }} mm</span
                     >
                   </div>
                   <div class="flex justify-between pb-1">
-                    <span class="text-text/60">Layout:</span>
+                    <span class="text-text/60">{{ t('master_data.paper.layout_label') }}</span>
                     <span class="font-medium text-text"
-                      >{{ item.numberAcross }} Across, {{ item.numberDown }} Down</span
+                      >{{
+                        t('master_data.paper.layout_value', { across: item.numberAcross, down: item.numberDown })
+                      }}</span
                     >
                   </div>
                 </div>

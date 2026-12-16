@@ -15,7 +15,7 @@ import { useFloating, autoUpdate, offset, flip, shift, size } from '@floating-ui
 import { useI18n } from '@/core/presentation/composables/useI18n'
 
 const { isMobile } = useMobile()
-const { t } = useI18n()
+const { t, d } = useI18n()
 
 const props = defineProps({
   show: Boolean,
@@ -249,7 +249,7 @@ watch(Alt_S, pressed => {
           class="w-full h-64 flex flex-col items-center justify-center text-text/20 rounded-xl border border-secondary/20 bg-secondary/5"
         >
           <font-awesome-icon icon="fa-solid fa-image" class="text-6xl mb-2" />
-          <span class="text-sm font-medium">{{ t('core.media.not_available') }}</span>
+          <span class="text-sm font-medium">{{ t('core.media.image_not_available') }}</span>
         </div>
 
         <button
@@ -276,9 +276,9 @@ watch(Alt_S, pressed => {
 
             <div v-if="!isEditingTitle" class="flex items-center gap-2 group">
               <p class="text-xs text-text/50 font-mono truncate max-w-sm" :title="mediaData?.title">
-                {{ mediaData?.title || 'Memuat...' }}
+                {{ mediaData?.title || t('common.status.loading') }}
               </p>
-              <button @click="startEditTitle" class="text-primary/50 hover:text-primary" title="Edit Judul">
+              <button @click="startEditTitle" class="text-primary/50 hover:text-primary" :title="t('master_data.media.edit_title')">
                 <font-awesome-icon icon="fa-solid fa-pen" class="text-[10px]" />
               </button>
             </div>
@@ -323,9 +323,7 @@ watch(Alt_S, pressed => {
               </div>
               <div class="bg-secondary/5 rounded-lg p-3 border border-secondary/10">
                 <span class="block text-[10px] text-text/50 font-bold uppercase mb-1">{{ t('core.media.uploaded_at') }}</span>
-                <span class="text-sm font-mono text-text/80">{{
-                  new Date(mediaData.created_at).toLocaleDateString('id-ID')
-                }}</span>
+                <span class="text-sm font-mono text-text/80">{{ d(mediaData.created_at) }}</span>
               </div>
             </div>
 

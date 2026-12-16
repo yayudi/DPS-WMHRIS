@@ -242,11 +242,12 @@ async function saveNewImages() {
 
   try {
     const data = await uploadMediaToR2(selectedImages.value, fileTitles.value, tags, [props.productData.id], {
+      t,
       onProgress: progress => {
         uploadPercent.value = progress
       },
       onDuplicatesSkipped: dups => {
-        toast(formatSkippedDuplicatesMessage(dups), 'warning')
+        toast(formatSkippedDuplicatesMessage(dups, t), 'warning')
       }
     })
 
@@ -326,7 +327,7 @@ const getImageUrl = resolveUrl
     <div class="flex flex-col gap-6 h-full pb-6 overflow-y-auto custom-scrollbar">
       <div v-if="fetching" class="flex flex-col items-center justify-center py-12 text-text/40">
         <font-awesome-icon icon="fa-solid fa-spinner" class="animate-spin text-3xl mb-3" />
-        <span class="text-sm">{{ t('master_data.media.gallery_loading') }}</span>
+        <span class="text-sm">{{ t('core.media.loading_gallery') }}</span>
       </div>
 
       <div v-else class="flex flex-col gap-8">
@@ -358,7 +359,7 @@ const getImageUrl = resolveUrl
                   v-if="img.is_primary"
                   class="absolute top-2 left-2 bg-primary text-background text-[10px] font-bold px-2 py-0.5 rounded shadow-sm z-10 flex items-center gap-1"
                 >
-                  <font-awesome-icon icon="fa-solid fa-star" /> {{ t('master_data.media.badge_primary') }}
+                  <font-awesome-icon icon="fa-solid fa-star" /> {{ t('common.label.primary') }}
                 </div>
               </template>
 
@@ -487,7 +488,7 @@ const getImageUrl = resolveUrl
                     <button
                       @click.prevent="removeSelectedImage(idx)"
                       class="shrink-0 w-8 h-8 rounded-full bg-danger/10 text-danger flex items-center justify-center hover:bg-danger hover:text-white transition-colors"
-                      :title="t('master_data.media.cancel_upload')"
+                      :title="t('core.media.cancel_upload')"
                     >
                       <font-awesome-icon icon="fa-solid fa-times" />
                     </button>

@@ -88,7 +88,10 @@ onUnmounted(() => {
   <header class="bg-background py-1 md:py-2 px-6 border-b border-secondary/20 shadow-md z-40 shrink-0 w-full">
     <nav class="w-full flex justify-between items-center">
       <div class="flex items-center gap-4">
-        <nav class="hidden md:flex items-center text-sm font-medium text-text/60" aria-label="Breadcrumb">
+        <nav
+          class="hidden md:flex items-center text-sm font-medium text-text/60"
+          :aria-label="t('common.a11y.breadcrumb')"
+        >
           <ol class="inline-flex items-center">
             <li class="inline-flex items-center">
               <router-link to="/" class="hover:text-primary transition-colors flex items-center gap-2">
@@ -166,7 +169,7 @@ onUnmounted(() => {
               class="w-full text-left px-4 py-2 text-sm text-text/90 hover:bg-secondary/20 flex items-center gap-3"
             >
               <font-awesome-icon icon="fa-solid fa-book" class="w-4" />
-              <span>{{ t('auth.guide.title') }}</span>
+              <span>{{ t('settings.guide.title') }}</span>
             </RouterLink>
 
             <div class="px-4 py-2 border-t border-secondary/20 mt-2 flex flex-col gap-2">

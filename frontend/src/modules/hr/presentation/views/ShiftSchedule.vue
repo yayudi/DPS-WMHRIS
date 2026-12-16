@@ -11,7 +11,7 @@ import { useMobile } from '@/core/presentation/composables/useMobile'
 import { useFloating, offset, flip, shift, autoUpdate } from '@floating-ui/vue'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 
-const { t, activeLocale } = useI18n()
+const { t, d } = useI18n()
 const { isMobile } = useMobile()
 const masterData = useMasterDataStore()
 const { fetchSchedules, createSchedule, deleteSchedule } = useShift()
@@ -82,7 +82,7 @@ const { toast } = useToast()
 
 // --- Computed Props for Calendar ---
 const currentMonthLabel = computed(() => {
-  return currentDate.value.toLocaleString(activeLocale.value || 'id-ID', { month: 'long', year: 'numeric' })
+  return d(currentDate.value, { month: 'long', year: 'numeric' })
 })
 
 const calendarDays = computed(() => {
@@ -253,7 +253,7 @@ useResizeObserver(document.body, () => {
       class="px-3 py-2 bg-secondary/20 border-b border-primary/10 text-xs font-bold text-text/70 flex justify-between items-center"
     >
       <span>{{
-        new Date(popover.dateStr).toLocaleDateString(activeLocale.value || 'id-ID', {
+        d(popover.dateStr, {
           weekday: 'short',
           day: 'numeric',
           month: 'short'

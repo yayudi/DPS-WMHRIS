@@ -177,7 +177,7 @@ const contextMenuOptions = computed(() => {
     return [{ label: t('master_data.category.context_restore'), action: 'restore', icon: 'fa-solid fa-rotate-left' }]
   }
   return [
-    { label: t('master_data.location.context_edit'), action: 'edit', icon: 'fa-solid fa-pen-to-square' },
+    { label: t('common.btn.full_edit'), action: 'edit', icon: 'fa-solid fa-pen-to-square' },
     { label: t('master_data.category.context_delete'), action: 'delete', icon: 'fa-solid fa-trash', danger: true }
   ]
 })
@@ -257,7 +257,7 @@ watch(Slash, pressed => {
             <th class="px-6 py-3 border-b border-secondary/10 w-16 text-center">#</th>
             <th class="px-6 py-3 border-b border-secondary/10">{{ t('master_data.category.col_name') }}</th>
             <th class="px-6 py-3 border-b border-secondary/10 w-32 text-right">
-              {{ t('master_data.category.col_product_count') }}
+              {{ t('nav.products') }}
             </th>
           </tr>
         </thead>
@@ -320,7 +320,7 @@ watch(Slash, pressed => {
             </td>
             <td :class="isMobile ? 'flex justify-between items-center py-2' : 'px-6 py-4 text-right'">
               <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">{{
-                t('master_data.category.col_product_count')
+                t('nav.products')
               }}</span>
               <span
                 class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold tabular-nums"

@@ -155,7 +155,7 @@ async function fetchMatrix(): Promise<void> {
       matrixData.value = res.data
     }
   } catch (err: any) {
-    toast(err.message || 'Gagal memuat matriks lokalisasi', 'error')
+    toast(err.message || t('settings.localization.fetch_matrix_failed'), 'error')
   } finally {
     isLoading.value = false
   }
@@ -223,14 +223,14 @@ async function saveAllChanges(): Promise<void> {
     }
 
     await Promise.all(promises)
-    toast(t('localization.saved_success') || 'Perubahan terjemahan berhasil disimpan', 'success')
+    toast(t('localization.saved_success'), 'success')
     dirtyEdits.value = {}
 
     // Refresh matrix and update client dictionary
     await fetchMatrix()
     await localeStore.fetchDictionary(localeStore.currentLocale)
   } catch (err: any) {
-    toast(err.message || 'Gagal menyimpan terjemahan', 'error')
+    toast(err.message || t('common.operation_failed'), 'error')
   } finally {
     isSaving.value = false
   }
@@ -313,11 +313,11 @@ watch(Slash, pressed => {
         <div class="flex items-center gap-2">
           <font-awesome-icon icon="fa-solid fa-language" class="text-2xl text-primary" />
           <h1 class="text-2xl font-bold text-text">
-            {{ t('localization.title') || 'Manajemen Bahasa & Lokalisasi' }}
+            {{ t('localization.title') }}
           </h1>
         </div>
         <p class="text-sm text-text/60 mt-1">
-          {{ t('localization.subtitle') || 'Kelola kamus terjemahan sistem lintas modul dan bahasa secara terpusat.' }}
+          {{ t('localization.subtitle') }}
         </p>
       </div>
 
@@ -509,7 +509,7 @@ watch(Slash, pressed => {
                   type="text"
                   class="w-full px-3 py-1.5 text-sm rounded-lg bg-background border transition-all focus:outline-none focus:border-primary"
                   :class="isCellDirty(row, 'id-ID') ? 'border-primary ring-1 ring-primary/40 bg-primary/5' : 'border-secondary/20'"
-                  placeholder="Nilai terjemahan id-ID..."
+                  :placeholder="t('localization.val_id_placeholder')"
                 />
               </td>
 
@@ -524,7 +524,7 @@ watch(Slash, pressed => {
                     isCellDirty(row, 'en-US') ? 'border-primary ring-1 ring-primary/40 bg-primary/5' : 'border-secondary/20',
                     !row.values['en-US'] && !isCellDirty(row, 'en-US') ? 'bg-warning/5 border-warning/30' : ''
                   ]"
-                  placeholder="[Belum diterjemahkan]"
+                  :placeholder="t('localization.untranslated_placeholder')"
                 />
               </td>
 

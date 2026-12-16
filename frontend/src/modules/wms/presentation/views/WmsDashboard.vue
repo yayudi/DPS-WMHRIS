@@ -376,10 +376,10 @@ watch(Escape, pressed => {
             </div>
             <div v-else ref="loader" class="text-center pt-6 pb-2">
               <span v-if="displayedProducts.length === 0 && !loading" class="text-text/50 text-sm">
-                -- Tidak ada produk yang cocok --
+                {{ t('wms.dashboard.no_matching_products') }}
               </span>
-              <span v-else-if="hasMoreData" class="text-text/50 text-sm"> Memuat lebih banyak... </span>
-              <span v-else class="text-text/50 text-sm"> -- Akhir dari daftar -- </span>
+              <span v-else-if="hasMoreData" class="text-text/50 text-sm">{{ t('wms.dashboard.loading_more') }}</span>
+              <span v-else class="text-text/50 text-sm">{{ t('wms.dashboard.end_of_list') }}</span>
             </div>
           </template>
         </WmsProductTable>

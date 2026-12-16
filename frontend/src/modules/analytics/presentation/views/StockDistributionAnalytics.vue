@@ -95,14 +95,14 @@
                   class="py-3.5 pl-4 pr-3 text-left text-sm font-semibold text-text sm:pl-6"
                   :title="t('analytics.distribution.col_code_tooltip')"
                 >
-                  {{ t('analytics.distribution.col_code') }}
+                  {{ t('master_data.location.code') }}
                 </th>
                 <th
                   scope="col"
                   class="px-3 py-3.5 text-left text-sm font-semibold text-text"
                   :title="t('analytics.distribution.col_building_floor_tooltip')"
                 >
-                  {{ t('analytics.distribution.col_building_floor') }}
+                  {{ t('analytics.capacity.col_building_floor') }}
                 </th>
                 <th
                   scope="col"
@@ -123,7 +123,7 @@
                   class="px-3 py-3.5 text-right text-sm font-semibold text-text"
                   :title="t('analytics.distribution.col_quantity_tooltip')"
                 >
-                  {{ t('analytics.distribution.col_quantity') }}
+                  {{ t('analytics.capacity.col_quantity') }}
                 </th>
               </tr>
             </thead>
@@ -177,7 +177,7 @@
                   class="py-3.5 pl-4 pr-3 text-left text-sm font-semibold text-text sm:pl-6"
                   :title="t('analytics.distribution.col_product_tooltip')"
                 >
-                  {{ t('analytics.distribution.col_product') }}
+                  {{ t('common.label.product') }}
                 </th>
                 <th
                   scope="col"

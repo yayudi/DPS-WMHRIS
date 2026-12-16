@@ -1,4 +1,5 @@
 import { ref, computed } from 'vue'
+import { resolveApiErrorMessage } from '@/core/domain/api.types'
 import { useToast } from '@/core/presentation/composables/useToast'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 import { wmsApi } from '../infrastructure/wms.api'
@@ -254,13 +255,6 @@ const activeTransferSource = ref<ReplenishmentLocationOption | null>(null)
 
 let latestQueueRequestSeq = 0
 
-function extractErrorMessage(err: unknown, fallback: string): string {
-  if (err instanceof Error && err.message.trim()) {
-    return err.message
-  }
-  return fallback
-}
-
 function escapeHtml(raw: string): string {
   return raw
     .replaceAll('&', '&amp;')
@@ -470,7 +464,7 @@ export function buildGroupedPickList(items: ReplenishmentSKUItem[]): PickListSou
 
 export function useReplenishment() {
   const { toast } = useToast()
-  const { t } = useI18n()
+  const { t, dt } = useI18n()
 
   const hasActiveFilters = computed(
     () =>
@@ -536,7 +530,7 @@ export function useReplenishment() {
       applyQueuePayload(res, isUnfiltered)
     } catch (err: unknown) {
       if (seq !== latestQueueRequestSeq) return
-      const msg = extractErrorMessage(err, t('wms.replenishment.load_failed'))
+      const msg = resolveApiErrorMessage(err, t, 'wms.replenishment.load_failed')
       errorMessage.value = msg
       if (!options?.silent) {
         toast(msg, 'error')
@@ -709,7 +703,7 @@ export function useReplenishment() {
       }
     } catch (err: unknown) {
       if (seq === latestQueueRequestSeq) {
-        const msg = extractErrorMessage(err, t('wms.replenishment.load_failed'))
+        const msg = resolveApiErrorMessage(err, t, 'wms.replenishment.load_failed')
         errorMessage.value = msg
         toast(msg, 'error')
       }
@@ -803,7 +797,7 @@ export function useReplenishment() {
       }
       return true
     } catch (err: unknown) {
-      toast(extractErrorMessage(err, t('wms.replenishment.transfer_failed')), 'error')
+      toast(resolveApiErrorMessage(err, t, 'wms.replenishment.transfer_failed'), 'error')
       return false
     } finally {
       transferring.value = false
@@ -857,7 +851,7 @@ export function useReplenishment() {
       }
       return true
     } catch (err: unknown) {
-      toast(extractErrorMessage(err, t('wms.replenishment.reconcile_failed')), 'error')
+      toast(resolveApiErrorMessage(err, t, 'wms.replenishment.reconcile_failed'), 'error')
       return false
     } finally {
       reconciling.value = false
@@ -955,7 +949,7 @@ export function useReplenishment() {
       return grouped
     }
 
-    const nowText = new Date().toLocaleString('id-ID')
+    const nowText = dt(new Date(), { hour: '2-digit', minute: '2-digit', second: '2-digit' })
     const sectionsHtml = grouped
       .map(grp => {
         const rowsHtml = grp.items

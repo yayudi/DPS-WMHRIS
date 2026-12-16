@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import notFoundGif from '@/assets/img/404.gif'
@@ -7,29 +7,34 @@ import { useI18n } from '@/core/presentation/composables/useI18n'
 const { t } = useI18n()
 const router = useRouter()
 const countdown = ref(10)
-let timer = null
+let timer: ReturnType<typeof setInterval> | null = null
+
+const stopTimer = () => {
+  if (timer !== null) {
+    clearInterval(timer)
+    timer = null
+  }
+}
 
 onMounted(() => {
   timer = setInterval(() => {
     countdown.value--
     if (countdown.value <= 0) {
-      clearInterval(timer)
+      stopTimer()
       router.push({ name: 'WMS' })
     }
   }, 1000)
 })
 
-onUnmounted(() => {
-  if (timer) clearInterval(timer)
-})
+onUnmounted(stopTimer)
 
 const goHome = () => {
-  clearInterval(timer)
+  stopTimer()
   router.push({ name: 'WMS' })
 }
 
 const goBack = () => {
-  clearInterval(timer)
+  stopTimer()
   router.back()
 }
 </script>
@@ -40,7 +45,7 @@ const goBack = () => {
 
       <!-- GIF -->
       <div class="relative mx-auto w-72 h-72">
-        <img :src="notFoundGif" alt="404 Not Found" class="w-full h-full object-cover" />
+        <img :src="notFoundGif" :alt="t('common.not_found.image_alt')" class="w-full h-full object-cover" />
       </div>
 
       <!-- Text Content -->
@@ -75,7 +80,7 @@ const goBack = () => {
       <!-- Path Info -->
       <div class="pt-4 border-t border-secondary/10">
         <p class="text-[10px] text-text/30 font-mono truncate">
-          Requested: {{ $route.fullPath }}
+          {{ t('common.not_found.requested_path') }} {{ $route.fullPath }}
         </p>
       </div>
 

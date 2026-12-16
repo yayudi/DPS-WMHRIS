@@ -1,5 +1,9 @@
+import { ref } from 'vue'
+import { DEFAULT_LOCALE } from '@/core/domain/localization.types'
+
 /**
  * Cached Intl.NumberFormat instances for better performance.
+ * Currency remains anchored to Indonesian Rupiah ('id-ID') as a domain convention.
  */
 const idrFormatter = new Intl.NumberFormat('id-ID', {
   style: 'currency',
@@ -8,20 +12,47 @@ const idrFormatter = new Intl.NumberFormat('id-ID', {
   maximumFractionDigits: 0
 })
 
-const defaultNumberFormatter = new Intl.NumberFormat('id-ID', {
-  minimumFractionDigits: 0,
-  maximumFractionDigits: 0
-})
+function resolveInitialFormatterLocale(): string {
+  if (typeof localStorage === 'undefined') return DEFAULT_LOCALE
+  return localStorage.getItem('user_locale') || DEFAULT_LOCALE
+}
+
+const activeFormatterLocale = ref<string>(resolveInitialFormatterLocale())
+const numberFormatterCache = new Map<string, Intl.NumberFormat>()
 
 /**
- * Memformat angka menjadi string mata uang Rupiah (IDR).
- * @param {number|string} value - Nilai angka.
- * @returns {string} - String mata uang yang sudah diformat (e.g., "Rp 5.000").
+ * Synchronizes the reactive locale used by formatNumber() with the active UI locale.
  */
-export function formatCurrency(value) {
+export function setFormatterLocale(locale: string): void {
+  activeFormatterLocale.value = locale || DEFAULT_LOCALE
+}
+
+function getCachedNumberFormatter(locale: string, options: Intl.NumberFormatOptions): Intl.NumberFormat {
+  const cacheKey = `${locale}|${JSON.stringify(options)}`
+  const cached = numberFormatterCache.get(cacheKey)
+  if (cached) return cached
+
+  let formatter: Intl.NumberFormat
+  try {
+    formatter = new Intl.NumberFormat(locale, options)
+  } catch {
+    formatter = new Intl.NumberFormat(DEFAULT_LOCALE, options)
+  }
+
+  if (numberFormatterCache.size >= 64) {
+    numberFormatterCache.clear()
+  }
+  numberFormatterCache.set(cacheKey, formatter)
+  return formatter
+}
+
+/**
+ * Formats a numeric value into Indonesian Rupiah (IDR, e.g., "Rp 5.000").
+ */
+export function formatCurrency(value: number | string | null | undefined): string {
   if (value == null || value === '') return '-'
   const num = Number(value)
-  if (isNaN(num)) return value
+  if (isNaN(num)) return String(value)
   return idrFormatter.format(num)
 }
 
@@ -29,25 +60,31 @@ export function formatCurrency(value) {
 export const formatRupiah = formatCurrency
 
 /**
- * Format angka ke format lokal Indonesia (ribuan pakai titik).
- * @param {number|string} val
- * @param {object} options Intl options (optional)
- * @returns {string}
+ * Formats a numeric value using the active UI locale with cached Intl.NumberFormat instances.
+ * Accepts either a decimal precision number (maximumFractionDigits) or Intl.NumberFormatOptions.
  */
-export function formatNumber(val, options = {}) {
+export function formatNumber(
+  val: number | string | null | undefined,
+  options: number | Intl.NumberFormatOptions = {}
+): string {
   if (val == null || val === '') return '-'
   const num = Number(val)
-  if (isNaN(num)) return val
+  if (isNaN(num)) return String(val)
 
-  if (Object.keys(options).length === 0) {
-    return defaultNumberFormatter.format(num)
-  }
+  const locale = activeFormatterLocale.value || DEFAULT_LOCALE
+  const resolvedOptions: Intl.NumberFormatOptions =
+    typeof options === 'number'
+      ? {
+          minimumFractionDigits: 0,
+          maximumFractionDigits: Math.max(0, Math.min(20, Math.trunc(options)))
+        }
+      : {
+          minimumFractionDigits: 0,
+          maximumFractionDigits: 0,
+          ...options
+        }
 
-  return new Intl.NumberFormat('id-ID', {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-    ...options
-  }).format(num)
+  return getCachedNumberFormatter(locale, resolvedOptions).format(num)
 }
 
 /**
@@ -161,6 +198,7 @@ export const isZipArchiveFile = (filePath?: string | null): boolean => {
   return cleanPath.endsWith('.zip')
 }
 
+/** @deprecated Use `useI18n().d()` or `useI18n().dt()` instead. */
 export { formatDate } from './time'
 
 /**

@@ -209,4 +209,22 @@ describe('localeStore', () => {
     expect(result).toBeNull()
     expect(store.currentLocale).toBe('id-ID')
   })
+
+  it('synchronizes document.documentElement.lang on init and when locale switches', async () => {
+    vi.mocked(localizationApi.getDictionary).mockResolvedValueOnce({
+      data: {
+        locale: 'en-US',
+        version: 2,
+        entries: { 'common.btn.save': 'Save' }
+      },
+      notModified: false,
+      eTag: 'W/v2-en-US'
+    })
+
+    const store = useLocaleStore()
+    expect(document.documentElement.lang).toBe('id-ID')
+
+    await store.setLocale('en-US', false)
+    expect(document.documentElement.lang).toBe('en-US')
+  })
 })

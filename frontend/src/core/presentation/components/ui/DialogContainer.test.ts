@@ -39,7 +39,7 @@ describe('DialogContainer.vue', () => {
   it('renders 1-button alert safely without executing HTML tags', async () => {
     const w = mountContainer()
 
-    const alertPromise = cue.alert('Peringatan', '<img src="x" onerror="alert(1)">\nBaris 2', 'error', true)
+    const alertPromise = cue.alert('Peringatan', '<img src="x" onerror="alert(1)">\nBaris 2', 'error')
     await nextTick()
 
     const panel = w.find('[data-testid="dialog-panel"]')
@@ -303,18 +303,22 @@ describe('DialogContainer.vue', () => {
       await expect(confirmPromise).resolves.toBe(false)
       await nextTick()
 
-      // Inside prompt input -> typing '/' and AltGr (Ctrl+Alt) must NOT be blocked
+      // Inside prompt input -> typing '/' and AltGr (Ctrl+Alt) must reach the input without defaultPrevented,
+      // while @keydown.stop on panelRef prevents bubbling out to window listeners (e.g. watch(Slash))
       const promptPromise = cue.prompt({ title: 'Path Input' })
       await nextTick()
       await nextTick()
 
       const inputEl = w.find('[data-testid="dialog-input"]').element as HTMLInputElement
+      const inputSpy = vi.fn()
+      inputEl.addEventListener('keydown', inputSpy)
       inputEl.focus()
 
       const slashInInput = new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true })
       inputEl.dispatchEvent(slashInInput)
       expect(slashInInput.defaultPrevented).toBe(false)
-      expect(bubbleSpy).toHaveBeenCalledTimes(1)
+      expect(inputSpy).toHaveBeenCalledTimes(1)
+      expect(bubbleSpy).not.toHaveBeenCalled()
 
       const altGrInInput = new KeyboardEvent('keydown', {
         key: '@',
@@ -325,12 +329,261 @@ describe('DialogContainer.vue', () => {
       })
       inputEl.dispatchEvent(altGrInInput)
       expect(altGrInInput.defaultPrevented).toBe(false)
-      expect(bubbleSpy).toHaveBeenCalledTimes(2)
+      expect(inputSpy).toHaveBeenCalledTimes(2)
+      expect(bubbleSpy).not.toHaveBeenCalled()
+
+      inputEl.removeEventListener('keydown', inputSpy)
 
       await w.find('[data-testid="dialog-cancel"]').trigger('click')
       await expect(promptPromise).resolves.toBeNull()
     } finally {
       window.removeEventListener('keydown', bubbleSpy)
     }
+  })
+
+  it('initializes scroll lock, focus, and Escape handler for cues enqueued before mount', async () => {
+    document.body.style.overflow = ''
+    const preMountPromise = cue.confirm('Pre-mount Cue')
+
+    const w = mountContainer()
+    await nextTick()
+    await nextTick()
+
+    expect(w.find('[data-testid="dialog-panel"]').exists()).toBe(true)
+    expect(document.body.style.overflow).toBe('hidden')
+    expect(document.activeElement).toBe(w.find('[data-testid="dialog-confirm"]').element)
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }))
+    await expect(preMountPromise).resolves.toBe(false)
+    await nextTick()
+    expect(document.body.style.overflow).toBe('')
+  })
+
+  it('traps Tab on panelRef while isProcessing and restores focus when async action fails', async () => {
+    const w = mountContainer()
+    let rejectConfirm!: (err: Error) => void
+
+    const promptPromise = cue.prompt({
+      title: 'Async Focus Restore',
+      defaultValue: 'item-1',
+      onConfirm: () =>
+        new Promise<void>((_resolve, reject) => {
+          rejectConfirm = reject
+        })
+    })
+    await nextTick()
+    await nextTick()
+
+    const panelEl = w.find('[data-testid="dialog-panel"]').element as HTMLElement
+    const inputEl = w.find('[data-testid="dialog-input"]').element as HTMLInputElement
+    expect(document.activeElement).toBe(inputEl)
+
+    await w.find('[data-testid="dialog-confirm"]').trigger('click')
+    await nextTick()
+    expect(w.find('[data-testid="dialog-confirm-spinner"]').exists()).toBe(true)
+
+    const tabDuringProcessing = new KeyboardEvent('keydown', { key: 'Tab', cancelable: true })
+    window.dispatchEvent(tabDuringProcessing)
+    expect(tabDuringProcessing.defaultPrevented).toBe(true)
+    expect(document.activeElement).toBe(panelEl)
+
+    rejectConfirm(new Error('Server sibuk'))
+    await nextTick()
+    await nextTick()
+    await nextTick()
+
+    expect(w.find('[data-testid="dialog-error"]').text()).toBe('Server sibuk')
+    expect(document.activeElement).toBe(inputEl)
+
+    await w.find('[data-testid="dialog-cancel"]').trigger('click')
+    await expect(promptPromise).resolves.toBeNull()
+  })
+
+  it('keeps prompt input focused on synchronous validation failure', async () => {
+    const w = mountContainer()
+    const promptPromise = cue.prompt({
+      title: 'Sync Validator Focus',
+      validator: value => (!value.trim() ? 'Wajib diisi' : null)
+    })
+    await nextTick()
+    await nextTick()
+
+    const inputEl = w.find('[data-testid="dialog-input"]').element as HTMLInputElement
+    expect(document.activeElement).toBe(inputEl)
+
+    inputEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+    await nextTick()
+
+    expect(w.find('[data-testid="dialog-error"]').text()).toBe('Wajib diisi')
+    expect(document.activeElement).toBe(inputEl)
+
+    await w.find('[data-testid="dialog-cancel"]').trigger('click')
+    await expect(promptPromise).resolves.toBeNull()
+  })
+
+  it('renders select and textarea prompts and resolves values cleanly', async () => {
+    const w = mountContainer()
+
+    const selectPromise = cue.prompt({
+      title: 'Pilih Gudang',
+      inputType: 'select',
+      inputOptions: [
+        { value: 'GDG-1', label: 'Gudang 1' },
+        { value: 'GDG-2', label: 'Gudang 2' }
+      ]
+    })
+    await nextTick()
+
+    const selectEl = w.find('select[data-testid="dialog-input"]')
+    expect(selectEl.exists()).toBe(true)
+    await w.find('[data-testid="dialog-confirm"]').trigger('click')
+    await expect(selectPromise).resolves.toBe('GDG-1')
+    await nextTick()
+
+    const textareaPromise = cue.prompt({
+      title: 'Catatan Multi-baris',
+      inputType: 'textarea',
+      inputPlaceholder: 'Tulis catatan...'
+    })
+    await nextTick()
+
+    const textareaEl = w.find('textarea[data-testid="dialog-input"]')
+    expect(textareaEl.exists()).toBe(true)
+    await textareaEl.setValue('Baris 1\nBaris 2')
+    await w.find('[data-testid="dialog-confirm"]').trigger('click')
+    await expect(textareaPromise).resolves.toBe('Baris 1\nBaris 2')
+  })
+
+  it('shows deny spinner and inline error banner during async cue.choice onDeny', async () => {
+    const w = mountContainer()
+    let rejectDeny!: (err: Error) => void
+
+    const choicePromise = cue.choice({
+      title: 'Keluar Halaman?',
+      denyText: 'Buang Draf',
+      onDeny: () =>
+        new Promise<void>((_resolve, reject) => {
+          rejectDeny = reject
+        })
+    })
+    await nextTick()
+
+    await w.find('[data-testid="dialog-deny"]').trigger('click')
+    await nextTick()
+    expect(w.find('[data-testid="dialog-deny-spinner"]').exists()).toBe(true)
+
+    rejectDeny(new Error('Gagal membuang draf'))
+    await nextTick()
+    await nextTick()
+    expect(w.find('[data-testid="dialog-deny-spinner"]').exists()).toBe(false)
+    expect(w.find('[data-testid="dialog-error"]').text()).toBe('Gagal membuang draf')
+
+    await w.find('[data-testid="dialog-cancel"]').trigger('click')
+    await expect(choicePromise).resolves.toBe('cancel')
+  })
+
+  it('stops panel keydown bubbling and ignores backdrop click after drag-select from panel', async () => {
+    const bubbleSpy = vi.fn()
+    window.addEventListener('keydown', bubbleSpy)
+
+    try {
+      const w = mountContainer()
+      const confirmPromise = cue.confirm('Isolation & Drag Test')
+      await nextTick()
+      await nextTick()
+
+      const panelEl = w.find('[data-testid="dialog-panel"]')
+      const backdropEl = w.find('[data-testid="dialog-backdrop"]')
+
+      panelEl.element.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true }))
+      panelEl.element.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }))
+      expect(bubbleSpy).not.toHaveBeenCalled()
+
+      // Simulate dragging selection from inside panel and releasing on backdrop
+      await panelEl.trigger('pointerdown')
+      await backdropEl.trigger('click')
+      await nextTick()
+      expect(w.find('[data-testid="dialog-panel"]').exists()).toBe(true)
+
+      // Direct pointerdown + click on backdrop still dismisses
+      await backdropEl.trigger('pointerdown')
+      await backdropEl.trigger('click')
+      await expect(confirmPromise).resolves.toBe(false)
+    } finally {
+      window.removeEventListener('keydown', bubbleSpy)
+    }
+  })
+
+  it('handles self-contained fallback Enter confirmation while respecting danger and focus guards', async () => {
+    const w = mountContainer()
+
+    // Non-danger confirm with focus on panel confirms on Enter
+    const normalPromise = cue.confirm('Confirm With Enter')
+    await nextTick()
+    await nextTick()
+
+    const panelEl = w.find('[data-testid="dialog-panel"]').element as HTMLElement
+    panelEl.focus()
+
+    // Composing Enter must be ignored
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, cancelable: true }))
+    await nextTick()
+    expect(w.find('[data-testid="dialog-panel"]').exists()).toBe(true)
+
+    // Real Enter confirms
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }))
+    await expect(normalPromise).resolves.toBe(true)
+    await nextTick()
+
+    // Danger confirm (focusCancel: true) ignores fallback Enter even when focus is on panel
+    const dangerConfirmPromise = cue.confirm({ title: 'Danger Confirm', variant: 'danger' })
+    await nextTick()
+    await nextTick()
+    const dangerPanel = w.find('[data-testid="dialog-panel"]').element as HTMLElement
+    dangerPanel.focus()
+
+    const dangerEnter = new KeyboardEvent('keydown', { key: 'Enter', cancelable: true })
+    window.dispatchEvent(dangerEnter)
+    expect(dangerEnter.defaultPrevented).toBe(true)
+    await nextTick()
+    expect(w.find('[data-testid="dialog-panel"]').exists()).toBe(true)
+    await w.find('[data-testid="dialog-cancel"]').trigger('click')
+    await expect(dangerConfirmPromise).resolves.toBe(false)
+    await nextTick()
+
+    // Danger prompt ignores panel-level fallback Enter
+    const dangerPromptPromise = cue.prompt({ title: 'Danger Prompt', variant: 'danger' })
+    await nextTick()
+    await nextTick()
+    const promptPanel = w.find('[data-testid="dialog-panel"]').element as HTMLElement
+    promptPanel.focus()
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }))
+    await nextTick()
+    expect(w.find('[data-testid="dialog-panel"]').exists()).toBe(true)
+    await w.find('[data-testid="dialog-cancel"]').trigger('click')
+    await expect(dangerPromptPromise).resolves.toBeNull()
+  })
+
+  it('replaces dialog-text node across queued dialogs and uses dark foreground on warning confirm button', async () => {
+    const w = mountContainer()
+
+    const p1 = cue.confirm({ title: 'Queue 1', text: 'Long text 1', variant: 'warning' })
+    const p2 = cue.confirm({ title: 'Queue 2', text: 'Long text 2' })
+    await nextTick()
+
+    expect(w.find('[data-testid="dialog-confirm"]').classes()).toContain('text-slate-950')
+    const firstTextNode = w.find('[data-testid="dialog-text"]').element
+
+    await w.find('[data-testid="dialog-confirm"]').trigger('click')
+    await expect(p1).resolves.toBe(true)
+    await nextTick()
+
+    const secondTextNode = w.find('[data-testid="dialog-text"]').element
+    expect(secondTextNode).not.toBe(firstTextNode)
+    expect(secondTextNode.textContent?.trim()).toBe('Long text 2')
+
+    await w.find('[data-testid="dialog-cancel"]').trigger('click')
+    await expect(p2).resolves.toBe(false)
   })
 })

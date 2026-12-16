@@ -66,7 +66,6 @@ const CHUNK_MAP = new Map<string, string>(
       'axios',
       'dayjs',
       'nprogress',
-      'sweetalert2',
       'zod',
       '@floating-ui/vue',
       '@floating-ui/dom',

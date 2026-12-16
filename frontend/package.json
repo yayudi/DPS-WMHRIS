@@ -15,7 +15,8 @@
     "format": "prettier --write src/",
     "test:unit": "vitest",
     "test:run": "vitest run",
-    "audit:bundle": "node scripts/audit-bundle.mjs"
+    "audit:bundle": "node scripts/audit-bundle.mjs",
+    "i18n:check": "go -C ../backend run scripts/seed_localization.go -check"
   },
   "dependencies": {
     "@floating-ui/vue": "^1.1.11",

@@ -3,7 +3,7 @@ import { ref, computed, nextTick } from 'vue'
 import { dayjs } from '@/core/utils/time'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 
-const { t } = useI18n()
+const { t, d } = useI18n()
 
 const props = defineProps({
   startDate: { type: String, default: null },
@@ -42,7 +42,14 @@ const presets = computed(() => [
 const formatDateYMD = (date) => dayjs(date).format('YYYY-MM-DD')
 const formatDateDisplay = (dateStr) => {
   if (!dateStr) return ''
-  return dayjs(dateStr).format('DD MMM YYYY')
+  const parsed = dayjs(dateStr)
+  if (!parsed.isValid()) return dateStr
+  return d(new Date(Date.UTC(parsed.year(), parsed.month(), parsed.date())), {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC'
+  })
 }
 
 // Button label display

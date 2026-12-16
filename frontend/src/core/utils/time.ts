@@ -61,6 +61,7 @@ export function toYmd(input) {
 }
 
 /**
+ * @deprecated Use `useI18n().d()` or `useI18n().dt()` for timezone-, locale-, and user `date_format`-aware formatting.
  * Format tanggal ramah pengguna.
  * Contoh: "26 Nov 14:30" atau "26 Nov 2025"
  * @param {string|Date} val - Tanggal input

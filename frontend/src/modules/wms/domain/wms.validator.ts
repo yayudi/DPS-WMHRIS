@@ -1,24 +1,28 @@
 import { z } from 'zod'
 
-export const wmsRowSchema = z.object({
-  sku: z.string().min(1, 'SKU tidak boleh kosong'),
-  quantity: z.number().positive('Jumlah harus lebih dari 0'),
-  fromLocationId: z.union([z.number(), z.string(), z.null()]).optional(),
-  toLocationId: z.union([z.number(), z.string(), z.null()]).optional()
-})
+export type ValidationTranslator = (key: string) => string
 
-export const wmsBulkSchema = z.array(wmsRowSchema).refine(
-  rows => {
-    for (const row of rows) {
-      if (row.fromLocationId && row.toLocationId && row.fromLocationId === row.toLocationId) {
-        return false
+export const createWmsRowSchema = (t: ValidationTranslator) =>
+  z.object({
+    sku: z.string().min(1, t('wms.validation.sku_required')),
+    quantity: z.number().positive(t('wms.validation.quantity_positive')),
+    fromLocationId: z.union([z.number(), z.string(), z.null()]).optional(),
+    toLocationId: z.union([z.number(), z.string(), z.null()]).optional()
+  })
+
+export const createWmsBulkSchema = (t: ValidationTranslator) =>
+  z.array(createWmsRowSchema(t)).refine(
+    rows => {
+      for (const row of rows) {
+        if (row.fromLocationId && row.toLocationId && row.fromLocationId === row.toLocationId) {
+          return false
+        }
       }
+      return true
+    },
+    {
+      message: t('wms.validation.same_origin_destination')
     }
-    return true
-  },
-  {
-    message: 'Terdapat baris di mana Lokasi Asal dan Tujuan sama.'
-  }
-)
+  )
 
-export type WmsRowDTO = z.infer<typeof wmsRowSchema>
+export type WmsRowDTO = z.infer<ReturnType<typeof createWmsRowSchema>>

@@ -62,7 +62,7 @@ const roleOptions = computed(() => {
 })
 
 const contextMenuOptions = computed(() => [
-  { label: t('settings.user.menu_edit'), action: 'edit', icon: 'fa-solid fa-edit' },
+  { label: t('common.btn.full_edit'), action: 'edit', icon: 'fa-solid fa-edit' },
   { label: t('common.label.location'), action: 'location', icon: 'fa-solid fa-map-marker-alt' },
   { label: t('settings.user.menu_delete'), action: 'delete', icon: 'fa-solid fa-trash', danger: true }
 ])
@@ -142,7 +142,7 @@ async function handleCreateUser() {
 async function handleDeleteUser(user: UserManagementUser) {
   if (
     !(await cue.confirm({
-      title: t('settings.user.confirm_delete_title'),
+      title: t('common.dialog.confirm_delete_title'),
       text: t('settings.user.confirm_delete_desc'),
       variant: 'danger'
     }))

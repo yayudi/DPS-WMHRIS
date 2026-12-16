@@ -295,7 +295,7 @@ const saveTemplate = async () => {
               >
                 <div class="flex justify-between items-center mb-3">
                   <h4 class="text-xs font-bold text-primary uppercase tracking-widest flex items-center gap-2">
-                    <font-awesome-icon icon="fa-solid fa-sliders-h" /> Properti Objek
+                    <font-awesome-icon icon="fa-solid fa-sliders-h" /> {{ t('master_data.sticker.object_properties') }}
                   </h4>
                   <span class="text-[10px] px-2 py-0.5 bg-accent/10 text-accent rounded-full font-bold">{{ t('common.label.selected') }}</span>
                 </div>
@@ -304,7 +304,7 @@ const saveTemplate = async () => {
                 <div class="mb-4 space-y-3 pb-4 border-b border-primary/10">
                   <div class="flex gap-2">
                     <div class="flex-1">
-                      <label class="block text-[10px] font-bold text-text/70 mb-1">X (Pos)</label>
+                      <label class="block text-[10px] font-bold text-text/70 mb-1">{{ t('master_data.sticker.pos_x_label') }}</label>
                       <input
                         type="number"
                         v-model.number="activeObjLeft"
@@ -313,7 +313,7 @@ const saveTemplate = async () => {
                       />
                     </div>
                     <div class="flex-1">
-                      <label class="block text-[10px] font-bold text-text/70 mb-1">Y (Pos)</label>
+                      <label class="block text-[10px] font-bold text-text/70 mb-1">{{ t('master_data.sticker.pos_y_label') }}</label>
                       <input
                         type="number"
                         v-model.number="activeObjTop"
@@ -325,7 +325,7 @@ const saveTemplate = async () => {
 
                   <div class="flex gap-2">
                     <div class="flex-1">
-                      <label class="block text-[10px] font-bold text-text/70 mb-1">Width</label>
+                      <label class="block text-[10px] font-bold text-text/70 mb-1">{{ t('common.label.width') }}</label>
                       <input
                         type="number"
                         v-model.number="activeObjWidth"
@@ -335,7 +335,7 @@ const saveTemplate = async () => {
                       />
                     </div>
                     <div class="flex-1">
-                      <label class="block text-[10px] font-bold text-text/70 mb-1">Height</label>
+                      <label class="block text-[10px] font-bold text-text/70 mb-1">{{ t('common.label.height') }}</label>
                       <input
                         type="number"
                         v-model.number="activeObjHeight"
@@ -348,7 +348,9 @@ const saveTemplate = async () => {
 
                   <div class="flex gap-2">
                     <div class="flex-1">
-                      <label class="block text-[10px] font-bold text-text/70 mb-1">Rotasi (°)</label>
+                      <label class="block text-[10px] font-bold text-text/70 mb-1">{{
+                        t('master_data.sticker.rotation_label')
+                      }}</label>
                       <input
                         type="number"
                         v-model.number="activeObjAngle"
@@ -358,7 +360,7 @@ const saveTemplate = async () => {
                     </div>
                     <div class="flex-1 flex gap-2">
                       <div class="flex-1">
-                        <label class="block text-[10px] font-bold text-text/70 mb-1">Flip X</label>
+                        <label class="block text-[10px] font-bold text-text/70 mb-1">{{ t('master_data.sticker.flip_x') }}</label>
                         <button
                           @click="updateTransformProperty('flipX', !activeObjFlipX)"
                           class="w-full py-1.5 rounded-lg border text-sm transition-all flex items-center justify-center"
@@ -372,7 +374,7 @@ const saveTemplate = async () => {
                         </button>
                       </div>
                       <div class="flex-1">
-                        <label class="block text-[10px] font-bold text-text/70 mb-1">Flip Y</label>
+                        <label class="block text-[10px] font-bold text-text/70 mb-1">{{ t('master_data.sticker.flip_y') }}</label>
                         <button
                           @click="updateTransformProperty('flipY', !activeObjFlipY)"
                           class="w-full py-1.5 rounded-lg border text-sm transition-all flex items-center justify-center"
@@ -392,51 +394,55 @@ const saveTemplate = async () => {
                 <!-- Alignment Tools -->
                 <div class="space-y-4">
                   <label class="text-xs font-bold text-text/70 mb-1 block">
-                    Perataan Objek
+                    {{ t('master_data.sticker.align_objects') }}
                     <span class="font-normal opacity-70 text-[10px] ml-1"
-                      >(relatif terhadap {{ activeObject.type === 'activeSelection' ? 'Pilihan' : 'Kanvas' }})</span
-                    >
+                      >({{
+                        activeObject.type === 'activeSelection'
+                          ? t('master_data.sticker.align_relative_selection')
+                          : t('master_data.sticker.align_relative_canvas')
+                      }})
+                      </span>
                   </label>
                   <div class="grid grid-cols-6 gap-2">
                     <button
                       @click="alignObjects('left')"
                       class="py-2 rounded-lg border bg-background border-secondary text-text/70 hover:border-primary hover:text-primary transition-all flex items-center justify-center"
-                      title="Rata Kiri"
+                      :title="t('master_data.sticker.align_left')"
                     >
                       <font-awesome-icon icon="fa-solid fa-arrow-left" />
                     </button>
                     <button
                       @click="alignObjects('center')"
                       class="py-2 rounded-lg border bg-background border-secondary text-text/70 hover:border-primary hover:text-primary transition-all flex items-center justify-center"
-                      title="Rata Tengah Horisontal"
+                      :title="t('master_data.sticker.align_center_h')"
                     >
                       <font-awesome-icon icon="fa-solid fa-arrows-left-right" />
                     </button>
                     <button
                       @click="alignObjects('right')"
                       class="py-2 rounded-lg border bg-background border-secondary text-text/70 hover:border-primary hover:text-primary transition-all flex items-center justify-center"
-                      title="Rata Kanan"
+                      :title="t('master_data.sticker.align_right')"
                     >
                       <font-awesome-icon icon="fa-solid fa-arrow-right" />
                     </button>
                     <button
                       @click="alignObjects('top')"
                       class="py-2 rounded-lg border bg-background border-secondary text-text/70 hover:border-primary hover:text-primary transition-all flex items-center justify-center"
-                      title="Rata Atas"
+                      :title="t('master_data.sticker.align_top')"
                     >
                       <font-awesome-icon icon="fa-solid fa-arrow-up" />
                     </button>
                     <button
                       @click="alignObjects('middle')"
                       class="py-2 rounded-lg border bg-background border-secondary text-text/70 hover:border-primary hover:text-primary transition-all flex items-center justify-center"
-                      title="Rata Tengah Vertikal"
+                      :title="t('master_data.sticker.align_center_v')"
                     >
                       <font-awesome-icon icon="fa-solid fa-arrows-up-down" />
                     </button>
                     <button
                       @click="alignObjects('bottom')"
                       class="py-2 rounded-lg border bg-background border-secondary text-text/70 hover:border-primary hover:text-primary transition-all flex items-center justify-center"
-                      title="Rata Bawah"
+                      :title="t('master_data.sticker.align_bottom')"
                     >
                       <font-awesome-icon icon="fa-solid fa-arrow-down" />
                     </button>
@@ -571,7 +577,7 @@ const saveTemplate = async () => {
                             ? 'bg-secondary text-primary'
                             : 'bg-background text-text/70'
                         "
-                        title="Rata Atas (Memanjang ke Bawah)"
+                        :title="t('master_data.sticker.align_v_top_grow')"
                       >
                         <font-awesome-icon icon="fa-solid fa-align-left" class="rotate-90" />
                       </button>
@@ -581,7 +587,7 @@ const saveTemplate = async () => {
                         :class="
                           activeObject.originY === 'center' ? 'bg-secondary text-primary' : 'bg-background text-text/70'
                         "
-                        title="Rata Tengah (Memanjang Dua Arah)"
+                        :title="t('master_data.sticker.align_v_center_grow')"
                       >
                         <font-awesome-icon icon="fa-solid fa-align-center" class="rotate-90" />
                       </button>
@@ -591,7 +597,7 @@ const saveTemplate = async () => {
                         :class="
                           activeObject.originY === 'bottom' ? 'bg-secondary text-primary' : 'bg-background text-text/70'
                         "
-                        title="Rata Bawah (Memanjang ke Atas)"
+                        :title="t('master_data.sticker.align_v_bottom_grow')"
                       >
                         <font-awesome-icon icon="fa-solid fa-align-right" class="rotate-90" />
                       </button>
@@ -688,7 +694,7 @@ const saveTemplate = async () => {
                 <button
                   @click="addText"
                   class="p-3 bg-background border border-secondary rounded-xl hover:border-primary/40 hover:text-primary hover:bg-primary/5 transition-all shadow-sm group w-12 h-12 flex items-center justify-center"
-                  title="Teks Statis"
+                  :title="t('master_data.sticker.tool_static_text')"
                 >
                   <font-awesome-icon icon="fa-solid fa-font" class="text-lg text-text/50 group-hover:text-primary" />
                 </button>
@@ -697,7 +703,7 @@ const saveTemplate = async () => {
                   <button
                     @click="toggleDynamicMenu"
                     class="p-3 bg-background border border-secondary rounded-xl hover:border-primary/40 hover:text-primary hover:bg-primary/5 transition-all shadow-sm group w-12 h-12 flex items-center justify-center"
-                    title="Data Dinamis"
+                    :title="t('master_data.sticker.tool_dynamic_data')"
                   >
                     <font-awesome-icon icon="fa-solid fa-tags" class="text-lg text-text/50 group-hover:text-primary" />
                   </button>
@@ -718,35 +724,35 @@ const saveTemplate = async () => {
                       <div
                         class="px-3 py-2 text-[10px] font-bold text-text/50 uppercase tracking-widest border-b border-primary/10 mb-1 bg-background/50"
                       >
-                        Pilih Variabel
+                        {{ t('master_data.sticker.select_variable') }}
                       </div>
 
                       <button
                         @click="addSpecificText('produk')"
                         class="px-4 py-2.5 text-sm text-left hover:bg-primary/10 hover:text-primary transition-colors flex items-center gap-3 text-text/80"
                       >
-                        <font-awesome-icon icon="fa-solid fa-box" class="w-4 opacity-70" /> Nama Produk
+                        <font-awesome-icon icon="fa-solid fa-box" class="w-4 opacity-70" /> {{ t('common.label.product_name') }}
                       </button>
 
                       <button
                         @click="addSpecificText('sku')"
                         class="px-4 py-2.5 text-sm text-left hover:bg-primary/10 hover:text-primary transition-colors flex items-center gap-3 text-text/80"
                       >
-                        <font-awesome-icon icon="fa-solid fa-barcode" class="w-4 opacity-70" /> SKU Produk
+                        <font-awesome-icon icon="fa-solid fa-barcode" class="w-4 opacity-70" /> {{ t('master_data.sticker.var_product_sku') }}
                       </button>
 
                       <button
                         @click="addSpecificText('harga_rp')"
                         class="px-4 py-2.5 text-sm text-left hover:bg-primary/10 hover:text-primary transition-colors flex items-center gap-3 text-text/80"
                       >
-                        <font-awesome-icon icon="fa-solid fa-money-bill" class="w-4 opacity-70" /> Harga (Rp)
+                        <font-awesome-icon icon="fa-solid fa-money-bill" class="w-4 opacity-70" /> {{ t('master_data.sticker.var_price_rp') }}
                       </button>
 
                       <button
                         @click="addSpecificText('tanggal')"
                         class="px-4 py-2.5 text-sm text-left hover:bg-primary/10 hover:text-primary transition-colors flex items-center gap-3 text-text/80"
                       >
-                        <font-awesome-icon icon="fa-solid fa-calendar-day" class="w-4 opacity-70" /> Tanggal Cetak
+                        <font-awesome-icon icon="fa-solid fa-calendar-day" class="w-4 opacity-70" /> {{ t('master_data.sticker.var_print_date') }}
                       </button>
 
                       <div class="h-px bg-primary/10 my-1 mx-2"></div>
@@ -755,7 +761,7 @@ const saveTemplate = async () => {
                         @click="addDynamicText"
                         class="px-4 py-2.5 text-sm text-left hover:bg-primary/10 hover:text-primary transition-colors flex items-center gap-3 text-text/80"
                       >
-                        <font-awesome-icon icon="fa-solid fa-plus" class="w-4 opacity-70" /> Custom Data
+                        <font-awesome-icon icon="fa-solid fa-plus" class="w-4 opacity-70" /> {{ t('master_data.sticker.var_custom_data') }}
                       </button>
                     </div>
                   </transition>
@@ -763,7 +769,7 @@ const saveTemplate = async () => {
                 <button
                   @click="openMediaPicker"
                   class="p-3 bg-background border border-secondary rounded-xl hover:border-primary/40 hover:text-primary hover:bg-primary/5 transition-all shadow-sm group w-12 h-12 flex items-center justify-center"
-                  title="Pilih Gambar"
+                  :title="t('master_data.sticker.select_image')"
                 >
                   <font-awesome-icon icon="fa-solid fa-image" class="text-lg text-text/50 group-hover:text-primary" />
                 </button>
@@ -771,28 +777,28 @@ const saveTemplate = async () => {
                 <button
                   @click="addRectangle"
                   class="p-3 bg-background border border-secondary rounded-xl hover:border-primary/40 hover:text-primary hover:bg-primary/5 transition-all shadow-sm group w-12 h-12 flex items-center justify-center"
-                  title="Kotak"
+                  :title="t('master_data.sticker.layer_rect')"
                 >
                   <font-awesome-icon icon="fa-solid fa-square" class="text-lg text-text/50 group-hover:text-primary" />
                 </button>
                 <button
                   @click="addCircle"
                   class="p-3 bg-background border border-secondary rounded-xl hover:border-primary/40 hover:text-primary hover:bg-primary/5 transition-all shadow-sm group w-12 h-12 flex items-center justify-center"
-                  title="Bulat"
+                  :title="t('master_data.sticker.shape_circle')"
                 >
                   <font-awesome-icon icon="fa-solid fa-circle" class="text-lg text-text/50 group-hover:text-primary" />
                 </button>
                 <button
                   @click="addTriangle"
                   class="p-3 bg-background border border-secondary rounded-xl hover:border-primary/40 hover:text-primary hover:bg-primary/5 transition-all shadow-sm group w-12 h-12 flex items-center justify-center"
-                  title="Segitiga"
+                  :title="t('master_data.sticker.layer_triangle')"
                 >
                   <font-awesome-icon icon="fa-solid fa-caret-up" class="text-[26px] mb-[-4px] text-text/50 group-hover:text-primary" />
                 </button>
                 <button
                   @click="addLine"
                   class="p-3 bg-background border border-secondary rounded-xl hover:border-primary/40 hover:text-primary hover:bg-primary/5 transition-all shadow-sm group w-12 h-12 flex items-center justify-center"
-                  title="Garis"
+                  :title="t('master_data.sticker.layer_line')"
                 >
                   <font-awesome-icon icon="fa-solid fa-minus" class="text-lg text-text/50 group-hover:text-primary" />
                 </button>
@@ -802,7 +808,7 @@ const saveTemplate = async () => {
                 <button
                   @click="openBarcodeModal"
                   class="p-3 bg-background border border-secondary rounded-xl hover:border-primary/40 hover:text-primary hover:bg-primary/5 transition-all shadow-sm group w-12 h-12 flex items-center justify-center"
-                  title="Barcode / QR Code"
+                  :title="t('master_data.sticker.tool_barcode_qr')"
                 >
                   <font-awesome-icon icon="fa-solid fa-qrcode" class="text-lg text-text/50 group-hover:text-primary" />
                 </button>
@@ -813,7 +819,7 @@ const saveTemplate = async () => {
                   :disabled="historyIndex <= 0"
                   class="p-3 bg-background border border-secondary rounded-xl transition-all shadow-sm group w-12 h-12 flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
                   :class="historyIndex > 0 ? 'hover:border-primary/40 hover:text-primary hover:bg-primary/5' : ''"
-                  title="Undo (Ctrl+Z)"
+                  :title="t('master_data.sticker.tool_undo')"
                 >
                   <font-awesome-icon
                     icon="fa-solid fa-rotate-left"
@@ -830,7 +836,7 @@ const saveTemplate = async () => {
                       ? 'hover:border-primary/40 hover:text-primary hover:bg-primary/5'
                       : ''
                   "
-                  title="Redo (Ctrl+Y)"
+                  :title="t('master_data.sticker.tool_redo')"
                 >
                   <font-awesome-icon
                     icon="fa-solid fa-rotate-right"
@@ -849,13 +855,13 @@ const saveTemplate = async () => {
                 class="p-4 border-b border-primary/10 sticky top-0 bg-secondary/90 backdrop-blur-sm z-10 flex items-center justify-between"
               >
                 <h4 class="text-xs font-bold text-text/50 uppercase tracking-widest flex items-center gap-2">
-                  <font-awesome-icon icon="fa-solid fa-layer-group" /> Daftar Layer
+                  <font-awesome-icon icon="fa-solid fa-layer-group" /> {{ t('master_data.sticker.layer_list') }}
                 </h4>
               </div>
 
               <div class="flex-1 min-h-0 p-2 flex flex-col gap-1 overflow-y-auto custom-scrollbar">
                 <div v-if="canvasLayers.length === 0" class="text-center text-text/40 text-xs py-8">
-                  Belum ada elemen
+                  {{ t('master_data.sticker.empty_layers') }}
                 </div>
                 <div
                   v-for="(layer, index) in canvasLayers"
@@ -885,7 +891,7 @@ const saveTemplate = async () => {
                           ? 'text-text/30 bg-secondary hover:text-text/50'
                           : 'text-primary/70 hover:text-primary'
                       "
-                      :title="layer.isVisible ? 'Sembunyikan' : 'Tampilkan'"
+                      :title="layer.isVisible ? t('master_data.sticker.hide_layer') : t('master_data.sticker.show_layer')"
                     >
                       <font-awesome-icon
                         :icon="layer.isVisible ? 'fa-solid fa-eye' : 'fa-solid fa-eye-slash'"
@@ -894,7 +900,7 @@ const saveTemplate = async () => {
                     </button>
                     <div
                       class="flex items-center gap-1 cursor-grab hover:text-primary text-text/30 shrink-0"
-                      title="Geser (Drag)"
+                      :title="t('master_data.sticker.drag_handle')"
                     >
                       <font-awesome-icon icon="fa-solid fa-grip-vertical" class="text-[10px]" />
                     </div>
@@ -943,7 +949,7 @@ const saveTemplate = async () => {
                       @click.stop
                       ref="editingInput"
                       class="w-full text-[11px] font-semibold bg-background border border-primary px-1 py-0.5 rounded outline-none text-text flex-1"
-                      placeholder="Nama Layer"
+                      :placeholder="t('master_data.sticker.layer_name_placeholder')"
                       autofocus
                     />
                     <span
@@ -951,7 +957,7 @@ const saveTemplate = async () => {
                       @dblclick.stop="startEditingLayer(layer)"
                       class="text-[11px] font-semibold truncate select-none flex-1"
                       :class="layer.isActive ? 'text-primary' : 'text-text/80'"
-                      title="Klik Ganda untuk Ubah Nama"
+                      :title="t('master_data.sticker.layer_rename_hint')"
                     >
                       {{ layer.text }}
                     </span>
@@ -967,7 +973,7 @@ const saveTemplate = async () => {
                           ? 'text-primary bg-primary/10 hover:bg-primary/20'
                           : 'text-text/30 hover:text-primary hover:bg-primary/5'
                       "
-                      :title="layer.isLocked ? 'Buka Kunci' : 'Kunci Layer'"
+                      :title="layer.isLocked ? t('master_data.sticker.unlock_layer') : t('master_data.sticker.lock_layer')"
                     >
                       <font-awesome-icon
                         :icon="layer.isLocked ? 'fa-solid fa-lock' : 'fa-solid fa-unlock'"
@@ -1023,7 +1029,7 @@ const saveTemplate = async () => {
                     @click="groupSelected"
                     :disabled="!activeObject || activeObject.type !== 'activeselection'"
                     class="w-6 h-6 rounded flex items-center justify-center text-text/50 hover:bg-primary/10 hover:text-primary disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-                    title="Grup Objek (Ctrl+G)"
+                    :title="t('master_data.sticker.group_objects')"
                   >
                     <font-awesome-icon icon="fa-solid fa-object-group" class="text-[10px]" />
                   </button>
@@ -1031,7 +1037,7 @@ const saveTemplate = async () => {
                     @click="ungroupSelected"
                     :disabled="!activeObject || activeObject.type !== 'group'"
                     class="w-6 h-6 rounded flex items-center justify-center text-text/50 hover:bg-primary/10 hover:text-primary disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-                    title="Pisahkan Grup (Ctrl+Shift+G)"
+                    :title="t('master_data.sticker.ungroup_objects')"
                   >
                     <font-awesome-icon icon="fa-solid fa-object-ungroup" class="text-[10px]" />
                   </button>
@@ -1039,7 +1045,7 @@ const saveTemplate = async () => {
                     @click="duplicateSelected"
                     :disabled="!activeObject"
                     class="w-6 h-6 rounded flex items-center justify-center text-text/50 hover:bg-primary/10 hover:text-primary disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-                    title="Duplikat Layer Terpilih"
+                    :title="t('master_data.sticker.duplicate_layer')"
                   >
                     <font-awesome-icon icon="fa-solid fa-copy" class="text-[10px]" />
                   </button>
@@ -1047,7 +1053,7 @@ const saveTemplate = async () => {
                     @click="deleteSelected"
                     :disabled="!activeObject"
                     class="w-6 h-6 rounded flex items-center justify-center text-text/50 hover:bg-danger/10 hover:text-danger disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-                    title="Hapus Layer Terpilih"
+                    :title="t('master_data.sticker.delete_layer')"
                   >
                     <font-awesome-icon icon="fa-solid fa-trash" class="text-[10px]" />
                   </button>
@@ -1059,16 +1065,21 @@ const saveTemplate = async () => {
                 <h4
                   class="text-[10px] font-bold text-text/50 uppercase tracking-widest mb-2 flex items-center justify-between"
                 >
-                  <span class="flex items-center gap-2"><font-awesome-icon icon="fa-solid fa-map" /> Navigator</span>
+                  <span class="flex items-center gap-2"
+                    ><font-awesome-icon icon="fa-solid fa-map" /> {{ t('master_data.sticker.navigator_title') }}</span
+                  >
                   <div class="flex items-center gap-2">
                     <button
                       @click="centerCanvas"
                       class="text-primary hover:bg-primary/10 w-5 h-5 rounded flex items-center justify-center transition-colors"
-                      title="Pusatkan Kanvas"
+                      :title="t('master_data.sticker.center_canvas')"
                     >
                       <font-awesome-icon icon="fa-solid fa-compress" />
                     </button>
-                    <span class="text-primary font-mono bg-primary/10 px-2 py-0.5 rounded" title="Zoom">
+                    <span
+                      class="text-primary font-mono bg-primary/10 px-2 py-0.5 rounded"
+                      :title="t('master_data.sticker.zoom_label')"
+                    >
                       {{ Math.round(canvasZoom * 100) }}%
                     </span>
                   </div>
@@ -1095,7 +1106,7 @@ const saveTemplate = async () => {
                   </div>
                 </div>
                 <p class="text-[9px] text-text/40 text-center mt-2 italic font-medium">
-                  <span class="font-bold">Alt + Drag</span> untuk menggeser kanvas
+                  <span class="font-bold">Alt + Drag</span> {{ t('master_data.sticker.pan_hint') }}
                 </p>
               </div>
             </div>
@@ -1110,13 +1121,13 @@ const saveTemplate = async () => {
               class="flex flex-wrap items-center gap-2 mr-auto bg-secondary/50 px-3 py-1.5 rounded-xl border border-primary/10"
             >
               <span class="text-[10px] font-bold text-text/50 uppercase tracking-widest whitespace-nowrap">
-                <font-awesome-icon icon="fa-solid fa-expand" /> Kanvas
+                <font-awesome-icon icon="fa-solid fa-expand" /> {{ t('master_data.sticker.canvas_label') }}
               </span>
               <select
                 v-model="selectedPaperSize"
                 class="bg-background border border-primary/20 rounded-md px-2 py-1 text-xs font-bold text-text focus:outline-none focus:border-primary transition-colors min-w-[120px]"
               >
-                <option :value="null">Kustom (mm)</option>
+                <option :value="null">{{ t('master_data.sticker.custom_mm') }}</option>
                 <option v-for="ps in paperSizes" :key="ps.id" :value="ps">
                   {{ ps.name }}
                 </option>
@@ -1129,7 +1140,7 @@ const saveTemplate = async () => {
                   type="number"
                   min="10"
                   class="w-14 bg-background border border-primary/20 rounded-md px-2 py-1 text-sm font-bold text-text focus:outline-none focus:border-primary text-center"
-                  title="Lebar"
+                  :title="t('common.label.width')"
                 />
                 <span class="text-text/50 text-xs font-bold">x</span>
                 <input
@@ -1138,7 +1149,7 @@ const saveTemplate = async () => {
                   type="number"
                   min="10"
                   class="w-14 bg-background border border-primary/20 rounded-md px-2 py-1 text-sm font-bold text-text focus:outline-none focus:border-primary text-center"
-                  title="Tinggi"
+                  :title="t('common.label.height')"
                 />
               </template>
               <template v-else>
@@ -1154,7 +1165,7 @@ const saveTemplate = async () => {
               <input
                 v-model="templateName"
                 type="text"
-                placeholder="Beri nama template ini..."
+                :placeholder="t('master_data.sticker.template_name_placeholder')"
                 class="w-full bg-secondary border border-primary/20 rounded-xl px-4 py-2.5 text-sm font-bold text-text focus:outline-none focus:border-primary shadow-inner"
               />
             </div>
@@ -1203,7 +1214,7 @@ const saveTemplate = async () => {
         >
           <div class="px-6 py-4 border-b border-primary/10 flex justify-between items-center bg-secondary/30">
             <h3 class="text-lg font-black text-text flex items-center gap-2">
-              <font-awesome-icon icon="fa-solid fa-qrcode" class="text-primary" /> Buat Barcode / QR
+              <font-awesome-icon icon="fa-solid fa-qrcode" class="text-primary" /> {{ t('master_data.sticker.barcode_modal_title') }}
             </h3>
             <button
               @click="closeBarcodeModal"
@@ -1214,7 +1225,7 @@ const saveTemplate = async () => {
           </div>
           <div class="p-6 space-y-4">
             <div>
-              <label class="block text-sm font-bold text-text/70 mb-2">Tipe Kode</label>
+              <label class="block text-sm font-bold text-text/70 mb-2">{{ t('master_data.sticker.barcode_code_type') }}</label>
               <div class="grid grid-cols-2 gap-3">
                 <button
                   @click="barcodeConfig.type = 'barcode'"
@@ -1226,7 +1237,7 @@ const saveTemplate = async () => {
                   "
                 >
                   <font-awesome-icon icon="fa-solid fa-barcode" class="text-2xl" />
-                  <span class="text-xs font-bold">Barcode (Code 128)</span>
+                  <span class="text-xs font-bold">{{ t('master_data.sticker.barcode_code128') }}</span>
                 </button>
                 <button
                   @click="barcodeConfig.type = 'qrcode'"
@@ -1238,23 +1249,23 @@ const saveTemplate = async () => {
                   "
                 >
                   <font-awesome-icon icon="fa-solid fa-qrcode" class="text-2xl" />
-                  <span class="text-xs font-bold">QR Code</span>
+                  <span class="text-xs font-bold">{{ t('master_data.sticker.qr_code') }}</span>
                 </button>
               </div>
             </div>
 
             <div>
-              <label class="block text-sm font-bold text-text/70 mb-2">Nilai / Variabel Data</label>
+              <label class="block text-sm font-bold text-text/70 mb-2">{{ t('master_data.sticker.barcode_value_label') }}</label>
               <input
                 type="text"
                 v-model="barcodeConfig.value"
-                placeholder="Contoh: {{ sku }} atau 12345678"
+                :placeholder="t('master_data.sticker.barcode_value_placeholder')"
                 class="w-full bg-background border border-primary/20 rounded-xl px-4 py-2.5 text-text focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
               />
               <p class="text-xs text-text/50 mt-2">
-                Gunakan format
-                <code class="bg-secondary px-1 py-0.5 rounded text-primary" v-pre>{{ nama_variabel }}</code> untuk data
-                dinamis dari database.
+                {{ t('master_data.sticker.barcode_value_hint_prefix') }}
+                <code class="bg-secondary px-1 py-0.5 rounded text-primary" v-pre>{{ nama_variabel }}</code>
+                {{ t('master_data.sticker.barcode_value_hint_suffix') }}
               </p>
             </div>
 
@@ -1265,7 +1276,7 @@ const saveTemplate = async () => {
                   class="w-11 h-6 bg-secondary peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"
                 ></div>
               </label>
-              <span class="text-sm font-bold text-text/80">Tampilkan Teks di Bawah Barcode</span>
+              <span class="text-sm font-bold text-text/80">{{ t('master_data.sticker.barcode_show_text') }}</span>
             </div>
           </div>
           <div class="px-6 py-4 border-t border-primary/10 bg-secondary/30 flex justify-end gap-3">
@@ -1273,13 +1284,13 @@ const saveTemplate = async () => {
               @click="closeBarcodeModal"
               class="px-4 py-2 text-sm font-bold text-text/70 hover:text-text transition-colors"
             >
-              Batal
+              {{ t('common.btn.cancel') }}
             </button>
             <button
               @click="addBarcode"
               class="px-6 py-2 bg-primary text-white rounded-xl font-bold text-sm shadow-md hover:bg-primary/90 hover:shadow-lg transition-all flex items-center gap-2"
             >
-              <font-awesome-icon icon="fa-solid fa-check" /> Tambahkan ke Kanvas
+              <font-awesome-icon icon="fa-solid fa-check" /> {{ t('master_data.sticker.barcode_add_to_canvas') }}
             </button>
           </div>
         </div>

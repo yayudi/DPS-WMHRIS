@@ -24,7 +24,7 @@ const notes = defineModel('notes')
 const tabs = computed(() => [
   { label: t('wms.batch_move.tab_single_location'), value: 'TRANSFER' },
   { label: t('wms.batch_move.tab_multi_location'), value: 'DETAILED_TRANSFER' },
-  { label: t('wms.batch_move.tab_inbound'), value: 'INBOUND' }
+  { label: t('common.label.inbound'), value: 'INBOUND' }
 ])
 
 watch([fromLocation, toLocation], ([newFrom, newTo]) => {
@@ -51,7 +51,7 @@ watch([fromLocation, toLocation], ([newFrom, newTo]) => {
             <BaseSelect
               v-model="fromLocation"
               :options="myLocations"
-              :placeholder="t('wms.batch_move.select_from_location')"
+              :placeholder="t('common.label.select_origin_location')"
               label="code"
               track-by="id"
               :disabled="isLoading"
@@ -69,7 +69,7 @@ watch([fromLocation, toLocation], ([newFrom, newTo]) => {
             />
           </div>
           <div class="md:col-span-6">
-            <label class="block text-sm font-medium text-text/90 mb-2">{{ t('wms.batch_move.notes_label') }}</label>
+            <label class="block text-sm font-medium text-text/90 mb-2">{{ t('common.label.notes_reason') }}</label>
             <input
               v-model="notes"
               type="text"
@@ -93,11 +93,11 @@ watch([fromLocation, toLocation], ([newFrom, newTo]) => {
             />
           </div>
           <div class="md:col-span-6">
-            <label class="block text-sm font-medium text-text/90 mb-2">{{ t('wms.batch_move.notes_label') }}</label>
+            <label class="block text-sm font-medium text-text/90 mb-2">{{ t('common.label.notes_reason') }}</label>
             <input
               v-model="notes"
               type="text"
-              :placeholder="t('wms.batch_move.inbound_notes_placeholder')"
+              :placeholder="t('wms.batch_adj.notes_placeholder')"
               class="w-full h-[42px] px-3 py-2 border border-secondary/50 rounded-lg bg-background focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/50 transition-all shadow-sm text-sm"
             />
           </div>

@@ -3,7 +3,6 @@ import { computed, ref, onMounted, onUnmounted } from 'vue'
 import { useAuthStore } from '@/modules/auth/application/auth.store'
 import BaseSkeleton from '@/core/presentation/components/ui/BaseSkeleton.vue'
 import { productApi } from '@/modules/master_data/infrastructure/product.api'
-import { formatDate } from '@/core/utils/time'
 import { formatNumber, formatCurrency } from '@/core/utils/formatters'
 import FloatingTooltip from '@/core/presentation/components/ui/FloatingTooltip.vue'
 import { useFloating, offset, flip, shift, autoUpdate } from '@floating-ui/vue'
@@ -14,7 +13,7 @@ import { useClipboard } from '@/core/presentation/composables/useClipboard'
 import { filterLocationsByView } from '@/modules/wms/application/useWmsTransform'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 
-const { t } = useI18n()
+const { t, dt } = useI18n()
 
 const props = defineProps({
   products: { type: Array, required: true },
@@ -192,16 +191,23 @@ async function showPriceTooltip(event, product) {
     try {
       const dateStr = await productApi.fetchProductLastPriceUpdate(product.id)
       if (dateStr) {
-        priceUpdatesCache.value[product.id] = formatDate(dateStr, true, false)
+        priceUpdatesCache.value[product.id] = { status: 'ok', date: dateStr }
       } else {
-        priceUpdatesCache.value[product.id] = t('common.empty.no_data')
+        priceUpdatesCache.value[product.id] = { status: 'empty' }
       }
     } catch {
-      priceUpdatesCache.value[product.id] = t('wms.table.load_failed')
+      priceUpdatesCache.value[product.id] = { status: 'error' }
     } finally {
       isFetchingPriceUpdate.value = false
     }
   }
+}
+
+function formatCachedPriceUpdate(entry) {
+  if (!entry) return ''
+  if (entry.status === 'empty') return t('common.empty.no_data')
+  if (entry.status === 'error') return t('wms.table.load_failed')
+  return dt(entry.date) || '-'
 }
 
 function hidePriceTooltip() {
@@ -261,7 +267,7 @@ onUnmounted(() => {
           <th
             class="px-4 py-3 w-16 text-center md:sticky md:left-0 z-10 bg-background md:shadow-[4px_0_8px_-4px_rgba(0,0,0,0.05)]"
           >
-            Foto
+            {{ t('common.label.photo') }}
           </th>
           <th
             class="px-6 py-3 md:sticky md:left-16 md:border-r md:border-secondary/50 z-10 bg-background md:shadow-[4px_0_8px_-4px_rgba(0,0,0,0.05)] text-left cursor-pointer hover:text-primary transition-colors min-w-[250px] md:w-[350px]"
@@ -285,7 +291,9 @@ onUnmounted(() => {
             class="px-6 py-3 text-left md:border-r md:border-secondary/50 cursor-pointer hover:text-primary transition-colors"
             @click="handleSort('category_name')"
           >
-            <div class="flex items-center gap-2">Kategori <font-awesome-icon :icon="sortIcon('category_name')" /></div>
+            <div class="flex items-center gap-2">
+              {{ t('common.label.category') }} <font-awesome-icon :icon="sortIcon('category_name')" />
+            </div>
           </th>
           <th
             v-if="visibleColumns.has('weight')"
@@ -293,11 +301,11 @@ onUnmounted(() => {
             @click="handleSort('weight')"
           >
             <div class="flex items-center justify-end gap-2">
-              Berat <font-awesome-icon :icon="sortIcon('weight')" />
+              {{ t('common.label.weight') }} <font-awesome-icon :icon="sortIcon('weight')" />
             </div>
           </th>
           <th v-if="visibleColumns.has('dimension')" class="px-6 py-3 text-right md:border-r md:border-secondary/50">
-            <div class="flex items-center justify-end gap-2">Dimensi (L x W x H)</div>
+            <div class="flex items-center justify-end gap-2">{{ t('wms.table.dimension') }} {{ t('wms.table.dimension_format') }}</div>
           </th>
           <th
             v-if="auth.canViewPrices && visibleColumns.has('price')"
@@ -312,7 +320,7 @@ onUnmounted(() => {
             {{ t('wms.table.locations') }}
           </th>
           <th v-if="visibleColumns.has('stock')" class="px-6 py-3 text-center md:border-r md:border-secondary/50">
-            {{ t('wms.table.stock') }}
+            {{ t('common.label.stock') }}
           </th>
           <th
             class="p-3 md:sticky md:right-0 z-10 bg-background md:border-r md:border-secondary/50 md:shadow-[-4px_0_8px_-4px_rgba(0,0,0,0.05)] text-center w-[40px]"
@@ -402,7 +410,7 @@ onUnmounted(() => {
                     @click.stop="togglePackageTooltip($event, product)"
                     class="package-badge-trigger shrink-0 inline-block px-1.5 py-0.5 rounded text-[9px] font-bold bg-accent/10 text-accent border border-accent/20 tracking-wide cursor-pointer hover:bg-accent/20 transition-colors"
                   >
-                    {{ t('wms.type.package') }}
+                    {{ t('common.label.package') }}
                   </span>
                 </div>
                 <!-- SKU Mobile Compact -->
@@ -447,7 +455,9 @@ onUnmounted(() => {
             class="md:table-cell flex justify-between items-center px-4 py-2 md:px-3 md:py-2 whitespace-nowrap border-b border-secondary/10 md:border-secondary/80"
             :class="{ 'hidden md:flex': mobileLayout === 'compact' }"
           >
-            <span class="md:hidden text-[10px] font-bold text-text/50 uppercase tracking-wide">Kategori</span>
+            <span class="md:hidden text-[10px] font-bold text-text/50 uppercase tracking-wide">{{
+              t('common.label.category')
+            }}</span>
             <span class="text-xs text-text/60 font-medium">{{ product.category_name || '-' }}</span>
           </td>
 
@@ -457,7 +467,9 @@ onUnmounted(() => {
             class="md:table-cell flex justify-between items-center px-4 py-2 md:px-3 md:py-2 text-right whitespace-nowrap text-xs text-text/70 font-mono border-b border-secondary/10 md:border-secondary/80"
             :class="{ 'hidden md:flex': mobileLayout === 'compact' }"
           >
-            <span class="md:hidden text-[10px] font-bold text-text/50 uppercase tracking-wide">Berat</span>
+            <span class="md:hidden text-[10px] font-bold text-text/50 uppercase tracking-wide">{{
+              t('common.label.weight')
+            }}</span>
             <span>{{ formatNumber(getDisplayWeight(product)) }} gr</span>
           </td>
 
@@ -467,7 +479,9 @@ onUnmounted(() => {
             class="md:table-cell flex justify-between items-center px-4 py-2 md:px-3 md:py-2 text-right whitespace-nowrap text-xs text-text/70 font-mono border-b border-secondary/10 md:border-secondary/80"
             :class="{ 'hidden md:flex': mobileLayout === 'compact' }"
           >
-            <span class="md:hidden text-[10px] font-bold text-text/50 uppercase tracking-wide">Dimensi</span>
+            <span class="md:hidden text-[10px] font-bold text-text/50 uppercase tracking-wide">{{
+              t('wms.table.dimension')
+            }}</span>
             <span>{{ product.length || 0 }} x {{ product.width || 0 }} x {{ product.height || 0 }} cm</span>
           </td>
 
@@ -596,7 +610,7 @@ onUnmounted(() => {
               {{ getCurrentStock(product) || 0 }}
               <!-- Virtual Stock Info -->
               <span v-if="product.is_package" class="text-[10px] text-text/50 font-normal ml-1">
-                (Virtual: {{ getVirtualStock(product) }}
+                ({{ t('wms.table.virtual_stock_badge', { count: getVirtualStock(product) }) }}
                 <span class="text-[9px] cursor-help" :title="t('wms.table.virtual_stock_hint')">[V]</span>)
               </span>
             </span>
@@ -642,7 +656,7 @@ onUnmounted(() => {
               <span class="font-mono">{{ loc.location_code }}</span>
             </span>
             <div class="flex items-center gap-1">
-              <span class="text-[10px] text-text/50 font-medium">{{ t('wms.table.stock') }}:</span>
+              <span class="text-[10px] text-text/50 font-medium">{{ t('common.label.stock') }}:</span>
               <span
                 class="font-mono font-bold px-1.5 py-0.5 rounded text-[11px]"
                 :class="loc.quantity < 0 ? 'bg-accent/15 text-accent' : 'bg-primary/10 text-primary'"
@@ -669,7 +683,7 @@ onUnmounted(() => {
                 v-if="s.is_primary"
                 class="shrink-0 text-[9px] font-bold px-1 py-0.5 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30"
               >
-                {{ t('wms.location.primary') }}
+                {{ t('common.label.primary') }}
               </span>
               <span v-else class="shrink-0 text-[9px] font-semibold px-1 py-0.5 rounded bg-secondary/30 text-text/50">
                 {{ t('wms.location.buffer') }}
@@ -713,7 +727,7 @@ onUnmounted(() => {
       class="package-tooltip-teleported"
       :show="isPackageTooltipVisible"
       :reference-el="packageTargetRef"
-      :title="t('wms.table.package_components')"
+      :title="t('wms.product_form.components_title')"
       :loading="isLoadingComponents"
       interactive
     >
@@ -749,11 +763,11 @@ onUnmounted(() => {
       :title="t('wms.table.price_with_vat')"
     >
       <div class="flex justify-between gap-4 min-w-[120px]">
-        <span class="text-text/70">DPP:</span>
+        <span class="text-text/70">{{ t('wms.table.dpp_label') }}</span>
         <span class="font-mono">{{ formatCurrency(activeProduct.price) }}</span>
       </div>
       <div class="flex justify-between gap-4 font-bold text-primary mt-1 pt-1 border-t border-secondary/20">
-        <span>Final (11%):</span>
+        <span>{{ t('wms.table.final_vat_label') }}</span>
         <span class="font-mono">{{ formatCurrency(activeProduct.price * (1 + PPN_RATE)) }}</span>
       </div>
 
@@ -762,7 +776,8 @@ onUnmounted(() => {
           <font-awesome-icon icon="fa-solid fa-spinner" spin /> {{ t('common.status.loading') }}
         </span>
         <span v-else class="text-center">
-          {{ t('common.label.updated_at') }}: <span class="font-bold">{{ priceUpdatesCache[activeProduct.id] }}</span>
+          {{ t('common.label.updated_at') }}:
+          <span class="font-bold">{{ formatCachedPriceUpdate(priceUpdatesCache[activeProduct.id]) }}</span>
         </span>
       </div>
     </FloatingTooltip>
@@ -805,7 +820,7 @@ onUnmounted(() => {
             @click="handleMenuAction('openSticker')"
             class="w-full text-left px-4 py-2.5 hover:bg-primary/10 hover:text-primary flex items-center gap-3 transition-colors"
           >
-            <font-awesome-icon icon="fa-solid fa-print" class="w-4 text-center" /> {{ t('wms.action.print_sticker') }}
+            <font-awesome-icon icon="fa-solid fa-print" class="w-4 text-center" /> {{ t('common.btn.print_sticker') }}
           </button>
 
           <div class="h-px bg-primary/10 my-1"></div>

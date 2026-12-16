@@ -11,37 +11,37 @@ export const masterDataRoutes: RouteRecordRaw[] = [
         path: 'products',
         name: 'ProductManagement',
         component: () => import('./views/ProductManagement.vue'),
-        meta: { requiresPermission: 'product.manage' }
+        meta: { requiresPermission: 'product.manage', titleKey: 'nav.products' }
       },
       {
         path: 'packages',
         name: 'PackageManagement',
         component: () => import('./views/PackageManagement.vue'),
-        meta: { requiresPermission: 'product.manage' }
+        meta: { requiresPermission: 'product.manage', titleKey: 'nav.packages' }
       },
       {
         path: 'categories',
         name: 'CategoryManagement',
         component: () => import('./views/CategoryManagement.vue'),
-        meta: { requiresPermission: 'manage-categories' }
+        meta: { requiresPermission: 'manage-categories', titleKey: 'nav.categories' }
       },
       {
         path: 'locations',
         name: 'LocationManagement',
         component: () => import('./views/LocationManagement.vue'),
-        meta: { requiresPermission: 'location.manage' }
+        meta: { requiresPermission: 'location.manage', titleKey: 'nav.locations' }
       },
       {
         path: 'sales-channels',
         name: 'SalesChannelManagement',
         component: () => import('./views/SalesChannelManagement.vue'),
-        meta: { requiresPermission: 'sales_channel.manage' }
+        meta: { requiresPermission: 'sales_channel.manage', titleKey: 'nav.sales_channels' }
       },
       {
         path: 'media',
         name: 'MediaManagement',
         component: () => import('./views/MediaManagement.vue'),
-        meta: { requiresPermission: 'product_image.view' }
+        meta: { requiresPermission: 'product_image.view', titleKey: 'nav.media' }
       }
     ]
   }

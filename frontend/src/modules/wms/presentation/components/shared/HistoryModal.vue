@@ -6,12 +6,11 @@ import { stockApi } from '@/modules/wms/infrastructure/stock.api'
 import { useMasterDataStore } from '@/modules/master_data/application/masterData.store'
 import { useMobile } from '@/core/presentation/composables/useMobile'
 import { useI18n } from '@/core/presentation/composables/useI18n'
-import { formatDate } from '@/core/utils/formatters'
 import { usePagination } from '@/core/presentation/composables/usePagination'
 import DateRangeFilter from '@/core/presentation/components/ui/DateRangeFilter.vue'
 
 const { isMobile } = useMobile()
-const { t } = useI18n()
+const { t, dt } = useI18n()
 
 const props = defineProps({
   show: Boolean,
@@ -51,9 +50,9 @@ onMounted(async () => {
 })
 
 const movementTypes = computed(() => [
-  { label: t('wms.history.type_all'), value: 'all' },
-  { label: t('wms.history.type_inbound'), value: 'INBOUND' },
-  { label: t('wms.history.type_transfer'), value: 'TRANSFER' },
+  { label: t('common.filter.all_types'), value: 'all' },
+  { label: t('common.label.inbound'), value: 'INBOUND' },
+  { label: t('common.label.transfer'), value: 'TRANSFER' },
   { label: t('wms.history.type_transfer_multi'), value: 'TRANSFER_MULTI' },
   { label: t('wms.history.type_adjustment'), value: 'ADJUSTMENT' },
   { label: t('wms.history.type_opname'), value: 'OPNAME' },
@@ -134,7 +133,7 @@ watch(
       <input
         type="text"
         v-model="userFilter"
-        :placeholder="t('wms.history.search_user_placeholder')"
+        :placeholder="t('common.placeholder.search_user')"
         class="w-full bg-background border border-secondary rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-shadow"
       />
       <DateRangeFilter
@@ -152,9 +151,9 @@ watch(
         <thead class="bg-secondary/10 text-xs uppercase text-text/70" :class="isMobile ? 'hidden' : ''">
           <tr>
             <th class="p-2 text-left">{{ t('common.label.date') }}</th>
-            <th class="p-2 text-left">{{ t('wms.history.th_type') }}</th>
+            <th class="p-2 text-left">{{ t('common.label.type') }}</th>
             <th class="p-2 text-center">{{ t('common.label.qty') }}</th>
-            <th class="p-2 text-left">{{ t('wms.history.th_from') }}</th>
+            <th class="p-2 text-left">{{ t('common.time.from') }}</th>
             <th class="p-2 text-left">{{ t('wms.history.th_to') }}</th>
             <th class="p-2 text-left">{{ t('wms.history.th_by') }}</th>
             <th class="p-2 text-left">{{ t('common.label.notes') }}</th>
@@ -179,10 +178,10 @@ watch(
               "
             >
               <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">{{ t('common.label.date') }}</span>
-              <span>{{ formatDate(item.created_at) }}</span>
+              <span>{{ dt(item.created_at) || '-' }}</span>
             </td>
             <td :class="isMobile ? 'flex justify-between items-center py-1.5 border-b border-secondary/10' : 'p-2'">
-              <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">{{ t('wms.history.th_type') }}</span>
+              <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">{{ t('common.label.type') }}</span>
               <span>{{ item.movement_type }}</span>
             </td>
             <td
@@ -200,7 +199,7 @@ watch(
                 isMobile ? 'flex justify-between items-center py-1.5 border-b border-secondary/10' : 'p-2 font-mono'
               "
             >
-              <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">{{ t('wms.history.th_from') }}</span>
+              <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">{{ t('common.time.from') }}</span>
               <span class="font-mono">{{ item.from_location || '-' }}</span>
             </td>
             <td

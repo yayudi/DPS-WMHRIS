@@ -1,8 +1,17 @@
 import { z } from 'zod'
 
-export const loginSchema = z.object({
-  username: z.string().min(1, 'Username wajib diisi').min(3, 'Username minimal 3 karakter'),
-  password: z.string().min(1, 'Password wajib diisi').min(4, 'Password minimal 4 karakter')
-})
+export type ValidationTranslator = (key: string) => string
 
-export type LoginDTO = z.infer<typeof loginSchema>
+export const createLoginSchema = (t: ValidationTranslator) =>
+  z.object({
+    username: z
+      .string()
+      .min(1, t('auth.validation.username_required'))
+      .min(3, t('auth.validation.username_min')),
+    password: z
+      .string()
+      .min(1, t('auth.validation.password_required'))
+      .min(4, t('auth.validation.password_min'))
+  })
+
+export type LoginDTO = z.infer<ReturnType<typeof createLoginSchema>>

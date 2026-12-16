@@ -3,8 +3,9 @@ import { ref, onMounted, onBeforeUnmount, watch, computed, shallowRef } from 'vu
 import { useLocalStorage } from '@vueuse/core'
 import { productApi } from '@/modules/master_data/infrastructure/product.api'
 import { useToast } from '@/core/presentation/composables/useToast'
+import { isCueOpen } from '@/core/presentation/composables/useCue'
 import { useI18n } from '@/core/presentation/composables/useI18n'
-import { wmsBulkSchema } from '@/modules/wms/domain/wms.validator'
+import { createWmsBulkSchema } from '@/modules/wms/domain/wms.validator'
 import jspreadsheet from 'jspreadsheet-ce'
 import 'jspreadsheet-ce/dist/jspreadsheet.css'
 import 'jsuites/dist/jsuites.css'
@@ -18,6 +19,7 @@ const props = defineProps({
 const emit = defineEmits(['submit'])
 const { toast } = useToast()
 const { t } = useI18n()
+const wmsBulkSchema = computed(() => createWmsBulkSchema(t))
 
 const spreadsheetEl = ref(null)
 const jexcelInstance = shallowRef(null)
@@ -58,7 +60,7 @@ const getColumns = () => {
   if (showTo.value) {
     columns.push({ type: 'dropdown', title: t('common.label.to_location'), width: 150, source: locationCodes.value, autocomplete: true })
   }
-  if (showStock.value) columns.push({ type: 'text', title: t('wms.spreadsheet.th_stock'), width: 80, readOnly: true })
+  if (showStock.value) columns.push({ type: 'text', title: t('common.label.stock'), width: 80, readOnly: true })
 
   columns.push({ type: 'numeric', title: t('common.label.quantity'), width: 80, mask: '#.##0' })
   columns.push({ type: 'text', title: t('common.label.notes'), width: 300 })
@@ -139,6 +141,7 @@ async function initSpreadsheet() {
 
     // Intercept Enter key at the DOCUMENT level to ensure we run before Jspreadsheet
     const enterInterceptor = function (e) {
+      if (isCueOpen()) return
       if (e.key === 'Enter') {
         const activeEl = document.activeElement
 
@@ -404,14 +407,14 @@ function handleSubmit() {
   }
 
   // Zod Validation (Bulk Array)
-  const validationResult = wmsBulkSchema.safeParse(validRows)
+  const validationResult = wmsBulkSchema.value.safeParse(validRows)
   if (!validationResult.success) {
-    const zodErrors = validationResult.error.errors
+    const zodErrors = validationResult.error.issues
 
     const firstError = zodErrors[0]
     if (firstError.path.length > 0) {
       const rowIndex = firstError.path[0]
-      const field = firstError.path[1] || 'Baris'
+      const field = firstError.path[1] || t('common.label.row')
       toast(t('wms.spreadsheet.row_error', { row: Number(rowIndex) + 1, field, message: firstError.message }), 'error')
     } else {
       toast(t('wms.spreadsheet.validation_failed', { message: firstError.message }), 'error')

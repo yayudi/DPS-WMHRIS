@@ -56,7 +56,7 @@ onMounted(() => {
         @click="loadKpiData"
         class="px-4 py-2 rounded-lg bg-primary text-background text-sm font-semibold hover:bg-primary/90 transition-colors"
       >
-        {{ t('analytics.overview.refresh') }}
+        {{ t('common.btn.refresh') }}
       </button>
     </div>
 

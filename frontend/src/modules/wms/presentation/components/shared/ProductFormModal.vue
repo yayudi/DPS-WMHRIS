@@ -11,9 +11,10 @@ import BaseSelect from '@/core/presentation/components/ui/BaseSelect.vue'
 import ProductHistoryList from '@/modules/master_data/presentation/components/products/ProductHistoryList.vue'
 import SegmentedControl from '@/core/presentation/components/ui/SegmentedControl.vue'
 import { useMasterDataStore } from '@/modules/master_data/application/masterData.store'
-import { productSchema } from '@/modules/master_data/domain/product.validator'
+import { createProductSchema } from '@/modules/master_data/domain/product.validator'
 
 const { t } = useI18n()
+const productSchema = computed(() => createProductSchema(t))
 
 const packageTypeOptions = computed(() => [
   { label: t('wms.product_form.type_single'), value: false, icon: 'fa-solid fa-box' },
@@ -343,14 +344,14 @@ function removeComponent(index) {
 async function handleSubmit() {
   // Validasi Paket
   if (form.value.is_package && components.value.length === 0) {
-    toast('Produk paket harus memiliki minimal 1 komponen.', 'error')
+    toast(t('wms.product_form.err_package_min_component'), 'error')
     return
   }
 
   // Zod Validation
-  const result = productSchema.safeParse(form.value)
+  const result = productSchema.value.safeParse(form.value)
   if (!result.success) {
-    const errorMessages = result.error.errors.map(e => e.message).join('\n')
+    const errorMessages = result.error.issues.map(e => e.message).join('\n')
     toast(errorMessages, 'warning')
     return
   }
@@ -423,7 +424,7 @@ watch(Alt_S, pressed => {
           ? t('wms.product_form.create_title')
           : mode === 'duplicate'
             ? t('wms.product_form.duplicate_title')
-            : t('wms.product_form.edit_title')
+            : t('wms.action.edit_product')
       }}
     </template>
 
@@ -431,7 +432,7 @@ watch(Alt_S, pressed => {
       <!-- Loading State saat fetch detail edit -->
       <div v-if="fetchLoading" class="text-center py-10">
         <font-awesome-icon icon="fa-solid fa-spinner" class="animate-spin text-3xl text-primary" />
-        <p class="text-sm text-text/50 mt-2">{{ t('wms.product_form.loading_detail') }}</p>
+        <p class="text-sm text-text/50 mt-2">{{ t('analytics.capacity.loading_details') }}</p>
       </div>
 
       <template v-else>
@@ -563,7 +564,7 @@ watch(Alt_S, pressed => {
           </div>
           <!-- Panjang -->
           <div>
-            <label class="block text-xs font-bold text-text/60 mb-1">{{ t('wms.product_form.length_label') }}</label>
+            <label class="block text-xs font-bold text-text/60 mb-1">{{ t('master_data.batch_edit.col_length') }}</label>
             <div class="relative">
               <input
                 v-model.number="form.length"
@@ -576,7 +577,7 @@ watch(Alt_S, pressed => {
           </div>
           <!-- Lebar -->
           <div>
-            <label class="block text-xs font-bold text-text/60 mb-1">{{ t('wms.product_form.width_label') }}</label>
+            <label class="block text-xs font-bold text-text/60 mb-1">{{ t('master_data.batch_edit.col_width') }}</label>
             <div class="relative">
               <input
                 v-model.number="form.width"
@@ -589,7 +590,7 @@ watch(Alt_S, pressed => {
           </div>
           <!-- Tinggi -->
           <div>
-            <label class="block text-xs font-bold text-text/60 mb-1">{{ t('wms.product_form.height_label') }}</label>
+            <label class="block text-xs font-bold text-text/60 mb-1">{{ t('master_data.batch_edit.col_height') }}</label>
             <div class="relative">
               <input
                 v-model.number="form.height"
@@ -604,7 +605,7 @@ watch(Alt_S, pressed => {
 
         <!-- Tipe Produk (Tunggal / Paket) -->
         <div class="pt-2 border-t border-secondary/10">
-          <label class="block text-xs font-bold text-text/60 mb-2">{{ t('wms.product_form.type_label') }}</label>
+          <label class="block text-xs font-bold text-text/60 mb-2">{{ t('wms.control.product_type') }}</label>
           <SegmentedControl v-model="form.is_package" :options="packageTypeOptions" />
           <p v-if="form.is_package" class="text-xs text-text/50 mt-2">
             <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary mr-1" />
@@ -632,7 +633,7 @@ watch(Alt_S, pressed => {
                 v-model="componentSearch"
                 @input="handleSearch"
                 type="text"
-                :placeholder="t('wms.product_form.search_components_placeholder')"
+                :placeholder="t('analytics.timeline.search_product_placeholder')"
                 class="w-full pl-9 pr-4 py-2 bg-background border border-secondary/30 rounded-lg text-sm focus:outline-none focus:border-primary text-text"
               />
               <font-awesome-icon

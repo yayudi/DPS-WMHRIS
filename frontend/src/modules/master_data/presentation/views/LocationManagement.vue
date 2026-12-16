@@ -486,7 +486,7 @@ watch(Slash, pressed => {
     :x="contextMenu.x"
     :y="contextMenu.y"
     :options="[
-      { label: t('master_data.location.context_edit'), action: 'edit', icon: 'fa-solid fa-pen-to-square' },
+      { label: t('common.btn.full_edit'), action: 'edit', icon: 'fa-solid fa-pen-to-square' },
       { label: t('master_data.location.context_delete'), action: 'delete', icon: 'fa-solid fa-trash', danger: true }
     ]"
     @close="contextMenu.visible = false"
@@ -510,7 +510,7 @@ watch(Slash, pressed => {
             type="text"
             required
             class="w-full input-field"
-            placeholder="e.g., A19-1"
+            :placeholder="t('master_data.location.placeholder_code')"
           />
         </div>
         <div>
@@ -551,7 +551,7 @@ watch(Slash, pressed => {
             v-model.number="selectedLocation.floor"
             type="number"
             class="w-full input-field"
-            placeholder="e.g., 1"
+            :placeholder="t('master_data.location.placeholder_floor')"
           />
         </div>
         <div>
@@ -560,7 +560,7 @@ watch(Slash, pressed => {
             v-model="selectedLocation.name"
             type="text"
             class="w-full input-field"
-            placeholder="e.g., Gudang A19 Lantai 1"
+            :placeholder="t('master_data.location.placeholder_name')"
           />
         </div>
         <div class="flex items-center gap-2 pt-2 border-t border-secondary/20">
