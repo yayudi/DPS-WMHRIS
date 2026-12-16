@@ -20,6 +20,10 @@ jobs:
         working-directory: ./backend
         run: go test ./internal/...
 
+      - name: Audit Localization SSoT & Key Parity
+        working-directory: ./backend
+        run: go run scripts/seed_localization.go -check
+
       - name: Determine Environment
         id: env_check
         run: |

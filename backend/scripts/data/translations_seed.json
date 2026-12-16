@@ -161,14 +161,6 @@
   },
   {
     "module": "analytics",
-    "key": "attendance.total_overtime_label",
-    "translations": {
-      "en-US": "Total Overtime",
-      "id-ID": "Total Lembur"
-    }
-  },
-  {
-    "module": "analytics",
     "key": "attendance.total_present",
     "translations": {
       "en-US": "Total Present",
@@ -179,16 +171,8 @@
     "module": "analytics",
     "key": "attendance.users_late",
     "translations": {
-      "en-US": "{count} Late Users",
+      "en-US": "{count} Late User | {count} Late Users",
       "id-ID": "{count} User Terlambat"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "capacity.all_categories",
-    "translations": {
-      "en-US": "All Categories",
-      "id-ID": "Semua Kategori"
     }
   },
   {
@@ -211,16 +195,16 @@
     "module": "analytics",
     "key": "capacity.col_cbm",
     "translations": {
-      "en-US": "Cubication (m³)",
-      "id-ID": "Kubikasi (m³)"
+      "en-US": "Cubication (mÂ³)",
+      "id-ID": "Kubikasi (mÂ³)"
     }
   },
   {
     "module": "analytics",
     "key": "capacity.col_cbm_tooltip",
     "translations": {
-      "en-US": "Estimated total volume of goods in this location in cubic meters (m³)",
-      "id-ID": "Estimasi total volume/kubikasi barang di lokasi ini dalam meter kubik (m³)"
+      "en-US": "Estimated total volume of goods in this location in cubic meters (mÂ³)",
+      "id-ID": "Estimasi total volume/kubikasi barang di lokasi ini dalam meter kubik (mÂ³)"
     }
   },
   {
@@ -337,22 +321,6 @@
   },
   {
     "module": "analytics",
-    "key": "capacity.filter_category",
-    "translations": {
-      "en-US": "Product Category",
-      "id-ID": "Kategori Produk"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "capacity.filter_search",
-    "translations": {
-      "en-US": "Search Product",
-      "id-ID": "Cari Produk"
-    }
-  },
-  {
-    "module": "analytics",
     "key": "capacity.hide_empty",
     "translations": {
       "en-US": "Hide Empty Locations (Qty 0)",
@@ -449,38 +417,6 @@
   },
   {
     "module": "analytics",
-    "key": "dashboard.chart_inventory_value",
-    "translations": {
-      "en-US": "Inventory Value Distribution",
-      "id-ID": "Distribusi Nilai Inventaris"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "dashboard.chart_shop_vs_movement",
-    "translations": {
-      "en-US": "Shop Performance vs Outbound Stock",
-      "id-ID": "Performa Toko vs Stok Keluar"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "dashboard.chart_top_packages",
-    "translations": {
-      "en-US": "Top Selling Packages",
-      "id-ID": "Top Paket Paling Laku"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "dashboard.combined_title",
-    "translations": {
-      "en-US": "Integrated Analytics Dashboard",
-      "id-ID": "Dashboard Analitik Terpadu"
-    }
-  },
-  {
-    "module": "analytics",
     "key": "dashboard.conn_error",
     "translations": {
       "en-US": "Failed to connect to the server.",
@@ -497,66 +433,10 @@
   },
   {
     "module": "analytics",
-    "key": "dashboard.kpi_total_movements",
-    "translations": {
-      "en-US": "Total Stock Out (Qty)",
-      "id-ID": "Total Stok Keluar (Qty)"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "dashboard.kpi_total_sales",
-    "translations": {
-      "en-US": "Total Sales (Qty)",
-      "id-ID": "Total Penjualan (Qty)"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "dashboard.others",
-    "translations": {
-      "en-US": "Others",
-      "id-ID": "Lainnya"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "dashboard.series_items_sold",
-    "translations": {
-      "en-US": "Items Sold",
-      "id-ID": "Item Terjual"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "dashboard.series_orders_count",
-    "translations": {
-      "en-US": "Orders Count",
-      "id-ID": "Jumlah Order"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "distribution.col_building_floor",
-    "translations": {
-      "en-US": "Building / Floor",
-      "id-ID": "Gedung / Lantai"
-    }
-  },
-  {
-    "module": "analytics",
     "key": "distribution.col_building_floor_tooltip",
     "translations": {
       "en-US": "Building and floor where the location is situated",
       "id-ID": "Gedung dan lantai tempat lokasi berada"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "distribution.col_code",
-    "translations": {
-      "en-US": "Code",
-      "id-ID": "Kode"
     }
   },
   {
@@ -601,14 +481,6 @@
   },
   {
     "module": "analytics",
-    "key": "distribution.col_product",
-    "translations": {
-      "en-US": "Product",
-      "id-ID": "Produk"
-    }
-  },
-  {
-    "module": "analytics",
     "key": "distribution.col_product_count",
     "translations": {
       "en-US": "Product Count",
@@ -637,14 +509,6 @@
     "translations": {
       "en-US": "Purpose or operational function of the location (e.g. Bulky, Retail, etc.)",
       "id-ID": "Tujuan penggunaan atau fungsi lokasi (misal: Bulky, Retail, dll)"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "distribution.col_quantity",
-    "translations": {
-      "en-US": "Quantity",
-      "id-ID": "Kuantitas"
     }
   },
   {
@@ -929,26 +793,10 @@
   },
   {
     "module": "analytics",
-    "key": "export.label_search",
+    "key": "export.processing_bg",
     "translations": {
-      "en-US": "Search Product",
-      "id-ID": "Cari Produk"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "export.label_stock_status",
-    "translations": {
-      "en-US": "Stock Status",
-      "id-ID": "Status Stok"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "export.label_type",
-    "translations": {
-      "en-US": "Type",
-      "id-ID": "Tipe"
+      "en-US": "Processing export in the background",
+      "id-ID": "Sedang memproses export ke background"
     }
   },
   {
@@ -1025,14 +873,6 @@
   },
   {
     "module": "analytics",
-    "key": "export.status_positive",
-    "translations": {
-      "en-US": "Positive",
-      "id-ID": "Positif"
-    }
-  },
-  {
-    "module": "analytics",
     "key": "export.subtitle",
     "translations": {
       "en-US": "Filter and download warehouse stock data in Excel or CSV format.",
@@ -1065,22 +905,6 @@
   },
   {
     "module": "analytics",
-    "key": "inventory.category_label",
-    "translations": {
-      "en-US": "Product Category",
-      "id-ID": "Kategori Produk"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "inventory.category_placeholder",
-    "translations": {
-      "en-US": "All Categories",
-      "id-ID": "Semua Kategori"
-    }
-  },
-  {
-    "module": "analytics",
     "key": "inventory.chart_top5_proportion",
     "translations": {
       "en-US": "Wealth Share Top 5 Products vs Others",
@@ -1108,7 +932,7 @@
     "key": "inventory.col_gross_value",
     "translations": {
       "en-US": "Gross Value",
-      "id-ID": "Gross Value"
+      "id-ID": "Nilai Bruto"
     }
   },
   {
@@ -1148,7 +972,7 @@
     "key": "inventory.col_share",
     "translations": {
       "en-US": "Share %",
-      "id-ID": "Share %"
+      "id-ID": "Porsi %"
     }
   },
   {
@@ -1201,14 +1025,6 @@
   },
   {
     "module": "analytics",
-    "key": "inventory.empty_filter",
-    "translations": {
-      "en-US": "No data for this filter.",
-      "id-ID": "Tidak ada data untuk saringan ini."
-    }
-  },
-  {
-    "module": "analytics",
     "key": "inventory.investigate_timeline",
     "translations": {
       "en-US": "Investigate Timeline",
@@ -1257,18 +1073,34 @@
   },
   {
     "module": "analytics",
-    "key": "inventory.opt_package",
+    "key": "inventory.opt_negative",
     "translations": {
-      "en-US": "Package",
-      "id-ID": "Paket"
+      "en-US": "Negative / Error",
+      "id-ID": "Minus / Error"
     }
   },
   {
     "module": "analytics",
-    "key": "inventory.opt_single",
+    "key": "inventory.opt_positive",
     "translations": {
-      "en-US": "Single",
-      "id-ID": "Tunggal"
+      "en-US": "Positive (In Stock)",
+      "id-ID": "Positif (Berstok)"
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "inventory.opt_top_contributors",
+    "translations": {
+      "en-US": "Top {count} Contributors",
+      "id-ID": "Top {count} Kontributor"
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "inventory.opt_zero",
+    "translations": {
+      "en-US": "Empty (Zero)",
+      "id-ID": "Kosong (Nol)"
     }
   },
   {
@@ -1317,22 +1149,6 @@
     "translations": {
       "en-US": "Total Value (IDR)",
       "id-ID": "Total Nilai (Rp)"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "inventory.status_label",
-    "translations": {
-      "en-US": "Stock Status",
-      "id-ID": "Status Stok"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "inventory.status_placeholder",
-    "translations": {
-      "en-US": "All Statuses",
-      "id-ID": "Semua Status"
     }
   },
   {
@@ -1507,8 +1323,8 @@
     "module": "analytics",
     "key": "movement.col_avg_out_tooltip",
     "translations": {
-      "en-US": "Average daily outbound (total out ÷ number of days in range)",
-      "id-ID": "Rata-rata barang keluar per hari (total out ÷ jumlah hari dalam rentang)"
+      "en-US": "Average daily outbound (total out Ã· number of days in range)",
+      "id-ID": "Rata-rata barang keluar per hari (total out Ã· jumlah hari dalam rentang)"
     }
   },
   {
@@ -1531,16 +1347,8 @@
     "module": "analytics",
     "key": "movement.col_days_tooltip",
     "translations": {
-      "en-US": "Estimated days stock will last based on average outflow (Remaining Stock ÷ Avg. Out)",
-      "id-ID": "Estimasi berapa hari stok akan bertahan berdasarkan rata-rata pengeluaran (Sisa Stok ÷ Avg. Out)"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "movement.col_inbound",
-    "translations": {
-      "en-US": "Inbound",
-      "id-ID": "Inbound"
+      "en-US": "Estimated days stock will last based on average outflow (Remaining Stock Ã· Avg. Out)",
+      "id-ID": "Estimasi berapa hari stok akan bertahan berdasarkan rata-rata pengeluaran (Sisa Stok Ã· Avg. Out)"
     }
   },
   {
@@ -1641,14 +1449,6 @@
   },
   {
     "module": "analytics",
-    "key": "movement.empty_filter",
-    "translations": {
-      "en-US": "No data for this filter.",
-      "id-ID": "Tidak ada data untuk saringan ini."
-    }
-  },
-  {
-    "module": "analytics",
     "key": "movement.empty_search",
     "translations": {
       "en-US": "No search results found.",
@@ -1661,30 +1461,6 @@
     "translations": {
       "en-US": "Transaction Activity",
       "id-ID": "Aktivitas Transaksi"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "movement.filter_all_categories",
-    "translations": {
-      "en-US": "All Categories",
-      "id-ID": "Semua Kategori"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "movement.filter_all_statuses",
-    "translations": {
-      "en-US": "All Statuses",
-      "id-ID": "Semua Status"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "movement.filter_category",
-    "translations": {
-      "en-US": "Product Category",
-      "id-ID": "Kategori Produk"
     }
   },
   {
@@ -1705,14 +1481,6 @@
   },
   {
     "module": "analytics",
-    "key": "movement.filter_status",
-    "translations": {
-      "en-US": "Stock Status",
-      "id-ID": "Status Stok"
-    }
-  },
-  {
-    "module": "analytics",
     "key": "movement.loading",
     "translations": {
       "en-US": "Loading stock movement data...",
@@ -1725,14 +1493,6 @@
     "translations": {
       "en-US": "Balanced",
       "id-ID": "Seimbang"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "movement.net_deficit",
-    "translations": {
-      "en-US": "Deficit",
-      "id-ID": "Defisit"
     }
   },
   {
@@ -1787,8 +1547,8 @@
     "module": "analytics",
     "key": "movement.sell_through_sub",
     "translations": {
-      "en-US": "Out ÷ (Out + Remaining Stock)",
-      "id-ID": "Out ÷ (Out + Sisa Stok)"
+      "en-US": "Out Ã· (Out + Remaining Stock)",
+      "id-ID": "Out Ã· (Out + Sisa Stok)"
     }
   },
   {
@@ -1897,14 +1657,6 @@
   },
   {
     "module": "analytics",
-    "key": "movement.status_negative_short",
-    "translations": {
-      "en-US": "Negative",
-      "id-ID": "Minus"
-    }
-  },
-  {
-    "module": "analytics",
     "key": "movement.status_overstock",
     "translations": {
       "en-US": "Overstock",
@@ -1929,22 +1681,6 @@
   },
   {
     "module": "analytics",
-    "key": "movement.tab_chart",
-    "translations": {
-      "en-US": "Charts & Insights",
-      "id-ID": "Grafik & Insight"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "movement.tab_table",
-    "translations": {
-      "en-US": "Data Table",
-      "id-ID": "Tabel Data"
-    }
-  },
-  {
-    "module": "analytics",
     "key": "movement.tooltip_daily_rate",
     "translations": {
       "en-US": "Daily Outbound Rate:",
@@ -1961,6 +1697,14 @@
   },
   {
     "module": "analytics",
+    "key": "overview.active_skus_sub",
+    "translations": {
+      "en-US": "{count} active SKUs managed",
+      "id-ID": "{count} SKU aktif terkelola"
+    }
+  },
+  {
+    "module": "analytics",
     "key": "overview.active_users_today",
     "translations": {
       "en-US": "Active Warehouse Users",
@@ -1969,34 +1713,194 @@
   },
   {
     "module": "analytics",
-    "key": "overview.items_picked_today",
+    "key": "overview.building_dist_title",
     "translations": {
-      "en-US": "Items Picked Today (PCS)",
-      "id-ID": "Item Terambil (PCS)"
+      "en-US": "Stock Distribution by Building",
+      "id-ID": "Distribusi Stok per Gedung"
     }
   },
   {
     "module": "analytics",
-    "key": "overview.lists_completed_today",
+    "key": "overview.days_short",
     "translations": {
-      "en-US": "Lists Completed Today",
-      "id-ID": "List Selesai Hari Ini"
+      "en-US": "d",
+      "id-ID": "hr"
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "overview.delta_flat",
+    "translations": {
+      "en-US": "Flat",
+      "id-ID": "Sama"
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "overview.delta_new",
+    "translations": {
+      "en-US": "New Activity",
+      "id-ID": "Aktif Baru"
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "overview.empty_trend",
+    "translations": {
+      "en-US": "No stock movements recorded in the last 14 days.",
+      "id-ID": "Belum ada pergerakan stok dalam 14 hari terakhir."
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "overview.empty_watchlist",
+    "translations": {
+      "en-US": "No actionable items require attention.",
+      "id-ID": "Tidak ada item yang perlu ditindaklanjuti."
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "overview.health_critical",
+    "translations": {
+      "en-US": "Critical (â‰¤7d)",
+      "id-ID": "Kritis (â‰¤7h)"
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "overview.health_dead",
+    "translations": {
+      "en-US": "Dead/Overstock",
+      "id-ID": "Dead/Overstock"
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "overview.health_empty",
+    "translations": {
+      "en-US": "Empty (0)",
+      "id-ID": "Kosong (0)"
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "overview.health_negative",
+    "translations": {
+      "en-US": "Negative (<0)",
+      "id-ID": "Minus (<0)"
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "overview.health_safe",
+    "translations": {
+      "en-US": "Safe (>14d)",
+      "id-ID": "Aman (>14h)"
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "overview.health_title",
+    "translations": {
+      "en-US": "Stock Health (30-Day DOI)",
+      "id-ID": "Kesehatan Stok (DOI 30 Hari)"
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "overview.health_warning",
+    "translations": {
+      "en-US": "Warning (8-14d)",
+      "id-ID": "Waspada (8-14h)"
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "overview.lists_completed_sub",
+    "translations": {
+      "en-US": "{count} transaction lists today",
+      "id-ID": "{count} daftar transaksi hari ini"
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "overview.locations_unit",
+    "translations": {
+      "en-US": "locations",
+      "id-ID": "lokasi"
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "overview.pulse_inbound_today",
+    "translations": {
+      "en-US": "Inbound Today",
+      "id-ID": "Barang Masuk Hari Ini"
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "overview.pulse_operational_queue",
+    "translations": {
+      "en-US": "Operational Queue",
+      "id-ID": "Antrean Operasional"
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "overview.pulse_outbound_today",
+    "translations": {
+      "en-US": "Outbound Today",
+      "id-ID": "Barang Keluar Hari Ini"
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "overview.queue_replenishment",
+    "translations": {
+      "en-US": "Pending Replenishment",
+      "id-ID": "Replenishment Tertunda"
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "overview.queue_stock_requests",
+    "translations": {
+      "en-US": "Active Stock Requests",
+      "id-ID": "Permintaan Stok Aktif"
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "overview.series_inbound",
+    "translations": {
+      "en-US": "Inbound",
+      "id-ID": "Masuk (Inbound)"
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "overview.series_outbound",
+    "translations": {
+      "en-US": "Outbound (Sale/Out)",
+      "id-ID": "Keluar (Sale/Out)"
     }
   },
   {
     "module": "analytics",
     "key": "overview.subtitle",
     "translations": {
-      "en-US": "Warehouse performance summary and overall WMS analytics.",
-      "id-ID": "Ringkasan performa gudang dan analitik WMS secara keseluruhan."
+      "en-US": "Daily warehouse operational pulse, stock health, and prioritized action watchlists.",
+      "id-ID": "Pantauan operasional harian, kesehatan stok, dan daftar prioritas tindak lanjut gudang."
     }
   },
   {
     "module": "analytics",
     "key": "overview.title",
     "translations": {
-      "en-US": "Executive Summary",
-      "id-ID": "Executive Summary"
+      "en-US": "Operations Overview",
+      "id-ID": "Ringkasan Operasional"
     }
   },
   {
@@ -2005,6 +1909,70 @@
     "translations": {
       "en-US": "Total Inventory Value",
       "id-ID": "Total Nilai Inventaris"
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "overview.transfer_sub",
+    "translations": {
+      "en-US": "{count} units transferred today",
+      "id-ID": "{count} unit transfer antar-lokasi hari ini"
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "overview.trend_subtitle",
+    "translations": {
+      "en-US": "Daily inbound, outbound, and internal transfer volume.",
+      "id-ID": "Volume pergerakan masuk, keluar, dan transfer harian."
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "overview.trend_title",
+    "translations": {
+      "en-US": "Stock Movement Trend (Last 14 Days)",
+      "id-ID": "Tren Arus Barang (14 Hari Terakhir)"
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "overview.view_all",
+    "translations": {
+      "en-US": "View All",
+      "id-ID": "Lihat Semua"
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "overview.view_valuation",
+    "translations": {
+      "en-US": "Valuation Details",
+      "id-ID": "Detail Valuasi"
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "overview.watchlist_critical_title",
+    "translations": {
+      "en-US": "Top 5 Critical SKUs (DOI â‰¤ 7 Days)",
+      "id-ID": "Top 5 Stok Kritis (DOI â‰¤ 7 Hari)"
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "overview.watchlist_duplicate_title",
+    "translations": {
+      "en-US": "Top 5 Scattered / Duplicate Locations",
+      "id-ID": "Top 5 Produk Tercecer / Duplikasi Lokasi"
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "overview.watchlist_loaded_title",
+    "translations": {
+      "en-US": "Top 5 Highest Loaded Locations",
+      "id-ID": "Top 5 Lokasi Beban Tertinggi"
     }
   },
   {
@@ -2021,14 +1989,6 @@
     "translations": {
       "en-US": "All Packages",
       "id-ID": "Semua Paket"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "package.all_status",
-    "translations": {
-      "en-US": "All Statuses",
-      "id-ID": "Semua Status"
     }
   },
   {
@@ -2089,14 +2049,6 @@
   },
   {
     "module": "analytics",
-    "key": "package.col_deficit",
-    "translations": {
-      "en-US": "Deficit",
-      "id-ID": "Defisit"
-    }
-  },
-  {
-    "module": "analytics",
     "key": "package.col_deficit_tooltip",
     "translations": {
       "en-US": "Component stock deficit (if Total Needed exceeds Current Stock)",
@@ -2109,14 +2061,6 @@
     "translations": {
       "en-US": "Master package product name",
       "id-ID": "Nama produk paket induk"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "package.col_package_sku",
-    "translations": {
-      "en-US": "Package SKU",
-      "id-ID": "SKU Paket"
     }
   },
   {
@@ -2179,8 +2123,8 @@
     "module": "analytics",
     "key": "package.col_subtotal_needed_tooltip",
     "translations": {
-      "en-US": "Total components required for this package (Sold × Qty per Package)",
-      "id-ID": "Total komponen yang dibutuhkan untuk paket ini (Terjual × Qty per Paket)"
+      "en-US": "Total components required for this package (Sold Ã— Qty per Package)",
+      "id-ID": "Total komponen yang dibutuhkan untuk paket ini (Terjual Ã— Qty per Paket)"
     }
   },
   {
@@ -2297,26 +2241,10 @@
   },
   {
     "module": "analytics",
-    "key": "reports.col_file",
-    "translations": {
-      "en-US": "File",
-      "id-ID": "File"
-    }
-  },
-  {
-    "module": "analytics",
     "key": "reports.col_request_time",
     "translations": {
       "en-US": "Request Time",
       "id-ID": "Waktu Request"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "reports.col_type",
-    "translations": {
-      "en-US": "Type",
-      "id-ID": "Tipe"
     }
   },
   {
@@ -2397,14 +2325,6 @@
     "translations": {
       "en-US": "Stock Movement Timeline",
       "id-ID": "Timeline Pergerakan Stok"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "reports.month",
-    "translations": {
-      "en-US": "Month",
-      "id-ID": "Bulan"
     }
   },
   {
@@ -2553,26 +2473,10 @@
   },
   {
     "module": "analytics",
-    "key": "shop.col_product",
-    "translations": {
-      "en-US": "Product",
-      "id-ID": "Produk"
-    }
-  },
-  {
-    "module": "analytics",
     "key": "shop.col_product_channel_tooltip",
     "translations": {
       "en-US": "Sales platform",
       "id-ID": "Platform penjualan"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "shop.col_product_name_tooltip",
-    "translations": {
-      "en-US": "Product name",
-      "id-ID": "Nama produk"
     }
   },
   {
@@ -2737,14 +2641,6 @@
   },
   {
     "module": "analytics",
-    "key": "shop.opt_annual",
-    "translations": {
-      "en-US": "Year",
-      "id-ID": "Tahun"
-    }
-  },
-  {
-    "module": "analytics",
     "key": "shop.opt_custom",
     "translations": {
       "en-US": "Custom",
@@ -2753,34 +2649,10 @@
   },
   {
     "module": "analytics",
-    "key": "shop.opt_monthly",
-    "translations": {
-      "en-US": "Month",
-      "id-ID": "Bulan"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "shop.opt_omset",
-    "translations": {
-      "en-US": "Revenue",
-      "id-ID": "Omset"
-    }
-  },
-  {
-    "module": "analytics",
     "key": "shop.opt_orders",
     "translations": {
       "en-US": "Receipt / Orders",
       "id-ID": "Resi / Order"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "shop.opt_qty",
-    "translations": {
-      "en-US": "Qty Sold",
-      "id-ID": "Qty Terjual"
     }
   },
   {
@@ -2805,6 +2677,14 @@
     "translations": {
       "en-US": "Previous Period",
       "id-ID": "Periode Sebelumnya"
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "shop.previous_period_label",
+    "translations": {
+      "en-US": "Previous:",
+      "id-ID": "Sebelumnya:"
     }
   },
   {
@@ -2857,26 +2737,10 @@
   },
   {
     "module": "analytics",
-    "key": "shop.tab_summary",
-    "translations": {
-      "en-US": "Summary",
-      "id-ID": "Ringkasan"
-    }
-  },
-  {
-    "module": "analytics",
     "key": "shop.tab_top_products",
     "translations": {
       "en-US": "Top Selling Products",
       "id-ID": "Produk Terlaris"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "shop.tab_trend",
-    "translations": {
-      "en-US": "Daily Trend",
-      "id-ID": "Tren Harian"
     }
   },
   {
@@ -2893,14 +2757,6 @@
     "translations": {
       "en-US": "Top 10 Selling Products (All Shops)",
       "id-ID": "Top 10 Produk Terlaris (Semua Toko)"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "shop.total_orders",
-    "translations": {
-      "en-US": "Total Orders",
-      "id-ID": "Total Order"
     }
   },
   {
@@ -3097,26 +2953,10 @@
   },
   {
     "module": "analytics",
-    "key": "time_perf.report_type",
-    "translations": {
-      "en-US": "Report Type",
-      "id-ID": "Tipe Laporan"
-    }
-  },
-  {
-    "module": "analytics",
     "key": "time_perf.search_label",
     "translations": {
       "en-US": "Search / SKU",
       "id-ID": "Pencarian / SKU"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "time_perf.series_in",
-    "translations": {
-      "en-US": "Inbound",
-      "id-ID": "Masuk (Inbound)"
     }
   },
   {
@@ -3149,14 +2989,6 @@
     "translations": {
       "en-US": "Daily Recapitulation Table",
       "id-ID": "Tabel Rekapitulasi Harian"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "time_perf.title",
-    "translations": {
-      "en-US": "Time Performance",
-      "id-ID": "Performa Waktu"
     }
   },
   {
@@ -3387,8 +3219,8 @@
     "module": "analytics",
     "key": "timeline.slider_hint",
     "translations": {
-      "en-US": "Drag Slider (←/→)",
-      "id-ID": "Geser Slider (←/→)"
+      "en-US": "Drag Slider (â†/â†’)",
+      "id-ID": "Geser Slider (â†/â†’)"
     }
   },
   {
@@ -3433,10 +3265,10 @@
   },
   {
     "module": "auth",
-    "key": "guide.title",
+    "key": "firebase.token_failed",
     "translations": {
-      "en-US": "Features & Guide",
-      "id-ID": "Fitur & Panduan"
+      "en-US": "Failed to generate real-time authentication token.",
+      "id-ID": "Gagal membuat token autentikasi real-time."
     }
   },
   {
@@ -3792,6 +3624,78 @@
     }
   },
   {
+    "module": "auth",
+    "key": "validation.password_min",
+    "translations": {
+      "en-US": "Password must be at least 4 characters",
+      "id-ID": "Password minimal 4 karakter"
+    }
+  },
+  {
+    "module": "auth",
+    "key": "validation.password_required",
+    "translations": {
+      "en-US": "Password is required",
+      "id-ID": "Password wajib diisi"
+    }
+  },
+  {
+    "module": "auth",
+    "key": "validation.username_min",
+    "translations": {
+      "en-US": "Username must be at least 3 characters",
+      "id-ID": "Username minimal 3 karakter"
+    }
+  },
+  {
+    "module": "auth",
+    "key": "validation.username_required",
+    "translations": {
+      "en-US": "Username is required",
+      "id-ID": "Username wajib diisi"
+    }
+  },
+  {
+    "module": "common",
+    "key": "a11y.breadcrumb",
+    "translations": {
+      "en-US": "Breadcrumb",
+      "id-ID": "Navigasi halaman"
+    }
+  },
+  {
+    "module": "common",
+    "key": "a11y.close_notification",
+    "translations": {
+      "en-US": "Close notification",
+      "id-ID": "Tutup notifikasi"
+    }
+  },
+  {
+    "module": "common",
+    "key": "a11y.copy_value",
+    "translations": {
+      "en-US": "Copy {value}",
+      "id-ID": "Salin {value}"
+    }
+  },
+  {
+    "module": "common",
+    "key": "a11y.sort_asc",
+    "translations": {
+      "en-US": "Sort ascending",
+      "id-ID": "Urutkan naik"
+    }
+  },
+  {
+    "module": "common",
+    "key": "a11y.sort_desc",
+    "translations": {
+      "en-US": "Sort descending",
+      "id-ID": "Urutkan turun"
+    }
+  },
+  {
     "module": "common",
     "key": "action.new",
     "translations": {
@@ -3849,6 +3753,14 @@
   },
   {
     "module": "common",
+    "key": "btn.batch_edit",
+    "translations": {
+      "en-US": "Batch Edit",
+      "id-ID": "Batch Edit"
+    }
+  },
+  {
+    "module": "common",
     "key": "btn.cancel",
     "translations": {
       "en-US": "Cancel",
@@ -3897,6 +3809,14 @@
   },
   {
     "module": "common",
+    "key": "btn.confirm_reset",
+    "translations": {
+      "en-US": "Yes, Reset",
+      "id-ID": "Ya, Reset"
+    }
+  },
+  {
+    "module": "common",
     "key": "btn.delete",
     "translations": {
       "en-US": "Delete",
@@ -3921,10 +3841,26 @@
   },
   {
     "module": "common",
+    "key": "btn.download_zip",
+    "translations": {
+      "en-US": "Download ZIP",
+      "id-ID": "Unduh ZIP"
+    }
+  },
+  {
+    "module": "common",
     "key": "btn.export",
     "translations": {
       "en-US": "Export",
       "id-ID": "Ekspor"
+    }
+  },
+  {
+    "module": "common",
+    "key": "btn.full_edit",
+    "translations": {
+      "en-US": "Full Edit",
+      "id-ID": "Edit Lengkap"
     }
   },
   {
@@ -3957,6 +3893,14 @@
     "translations": {
       "en-US": "Print Now",
       "id-ID": "Cetak Sekarang"
+    }
+  },
+  {
+    "module": "common",
+    "key": "btn.print_sticker",
+    "translations": {
+      "en-US": "Print Sticker",
+      "id-ID": "Cetak Sticker"
     }
   },
   {
@@ -4153,10 +4097,58 @@
   },
   {
     "module": "common",
+    "key": "dialog.confirm_delete_title",
+    "translations": {
+      "en-US": "Confirm Deletion",
+      "id-ID": "Konfirmasi Hapus"
+    }
+  },
+  {
+    "module": "common",
     "key": "empty.no_data",
     "translations": {
       "en-US": "No data found",
       "id-ID": "Tidak ada data ditemukan"
+    }
+  },
+  {
+    "module": "common",
+    "key": "empty.no_data_export",
+    "translations": {
+      "en-US": "No data to export",
+      "id-ID": "Tidak ada data untuk diekspor"
+    }
+  },
+  {
+    "module": "common",
+    "key": "empty.no_filter_data",
+    "translations": {
+      "en-US": "No data for this filter.",
+      "id-ID": "Tidak ada data untuk saringan ini."
+    }
+  },
+  {
+    "module": "common",
+    "key": "excel.err_no_sheets",
+    "translations": {
+      "en-US": "Excel file contains no sheets or is invalid",
+      "id-ID": "File Excel tidak memiliki sheet atau tidak valid"
+    }
+  },
+  {
+    "module": "common",
+    "key": "excel.err_open_failed",
+    "translations": {
+      "en-US": "Failed to open Excel file: {error}",
+      "id-ID": "Gagal membuka file Excel: {error}"
+    }
+  },
+  {
+    "module": "common",
+    "key": "excel.err_read_rows_failed",
+    "translations": {
+      "en-US": "Failed to read Excel rows: {error}",
+      "id-ID": "Gagal membaca baris Excel: {error}"
     }
   },
   {
@@ -4173,6 +4165,14 @@
     "translations": {
       "en-US": "All Buildings",
       "id-ID": "Semua Gedung"
+    }
+  },
+  {
+    "module": "common",
+    "key": "filter.all_categories",
+    "translations": {
+      "en-US": "All Categories",
+      "id-ID": "Semua Kategori"
     }
   },
   {
@@ -4197,6 +4197,22 @@
     "translations": {
       "en-US": "All Sources",
       "id-ID": "Semua Sumber"
+    }
+  },
+  {
+    "module": "common",
+    "key": "filter.all_statuses",
+    "translations": {
+      "en-US": "All Statuses",
+      "id-ID": "Semua Status"
+    }
+  },
+  {
+    "module": "common",
+    "key": "filter.all_types",
+    "translations": {
+      "en-US": "All Types",
+      "id-ID": "Semua Tipe"
     }
   },
   {
@@ -4253,6 +4269,14 @@
     "translations": {
       "en-US": "Search...",
       "id-ID": "Cari..."
+    }
+  },
+  {
+    "module": "common",
+    "key": "filter.search_product",
+    "translations": {
+      "en-US": "Search Product",
+      "id-ID": "Cari Produk"
     }
   },
   {
@@ -4372,7 +4396,7 @@
     "key": "hotkey.modal_title",
     "translations": {
       "en-US": "Keyboard Shortcuts",
-      "id-ID": "Keyboard Shortcuts"
+      "id-ID": "Pintasan Keyboard"
     }
   },
   {
@@ -4396,7 +4420,7 @@
     "key": "hotkey.section_form",
     "translations": {
       "en-US": "Form & WMS Actions",
-      "id-ID": "Form & WMS Actions"
+      "id-ID": "Aksi Form & WMS"
     }
   },
   {
@@ -4404,7 +4428,7 @@
     "key": "hotkey.section_global",
     "translations": {
       "en-US": "Global Navigation",
-      "id-ID": "Global Navigation"
+      "id-ID": "Navigasi Global"
     }
   },
   {
@@ -4473,6 +4497,30 @@
   },
   {
     "module": "common",
+    "key": "import.error_prefix",
+    "translations": {
+      "en-US": "Errors: {details}",
+      "id-ID": "Error: {details}"
+    }
+  },
+  {
+    "module": "common",
+    "key": "import.row_error",
+    "translations": {
+      "en-US": "Row {row}: {message}",
+      "id-ID": "Baris {row}: {message}"
+    }
+  },
+  {
+    "module": "common",
+    "key": "invalid_query",
+    "translations": {
+      "en-US": "Invalid query parameters.",
+      "id-ID": "Parameter query tidak valid."
+    }
+  },
+  {
+    "module": "common",
     "key": "label.action",
     "translations": {
       "en-US": "Action",
@@ -4537,6 +4585,30 @@
   },
   {
     "module": "common",
+    "key": "label.deficit",
+    "translations": {
+      "en-US": "Deficit",
+      "id-ID": "Defisit"
+    }
+  },
+  {
+    "module": "common",
+    "key": "label.dry_run_prefix",
+    "translations": {
+      "en-US": "[DRY RUN] ",
+      "id-ID": "[SIMULASI] "
+    }
+  },
+  {
+    "module": "common",
+    "key": "label.file",
+    "translations": {
+      "en-US": "File",
+      "id-ID": "File"
+    }
+  },
+  {
+    "module": "common",
     "key": "label.floor",
     "translations": {
       "en-US": "Floor",
@@ -4561,10 +4633,66 @@
   },
   {
     "module": "common",
+    "key": "label.height",
+    "translations": {
+      "en-US": "Height",
+      "id-ID": "Tinggi"
+    }
+  },
+  {
+    "module": "common",
+    "key": "label.image",
+    "translations": {
+      "en-US": "Image",
+      "id-ID": "Gambar"
+    }
+  },
+  {
+    "module": "common",
+    "key": "label.inbound",
+    "translations": {
+      "en-US": "Inbound",
+      "id-ID": "Inbound"
+    }
+  },
+  {
+    "module": "common",
+    "key": "label.length",
+    "translations": {
+      "en-US": "Length",
+      "id-ID": "Panjang"
+    }
+  },
+  {
+    "module": "common",
     "key": "label.location",
     "translations": {
       "en-US": "Location",
       "id-ID": "Lokasi"
+    }
+  },
+  {
+    "module": "common",
+    "key": "label.max",
+    "translations": {
+      "en-US": "Max",
+      "id-ID": "Maks"
+    }
+  },
+  {
+    "module": "common",
+    "key": "label.min",
+    "translations": {
+      "en-US": "Min",
+      "id-ID": "Min"
+    }
+  },
+  {
+    "module": "common",
+    "key": "label.month",
+    "translations": {
+      "en-US": "Month",
+      "id-ID": "Bulan"
     }
   },
   {
@@ -4593,6 +4721,14 @@
   },
   {
     "module": "common",
+    "key": "label.notes_reason",
+    "translations": {
+      "en-US": "Notes / Reason",
+      "id-ID": "Catatan / Alasan"
+    }
+  },
+  {
+    "module": "common",
     "key": "label.optional",
     "translations": {
       "en-US": "(optional)",
@@ -4609,6 +4745,14 @@
   },
   {
     "module": "common",
+    "key": "label.package",
+    "translations": {
+      "en-US": "Package",
+      "id-ID": "Paket"
+    }
+  },
+  {
+    "module": "common",
     "key": "label.package_name",
     "translations": {
       "en-US": "Package Name",
@@ -4617,10 +4761,42 @@
   },
   {
     "module": "common",
+    "key": "label.photo",
+    "translations": {
+      "en-US": "Photo",
+      "id-ID": "Foto"
+    }
+  },
+  {
+    "module": "common",
     "key": "label.price",
     "translations": {
       "en-US": "Price",
       "id-ID": "Harga"
+    }
+  },
+  {
+    "module": "common",
+    "key": "label.primary",
+    "translations": {
+      "en-US": "Primary",
+      "id-ID": "Utama"
+    }
+  },
+  {
+    "module": "common",
+    "key": "label.product",
+    "translations": {
+      "en-US": "Product",
+      "id-ID": "Produk"
+    }
+  },
+  {
+    "module": "common",
+    "key": "label.product_category",
+    "translations": {
+      "en-US": "Product Category",
+      "id-ID": "Kategori Produk"
     }
   },
   {
@@ -4657,6 +4833,30 @@
   },
   {
     "module": "common",
+    "key": "label.row",
+    "translations": {
+      "en-US": "Row",
+      "id-ID": "Baris"
+    }
+  },
+  {
+    "module": "common",
+    "key": "label.select_location",
+    "translations": {
+      "en-US": "Select location",
+      "id-ID": "Pilih lokasi"
+    }
+  },
+  {
+    "module": "common",
+    "key": "label.select_origin_location",
+    "translations": {
+      "en-US": "Select origin location",
+      "id-ID": "Pilih lokasi asal"
+    }
+  },
+  {
+    "module": "common",
     "key": "label.selected",
     "translations": {
       "en-US": "Selected",
@@ -4677,6 +4877,22 @@
     "translations": {
       "en-US": "Status",
       "id-ID": "Status"
+    }
+  },
+  {
+    "module": "common",
+    "key": "label.stock",
+    "translations": {
+      "en-US": "Stock",
+      "id-ID": "Stok"
+    }
+  },
+  {
+    "module": "common",
+    "key": "label.stock_status",
+    "translations": {
+      "en-US": "Stock Status",
+      "id-ID": "Status Stok"
     }
   },
   {
@@ -4713,6 +4929,22 @@
   },
   {
     "module": "common",
+    "key": "label.transfer",
+    "translations": {
+      "en-US": "Transfer",
+      "id-ID": "Transfer"
+    }
+  },
+  {
+    "module": "common",
+    "key": "label.type",
+    "translations": {
+      "en-US": "Type",
+      "id-ID": "Tipe"
+    }
+  },
+  {
+    "module": "common",
     "key": "label.updated",
     "translations": {
       "en-US": "updated",
@@ -4737,6 +4969,22 @@
   },
   {
     "module": "common",
+    "key": "label.weight",
+    "translations": {
+      "en-US": "Weight",
+      "id-ID": "Berat"
+    }
+  },
+  {
+    "module": "common",
+    "key": "label.width",
+    "translations": {
+      "en-US": "Width",
+      "id-ID": "Lebar"
+    }
+  },
+  {
+    "module": "common",
     "key": "modal.title",
     "translations": {
       "en-US": "Modal Title",
@@ -4753,10 +5001,26 @@
   },
   {
     "module": "common",
+    "key": "not_found.image_alt",
+    "translations": {
+      "en-US": "404 Not Found",
+      "id-ID": "404 Halaman Tidak Ditemukan"
+    }
+  },
+  {
+    "module": "common",
     "key": "not_found.redirect_prefix",
     "translations": {
       "en-US": "Redirecting to home in",
       "id-ID": "Dialihkan ke beranda dalam"
+    }
+  },
+  {
+    "module": "common",
+    "key": "not_found.requested_path",
+    "translations": {
+      "en-US": "Requested:",
+      "id-ID": "Path diminta:"
     }
   },
   {
@@ -4865,6 +5129,22 @@
   },
   {
     "module": "common",
+    "key": "placeholder.search_user",
+    "translations": {
+      "en-US": "Search user...",
+      "id-ID": "Cari user..."
+    }
+  },
+  {
+    "module": "common",
+    "key": "placeholder.select_location",
+    "translations": {
+      "en-US": "Select location...",
+      "id-ID": "Pilih lokasi..."
+    }
+  },
+  {
+    "module": "common",
     "key": "processing",
     "translations": {
       "en-US": "Processing...",
@@ -4917,6 +5197,14 @@
     "translations": {
       "en-US": "Install WMS App",
       "id-ID": "Install Aplikasi WMS"
+    }
+  },
+  {
+    "module": "common",
+    "key": "pwa.installed_success",
+    "translations": {
+      "en-US": "App installed successfully!",
+      "id-ID": "Aplikasi berhasil di-install!"
     }
   },
   {
@@ -5133,6 +5421,14 @@
     "translations": {
       "en-US": "Completed",
       "id-ID": "Selesai"
+    }
+  },
+  {
+    "module": "common",
+    "key": "status.error",
+    "translations": {
+      "en-US": "An error occurred",
+      "id-ID": "Terjadi kesalahan"
     }
   },
   {
@@ -5409,6 +5705,30 @@
   },
   {
     "module": "core",
+    "key": "import.badge_dry_run",
+    "translations": {
+      "en-US": "DRY RUN",
+      "id-ID": "SIMULASI (DRY RUN)"
+    }
+  },
+  {
+    "module": "core",
+    "key": "import.badge_dry_run_test",
+    "translations": {
+      "en-US": "TEST (DRY RUN)",
+      "id-ID": "UJI COBA (DRY RUN)"
+    }
+  },
+  {
+    "module": "core",
+    "key": "import.btn_error_log",
+    "translations": {
+      "en-US": "Error Log",
+      "id-ID": "Log Error"
+    }
+  },
+  {
+    "module": "core",
     "key": "import.check_validation",
     "translations": {
       "en-US": "CHECK VALIDATION",
@@ -5601,6 +5921,22 @@
   },
   {
     "module": "core",
+    "key": "import.upload_failed",
+    "translations": {
+      "en-US": "Failed to upload file.",
+      "id-ID": "Gagal mengunggah file."
+    }
+  },
+  {
+    "module": "core",
+    "key": "import.upload_success_bg",
+    "translations": {
+      "en-US": "File uploaded successfully. Import is running in the background.",
+      "id-ID": "File berhasil diunggah. Proses import berjalan di background."
+    }
+  },
+  {
+    "module": "core",
     "key": "import.void",
     "translations": {
       "en-US": "Void",
@@ -5708,7 +6044,7 @@
     "key": "media.cropper_flip_horizontal",
     "translations": {
       "en-US": "Flip Horizontal",
-      "id-ID": "Flip Horizontal"
+      "id-ID": "Balik Horizontal"
     }
   },
   {
@@ -5716,7 +6052,15 @@
     "key": "media.cropper_flip_vertical",
     "translations": {
       "en-US": "Flip Vertical",
-      "id-ID": "Flip Vertical"
+      "id-ID": "Balik Vertikal"
+    }
+  },
+  {
+    "module": "core",
+    "key": "media.cropper_image_alt",
+    "translations": {
+      "en-US": "Image to crop",
+      "id-ID": "Gambar yang akan dipotong"
     }
   },
   {
@@ -5841,14 +6185,6 @@
   },
   {
     "module": "core",
-    "key": "media.image_default_title",
-    "translations": {
-      "en-US": "Image",
-      "id-ID": "Gambar"
-    }
-  },
-  {
-    "module": "core",
     "key": "media.image_not_available",
     "translations": {
       "en-US": "Image not available",
@@ -5861,6 +6197,14 @@
     "translations": {
       "en-US": "{count} images",
       "id-ID": "{count} gambar"
+    }
+  },
+  {
+    "module": "core",
+    "key": "media.lightbox_counter",
+    "translations": {
+      "en-US": "{current} OF {total}",
+      "id-ID": "{current} DARI {total}"
     }
   },
   {
@@ -5972,7 +6316,7 @@
     "key": "media.no_image",
     "translations": {
       "en-US": "No Image",
-      "id-ID": "No Image"
+      "id-ID": "Tidak Ada Gambar"
     }
   },
   {
@@ -5997,14 +6341,6 @@
     "translations": {
       "en-US": "No tags.",
       "id-ID": "Tidak ada tag."
-    }
-  },
-  {
-    "module": "core",
-    "key": "media.not_available",
-    "translations": {
-      "en-US": "Image not available",
-      "id-ID": "Gambar tidak tersedia"
     }
   },
   {
@@ -6185,14 +6521,6 @@
   },
   {
     "module": "core",
-    "key": "media.toast_non_image",
-    "translations": {
-      "en-US": "Some files are not images and were ignored.",
-      "id-ID": "Beberapa file bukan gambar dan diabaikan."
-    }
-  },
-  {
-    "module": "core",
     "key": "media.unlink_confirm",
     "translations": {
       "en-US": "Unlink image from product {sku}?",
@@ -6297,6 +6625,14 @@
   },
   {
     "module": "errors",
+    "key": "file_too_large",
+    "translations": {
+      "en-US": "File size exceeds the maximum limit of {max_mb} MB.",
+      "id-ID": "Ukuran file melebihi batas maksimum {max_mb} MB."
+    }
+  },
+  {
+    "module": "errors",
     "key": "forbidden",
     "translations": {
       "en-US": "You do not have access to this feature",
@@ -6361,6 +6697,14 @@
   },
   {
     "module": "errors",
+    "key": "invalid_input_format",
+    "translations": {
+      "en-US": "Invalid input format: {detail}",
+      "id-ID": "Format input tidak valid: {detail}"
+    }
+  },
+  {
+    "module": "errors",
     "key": "invalid_location_id",
     "translations": {
       "en-US": "Invalid location ID or not found.",
@@ -6373,6 +6717,14 @@
     "translations": {
       "en-US": "Invalid product ID or not found.",
       "id-ID": "ID produk tidak valid atau tidak ditemukan."
+    }
+  },
+  {
+    "module": "errors",
+    "key": "invalid_query_param",
+    "translations": {
+      "en-US": "Invalid query parameter: {detail}",
+      "id-ID": "Parameter query tidak valid: {detail}"
     }
   },
   {
@@ -6441,6 +6793,22 @@
   },
   {
     "module": "errors",
+    "key": "param_invalid_int",
+    "translations": {
+      "en-US": "Parameter '{param}' must be a valid integer.",
+      "id-ID": "Parameter '{param}' harus berupa angka bulat yang valid."
+    }
+  },
+  {
+    "module": "errors",
+    "key": "param_required",
+    "translations": {
+      "en-US": "Parameter '{param}' is required.",
+      "id-ID": "Parameter '{param}' wajib diisi."
+    }
+  },
+  {
+    "module": "errors",
     "key": "rate_limit_exceeded",
     "translations": {
       "en-US": "Too many requests. Please try again later.",
@@ -6457,6 +6825,14 @@
   },
   {
     "module": "errors",
+    "key": "service_unavailable",
+    "translations": {
+      "en-US": "Real-time service is currently unavailable.",
+      "id-ID": "Layanan real-time sedang tidak tersedia."
+    }
+  },
+  {
+    "module": "errors",
     "key": "storage_dir_failed",
     "translations": {
       "en-US": "Failed to prepare storage directory: {detail}",
@@ -6469,6 +6845,14 @@
     "translations": {
       "en-US": "Failed to process file storage.",
       "id-ID": "Gagal memproses penyimpanan berkas."
+    }
+  },
+  {
+    "module": "errors",
+    "key": "template_generate_failed",
+    "translations": {
+      "en-US": "Failed to generate Excel template.",
+      "id-ID": "Gagal membuat template Excel."
     }
   },
   {
@@ -6501,6 +6885,94 @@
     "translations": {
       "en-US": "Invalid input data",
       "id-ID": "Data input tidak valid"
+    }
+  },
+  {
+    "module": "errors",
+    "key": "validation_tag_datetime",
+    "translations": {
+      "en-US": "Field '{field}' must match date format {param}",
+      "id-ID": "Field '{field}' harus sesuai format tanggal {param}"
+    }
+  },
+  {
+    "module": "errors",
+    "key": "validation_tag_default",
+    "translations": {
+      "en-US": "Field '{field}' failed validation on '{tag}'",
+      "id-ID": "Field '{field}' tidak memenuhi aturan '{tag}'"
+    }
+  },
+  {
+    "module": "errors",
+    "key": "validation_tag_email",
+    "translations": {
+      "en-US": "Field '{field}' must be a valid email address",
+      "id-ID": "Field '{field}' harus berupa alamat email yang valid"
+    }
+  },
+  {
+    "module": "errors",
+    "key": "validation_tag_gt",
+    "translations": {
+      "en-US": "Field '{field}' must be greater than {param}",
+      "id-ID": "Field '{field}' harus lebih besar dari {param}"
+    }
+  },
+  {
+    "module": "errors",
+    "key": "validation_tag_gte",
+    "translations": {
+      "en-US": "Field '{field}' must be greater than or equal to {param}",
+      "id-ID": "Field '{field}' harus lebih besar atau sama dengan {param}"
+    }
+  },
+  {
+    "module": "errors",
+    "key": "validation_tag_len",
+    "translations": {
+      "en-US": "Field '{field}' must have length {param}",
+      "id-ID": "Field '{field}' harus memiliki panjang tepat {param}"
+    }
+  },
+  {
+    "module": "errors",
+    "key": "validation_tag_lte",
+    "translations": {
+      "en-US": "Field '{field}' must be less than or equal to {param}",
+      "id-ID": "Field '{field}' harus kurang dari atau sama dengan {param}"
+    }
+  },
+  {
+    "module": "errors",
+    "key": "validation_tag_max",
+    "translations": {
+      "en-US": "Field '{field}' must be at most {param}",
+      "id-ID": "Field '{field}' maksimal {param}"
+    }
+  },
+  {
+    "module": "errors",
+    "key": "validation_tag_min",
+    "translations": {
+      "en-US": "Field '{field}' must be at least {param}",
+      "id-ID": "Field '{field}' minimal {param}"
+    }
+  },
+  {
+    "module": "errors",
+    "key": "validation_tag_oneof",
+    "translations": {
+      "en-US": "Field '{field}' must be one of: {param}",
+      "id-ID": "Field '{field}' harus salah satu dari: {param}"
+    }
+  },
+  {
+    "module": "errors",
+    "key": "validation_tag_required",
+    "translations": {
+      "en-US": "Field '{field}' is required",
+      "id-ID": "Field '{field}' wajib diisi"
     }
   },
   {
@@ -6555,7 +7027,7 @@
     "module": "hris",
     "key": "attendance.dry_run_summary",
     "translations": {
-      "en-US": "Validation successful for {count} rows/users.",
+      "en-US": "Validation successful for {count} row/user. | Validation successful for {count} rows/users.",
       "id-ID": "Validasi sukses untuk {count} baris/user."
     }
   },
@@ -6581,6 +7053,30 @@
     "translations": {
       "en-US": "Employee",
       "id-ID": "Karyawan"
+    }
+  },
+  {
+    "module": "hris",
+    "key": "attendance.err_fetch_users_failed",
+    "translations": {
+      "en-US": "Failed to load user data.",
+      "id-ID": "Gagal memuat data pengguna."
+    }
+  },
+  {
+    "module": "hris",
+    "key": "attendance.err_invalid_date_range",
+    "translations": {
+      "en-US": "Invalid date range.",
+      "id-ID": "Rentang tanggal tidak valid."
+    }
+  },
+  {
+    "module": "hris",
+    "key": "attendance.err_invalid_month_year",
+    "translations": {
+      "en-US": "Invalid month or year.",
+      "id-ID": "Bulan atau tahun tidak valid."
     }
   },
   {
@@ -6613,6 +7109,14 @@
     "translations": {
       "en-US": "Failed to read attendance CSV headers.",
       "id-ID": "Gagal membaca header CSV absensi."
+    }
+  },
+  {
+    "module": "hris",
+    "key": "attendance.err_save_log_failed",
+    "translations": {
+      "en-US": "Failed to save attendance log for {username} on {date}.",
+      "id-ID": "Gagal menyimpan log absensi {username} pada tanggal {date}."
     }
   },
   {
@@ -6723,7 +7227,7 @@
     "module": "hris",
     "key": "attendance.import_summary",
     "translations": {
-      "en-US": "Successfully imported data for {count} users.",
+      "en-US": "Successfully imported data for {count} user. | Successfully imported data for {count} users.",
       "id-ID": "Berhasil mengimpor data untuk {count} user."
     }
   },
@@ -6741,14 +7245,6 @@
     "translations": {
       "en-US": "Late",
       "id-ID": "Terlambat"
-    }
-  },
-  {
-    "module": "hris",
-    "key": "attendance.no_data_export",
-    "translations": {
-      "en-US": "No data to export",
-      "id-ID": "Tidak ada data untuk diekspor"
     }
   },
   {
@@ -6905,14 +7401,6 @@
   },
   {
     "module": "hris",
-    "key": "attendance.status_present",
-    "translations": {
-      "en-US": "Present",
-      "id-ID": "Hadir"
-    }
-  },
-  {
-    "module": "hris",
     "key": "attendance.status_sick",
     "translations": {
       "en-US": "Sick",
@@ -6973,14 +7461,6 @@
     "translations": {
       "en-US": "Attendance Import Form",
       "id-ID": "Formulir Import Absensi"
-    }
-  },
-  {
-    "module": "hris",
-    "key": "attendance.upload_submit_btn",
-    "translations": {
-      "en-US": "Start Import",
-      "id-ID": "Mulai Import"
     }
   },
   {
@@ -7145,10 +7625,66 @@
   },
   {
     "module": "hris",
+    "key": "schedule.err_invalid_payload",
+    "translations": {
+      "en-US": "User ID and Shift ID must be positive values.",
+      "id-ID": "ID pengguna dan ID shift harus bernilai positif."
+    }
+  },
+  {
+    "module": "hris",
+    "key": "schedule.err_invalid_user_id",
+    "translations": {
+      "en-US": "Invalid user ID.",
+      "id-ID": "ID pengguna tidak valid."
+    }
+  },
+  {
+    "module": "hris",
     "key": "schedule.err_no_valid_data",
     "translations": {
       "en-US": "No valid data found in schedule file.",
       "id-ID": "Tidak ada data valid di dalam file jadwal."
+    }
+  },
+  {
+    "module": "hris",
+    "key": "schedule.err_row_date_invalid",
+    "translations": {
+      "en-US": "Row {row}: Invalid Date format (use YYYY-MM-DD).",
+      "id-ID": "Baris {row}: Format Tanggal salah (Gunakan YYYY-MM-DD)."
+    }
+  },
+  {
+    "module": "hris",
+    "key": "schedule.err_row_shift_not_found",
+    "translations": {
+      "en-US": "Row {row}: Shift '{shift}' not found.",
+      "id-ID": "Baris {row}: Shift '{shift}' tidak ditemukan."
+    }
+  },
+  {
+    "module": "hris",
+    "key": "schedule.err_row_shift_required",
+    "translations": {
+      "en-US": "Row {row}: Shift Name is required.",
+      "id-ID": "Baris {row}: Nama Shift wajib diisi."
+    }
+  },
+  {
+    "module": "hris",
+    "key": "schedule.err_row_user_not_found",
+    "translations": {
+      "en-US": "Row {row}: User '{username}' not found.",
+      "id-ID": "Baris {row}: User '{username}' tidak ditemukan."
+    }
+  },
+  {
+    "module": "hris",
+    "key": "schedule.err_row_username_required",
+    "translations": {
+      "en-US": "Row {row}: Username is required.",
+      "id-ID": "Baris {row}: Username wajib diisi."
     }
   },
   {
@@ -7161,25 +7697,33 @@
   },
   {
     "module": "hris",
-    "key": "schedule.err_validation_failed",
+    "key": "schedule.err_template_build",
     "translations": {
-      "en-US": "Found {count} schedule validation errors.",
-      "id-ID": "Ditemukan {count} error validasi jadwal."
+      "en-US": "Failed to build schedule template.",
+      "id-ID": "Gagal membangun template jadwal."
     }
   },
   {
     "module": "hris",
-    "key": "schedule.generate_template_failed",
+    "key": "schedule.err_template_validation",
     "translations": {
-      "en-US": "Failed to generate schedule template.",
-      "id-ID": "Gagal men-generate template jadwal."
+      "en-US": "Failed to attach dropdown validation to schedule template.",
+      "id-ID": "Gagal menambahkan validasi dropdown pada template jadwal."
+    }
+  },
+  {
+    "module": "hris",
+    "key": "schedule.err_validation_failed",
+    "translations": {
+      "en-US": "Found {count} schedule validation error(s): {details}",
+      "id-ID": "Ditemukan {count} error validasi jadwal: {details}"
     }
   },
   {
     "module": "hris",
     "key": "schedule.import_summary",
     "translations": {
-      "en-US": "Successfully imported schedule for {count} rows.",
+      "en-US": "Successfully imported schedule for {count} row. | Successfully imported schedule for {count} rows.",
       "id-ID": "Berhasil mengimpor jadwal untuk {count} baris."
     }
   },
@@ -7189,6 +7733,14 @@
     "translations": {
       "en-US": "Schedule import is being processed in background.",
       "id-ID": "Import Jadwal sedang diproses di background."
+    }
+  },
+  {
+    "module": "hris",
+    "key": "schedule.not_found",
+    "translations": {
+      "en-US": "Schedule not found.",
+      "id-ID": "Jadwal tidak ditemukan."
     }
   },
   {
@@ -7237,6 +7789,14 @@
     "translations": {
       "en-US": "Flex {minutes}m",
       "id-ID": "Flex {minutes}m"
+    }
+  },
+  {
+    "module": "hris",
+    "key": "shift.cannot_delete_default",
+    "translations": {
+      "en-US": "Default shift cannot be deleted.",
+      "id-ID": "Shift default tidak dapat dihapus."
     }
   },
   {
@@ -7325,6 +7885,22 @@
     "translations": {
       "en-US": "End Time",
       "id-ID": "Jam Pulang"
+    }
+  },
+  {
+    "module": "hris",
+    "key": "shift.err_invalid_name",
+    "translations": {
+      "en-US": "Shift name is required.",
+      "id-ID": "Nama shift wajib diisi."
+    }
+  },
+  {
+    "module": "hris",
+    "key": "shift.err_invalid_time_format",
+    "translations": {
+      "en-US": "Invalid time format; use HH:mm or HH:mm:ss.",
+      "id-ID": "Format waktu tidak valid, gunakan HH:mm atau HH:mm:ss."
     }
   },
   {
@@ -7521,6 +8097,54 @@
   },
   {
     "module": "hris",
+    "key": "shift.validation.end_time_invalid",
+    "translations": {
+      "en-US": "Invalid end time format",
+      "id-ID": "Format jam pulang tidak valid"
+    }
+  },
+  {
+    "module": "hris",
+    "key": "shift.validation.flexible_minutes_non_negative",
+    "translations": {
+      "en-US": "Lateness tolerance cannot be negative",
+      "id-ID": "Toleransi keterlambatan tidak boleh negatif"
+    }
+  },
+  {
+    "module": "hris",
+    "key": "shift.validation.name_max",
+    "translations": {
+      "en-US": "Shift name must be at most 50 characters",
+      "id-ID": "Nama shift maksimal 50 karakter"
+    }
+  },
+  {
+    "module": "hris",
+    "key": "shift.validation.name_required",
+    "translations": {
+      "en-US": "Shift name is required",
+      "id-ID": "Nama shift wajib diisi"
+    }
+  },
+  {
+    "module": "hris",
+    "key": "shift.validation.start_time_invalid",
+    "translations": {
+      "en-US": "Invalid start time format",
+      "id-ID": "Format jam masuk tidak valid"
+    }
+  },
+  {
+    "module": "hris",
+    "key": "shift.validation.work_days_min",
+    "translations": {
+      "en-US": "Select at least 1 working day",
+      "id-ID": "Pilih minimal 1 hari kerja"
+    }
+  },
+  {
+    "module": "hris",
     "key": "shift.work_days",
     "translations": {
       "en-US": "Working Days",
@@ -7564,7 +8188,7 @@
     "key": "summary.col_early_out",
     "translations": {
       "en-US": "Early Out",
-      "id-ID": "Early Out"
+      "id-ID": "Pulang Awal"
     }
   },
   {
@@ -7573,14 +8197,6 @@
     "translations": {
       "en-US": "Late",
       "id-ID": "Telat"
-    }
-  },
-  {
-    "module": "hris",
-    "key": "summary.col_overtime",
-    "translations": {
-      "en-US": "Overtime",
-      "id-ID": "Lembur"
     }
   },
   {
@@ -7948,7 +8564,15 @@
     "key": "translation_key",
     "translations": {
       "en-US": "Translation Key",
-      "id-ID": "Translation Key"
+      "id-ID": "Kunci Terjemahan"
+    }
+  },
+  {
+    "module": "localization",
+    "key": "untranslated_placeholder",
+    "translations": {
+      "en-US": "[Untranslated]",
+      "id-ID": "[Belum diterjemahkan]"
     }
   },
   {
@@ -7964,7 +8588,7 @@
     "key": "val_en_placeholder",
     "translations": {
       "en-US": "English translation...",
-      "id-ID": "English translation..."
+      "id-ID": "Terjemahan bahasa Inggris..."
     }
   },
   {
@@ -8005,14 +8629,6 @@
     "translations": {
       "en-US": "Start Import Process",
       "id-ID": "Mulai Proses Import"
-    }
-  },
-  {
-    "module": "master_data",
-    "key": "batch_edit.btn_uploading",
-    "translations": {
-      "en-US": "Uploading File...",
-      "id-ID": "Mengupload File..."
     }
   },
   {
@@ -8273,6 +8889,22 @@
   },
   {
     "module": "master_data",
+    "key": "catalog.action_archive",
+    "translations": {
+      "en-US": "Archive",
+      "id-ID": "Arsipkan"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "catalog.action_restore",
+    "translations": {
+      "en-US": "Restore",
+      "id-ID": "Pulihkan"
+    }
+  },
+  {
+    "module": "master_data",
     "key": "catalog.archive_success",
     "translations": {
       "en-US": "{entity} archived successfully.",
@@ -8313,6 +8945,22 @@
   },
   {
     "module": "master_data",
+    "key": "catalog.entity_package",
+    "translations": {
+      "en-US": "package",
+      "id-ID": "paket"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "catalog.entity_product",
+    "translations": {
+      "en-US": "product",
+      "id-ID": "produk"
+    }
+  },
+  {
+    "module": "master_data",
     "key": "catalog.restore_success",
     "translations": {
       "en-US": "{entity} restored successfully.",
@@ -8333,14 +8981,6 @@
     "translations": {
       "en-US": "Category Name",
       "id-ID": "Nama Kategori"
-    }
-  },
-  {
-    "module": "master_data",
-    "key": "category.col_product_count",
-    "translations": {
-      "en-US": "Products",
-      "id-ID": "Produk"
     }
   },
   {
@@ -8401,6 +9041,14 @@
   },
   {
     "module": "master_data",
+    "key": "category.duplicate_name",
+    "translations": {
+      "en-US": "Category name is already in use.",
+      "id-ID": "Nama kategori sudah digunakan."
+    }
+  },
+  {
+    "module": "master_data",
     "key": "category.empty_desc",
     "translations": {
       "en-US": "No categories yet. Add your first category.",
@@ -8433,6 +9081,22 @@
   },
   {
     "module": "master_data",
+    "key": "category.invalid_name",
+    "translations": {
+      "en-US": "Category name is required.",
+      "id-ID": "Nama kategori wajib diisi."
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "category.invalid_status",
+    "translations": {
+      "en-US": "Invalid category status; use active, archived, or all.",
+      "id-ID": "Status kategori tidak valid; gunakan active, archived, atau all."
+    }
+  },
+  {
+    "module": "master_data",
     "key": "category.modal_title_add",
     "translations": {
       "en-US": "Add New Category",
@@ -8453,6 +9117,14 @@
     "translations": {
       "en-US": "Example: Pneumatic",
       "id-ID": "Contoh: Pneumatic"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "category.not_found",
+    "translations": {
+      "en-US": "Category not found.",
+      "id-ID": "Kategori tidak ditemukan."
     }
   },
   {
@@ -8553,14 +9225,6 @@
   },
   {
     "module": "master_data",
-    "key": "channel.confirm_delete_title",
-    "translations": {
-      "en-US": "Confirm Deletion",
-      "id-ID": "Konfirmasi Hapus"
-    }
-  },
-  {
-    "module": "master_data",
     "key": "channel.context_delete",
     "translations": {
       "en-US": "Delete Channel",
@@ -8641,22 +9305,6 @@
   },
   {
     "module": "master_data",
-    "key": "channel.platform_label",
-    "translations": {
-      "en-US": "Platform",
-      "id-ID": "Platform"
-    }
-  },
-  {
-    "module": "master_data",
-    "key": "channel.store_name_label",
-    "translations": {
-      "en-US": "Store / Sales Name",
-      "id-ID": "Nama Toko / Sales"
-    }
-  },
-  {
-    "module": "master_data",
     "key": "channel.store_name_placeholder",
     "translations": {
       "en-US": "Example: Toko Maju Jaya",
@@ -8729,14 +9377,6 @@
   },
   {
     "module": "master_data",
-    "key": "context_menu.print_sticker",
-    "translations": {
-      "en-US": "Print Sticker",
-      "id-ID": "Cetak Sticker"
-    }
-  },
-  {
-    "module": "master_data",
     "key": "context_menu.reset_cell",
     "translations": {
       "en-US": "Reset Cell",
@@ -8801,14 +9441,6 @@
   },
   {
     "module": "master_data",
-    "key": "location.context_edit",
-    "translations": {
-      "en-US": "Full Edit",
-      "id-ID": "Edit Lengkap"
-    }
-  },
-  {
-    "module": "master_data",
     "key": "location.create_error",
     "translations": {
       "en-US": "Failed to create location.",
@@ -8849,10 +9481,26 @@
   },
   {
     "module": "master_data",
+    "key": "location.err_duplicate_code",
+    "translations": {
+      "en-US": "Location code is already in use.",
+      "id-ID": "Kode lokasi sudah digunakan."
+    }
+  },
+  {
+    "module": "master_data",
     "key": "location.err_has_reserved_stock",
     "translations": {
       "en-US": "Cannot disable fulfillment source while {reserved} pcs of stock are still reserved at this location.",
       "id-ID": "Tidak dapat menonaktifkan sumber fulfillment karena masih ada {reserved} pcs stok yang direservasi di lokasi ini."
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "location.err_invalid_payload",
+    "translations": {
+      "en-US": "Invalid location data.",
+      "id-ID": "Data lokasi tidak valid."
     }
   },
   {
@@ -8977,6 +9625,30 @@
   },
   {
     "module": "master_data",
+    "key": "location.placeholder_code",
+    "translations": {
+      "en-US": "e.g., A19-1",
+      "id-ID": "mis. A19-1"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "location.placeholder_floor",
+    "translations": {
+      "en-US": "e.g., 1",
+      "id-ID": "mis. 1"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "location.placeholder_name",
+    "translations": {
+      "en-US": "e.g., Warehouse A19 Floor 1",
+      "id-ID": "mis. Gudang A19 Lantai 1"
+    }
+  },
+  {
+    "module": "master_data",
     "key": "location.purpose_hint",
     "translations": {
       "en-US": "Select from list, or type new purpose",
@@ -9025,6 +9697,14 @@
   },
   {
     "module": "master_data",
+    "key": "media.auto_crop_all_tooltip",
+    "translations": {
+      "en-US": "Automatically center-crop all images to 1:1 ratio",
+      "id-ID": "Otomatis potong semua gambar menjadi rasio 1:1 di tengah"
+    }
+  },
+  {
+    "module": "master_data",
     "key": "media.auto_crop_failed",
     "translations": {
       "en-US": "Failed to auto-crop.",
@@ -9033,10 +9713,26 @@
   },
   {
     "module": "master_data",
-    "key": "media.badge_primary",
+    "key": "media.bulk_delete_done",
     "translations": {
-      "en-US": "Primary",
-      "id-ID": "Utama"
+      "en-US": "Bulk delete finished.\nSucceeded: {success}",
+      "id-ID": "Selesai memproses pemusnahan massal.\nBerhasil: {success}"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "media.bulk_delete_failed_system",
+    "translations": {
+      "en-US": "System failure: {count} image(s)",
+      "id-ID": "Gagal sistem: {count} gambar"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "media.bulk_delete_skipped_linked",
+    "translations": {
+      "en-US": "Skipped: {count} image(s) (Still linked to products)",
+      "id-ID": "Dilewati: {count} gambar (Masih ditautkan ke produk)"
     }
   },
   {
@@ -9081,14 +9777,6 @@
   },
   {
     "module": "master_data",
-    "key": "media.cancel_upload",
-    "translations": {
-      "en-US": "Cancel Upload",
-      "id-ID": "Batal Unggah"
-    }
-  },
-  {
-    "module": "master_data",
     "key": "media.confirm_bulk_delete",
     "translations": {
       "en-US": "Permanently delete {count} selected images? This action cannot be undone.",
@@ -9109,6 +9797,14 @@
     "translations": {
       "en-US": "Are you sure you want to delete this media asset?",
       "id-ID": "Yakin ingin menghapus aset media ini?"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "media.copy_all_links_tooltip",
+    "translations": {
+      "en-US": "Copy all links",
+      "id-ID": "Salin semua tautan"
     }
   },
   {
@@ -9153,6 +9849,14 @@
   },
   {
     "module": "master_data",
+    "key": "media.download_selected_tooltip",
+    "translations": {
+      "en-US": "Download all selected images",
+      "id-ID": "Unduh semua gambar terpilih"
+    }
+  },
+  {
+    "module": "master_data",
     "key": "media.drop_subtitle",
     "translations": {
       "en-US": "Images will be automatically uploaded to library",
@@ -9165,6 +9869,30 @@
     "translations": {
       "en-US": "Drop images here",
       "id-ID": "Lepaskan gambar di sini"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "media.dup_extra_more",
+    "translations": {
+      "en-US": " +{count} more",
+      "id-ID": " +{count} lainnya"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "media.dup_in_batch",
+    "translations": {
+      "en-US": "{title} (duplicate in batch)",
+      "id-ID": "{title} (duplikat dalam batch)"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "media.dup_skipped_summary",
+    "translations": {
+      "en-US": "{count} duplicate image skipped: {preview}{extra} | {count} duplicate images skipped: {preview}{extra}",
+      "id-ID": "{count} gambar duplikat dilewati: {preview}{extra}"
     }
   },
   {
@@ -9185,6 +9913,14 @@
   },
   {
     "module": "master_data",
+    "key": "media.edit_title",
+    "translations": {
+      "en-US": "Edit Title",
+      "id-ID": "Edit Judul"
+    }
+  },
+  {
+    "module": "master_data",
     "key": "media.edit_title_placeholder",
     "translations": {
       "en-US": "Edit image title...",
@@ -9201,10 +9937,74 @@
   },
   {
     "module": "master_data",
+    "key": "media.empty_assets_hint",
+    "translations": {
+      "en-US": "Upload images from your computer to start populating the media gallery.",
+      "id-ID": "Upload gambar dari komputer Anda untuk mulai mengisi galeri media."
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "media.err_canvas_2d_unavailable",
+    "translations": {
+      "en-US": "Canvas 2D context is unavailable",
+      "id-ID": "Canvas 2D context tidak tersedia"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "media.err_exceeds_5mb_after_compress",
+    "translations": {
+      "en-US": "Image \"{name}\" still exceeds the 5MB limit after automatic compression.",
+      "id-ID": "Gambar \"{name}\" tetap melebihi batas 5MB setelah kompresi otomatis."
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "media.err_presigned_url_invalid",
+    "translations": {
+      "en-US": "Presigned URL not found or invalid for {name}",
+      "id-ID": "URL presigned tidak ditemukan atau tidak valid untuk {name}"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "media.err_thumbnail_failed",
+    "translations": {
+      "en-US": "Failed to generate thumbnail for {name}",
+      "id-ID": "Gagal membuat thumbnail untuk {name}"
+    }
+  },
+  {
+    "module": "master_data",
     "key": "media.fetch_error",
     "translations": {
       "en-US": "Failed to load media",
       "id-ID": "Gagal memuat media"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "media.file_names_label",
+    "translations": {
+      "en-US": "File Names",
+      "id-ID": "Nama File"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "media.filter_linked",
+    "translations": {
+      "en-US": "Linked",
+      "id-ID": "Sudah"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "media.filter_orphaned",
+    "translations": {
+      "en-US": "Unlinked",
+      "id-ID": "Belum"
     }
   },
   {
@@ -9217,26 +10017,10 @@
   },
   {
     "module": "master_data",
-    "key": "media.gallery_loading",
-    "translations": {
-      "en-US": "Loading gallery...",
-      "id-ID": "Memuat galeri..."
-    }
-  },
-  {
-    "module": "master_data",
     "key": "media.gallery_title",
     "translations": {
       "en-US": "Product Gallery",
       "id-ID": "Galeri Produk"
-    }
-  },
-  {
-    "module": "master_data",
-    "key": "media.global_tags",
-    "translations": {
-      "en-US": "Global Tags",
-      "id-ID": "Global Tags"
     }
   },
   {
@@ -9265,14 +10049,6 @@
   },
   {
     "module": "master_data",
-    "key": "media.invalid_file_warning",
-    "translations": {
-      "en-US": "Some files are not images and were ignored.",
-      "id-ID": "Beberapa file bukan gambar dan diabaikan."
-    }
-  },
-  {
-    "module": "master_data",
     "key": "media.link_error",
     "translations": {
       "en-US": "Failed to link media.",
@@ -9281,10 +10057,10 @@
   },
   {
     "module": "master_data",
-    "key": "media.link_to_product",
+    "key": "media.link_status_label",
     "translations": {
-      "en-US": "Link to Product",
-      "id-ID": "Tautkan ke Produk"
+      "en-US": "Link Status",
+      "id-ID": "Status Taut"
     }
   },
   {
@@ -9313,6 +10089,14 @@
   },
   {
     "module": "master_data",
+    "key": "media.more_products",
+    "translations": {
+      "en-US": "+ {count} more products",
+      "id-ID": "+ {count} produk lainnya"
+    }
+  },
+  {
+    "module": "master_data",
     "key": "media.no_photos",
     "translations": {
       "en-US": "No product photos yet.",
@@ -9325,6 +10109,14 @@
     "translations": {
       "en-US": "Select existing media",
       "id-ID": "Pilih media yang sudah ada"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "media.product_count",
+    "translations": {
+      "en-US": "{count} Products",
+      "id-ID": "{count} Produk"
     }
   },
   {
@@ -9361,10 +10153,10 @@
   },
   {
     "module": "master_data",
-    "key": "media.unsupported_format",
+    "key": "media.upload_assets_title",
     "translations": {
-      "en-US": "Only image file formats/types are supported.",
-      "id-ID": "Hanya format/tipe file gambar yang didukung."
+      "en-US": "Upload {count} Assets",
+      "id-ID": "Unggah {count} Aset"
     }
   },
   {
@@ -9393,6 +10185,22 @@
   },
   {
     "module": "master_data",
+    "key": "media.upload_partial_summary",
+    "translations": {
+      "en-US": "{uploaded} image(s) uploaded successfully. {remaining} remaining image(s) failed to upload: {reason}",
+      "id-ID": "{uploaded} gambar berhasil diunggah. {remaining} gambar tersisa gagal diunggah: {reason}"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "media.upload_progress_status",
+    "translations": {
+      "en-US": "Processing & Uploading {total} asset(s)... ({progress}%)",
+      "id-ID": "Memproses & Mengunggah {total} aset... ({progress}%)"
+    }
+  },
+  {
+    "module": "master_data",
     "key": "media.upload_success_count",
     "translations": {
       "en-US": "{count} images uploaded successfully.",
@@ -9401,10 +10209,10 @@
   },
   {
     "module": "master_data",
-    "key": "package.btn_batch_edit",
+    "key": "media.view_mode_label",
     "translations": {
-      "en-US": "Batch Edit",
-      "id-ID": "Batch Edit"
+      "en-US": "View",
+      "id-ID": "Tampilan"
     }
   },
   {
@@ -9413,6 +10221,14 @@
     "translations": {
       "en-US": "Create Package",
       "id-ID": "Buat Paket"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "package.bulk_edit_tooltip",
+    "translations": {
+      "en-US": "Bulk edit packages (Export & Import)",
+      "id-ID": "Edit paket secara massal (Export & Import)"
     }
   },
   {
@@ -9453,30 +10269,6 @@
     "translations": {
       "en-US": "Components",
       "id-ID": "Komponen"
-    }
-  },
-  {
-    "module": "master_data",
-    "key": "package.data_complete",
-    "translations": {
-      "en-US": "Data is complete (100%)",
-      "id-ID": "Data sudah lengkap (100%)"
-    }
-  },
-  {
-    "module": "master_data",
-    "key": "package.data_incomplete",
-    "translations": {
-      "en-US": "Incomplete data: {fields}",
-      "id-ID": "Data kurang: {fields}"
-    }
-  },
-  {
-    "module": "master_data",
-    "key": "package.empty_hint",
-    "translations": {
-      "en-US": "Try adjusting your search keyword or filters.",
-      "id-ID": "Coba sesuaikan kata kunci pencarian atau filter."
     }
   },
   {
@@ -9537,50 +10329,10 @@
   },
   {
     "module": "master_data",
-    "key": "package.loading_next",
-    "translations": {
-      "en-US": "Loading next data...",
-      "id-ID": "Memuat data selanjutnya..."
-    }
-  },
-  {
-    "module": "master_data",
-    "key": "package.more_options",
-    "translations": {
-      "en-US": "More Options",
-      "id-ID": "Opsi Lanjutan"
-    }
-  },
-  {
-    "module": "master_data",
     "key": "package.no_components",
     "translations": {
       "en-US": "No Components",
       "id-ID": "Tanpa Komponen"
-    }
-  },
-  {
-    "module": "master_data",
-    "key": "package.number_only_hint",
-    "translations": {
-      "en-US": "Only numbers and dots are allowed",
-      "id-ID": "Hanya angka dan titik yang diperbolehkan"
-    }
-  },
-  {
-    "module": "master_data",
-    "key": "package.saving",
-    "translations": {
-      "en-US": "Saving data...",
-      "id-ID": "Menyimpan data..."
-    }
-  },
-  {
-    "module": "master_data",
-    "key": "package.selected_count",
-    "translations": {
-      "en-US": "Selected",
-      "id-ID": "Dipilih"
     }
   },
   {
@@ -9609,6 +10361,14 @@
   },
   {
     "module": "master_data",
+    "key": "paper.btn_create",
+    "translations": {
+      "en-US": "Create Label Template",
+      "id-ID": "Buat Template Label"
+    }
+  },
+  {
+    "module": "master_data",
     "key": "paper.confirm_delete",
     "translations": {
       "en-US": "Are you sure you want to delete this paper size?",
@@ -9625,10 +10385,26 @@
   },
   {
     "module": "master_data",
+    "key": "paper.empty_list",
+    "translations": {
+      "en-US": "No saved paper sizes yet.",
+      "id-ID": "Belum ada ukuran kertas yang disimpan."
+    }
+  },
+  {
+    "module": "master_data",
     "key": "paper.horizontal_pitch",
     "translations": {
       "en-US": "Horizontal Pitch (mm)",
-      "id-ID": "Horizontal Pitch (mm)"
+      "id-ID": "Jarak Horizontal (mm)"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "paper.horizontal_pitch_tooltip",
+    "translations": {
+      "en-US": "Distance from the left edge of label 1 to the left edge of the next label",
+      "id-ID": "Jarak dari kiri label 1 ke kiri label di kanannya"
     }
   },
   {
@@ -9636,7 +10412,7 @@
     "key": "paper.label_height",
     "translations": {
       "en-US": "Label Height (mm)",
-      "id-ID": "Label Height (mm)"
+      "id-ID": "Tinggi Label (mm)"
     }
   },
   {
@@ -9644,7 +10420,23 @@
     "key": "paper.label_name",
     "translations": {
       "en-US": "Label Name",
-      "id-ID": "Label Name"
+      "id-ID": "Nama Label"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "paper.label_name_placeholder",
+    "translations": {
+      "en-US": "Example: A4 Label (3x7)",
+      "id-ID": "Contoh: A4 Label (3x7)"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "paper.label_size_label",
+    "translations": {
+      "en-US": "Label Size:",
+      "id-ID": "Ukuran Label:"
     }
   },
   {
@@ -9652,15 +10444,23 @@
     "key": "paper.label_width",
     "translations": {
       "en-US": "Label Width (mm)",
-      "id-ID": "Label Width (mm)"
+      "id-ID": "Lebar Label (mm)"
     }
   },
   {
     "module": "master_data",
-    "key": "paper.live_preview",
+    "key": "paper.layout_label",
     "translations": {
-      "en-US": "Live Preview",
-      "id-ID": "Live Preview"
+      "en-US": "Layout:",
+      "id-ID": "Tata Letak:"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "paper.layout_value",
+    "translations": {
+      "en-US": "{across} Across, {down} Down",
+      "id-ID": "{across} Kolom, {down} Baris"
     }
   },
   {
@@ -9692,7 +10492,15 @@
     "key": "paper.number_across",
     "translations": {
       "en-US": "Number Across",
-      "id-ID": "Number Across"
+      "id-ID": "Jumlah Kolom"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "paper.number_across_tooltip",
+    "translations": {
+      "en-US": "Number of label columns",
+      "id-ID": "Jumlah kolom label"
     }
   },
   {
@@ -9700,7 +10508,15 @@
     "key": "paper.number_down",
     "translations": {
       "en-US": "Number Down",
-      "id-ID": "Number Down"
+      "id-ID": "Jumlah Baris"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "paper.number_down_tooltip",
+    "translations": {
+      "en-US": "Number of label rows",
+      "id-ID": "Jumlah baris label"
     }
   },
   {
@@ -9708,7 +10524,15 @@
     "key": "paper.page_height",
     "translations": {
       "en-US": "Page Height (mm)",
-      "id-ID": "Page Height (mm)"
+      "id-ID": "Tinggi Halaman (mm)"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "paper.page_size_label",
+    "translations": {
+      "en-US": "Page Size:",
+      "id-ID": "Ukuran Halaman:"
     }
   },
   {
@@ -9716,7 +10540,23 @@
     "key": "paper.page_width",
     "translations": {
       "en-US": "Page Width (mm)",
-      "id-ID": "Page Width (mm)"
+      "id-ID": "Lebar Halaman (mm)"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "paper.preview_disclaimer",
+    "translations": {
+      "en-US": "Proportionally scaled preview. Please ensure margins and pitch do not push labels outside the paper.",
+      "id-ID": "Preview berskala proporsional. Harap pastikan margin dan pitch tidak membuat label keluar dari kertas."
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "paper.preview_label",
+    "translations": {
+      "en-US": "Label",
+      "id-ID": "Label"
     }
   },
   {
@@ -9729,10 +10569,18 @@
   },
   {
     "module": "master_data",
+    "key": "paper.saved_list_title",
+    "translations": {
+      "en-US": "Saved Label Templates",
+      "id-ID": "Daftar Label Tersimpan"
+    }
+  },
+  {
+    "module": "master_data",
     "key": "paper.side_margin",
     "translations": {
       "en-US": "Side Margin (mm)",
-      "id-ID": "Side Margin (mm)"
+      "id-ID": "Margin Samping (mm)"
     }
   },
   {
@@ -9740,7 +10588,7 @@
     "key": "paper.top_margin",
     "translations": {
       "en-US": "Top Margin (mm)",
-      "id-ID": "Top Margin (mm)"
+      "id-ID": "Margin Atas (mm)"
     }
   },
   {
@@ -9756,23 +10604,15 @@
     "key": "paper.vertical_pitch",
     "translations": {
       "en-US": "Vertical Pitch (mm)",
-      "id-ID": "Vertical Pitch (mm)"
+      "id-ID": "Jarak Vertikal (mm)"
     }
   },
   {
     "module": "master_data",
-    "key": "product.all_categories",
+    "key": "paper.vertical_pitch_tooltip",
     "translations": {
-      "en-US": "All Categories",
-      "id-ID": "Semua Kategori"
-    }
-  },
-  {
-    "module": "master_data",
-    "key": "product.badge_package",
-    "translations": {
-      "en-US": "Package",
-      "id-ID": "Paket"
+      "en-US": "Distance from the top edge of label 1 to the top edge of the label below",
+      "id-ID": "Jarak dari atas label 1 ke atas label di bawahnya"
     }
   },
   {
@@ -9785,18 +10625,18 @@
   },
   {
     "module": "master_data",
-    "key": "product.btn_batch_edit",
-    "translations": {
-      "en-US": "Batch Edit",
-      "id-ID": "Batch Edit"
-    }
-  },
-  {
-    "module": "master_data",
     "key": "product.btn_print_label",
     "translations": {
       "en-US": "Print Label",
       "id-ID": "Cetak Label"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "product.bulk_edit_tooltip",
+    "translations": {
+      "en-US": "Bulk edit products (Export & Import)",
+      "id-ID": "Edit produk secara massal (Export & Import)"
     }
   },
   {
@@ -9865,10 +10705,26 @@
   },
   {
     "module": "master_data",
+    "key": "product.duplicate_sku",
+    "translations": {
+      "en-US": "Product SKU is already in use.",
+      "id-ID": "SKU produk sudah digunakan."
+    }
+  },
+  {
+    "module": "master_data",
     "key": "product.empty_hint",
     "translations": {
       "en-US": "Try adjusting your search keyword or filters.",
       "id-ID": "Coba sesuaikan kata kunci pencarian atau filter."
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "product.empty_media_ids",
+    "translations": {
+      "en-US": "Media list must contain valid positive IDs.",
+      "id-ID": "Daftar media wajib diisi dengan ID positif."
     }
   },
   {
@@ -9881,10 +10737,58 @@
   },
   {
     "module": "master_data",
+    "key": "product.entity_package",
+    "translations": {
+      "en-US": "package | packages",
+      "id-ID": "paket"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "product.entity_product",
+    "translations": {
+      "en-US": "product | products",
+      "id-ID": "produk"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "product.err_batch_save_failed",
+    "translations": {
+      "en-US": "Row {row}: Failed to save update for SKU '{sku}'.",
+      "id-ID": "Baris {row}: Gagal menyimpan pembaruan untuk SKU '{sku}'."
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "product.err_batch_validation",
+    "translations": {
+      "en-US": "Found {count} validation error(s) in product batch data: {details}",
+      "id-ID": "Ditemukan {count} kesalahan validasi pada data batch produk: {details}"
+    }
+  },
+  {
+    "module": "master_data",
     "key": "product.err_fetch_failed",
     "translations": {
       "en-US": "Failed to load product data: {error}",
       "id-ID": "Gagal memuat data produk: {error}"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "product.err_invalid_component",
+    "translations": {
+      "en-US": "Invalid package component.",
+      "id-ID": "Komponen paket tidak valid."
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "product.err_invalid_component_qty",
+    "translations": {
+      "en-US": "Package component quantity must be greater than 0.",
+      "id-ID": "Jumlah komponen paket harus lebih dari 0."
     }
   },
   {
@@ -9905,10 +10809,106 @@
   },
   {
     "module": "master_data",
+    "key": "product.err_parse_field_invalid",
+    "translations": {
+      "en-US": "Invalid {field} (\"{raw}\"): {error}",
+      "id-ID": "{field} tidak valid (\"{raw}\"): {error}"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "product.err_parse_invalid_marketplace_row",
+    "translations": {
+      "en-US": "Invalid row or missing required fields (Invoice/SKU/Qty).",
+      "id-ID": "Baris tidak valid atau data wajib (Invoice/SKU/Qty) kosong."
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "product.err_parse_invalid_number",
+    "translations": {
+      "en-US": "invalid number format",
+      "id-ID": "format angka tidak valid"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "product.err_parse_negative_number",
+    "translations": {
+      "en-US": "numeric value cannot be negative",
+      "id-ID": "nilai angka tidak boleh negatif"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "product.err_parse_read_file",
+    "translations": {
+      "en-US": "Failed to read file: {error}",
+      "id-ID": "Gagal membaca file: {error}"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "product.err_parse_sku_empty",
+    "translations": {
+      "en-US": "SKU is empty",
+      "id-ID": "SKU kosong"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "product.err_row_category_not_found",
+    "translations": {
+      "en-US": "Row {row}: Category '{category}' not found.",
+      "id-ID": "Baris {row}: Kategori '{category}' tidak ditemukan."
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "product.err_row_is_package_not_product",
+    "translations": {
+      "en-US": "Row {row}: SKU '{sku}' is a Package. Batch edit is for Products only.",
+      "id-ID": "Baris {row}: SKU '{sku}' adalah Paket. Batch edit hanya untuk Produk."
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "product.err_row_is_product_not_package",
+    "translations": {
+      "en-US": "Row {row}: SKU '{sku}' is a Single Product. This menu is for Packages only.",
+      "id-ID": "Baris {row}: SKU '{sku}' adalah Produk Satuan. Menu ini khusus untuk Paket."
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "product.err_row_metrics_invalid",
+    "translations": {
+      "en-US": "Row {row}: Invalid price or dimensions for SKU '{sku}'.",
+      "id-ID": "Baris {row}: Harga atau dimensi SKU '{sku}' tidak valid."
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "product.err_row_sku_not_found_update_only",
+    "translations": {
+      "en-US": "Row {row}: SKU '{sku}' not found. Batch edit is for updates only.",
+      "id-ID": "Baris {row}: SKU '{sku}' tidak ditemukan. Batch edit hanya untuk update."
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "product.err_self_component",
+    "translations": {
+      "en-US": "A product cannot be a component of itself.",
+      "id-ID": "Produk tidak dapat menjadi komponen dirinya sendiri."
+    }
+  },
+  {
+    "module": "master_data",
     "key": "product.err_validation_failed",
     "translations": {
-      "en-US": "Found {count} validation errors.",
-      "id-ID": "Ditemukan {count} error validasi."
+      "en-US": "Found {count} validation error(s): {details}",
+      "id-ID": "Ditemukan {count} error validasi: {details}"
     }
   },
   {
@@ -9940,7 +10940,7 @@
     "key": "product.history_new_created",
     "translations": {
       "en-US": "New Data Created",
-      "id-ID": "New Data Created"
+      "id-ID": "Data Baru Dibuat"
     }
   },
   {
@@ -9949,6 +10949,14 @@
     "translations": {
       "en-US": "Change Audit Log",
       "id-ID": "Audit Log Perubahan"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "product.image_not_found",
+    "translations": {
+      "en-US": "Product image not found.",
+      "id-ID": "Gambar produk tidak ditemukan."
     }
   },
   {
@@ -9993,6 +11001,14 @@
   },
   {
     "module": "master_data",
+    "key": "product.invalid_payload",
+    "translations": {
+      "en-US": "Invalid product data.",
+      "id-ID": "Data produk tidak valid."
+    }
+  },
+  {
+    "module": "master_data",
     "key": "product.link_media_success",
     "translations": {
       "en-US": "Media linked successfully.",
@@ -10033,6 +11049,14 @@
   },
   {
     "module": "master_data",
+    "key": "product.print_label_tooltip",
+    "translations": {
+      "en-US": "Print labels for selected products or all products on this page",
+      "id-ID": "Cetak Label untuk produk terpilih atau semua produk di halaman ini"
+    }
+  },
+  {
+    "module": "master_data",
     "key": "product.saving",
     "translations": {
       "en-US": "Saving data...",
@@ -10053,14 +11077,6 @@
     "translations": {
       "en-US": "Primary image set successfully.",
       "id-ID": "Gambar utama berhasil diatur."
-    }
-  },
-  {
-    "module": "master_data",
-    "key": "product.stock",
-    "translations": {
-      "en-US": "Stock",
-      "id-ID": "Stok"
     }
   },
   {
@@ -10105,6 +11121,62 @@
   },
   {
     "module": "master_data",
+    "key": "product.validation.category_required",
+    "translations": {
+      "en-US": "Category is required",
+      "id-ID": "Kategori wajib dipilih"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "product.validation.name_max",
+    "translations": {
+      "en-US": "Product name must be at most 100 characters",
+      "id-ID": "Nama produk maksimal 100 karakter"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "product.validation.name_min",
+    "translations": {
+      "en-US": "Product name must be at least 3 characters",
+      "id-ID": "Nama produk minimal 3 karakter"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "product.validation.price_non_negative",
+    "translations": {
+      "en-US": "Price cannot be negative",
+      "id-ID": "Harga tidak boleh negatif"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "product.validation.sku_max",
+    "translations": {
+      "en-US": "SKU must be at most 50 characters",
+      "id-ID": "SKU maksimal 50 karakter"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "product.validation.sku_min",
+    "translations": {
+      "en-US": "SKU must be at least 3 characters",
+      "id-ID": "SKU minimal 3 karakter"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "product.validation.weight_non_negative",
+    "translations": {
+      "en-US": "Weight cannot be negative",
+      "id-ID": "Berat tidak boleh negatif"
+    }
+  },
+  {
+    "module": "master_data",
     "key": "product.weight",
     "translations": {
       "en-US": "Weight (g)",
@@ -10129,6 +11201,22 @@
   },
   {
     "module": "master_data",
+    "key": "sales_channel.invalid_payload",
+    "translations": {
+      "en-US": "Invalid sales channel data.",
+      "id-ID": "Data channel penjualan tidak valid."
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sales_channel.invalid_platform",
+    "translations": {
+      "en-US": "Invalid sales channel platform.",
+      "id-ID": "Platform channel penjualan tidak valid."
+    }
+  },
+  {
+    "module": "master_data",
     "key": "sales_channel.not_found",
     "translations": {
       "en-US": "Sales channel not found.",
@@ -10145,10 +11233,178 @@
   },
   {
     "module": "master_data",
+    "key": "sticker.align_bottom",
+    "translations": {
+      "en-US": "Align Bottom",
+      "id-ID": "Rata Bawah"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.align_center_h",
+    "translations": {
+      "en-US": "Align Center Horizontally",
+      "id-ID": "Rata Tengah Horisontal"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.align_center_v",
+    "translations": {
+      "en-US": "Align Middle Vertically",
+      "id-ID": "Rata Tengah Vertikal"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.align_left",
+    "translations": {
+      "en-US": "Align Left",
+      "id-ID": "Rata Kiri"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.align_objects",
+    "translations": {
+      "en-US": "Object Alignment",
+      "id-ID": "Perataan Objek"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.align_relative_canvas",
+    "translations": {
+      "en-US": "relative to Canvas",
+      "id-ID": "relatif terhadap Kanvas"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.align_relative_selection",
+    "translations": {
+      "en-US": "relative to Selection",
+      "id-ID": "relatif terhadap Pilihan"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.align_right",
+    "translations": {
+      "en-US": "Align Right",
+      "id-ID": "Rata Kanan"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.align_top",
+    "translations": {
+      "en-US": "Align Top",
+      "id-ID": "Rata Atas"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.align_v_bottom_grow",
+    "translations": {
+      "en-US": "Align Bottom (Grows Upward)",
+      "id-ID": "Rata Bawah (Memanjang ke Atas)"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.align_v_center_grow",
+    "translations": {
+      "en-US": "Align Center (Grows Both Ways)",
+      "id-ID": "Rata Tengah (Memanjang Dua Arah)"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.align_v_top_grow",
+    "translations": {
+      "en-US": "Align Top (Grows Downward)",
+      "id-ID": "Rata Atas (Memanjang ke Bawah)"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.barcode_add_to_canvas",
+    "translations": {
+      "en-US": "Add to Canvas",
+      "id-ID": "Tambahkan ke Kanvas"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.barcode_code128",
+    "translations": {
+      "en-US": "Barcode (Code 128)",
+      "id-ID": "Barcode (Code 128)"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.barcode_code_type",
+    "translations": {
+      "en-US": "Code Type",
+      "id-ID": "Tipe Kode"
+    }
+  },
+  {
+    "module": "master_data",
     "key": "sticker.barcode_error",
     "translations": {
       "en-US": "Failed to generate Barcode/QR Code. Ensure the text format is valid.",
       "id-ID": "Gagal membuat Barcode/QR Code. Pastikan format teks valid."
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.barcode_modal_title",
+    "translations": {
+      "en-US": "Create Barcode / QR",
+      "id-ID": "Buat Barcode / QR"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.barcode_show_text",
+    "translations": {
+      "en-US": "Show Text Below Barcode",
+      "id-ID": "Tampilkan Teks di Bawah Barcode"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.barcode_value_hint_prefix",
+    "translations": {
+      "en-US": "Use format",
+      "id-ID": "Gunakan format"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.barcode_value_hint_suffix",
+    "translations": {
+      "en-US": "for dynamic data from database.",
+      "id-ID": "untuk data dinamis dari database."
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.barcode_value_label",
+    "translations": {
+      "en-US": "Value / Data Variable",
+      "id-ID": "Nilai / Variabel Data"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.barcode_value_placeholder",
+    "translations": {
+      "en-US": "Example: {{ sku }} or 12345678",
+      "id-ID": "Contoh: {{ sku }} atau 12345678"
     }
   },
   {
@@ -10165,6 +11421,22 @@
     "translations": {
       "en-US": "Template Builder",
       "id-ID": "Template Builder"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.canvas_label",
+    "translations": {
+      "en-US": "Canvas",
+      "id-ID": "Kanvas"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.center_canvas",
+    "translations": {
+      "en-US": "Center Canvas",
+      "id-ID": "Pusatkan Kanvas"
     }
   },
   {
@@ -10193,6 +11465,30 @@
   },
   {
     "module": "master_data",
+    "key": "sticker.custom_mm",
+    "translations": {
+      "en-US": "Custom (mm)",
+      "id-ID": "Kustom (mm)"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.delete_layer",
+    "translations": {
+      "en-US": "Delete Selected Layer",
+      "id-ID": "Hapus Layer Terpilih"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.delete_template",
+    "translations": {
+      "en-US": "Delete Template",
+      "id-ID": "Hapus Template"
+    }
+  },
+  {
+    "module": "master_data",
     "key": "sticker.delete_template_failed",
     "translations": {
       "en-US": "Failed to delete template",
@@ -10209,6 +11505,54 @@
   },
   {
     "module": "master_data",
+    "key": "sticker.download_zip_tooltip",
+    "translations": {
+      "en-US": "Download all stickers as ZIP",
+      "id-ID": "Download semua stiker sebagai ZIP"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.drag_handle",
+    "translations": {
+      "en-US": "Drag to reorder",
+      "id-ID": "Geser (Drag)"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.duplicate_layer",
+    "translations": {
+      "en-US": "Duplicate Selected Layer",
+      "id-ID": "Duplikat Layer Terpilih"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.duplicate_template",
+    "translations": {
+      "en-US": "Duplicate Template",
+      "id-ID": "Duplikat Template"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.edit_template",
+    "translations": {
+      "en-US": "Edit Template",
+      "id-ID": "Edit Template"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.empty_layers",
+    "translations": {
+      "en-US": "No elements yet",
+      "id-ID": "Belum ada elemen"
+    }
+  },
+  {
+    "module": "master_data",
     "key": "sticker.empty_name_alert",
     "translations": {
       "en-US": "Template name cannot be empty!",
@@ -10217,10 +11561,42 @@
   },
   {
     "module": "master_data",
+    "key": "sticker.flip_x",
+    "translations": {
+      "en-US": "Flip X",
+      "id-ID": "Balik X"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.flip_y",
+    "translations": {
+      "en-US": "Flip Y",
+      "id-ID": "Balik Y"
+    }
+  },
+  {
+    "module": "master_data",
     "key": "sticker.font_size",
     "translations": {
       "en-US": "Font Size",
       "id-ID": "Ukuran Font"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.group_objects",
+    "translations": {
+      "en-US": "Group Objects (Ctrl+G)",
+      "id-ID": "Grup Objek (Ctrl+G)"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.hide_layer",
+    "translations": {
+      "en-US": "Hide",
+      "id-ID": "Sembunyikan"
     }
   },
   {
@@ -10249,18 +11625,26 @@
   },
   {
     "module": "master_data",
-    "key": "sticker.layer_image",
-    "translations": {
-      "en-US": "Image",
-      "id-ID": "Gambar"
-    }
-  },
-  {
-    "module": "master_data",
     "key": "sticker.layer_line",
     "translations": {
       "en-US": "Line",
       "id-ID": "Garis"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.layer_list",
+    "translations": {
+      "en-US": "Layer List",
+      "id-ID": "Daftar Layer"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.layer_name_placeholder",
+    "translations": {
+      "en-US": "Layer Name",
+      "id-ID": "Nama Layer"
     }
   },
   {
@@ -10277,6 +11661,14 @@
     "translations": {
       "en-US": "Rectangle",
       "id-ID": "Kotak"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.layer_rename_hint",
+    "translations": {
+      "en-US": "Double-click to rename",
+      "id-ID": "Klik Ganda untuk Ubah Nama"
     }
   },
   {
@@ -10305,6 +11697,14 @@
   },
   {
     "module": "master_data",
+    "key": "sticker.lock_layer",
+    "translations": {
+      "en-US": "Lock Layer",
+      "id-ID": "Kunci Layer"
+    }
+  },
+  {
+    "module": "master_data",
     "key": "sticker.main_color",
     "translations": {
       "en-US": "Main Color",
@@ -10329,10 +11729,26 @@
   },
   {
     "module": "master_data",
+    "key": "sticker.navigator_title",
+    "translations": {
+      "en-US": "Navigator",
+      "id-ID": "Navigator"
+    }
+  },
+  {
+    "module": "master_data",
     "key": "sticker.network_error",
     "translations": {
       "en-US": "A network error occurred.",
       "id-ID": "Terjadi kesalahan jaringan."
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.new_template_editor",
+    "translations": {
+      "en-US": "New Template Editor",
+      "id-ID": "Editor Template Baru"
     }
   },
   {
@@ -10353,10 +11769,26 @@
   },
   {
     "module": "master_data",
+    "key": "sticker.object_properties",
+    "translations": {
+      "en-US": "Object Properties",
+      "id-ID": "Properti Objek"
+    }
+  },
+  {
+    "module": "master_data",
     "key": "sticker.orientation",
     "translations": {
       "en-US": "Orientation:",
       "id-ID": "Orientasi:"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.orientation_from_template",
+    "translations": {
+      "en-US": "Orientation follows template paper size automatically",
+      "id-ID": "Orientasi otomatis mengikuti ukuran kertas template"
     }
   },
   {
@@ -10377,6 +11809,14 @@
   },
   {
     "module": "master_data",
+    "key": "sticker.pan_hint",
+    "translations": {
+      "en-US": "to pan the canvas",
+      "id-ID": "untuk menggeser kanvas"
+    }
+  },
+  {
+    "module": "master_data",
     "key": "sticker.paper_size",
     "translations": {
       "en-US": "Paper Size:",
@@ -10385,10 +11825,106 @@
   },
   {
     "module": "master_data",
+    "key": "sticker.paper_size_from_template",
+    "translations": {
+      "en-US": "Paper size follows template",
+      "id-ID": "Ukuran kertas mengikuti template"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.pos_x_label",
+    "translations": {
+      "en-US": "X (Pos)",
+      "id-ID": "X (Pos)"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.pos_y_label",
+    "translations": {
+      "en-US": "Y (Pos)",
+      "id-ID": "Y (Pos)"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.qr_code",
+    "translations": {
+      "en-US": "QR Code",
+      "id-ID": "Kode QR"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.rotation_label",
+    "translations": {
+      "en-US": "Rotation (Â°)",
+      "id-ID": "Rotasi (Â°)"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.select_image",
+    "translations": {
+      "en-US": "Select Image",
+      "id-ID": "Pilih Gambar"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.select_orientation",
+    "translations": {
+      "en-US": "Select orientation",
+      "id-ID": "Pilih orientasi"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.select_paper_size",
+    "translations": {
+      "en-US": "Select paper size",
+      "id-ID": "Pilih ukuran kertas"
+    }
+  },
+  {
+    "module": "master_data",
     "key": "sticker.select_template",
     "translations": {
       "en-US": "Select Template",
       "id-ID": "Pilih Template"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.select_variable",
+    "translations": {
+      "en-US": "Select Variable",
+      "id-ID": "Pilih Variabel"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.shape_circle",
+    "translations": {
+      "en-US": "Circle",
+      "id-ID": "Bulat"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.show_layer",
+    "translations": {
+      "en-US": "Show",
+      "id-ID": "Tampilkan"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.sticker_unit",
+    "translations": {
+      "en-US": "sticker(s)",
+      "id-ID": "stiker"
     }
   },
   {
@@ -10425,10 +11961,114 @@
   },
   {
     "module": "master_data",
+    "key": "sticker.template_name_placeholder",
+    "translations": {
+      "en-US": "Name this template...",
+      "id-ID": "Beri nama template ini..."
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.tool_barcode_qr",
+    "translations": {
+      "en-US": "Barcode / QR Code",
+      "id-ID": "Barcode / Kode QR"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.tool_dynamic_data",
+    "translations": {
+      "en-US": "Dynamic Data",
+      "id-ID": "Data Dinamis"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.tool_redo",
+    "translations": {
+      "en-US": "Redo (Ctrl+Y)",
+      "id-ID": "Ulangi (Ctrl+Y)"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.tool_static_text",
+    "translations": {
+      "en-US": "Static Text",
+      "id-ID": "Teks Statis"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.tool_undo",
+    "translations": {
+      "en-US": "Undo (Ctrl+Z)",
+      "id-ID": "Urungkan (Ctrl+Z)"
+    }
+  },
+  {
+    "module": "master_data",
     "key": "sticker.transparent",
     "translations": {
       "en-US": "Transparent",
       "id-ID": "Transparan"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.ungroup_objects",
+    "translations": {
+      "en-US": "Ungroup (Ctrl+Shift+G)",
+      "id-ID": "Pisahkan Grup (Ctrl+Shift+G)"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.unlock_layer",
+    "translations": {
+      "en-US": "Unlock Layer",
+      "id-ID": "Buka Kunci"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.var_custom_data",
+    "translations": {
+      "en-US": "Custom Data",
+      "id-ID": "Custom Data"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.var_price_rp",
+    "translations": {
+      "en-US": "Price (Rp)",
+      "id-ID": "Harga (Rp)"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.var_print_date",
+    "translations": {
+      "en-US": "Print Date",
+      "id-ID": "Tanggal Cetak"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.var_product_sku",
+    "translations": {
+      "en-US": "Product SKU",
+      "id-ID": "SKU Produk"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.zoom_label",
+    "translations": {
+      "en-US": "Zoom",
+      "id-ID": "Perbesaran"
     }
   },
   {
@@ -10777,6 +12417,150 @@
   },
   {
     "module": "settings",
+    "key": "guide.group_catalog",
+    "translations": {
+      "en-US": "Products & Media",
+      "id-ID": "Produk & Media"
+    }
+  },
+  {
+    "module": "settings",
+    "key": "guide.group_hris",
+    "translations": {
+      "en-US": "HRIS System",
+      "id-ID": "Sistem HRIS"
+    }
+  },
+  {
+    "module": "settings",
+    "key": "guide.group_main",
+    "translations": {
+      "en-US": "Main Topics",
+      "id-ID": "Daftar Topik Utama"
+    }
+  },
+  {
+    "module": "settings",
+    "key": "guide.group_wms",
+    "translations": {
+      "en-US": "WMS Operations",
+      "id-ID": "Operasional WMS"
+    }
+  },
+  {
+    "module": "settings",
+    "key": "guide.loading_content",
+    "translations": {
+      "en-US": "Loading guide content...",
+      "id-ID": "Memuat konten panduan..."
+    }
+  },
+  {
+    "module": "settings",
+    "key": "guide.subtitle",
+    "translations": {
+      "en-US": "Central information hub for the DPS WMS & HRIS system. Browse feature guides, learn keyboard shortcuts, or find answers in the FAQ.",
+      "id-ID": "Pusat informasi terbaru tentang sistem WMS & HRIS DPS. Telusuri pembaruan rilis fitur, pelajari panduan pintasan, atau cari solusi di daftar pertanyaan umum (FAQ)."
+    }
+  },
+  {
+    "module": "settings",
+    "key": "guide.tab_faq",
+    "translations": {
+      "en-US": "FAQ",
+      "id-ID": "FAQ"
+    }
+  },
+  {
+    "module": "settings",
+    "key": "guide.tab_guide",
+    "translations": {
+      "en-US": "Guide",
+      "id-ID": "Panduan"
+    }
+  },
+  {
+    "module": "settings",
+    "key": "guide.title",
+    "translations": {
+      "en-US": "Features & Guide",
+      "id-ID": "Fitur & Panduan"
+    }
+  },
+  {
+    "module": "settings",
+    "key": "guide.topic_attendance",
+    "translations": {
+      "en-US": "Attendance Guide",
+      "id-ID": "Panduan Absensi"
+    }
+  },
+  {
+    "module": "settings",
+    "key": "guide.topic_media",
+    "translations": {
+      "en-US": "Batch Media Linking",
+      "id-ID": "Batch Linking Media"
+    }
+  },
+  {
+    "module": "settings",
+    "key": "guide.topic_movement",
+    "translations": {
+      "en-US": "Stock Movement",
+      "id-ID": "Perpindahan Stok"
+    }
+  },
+  {
+    "module": "settings",
+    "key": "guide.topic_opname",
+    "translations": {
+      "en-US": "Stock Opname",
+      "id-ID": "Stock Opname"
+    }
+  },
+  {
+    "module": "settings",
+    "key": "guide.topic_package",
+    "translations": {
+      "en-US": "Package Management",
+      "id-ID": "Manajemen Paket"
+    }
+  },
+  {
+    "module": "settings",
+    "key": "guide.topic_pwa",
+    "translations": {
+      "en-US": "PWA Installation",
+      "id-ID": "Instalasi PWA"
+    }
+  },
+  {
+    "module": "settings",
+    "key": "guide.topic_search",
+    "translations": {
+      "en-US": "Global Search",
+      "id-ID": "Pencarian Global"
+    }
+  },
+  {
+    "module": "settings",
+    "key": "guide.topic_shift",
+    "translations": {
+      "en-US": "Shift Management",
+      "id-ID": "Manajemen Shift"
+    }
+  },
+  {
+    "module": "settings",
+    "key": "guide.topic_sticker",
+    "translations": {
+      "en-US": "Sticker & Barcode Printing",
+      "id-ID": "Cetak Sticker & Barcode"
+    }
+  },
+  {
+    "module": "settings",
     "key": "localization.fetch_dictionary_failed",
     "translations": {
       "en-US": "Failed to load localization dictionary.",
@@ -10825,14 +12609,6 @@
   },
   {
     "module": "settings",
-    "key": "log.all_types",
-    "translations": {
-      "en-US": "All Types",
-      "id-ID": "Semua Tipe"
-    }
-  },
-  {
-    "module": "settings",
     "key": "log.col_changes",
     "translations": {
       "en-US": "Changes",
@@ -10845,14 +12621,6 @@
     "translations": {
       "en-US": "Target",
       "id-ID": "Target"
-    }
-  },
-  {
-    "module": "settings",
-    "key": "log.col_time",
-    "translations": {
-      "en-US": "Time",
-      "id-ID": "Waktu"
     }
   },
   {
@@ -10921,14 +12689,6 @@
   },
   {
     "module": "settings",
-    "key": "media.delete_failed",
-    "translations": {
-      "en-US": "Failed to delete media.",
-      "id-ID": "Gagal menghapus media."
-    }
-  },
-  {
-    "module": "settings",
     "key": "media.delete_success",
     "translations": {
       "en-US": "Media deleted successfully.",
@@ -10945,10 +12705,162 @@
   },
   {
     "module": "settings",
+    "key": "media.err_download_exceeds_limit",
+    "translations": {
+      "en-US": "File size exceeds the {max_mb} MB limit",
+      "id-ID": "Ukuran file melebihi batas {max_mb} MB"
+    }
+  },
+  {
+    "module": "settings",
+    "key": "media.err_download_http_status",
+    "translations": {
+      "en-US": "HTTP status {status}",
+      "id-ID": "Status HTTP {status}"
+    }
+  },
+  {
+    "module": "settings",
+    "key": "media.err_row_hotlink_failed",
+    "translations": {
+      "en-US": "Row {line}: Failed to process hotlink '{url}': {error}",
+      "id-ID": "Baris {line}: Gagal proses hotlink '{url}': {error}"
+    }
+  },
+  {
+    "module": "settings",
+    "key": "media.err_row_link_failed",
+    "translations": {
+      "en-US": "Row {line}: Failed to link media to product: {error}",
+      "id-ID": "Baris {line}: Gagal link media ke produk: {error}"
+    }
+  },
+  {
+    "module": "settings",
+    "key": "media.err_row_media_not_found",
+    "translations": {
+      "en-US": "Row {line}: Media '{ref}' not found",
+      "id-ID": "Baris {line}: Media '{ref}' tidak ditemukan"
+    }
+  },
+  {
+    "module": "settings",
+    "key": "media.err_row_skipped_empty",
+    "translations": {
+      "en-US": "Row {line} skipped: SKU or Link is empty",
+      "id-ID": "Baris {line} dilewati: SKU atau Link kosong"
+    }
+  },
+  {
+    "module": "settings",
+    "key": "media.err_row_sku_not_found",
+    "translations": {
+      "en-US": "Row {line}: Product with SKU {sku} not found",
+      "id-ID": "Baris {line}: Produk dengan SKU {sku} tidak ditemukan"
+    }
+  },
+  {
+    "module": "settings",
+    "key": "media.err_storage_upload_failed",
+    "translations": {
+      "en-US": "Failed to upload to storage: {error}",
+      "id-ID": "Gagal upload ke storage: {error}"
+    }
+  },
+  {
+    "module": "settings",
+    "key": "media.err_storage_upload_prepare",
+    "translations": {
+      "en-US": "Failed to prepare storage upload request: {error}",
+      "id-ID": "Gagal menyiapkan request upload ke storage: {error}"
+    }
+  },
+  {
+    "module": "settings",
+    "key": "media.err_storage_upload_status",
+    "translations": {
+      "en-US": "Failed to upload to storage (status {status})",
+      "id-ID": "Gagal upload ke storage (status {status})"
+    }
+  },
+  {
+    "module": "settings",
+    "key": "media.err_url_conn_internal_ip_blocked",
+    "translations": {
+      "en-US": "Connection to internal IP {ip} is blocked",
+      "id-ID": "Koneksi ke IP internal {ip} diblokir"
+    }
+  },
+  {
+    "module": "settings",
+    "key": "media.err_url_host_empty",
+    "translations": {
+      "en-US": "URL hostname is empty",
+      "id-ID": "Hostname URL kosong"
+    }
+  },
+  {
+    "module": "settings",
+    "key": "media.err_url_internal_host_blocked",
+    "translations": {
+      "en-US": "Access to internal host is not allowed",
+      "id-ID": "Akses ke host internal tidak diizinkan"
+    }
+  },
+  {
+    "module": "settings",
+    "key": "media.err_url_internal_ip_blocked",
+    "translations": {
+      "en-US": "Access to internal IP address {ip} is not allowed",
+      "id-ID": "Akses ke alamat IP internal {ip} tidak diizinkan"
+    }
+  },
+  {
+    "module": "settings",
+    "key": "media.err_url_invalid",
+    "translations": {
+      "en-US": "Invalid URL: {error}",
+      "id-ID": "URL tidak valid: {error}"
+    }
+  },
+  {
+    "module": "settings",
+    "key": "media.err_url_resolve_failed",
+    "translations": {
+      "en-US": "Failed to resolve hostname '{host}'",
+      "id-ID": "Gagal resolve hostname '{host}'"
+    }
+  },
+  {
+    "module": "settings",
+    "key": "media.err_url_scheme_blocked",
+    "translations": {
+      "en-US": "URL scheme '{scheme}' is not allowed",
+      "id-ID": "Skema URL '{scheme}' tidak diizinkan"
+    }
+  },
+  {
+    "module": "settings",
+    "key": "media.err_url_too_many_redirects",
+    "translations": {
+      "en-US": "Too many redirects",
+      "id-ID": "Terlalu banyak redirect"
+    }
+  },
+  {
+    "module": "settings",
     "key": "media.fetch_failed",
     "translations": {
       "en-US": "Failed to fetch media data.",
       "id-ID": "Gagal mengambil data media."
+    }
+  },
+  {
+    "module": "settings",
+    "key": "media.fetch_status_failed",
+    "translations": {
+      "en-US": "Failed to fetch media asset status.",
+      "id-ID": "Gagal mengambil status aset media."
     }
   },
   {
@@ -10977,6 +12889,14 @@
   },
   {
     "module": "settings",
+    "key": "media.job_queue_failed",
+    "translations": {
+      "en-US": "Failed to enqueue bulk media linking job.",
+      "id-ID": "Gagal mengantrekan proses penautan media massal."
+    }
+  },
+  {
+    "module": "settings",
     "key": "media.job_queued",
     "translations": {
       "en-US": "Bulk link media file queued for processing.",
@@ -10985,10 +12905,34 @@
   },
   {
     "module": "settings",
+    "key": "media.save_failed",
+    "translations": {
+      "en-US": "Failed to save media asset metadata.",
+      "id-ID": "Gagal menyimpan metadata aset media."
+    }
+  },
+  {
+    "module": "settings",
     "key": "media.save_success",
     "translations": {
       "en-US": "Media saved successfully.",
       "id-ID": "Media berhasil disimpan."
+    }
+  },
+  {
+    "module": "settings",
+    "key": "media.template_sheet_name",
+    "translations": {
+      "en-US": "Bulk Link Media Template",
+      "id-ID": "Template Tautkan Media"
+    }
+  },
+  {
+    "module": "settings",
+    "key": "media.unsupported_mime_type",
+    "translations": {
+      "en-US": "Unsupported media file type.",
+      "id-ID": "Tipe file media tidak didukung."
     }
   },
   {
@@ -11161,14 +13105,6 @@
   },
   {
     "module": "settings",
-    "key": "notifications.save_pref_error",
-    "translations": {
-      "en-US": "Failed to save preferences",
-      "id-ID": "Gagal menyimpan preferensi"
-    }
-  },
-  {
-    "module": "settings",
     "key": "notifications.tab_system",
     "translations": {
       "en-US": "System",
@@ -11225,26 +13161,10 @@
   },
   {
     "module": "settings",
-    "key": "paper_size.create_failed",
-    "translations": {
-      "en-US": "Failed to create paper size.",
-      "id-ID": "Gagal menambahkan ukuran kertas."
-    }
-  },
-  {
-    "module": "settings",
     "key": "paper_size.create_success",
     "translations": {
       "en-US": "Paper size created successfully.",
       "id-ID": "Ukuran kertas berhasil ditambahkan."
-    }
-  },
-  {
-    "module": "settings",
-    "key": "paper_size.delete_failed",
-    "translations": {
-      "en-US": "Failed to delete paper size.",
-      "id-ID": "Gagal menghapus ukuran kertas."
     }
   },
   {
@@ -11273,14 +13193,6 @@
   },
   {
     "module": "settings",
-    "key": "paper_size.update_failed",
-    "translations": {
-      "en-US": "Failed to update paper size.",
-      "id-ID": "Gagal memperbarui ukuran kertas."
-    }
-  },
-  {
-    "module": "settings",
     "key": "paper_size.update_success",
     "translations": {
       "en-US": "Paper size updated successfully.",
@@ -11301,6 +13213,14 @@
     "translations": {
       "en-US": "Failed to update user preferences.",
       "id-ID": "Gagal memperbarui preferensi pengguna."
+    }
+  },
+  {
+    "module": "settings",
+    "key": "roles.cannot_delete_superadmin",
+    "translations": {
+      "en-US": "Super Admin role cannot be deleted.",
+      "id-ID": "Peran Super Admin tidak dapat dihapus."
     }
   },
   {
@@ -11529,6 +13449,30 @@
   },
   {
     "module": "settings",
+    "key": "roles.placeholder_code",
+    "translations": {
+      "en-US": "e.g., warehouse_supervisor",
+      "id-ID": "mis. supervisor_gudang"
+    }
+  },
+  {
+    "module": "settings",
+    "key": "roles.placeholder_name",
+    "translations": {
+      "en-US": "e.g., Warehouse Supervisor",
+      "id-ID": "mis. Supervisor Gudang"
+    }
+  },
+  {
+    "module": "settings",
+    "key": "roles.role_in_use",
+    "translations": {
+      "en-US": "Role cannot be deleted while still assigned to users.",
+      "id-ID": "Peran tidak dapat dihapus karena masih digunakan oleh pengguna."
+    }
+  },
+  {
+    "module": "settings",
     "key": "roles.role_not_found",
     "translations": {
       "en-US": "Role not found.",
@@ -11557,14 +13501,6 @@
     "translations": {
       "en-US": "Select a role on the left to view and edit its permissions.",
       "id-ID": "Pilih sebuah peran di sebelah kiri untuk melihat dan mengedit izinnya."
-    }
-  },
-  {
-    "module": "settings",
-    "key": "roles.status_checked",
-    "translations": {
-      "en-US": "Selected",
-      "id-ID": "Terpilih"
     }
   },
   {
@@ -11601,26 +13537,10 @@
   },
   {
     "module": "settings",
-    "key": "sticker_template.create_failed",
-    "translations": {
-      "en-US": "Failed to create sticker template.",
-      "id-ID": "Gagal menambahkan templat stiker."
-    }
-  },
-  {
-    "module": "settings",
     "key": "sticker_template.create_success",
     "translations": {
       "en-US": "Sticker template created successfully.",
       "id-ID": "Templat stiker berhasil ditambahkan."
-    }
-  },
-  {
-    "module": "settings",
-    "key": "sticker_template.delete_failed",
-    "translations": {
-      "en-US": "Failed to delete sticker template.",
-      "id-ID": "Gagal menghapus templat stiker."
     }
   },
   {
@@ -11641,18 +13561,18 @@
   },
   {
     "module": "settings",
-    "key": "sticker_template.not_found",
+    "key": "sticker_template.invalid_config_json",
     "translations": {
-      "en-US": "Sticker template not found.",
-      "id-ID": "Templat stiker tidak ditemukan."
+      "en-US": "Invalid sticker template JSON configuration format.",
+      "id-ID": "Format konfigurasi JSON template stiker tidak valid."
     }
   },
   {
     "module": "settings",
-    "key": "sticker_template.update_failed",
+    "key": "sticker_template.not_found",
     "translations": {
-      "en-US": "Failed to update sticker template.",
-      "id-ID": "Gagal memperbarui templat stiker."
+      "en-US": "Sticker template not found.",
+      "id-ID": "Templat stiker tidak ditemukan."
     }
   },
   {
@@ -11701,14 +13621,6 @@
     "translations": {
       "en-US": "Are you sure you want to delete this user? The user will be deactivated and unable to log in.",
       "id-ID": "Apakah Anda yakin ingin menghapus pengguna ini? Pengguna akan dinonaktifkan dan tidak dapat login lagi."
-    }
-  },
-  {
-    "module": "settings",
-    "key": "user.confirm_delete_title",
-    "translations": {
-      "en-US": "Confirm Deletion",
-      "id-ID": "Konfirmasi Hapus"
     }
   },
   {
@@ -11809,26 +13721,10 @@
   },
   {
     "module": "settings",
-    "key": "user.menu_edit",
-    "translations": {
-      "en-US": "Full Edit",
-      "id-ID": "Edit Lengkap"
-    }
-  },
-  {
-    "module": "settings",
     "key": "user.new_password_hint",
     "translations": {
       "en-US": "Fill only if you want to change password",
       "id-ID": "Isi hanya jika ingin mengubah password"
-    }
-  },
-  {
-    "module": "settings",
-    "key": "user.new_password_optional",
-    "translations": {
-      "en-US": "New Password (Optional)",
-      "id-ID": "Password Baru (Opsional)"
     }
   },
   {
@@ -11900,7 +13796,7 @@
     "key": "user.shift_default",
     "translations": {
       "en-US": "Default (Regular Office)",
-      "id-ID": "Default (Regular Office)"
+      "id-ID": "Default (Kantor Reguler)"
     }
   },
   {
@@ -12105,6 +14001,14 @@
   },
   {
     "module": "system",
+    "key": "storage.err_not_configured",
+    "translations": {
+      "en-US": "Storage service is not configured",
+      "id-ID": "Layanan penyimpanan belum dikonfigurasi"
+    }
+  },
+  {
+    "module": "system",
     "key": "upload.generate_failed",
     "translations": {
       "en-US": "Failed to generate upload URL.",
@@ -12117,6 +14021,14 @@
     "translations": {
       "en-US": "Upload URL generated successfully.",
       "id-ID": "URL unggah berhasil dibuat."
+    }
+  },
+  {
+    "module": "system",
+    "key": "upload.unsupported_mime_type",
+    "translations": {
+      "en-US": "Unsupported upload file MIME type.",
+      "id-ID": "Tipe file unggahan tidak didukung."
     }
   },
   {
@@ -12149,14 +14061,6 @@
     "translations": {
       "en-US": "History",
       "id-ID": "Riwayat"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "action.print_sticker",
-    "translations": {
-      "en-US": "Print Sticker",
-      "id-ID": "Cetak Sticker"
     }
   },
   {
@@ -12297,14 +14201,6 @@
   },
   {
     "module": "wms",
-    "key": "adjust.title",
-    "translations": {
-      "en-US": "Stock Adjustment",
-      "id-ID": "Penyesuaian Stok"
-    }
-  },
-  {
-    "module": "wms",
     "key": "batch_adj.form_title",
     "translations": {
       "en-US": "Adjustment Form",
@@ -12337,14 +14233,6 @@
   },
   {
     "module": "wms",
-    "key": "batch_adj.select_location",
-    "translations": {
-      "en-US": "Select location",
-      "id-ID": "Pilih lokasi"
-    }
-  },
-  {
-    "module": "wms",
     "key": "batch_adj_view.btn_download_template",
     "translations": {
       "en-US": "Download Template",
@@ -12373,14 +14261,6 @@
     "translations": {
       "en-US": "Upload and Process File",
       "id-ID": "Unggah dan Proses File"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "batch_adj_view.btn_uploading",
-    "translations": {
-      "en-US": "Uploading...",
-      "id-ID": "Mengunggah..."
     }
   },
   {
@@ -12505,26 +14385,10 @@
   },
   {
     "module": "wms",
-    "key": "batch_adj_view.reset_confirm",
-    "translations": {
-      "en-US": "Yes, Reset",
-      "id-ID": "Ya, Reset"
-    }
-  },
-  {
-    "module": "wms",
     "key": "batch_adj_view.reset_location_msg",
     "translations": {
       "en-US": "You have products in the list. Changing the location will reset all entered items. Are you sure?",
       "id-ID": "Anda memiliki produk di dalam daftar. Mengubah lokasi akan mereset seluruh inputan tersebut. Yakin ingin mengubah lokasi?"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "batch_adj_view.reset_location_title",
-    "translations": {
-      "en-US": "Reset Product List?",
-      "id-ID": "Reset Daftar Produk?"
     }
   },
   {
@@ -12549,14 +14413,6 @@
     "translations": {
       "en-US": "Upload Excel",
       "id-ID": "Upload Excel"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "batch_adj_view.th_file",
-    "translations": {
-      "en-US": "File",
-      "id-ID": "File"
     }
   },
   {
@@ -12665,14 +14521,6 @@
   },
   {
     "module": "wms",
-    "key": "batch_logs.date_range_label",
-    "translations": {
-      "en-US": "Date Range",
-      "id-ID": "Rentang Waktu"
-    }
-  },
-  {
-    "module": "wms",
     "key": "batch_logs.date_required",
     "translations": {
       "en-US": "Please select start and end dates.",
@@ -12721,6 +14569,14 @@
   },
   {
     "module": "wms",
+    "key": "batch_logs.export_zip_hint",
+    "translations": {
+      "en-US": "Max export range is 366 days. Datasets over 250,000 rows are automatically split into multiple .xlsx files inside a single .zip archive.",
+      "id-ID": "Rentang ekspor maks. 366 hari. Data di atas 250.000 baris otomatis dipecah ke beberapa file .xlsx di dalam 1 arsip .zip."
+    }
+  },
+  {
+    "module": "wms",
     "key": "batch_logs.load_failed",
     "translations": {
       "en-US": "Failed to load log data: {error}",
@@ -12753,42 +14609,10 @@
   },
   {
     "module": "wms",
-    "key": "batch_logs.product_label",
-    "translations": {
-      "en-US": "Product / SKU",
-      "id-ID": "Produk / SKU"
-    }
-  },
-  {
-    "module": "wms",
     "key": "batch_logs.product_placeholder",
     "translations": {
       "en-US": "Search name/code...",
       "id-ID": "Cari nama/kode..."
-    }
-  },
-  {
-    "module": "wms",
-    "key": "batch_logs.source_loc_label",
-    "translations": {
-      "en-US": "Source Location",
-      "id-ID": "Lokasi Sumber"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "batch_logs.th_notes",
-    "translations": {
-      "en-US": "Notes",
-      "id-ID": "Notes"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "batch_logs.th_product",
-    "translations": {
-      "en-US": "Product",
-      "id-ID": "Produk"
     }
   },
   {
@@ -12801,42 +14625,10 @@
   },
   {
     "module": "wms",
-    "key": "batch_logs.th_time",
-    "translations": {
-      "en-US": "Time",
-      "id-ID": "Waktu"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "batch_logs.th_type",
-    "translations": {
-      "en-US": "Type",
-      "id-ID": "Tipe"
-    }
-  },
-  {
-    "module": "wms",
     "key": "batch_logs.type_label",
     "translations": {
       "en-US": "Movement Type",
       "id-ID": "Tipe Pergerakan"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "batch_logs.type_placeholder",
-    "translations": {
-      "en-US": "All Types",
-      "id-ID": "Semua Tipe"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "batch_logs.user_placeholder",
-    "translations": {
-      "en-US": "Search user...",
-      "id-ID": "Cari user..."
     }
   },
   {
@@ -12849,26 +14641,10 @@
   },
   {
     "module": "wms",
-    "key": "batch_move.inbound_notes_placeholder",
-    "translations": {
-      "en-US": "e.g., Stock count, Damaged goods, PO-123",
-      "id-ID": "e.g., Stok opname, Barang rusak, PO-123"
-    }
-  },
-  {
-    "module": "wms",
     "key": "batch_move.inbound_to_label",
     "translations": {
       "en-US": "Put Into Location",
       "id-ID": "Masukkan Ke Lokasi"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "batch_move.notes_label",
-    "translations": {
-      "en-US": "Notes / Reason",
-      "id-ID": "Catatan / Alasan"
     }
   },
   {
@@ -12881,26 +14657,10 @@
   },
   {
     "module": "wms",
-    "key": "batch_move.select_from_location",
-    "translations": {
-      "en-US": "Select origin location",
-      "id-ID": "Pilih lokasi asal"
-    }
-  },
-  {
-    "module": "wms",
     "key": "batch_move.select_to_location",
     "translations": {
       "en-US": "Select destination location",
       "id-ID": "Pilih lokasi tujuan"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "batch_move.tab_inbound",
-    "translations": {
-      "en-US": "Inbound",
-      "id-ID": "Inbound"
     }
   },
   {
@@ -12977,22 +14737,6 @@
   },
   {
     "module": "wms",
-    "key": "batch_move_view.invalid_product_qty",
-    "translations": {
-      "en-US": "Select a product and enter a valid quantity.",
-      "id-ID": "Pilih produk dan masukkan kuantitas yang valid."
-    }
-  },
-  {
-    "module": "wms",
-    "key": "batch_move_view.reset_confirm",
-    "translations": {
-      "en-US": "Yes, Reset",
-      "id-ID": "Ya, Reset"
-    }
-  },
-  {
-    "module": "wms",
     "key": "batch_move_view.reset_from_loc_msg",
     "translations": {
       "en-US": "Changing source location will reset all selected products. Are you sure?",
@@ -13001,26 +14745,10 @@
   },
   {
     "module": "wms",
-    "key": "batch_move_view.reset_from_loc_title",
-    "translations": {
-      "en-US": "Reset Product List?",
-      "id-ID": "Reset Daftar Produk?"
-    }
-  },
-  {
-    "module": "wms",
     "key": "batch_move_view.reset_to_loc_msg",
     "translations": {
       "en-US": "Changing destination location will reset all selected products. Are you sure?",
       "id-ID": "Mengubah lokasi tujuan akan mereset seluruh daftar produk yang sudah dipilih. Yakin?"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "batch_move_view.reset_to_loc_title",
-    "translations": {
-      "en-US": "Reset Product List?",
-      "id-ID": "Reset Daftar Produk?"
     }
   },
   {
@@ -13069,6 +14797,14 @@
     "translations": {
       "en-US": "No data to copy.",
       "id-ID": "Tidak ada data untuk disalin."
+    }
+  },
+  {
+    "module": "wms",
+    "key": "common.reset_product_list_title",
+    "translations": {
+      "en-US": "Reset Product List?",
+      "id-ID": "Reset Daftar Produk?"
     }
   },
   {
@@ -13129,14 +14865,6 @@
   },
   {
     "module": "wms",
-    "key": "control.stock_status",
-    "translations": {
-      "en-US": "Stock Status",
-      "id-ID": "Status Stok"
-    }
-  },
-  {
-    "module": "wms",
     "key": "dashboard.adjust_processing",
     "translations": {
       "en-US": "Processing adjustment...",
@@ -13161,6 +14889,14 @@
   },
   {
     "module": "wms",
+    "key": "dashboard.end_of_list",
+    "translations": {
+      "en-US": "-- End of list --",
+      "id-ID": "-- Akhir dari daftar --"
+    }
+  },
+  {
+    "module": "wms",
     "key": "dashboard.load_failed",
     "translations": {
       "en-US": "Failed to Load Data",
@@ -13169,10 +14905,26 @@
   },
   {
     "module": "wms",
+    "key": "dashboard.loading_more",
+    "translations": {
+      "en-US": "Loading more...",
+      "id-ID": "Memuat lebih banyak..."
+    }
+  },
+  {
+    "module": "wms",
     "key": "dashboard.loading_products",
     "translations": {
       "en-US": "Loading products...",
       "id-ID": "Memuat data produk..."
+    }
+  },
+  {
+    "module": "wms",
+    "key": "dashboard.no_matching_products",
+    "translations": {
+      "en-US": "-- No matching products --",
+      "id-ID": "-- Tidak ada produk yang cocok --"
     }
   },
   {
@@ -13197,6 +14949,22 @@
     "translations": {
       "en-US": "Show all stock statuses",
       "id-ID": "Tampilkan semua status stok"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "dashboard.silent_updated_count",
+    "translations": {
+      "en-US": "{count} products updated",
+      "id-ID": "{count} produk diperbarui"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "dashboard.silent_updating",
+    "translations": {
+      "en-US": "Updating data...",
+      "id-ID": "Mengupdate Data..."
     }
   },
   {
@@ -13233,14 +15001,6 @@
   },
   {
     "module": "wms",
-    "key": "history.search_user_placeholder",
-    "translations": {
-      "en-US": "Search user...",
-      "id-ID": "Cari user..."
-    }
-  },
-  {
-    "module": "wms",
     "key": "history.th_by",
     "translations": {
       "en-US": "By",
@@ -13249,26 +15009,10 @@
   },
   {
     "module": "wms",
-    "key": "history.th_from",
-    "translations": {
-      "en-US": "From",
-      "id-ID": "Dari"
-    }
-  },
-  {
-    "module": "wms",
     "key": "history.th_to",
     "translations": {
       "en-US": "To",
       "id-ID": "Ke"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "history.th_type",
-    "translations": {
-      "en-US": "Type",
-      "id-ID": "Tipe"
     }
   },
   {
@@ -13285,22 +15029,6 @@
     "translations": {
       "en-US": "Adjustment",
       "id-ID": "Penyesuaian (Adjustment)"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "history.type_all",
-    "translations": {
-      "en-US": "All Types",
-      "id-ID": "Semua Tipe"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "history.type_inbound",
-    "translations": {
-      "en-US": "Inbound",
-      "id-ID": "Inbound"
     }
   },
   {
@@ -13325,14 +15053,6 @@
     "translations": {
       "en-US": "Sales",
       "id-ID": "Penjualan (Sales)"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "history.type_transfer",
-    "translations": {
-      "en-US": "Transfer",
-      "id-ID": "Transfer"
     }
   },
   {
@@ -13429,14 +15149,6 @@
     "translations": {
       "en-US": "Check validation without saving stock to database",
       "id-ID": "Cek validasi tanpa menyimpan stok ke database"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "inbound_modal.dry_run_title",
-    "translations": {
-      "en-US": "Simulation Mode (Dry Run)",
-      "id-ID": "Mode Simulasi (Dry Run)"
     }
   },
   {
@@ -13553,14 +15265,6 @@
   },
   {
     "module": "wms",
-    "key": "inbound_modal.select_location_placeholder",
-    "translations": {
-      "en-US": "Select location...",
-      "id-ID": "Pilih lokasi..."
-    }
-  },
-  {
-    "module": "wms",
     "key": "inbound_modal.set_location_for_all",
     "translations": {
       "en-US": "Set location for all...",
@@ -13673,10 +15377,26 @@
   },
   {
     "module": "wms",
+    "key": "investigation.already_reverted",
+    "translations": {
+      "en-US": "Already Reverted",
+      "id-ID": "Sudah Di-revert"
+    }
+  },
+  {
+    "module": "wms",
     "key": "investigation.btn_export",
     "translations": {
       "en-US": "Export CSV",
       "id-ID": "Export CSV"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "investigation.btn_revert",
+    "translations": {
+      "en-US": "Revert Transaction",
+      "id-ID": "Revert Transaksi"
     }
   },
   {
@@ -13705,6 +15425,30 @@
   },
   {
     "module": "wms",
+    "key": "investigation.col_executed_at",
+    "translations": {
+      "en-US": "Execution Time",
+      "id-ID": "Waktu Eksekusi"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "investigation.col_invoice_group",
+    "translations": {
+      "en-US": "Invoice / Group",
+      "id-ID": "Invoice / Grup"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "investigation.col_trx_id",
+    "translations": {
+      "en-US": "Trx ID",
+      "id-ID": "ID Trx"
+    }
+  },
+  {
+    "module": "wms",
     "key": "investigation.confirm_revert",
     "translations": {
       "en-US": "Are you sure you want to revert this transaction? This action will restore stock to the state prior to the transaction.",
@@ -13729,6 +15473,14 @@
   },
   {
     "module": "wms",
+    "key": "investigation.err_cannot_revert_reversal",
+    "translations": {
+      "en-US": "Transactions of type REVERSAL cannot be reverted again.",
+      "id-ID": "Transaksi bertipe REVERSAL tidak dapat di-revert kembali."
+    }
+  },
+  {
+    "module": "wms",
     "key": "investigation.err_date_range",
     "translations": {
       "en-US": "Start date cannot be greater than end date.",
@@ -13737,10 +15489,34 @@
   },
   {
     "module": "wms",
+    "key": "investigation.err_invalid_regex",
+    "translations": {
+      "en-US": "Invalid regular expression (regex) pattern.",
+      "id-ID": "Pola ekspresi reguler (regex) tidak valid."
+    }
+  },
+  {
+    "module": "wms",
     "key": "investigation.err_invalid_transaction",
     "translations": {
       "en-US": "Invalid transaction (no from_location or to_location).",
       "id-ID": "Transaksi tidak valid (tidak ada from_location maupun to_location)."
+    }
+  },
+  {
+    "module": "wms",
+    "key": "investigation.exact_qty_label",
+    "translations": {
+      "en-US": "Exact Qty (Ignore duplicates when Qty differs)",
+      "id-ID": "Eksak Qty (Abaikan duplikat jika Qty berbeda)"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "investigation.exclude_suffix",
+    "translations": {
+      "en-US": "(Exclude)",
+      "id-ID": "(Kecualikan)"
     }
   },
   {
@@ -13761,6 +15537,14 @@
   },
   {
     "module": "wms",
+    "key": "investigation.history_title",
+    "translations": {
+      "en-US": "Stock Movement History (Duplicates)",
+      "id-ID": "Riwayat Mutasi Stok (Duplikat)"
+    }
+  },
+  {
+    "module": "wms",
     "key": "investigation.marketplace_placeholder",
     "translations": {
       "en-US": "Example: READY_TO_SHIP",
@@ -13777,10 +15561,26 @@
   },
   {
     "module": "wms",
-    "key": "investigation.no_export_data",
+    "key": "investigation.max_time_gap_hint",
     "translations": {
-      "en-US": "No data to export",
-      "id-ID": "Tidak ada data untuk diekspor"
+      "en-US": "Only show groups where the gap between first and last transaction is under this limit. Leave blank to show all.",
+      "id-ID": "Hanya tampilkan jika jarak antara transaksi pertama & terakhir kurang dari angka ini. Kosongkan untuk melihat semua."
+    }
+  },
+  {
+    "module": "wms",
+    "key": "investigation.max_time_gap_label",
+    "translations": {
+      "en-US": "Max Time Gap (Minutes)",
+      "id-ID": "Maksimal Jeda (Menit)"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "investigation.max_time_gap_placeholder",
+    "translations": {
+      "en-US": "Example: 5",
+      "id-ID": "Contoh: 5"
     }
   },
   {
@@ -13796,7 +15596,7 @@
     "key": "investigation.order_source",
     "translations": {
       "en-US": "Order Source",
-      "id-ID": "Order Source"
+      "id-ID": "Sumber Pesanan"
     }
   },
   {
@@ -13825,6 +15625,22 @@
   },
   {
     "module": "wms",
+    "key": "investigation.original_system_notes",
+    "translations": {
+      "en-US": "Original System Notes",
+      "id-ID": "Catatan Sistem Asli"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "investigation.preset_label",
+    "translations": {
+      "en-US": "Preset:",
+      "id-ID": "Preset:"
+    }
+  },
+  {
+    "module": "wms",
     "key": "investigation.ref_placeholder",
     "translations": {
       "en-US": "Example: Sale Ref",
@@ -13833,18 +15649,18 @@
   },
   {
     "module": "wms",
-    "key": "investigation.results_title",
+    "key": "investigation.regex_hint_prefix",
     "translations": {
-      "en-US": "Investigation Results",
-      "id-ID": "Hasil Investigasi"
+      "en-US": "You can also use .* to match two separate words. (Example:",
+      "id-ID": "Anda juga bisa menggunakan simbol .* jika ingin mencari dua kata terpisah. (Misal:"
     }
   },
   {
     "module": "wms",
-    "key": "investigation.revert_placeholder",
+    "key": "investigation.results_title",
     "translations": {
-      "en-US": "Revert Status",
-      "id-ID": "Status Revert"
+      "en-US": "Investigation Results",
+      "id-ID": "Hasil Investigasi"
     }
   },
   {
@@ -13913,6 +15729,46 @@
   },
   {
     "module": "wms",
+    "key": "investigation.sort_asc",
+    "translations": {
+      "en-US": "Ascending",
+      "id-ID": "Menaik"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "investigation.sort_by",
+    "translations": {
+      "en-US": "Sort By",
+      "id-ID": "Urutkan Berdasarkan"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "investigation.sort_desc",
+    "translations": {
+      "en-US": "Descending",
+      "id-ID": "Menurun"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "investigation.sort_direction",
+    "translations": {
+      "en-US": "Sort Direction",
+      "id-ID": "Arah Urutan"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "investigation.sort_transactions",
+    "translations": {
+      "en-US": "Transactions",
+      "id-ID": "Transaksi"
+    }
+  },
+  {
+    "module": "wms",
     "key": "investigation.source_loc",
     "translations": {
       "en-US": "Source Location",
@@ -13925,6 +15781,30 @@
     "translations": {
       "en-US": "Start Date",
       "id-ID": "Tanggal Mulai"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "investigation.status_reverted",
+    "translations": {
+      "en-US": "Reverted",
+      "id-ID": "Di-revert"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "investigation.total_qty_movement",
+    "translations": {
+      "en-US": "Total Qty Movement",
+      "id-ID": "Total Qty Mutasi"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "investigation.total_transactions",
+    "translations": {
+      "en-US": "Total Transactions",
+      "id-ID": "Total Transaksi"
     }
   },
   {
@@ -13977,14 +15857,6 @@
   },
   {
     "module": "wms",
-    "key": "location.primary",
-    "translations": {
-      "en-US": "PRIMARY",
-      "id-ID": "UTAMA"
-    }
-  },
-  {
-    "module": "wms",
     "key": "manual_return.btn_add_row",
     "translations": {
       "en-US": "Add Item Row",
@@ -14025,14 +15897,6 @@
   },
   {
     "module": "wms",
-    "key": "manual_return.delete_row_title",
-    "translations": {
-      "en-US": "Delete this row",
-      "id-ID": "Hapus baris ini"
-    }
-  },
-  {
-    "module": "wms",
     "key": "manual_return.invoice_placeholder",
     "translations": {
       "en-US": "Invoice Number / Customer...",
@@ -14049,10 +15913,10 @@
   },
   {
     "module": "wms",
-    "key": "manual_return.location_placeholder",
+    "key": "manual_return.item_index",
     "translations": {
-      "en-US": "Select Location...",
-      "id-ID": "Pilih Lokasi..."
+      "en-US": "Item #{index}",
+      "id-ID": "Item #{index}"
     }
   },
   {
@@ -14105,6 +15969,14 @@
   },
   {
     "module": "wms",
+    "key": "manual_return.row_count_label",
+    "translations": {
+      "en-US": "Row | Rows",
+      "id-ID": "Baris"
+    }
+  },
+  {
+    "module": "wms",
     "key": "manual_return.row_location_required",
     "translations": {
       "en-US": "Row {row}: Location not selected!",
@@ -14141,6 +16013,14 @@
     "translations": {
       "en-US": "Manual Return Input",
       "id-ID": "Input Retur Manual"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "manual_return.total_items",
+    "translations": {
+      "en-US": "Total Items",
+      "id-ID": "Total Item"
     }
   },
   {
@@ -14185,14 +16065,6 @@
   },
   {
     "module": "wms",
-    "key": "multi_transfer.btn_copy_list",
-    "translations": {
-      "en-US": "Copy List",
-      "id-ID": "Salin Daftar"
-    }
-  },
-  {
-    "module": "wms",
     "key": "multi_transfer.btn_submit",
     "translations": {
       "en-US": "Submit Batch Transfer",
@@ -14201,26 +16073,10 @@
   },
   {
     "module": "wms",
-    "key": "multi_transfer.delete_item",
-    "translations": {
-      "en-US": "Delete Item",
-      "id-ID": "Hapus Item"
-    }
-  },
-  {
-    "module": "wms",
     "key": "multi_transfer.empty_items",
     "translations": {
       "en-US": "No items added yet.",
       "id-ID": "Belum ada item yang ditambahkan."
-    }
-  },
-  {
-    "module": "wms",
-    "key": "multi_transfer.from_location_label",
-    "translations": {
-      "en-US": "Transfer From",
-      "id-ID": "Pindahkan Dari"
     }
   },
   {
@@ -14337,22 +16193,6 @@
   },
   {
     "module": "wms",
-    "key": "multi_transfer.search_product_label",
-    "translations": {
-      "en-US": "Search Product",
-      "id-ID": "Cari Produk"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "multi_transfer.search_product_placeholder",
-    "translations": {
-      "en-US": "Type SKU or Name...",
-      "id-ID": "Ketik SKU atau Nama..."
-    }
-  },
-  {
-    "module": "wms",
     "key": "multi_transfer.select_from_placeholder",
     "translations": {
       "en-US": "Select origin",
@@ -14365,30 +16205,6 @@
     "translations": {
       "en-US": "Select destination",
       "id-ID": "Pilih tujuan"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "multi_transfer.stock_label",
-    "translations": {
-      "en-US": "Stock",
-      "id-ID": "Stok"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "multi_transfer.th_from",
-    "translations": {
-      "en-US": "From",
-      "id-ID": "Dari"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "multi_transfer.th_to",
-    "translations": {
-      "en-US": "To",
-      "id-ID": "Ke"
     }
   },
   {
@@ -14617,34 +16433,10 @@
   },
   {
     "module": "wms",
-    "key": "product_form.edit_title",
+    "key": "product_form.err_package_min_component",
     "translations": {
-      "en-US": "Edit Product",
-      "id-ID": "Edit Produk"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "product_form.height_label",
-    "translations": {
-      "en-US": "Height (cm)",
-      "id-ID": "Tinggi (cm)"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "product_form.length_label",
-    "translations": {
-      "en-US": "Length (cm)",
-      "id-ID": "Panjang (cm)"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "product_form.loading_detail",
-    "translations": {
-      "en-US": "Loading product details...",
-      "id-ID": "Memuat detail produk..."
+      "en-US": "Package products must have at least 1 component.",
+      "id-ID": "Produk paket harus memiliki minimal 1 komponen."
     }
   },
   {
@@ -14721,14 +16513,6 @@
   },
   {
     "module": "wms",
-    "key": "product_form.search_components_placeholder",
-    "translations": {
-      "en-US": "Type SKU or Product name...",
-      "id-ID": "Ketik SKU atau Nama produk..."
-    }
-  },
-  {
-    "module": "wms",
     "key": "product_form.sku_checking",
     "translations": {
       "en-US": "Checking availability...",
@@ -14777,14 +16561,6 @@
   },
   {
     "module": "wms",
-    "key": "product_form.type_label",
-    "translations": {
-      "en-US": "Product Type",
-      "id-ID": "Tipe Produk"
-    }
-  },
-  {
-    "module": "wms",
     "key": "product_form.type_package",
     "translations": {
       "en-US": "Package Product",
@@ -14805,14 +16581,6 @@
     "translations": {
       "en-US": "Weight (gr)",
       "id-ID": "Berat (gr)"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "product_form.width_label",
-    "translations": {
-      "en-US": "Width (cm)",
-      "id-ID": "Lebar (cm)"
     }
   },
   {
@@ -14889,22 +16657,6 @@
   },
   {
     "module": "wms",
-    "key": "product_search.stock",
-    "translations": {
-      "en-US": "Stock",
-      "id-ID": "Stok"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "product_selector.loading",
-    "translations": {
-      "en-US": "Loading...",
-      "id-ID": "Memuat..."
-    }
-  },
-  {
-    "module": "wms",
     "key": "product_selector.no_results",
     "translations": {
       "en-US": "No results found.",
@@ -14917,14 +16669,6 @@
     "translations": {
       "en-US": "Type name / SKU",
       "id-ID": "Ketik nama / SKU"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "product_selector.stock",
-    "translations": {
-      "en-US": "Stock",
-      "id-ID": "Stok"
     }
   },
   {
@@ -14964,15 +16708,15 @@
     "key": "replenishment.blocked_other_sku_label",
     "translations": {
       "en-US": "Blocked by other SKU",
-      "id-ID": "Blocked by other SKU"
+      "id-ID": "Terblokir oleh SKU lain"
     }
   },
   {
     "module": "wms",
     "key": "replenishment.blocker_chip_tooltip",
     "translations": {
-      "en-US": "{sku} • Short {deficit} pcs • Storage {storage} pcs — Click to jump",
-      "id-ID": "{sku} • Kurang {deficit} pcs • Storage {storage} pcs — Klik untuk menuju SKU"
+      "en-US": "{sku} â€¢ Short {deficit} pcs â€¢ Storage {storage} pcs â€” Click to jump",
+      "id-ID": "{sku} â€¢ Kurang {deficit} pcs â€¢ Storage {storage} pcs â€” Klik untuk menuju SKU"
     }
   },
   {
@@ -15017,14 +16761,6 @@
   },
   {
     "module": "wms",
-    "key": "replenishment.blocking_skus_prefix",
-    "translations": {
-      "en-US": "Blocked by: {skus}",
-      "id-ID": "Pemblokir: {skus}"
-    }
-  },
-  {
-    "module": "wms",
     "key": "replenishment.btn_deficit",
     "translations": {
       "en-US": "Deficit ({count})",
@@ -15057,14 +16793,6 @@
   },
   {
     "module": "wms",
-    "key": "replenishment.col_deficit_short",
-    "translations": {
-      "en-US": "Deficit",
-      "id-ID": "Defisit"
-    }
-  },
-  {
-    "module": "wms",
     "key": "replenishment.col_demand_short",
     "translations": {
       "en-US": "Need",
@@ -15089,34 +16817,10 @@
   },
   {
     "module": "wms",
-    "key": "replenishment.confidence_inferred",
-    "translations": {
-      "en-US": "Inferred",
-      "id-ID": "Riwayat"
-    }
-  },
-  {
-    "module": "wms",
     "key": "replenishment.confidence_slotted",
     "translations": {
       "en-US": "Slotted",
       "id-ID": "Terslot"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "replenishment.confidence_slotted",
-    "translations": {
-      "en-US": "Slotted",
-      "id-ID": "Terslot"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "replenishment.confidence_zone_default",
-    "translations": {
-      "en-US": "Default Zone",
-      "id-ID": "Zona Default"
     }
   },
   {
@@ -15145,14 +16849,6 @@
   },
   {
     "module": "wms",
-    "key": "replenishment.dest_coord_label",
-    "translations": {
-      "en-US": "Target Rack",
-      "id-ID": "Rak Tujuan"
-    }
-  },
-  {
-    "module": "wms",
     "key": "replenishment.drawer_title",
     "translations": {
       "en-US": "Move Stock",
@@ -15165,22 +16861,6 @@
     "translations": {
       "en-US": "This SKU is normally displayed at {recommended}. Proceeding will place stock at {selected}.",
       "id-ID": "SKU ini biasa dipajang di {recommended}. Melanjutkan akan menempatkan stok di {selected}."
-    }
-  },
-  {
-    "module": "wms",
-    "key": "replenishment.drift_warning_body",
-    "translations": {
-      "en-US": "This SKU is normally displayed at {recommended}. Proceeding will place stock at {selected}.",
-      "id-ID": "SKU ini biasa dipajang di {recommended}. Melanjutkan akan menempatkan stok di {selected}."
-    }
-  },
-  {
-    "module": "wms",
-    "key": "replenishment.drift_warning_title",
-    "translations": {
-      "en-US": "Different Display floor selected",
-      "id-ID": "Lantai Display berbeda dari biasanya"
     }
   },
   {
@@ -15337,22 +17017,6 @@
   },
   {
     "module": "wms",
-    "key": "replenishment.inline_slot_err_rack",
-    "translations": {
-      "en-US": "Rack is required when assigning a Display rack coordinate.",
-      "id-ID": "Rak wajib diisi jika menetapkan koordinat rak Display."
-    }
-  },
-  {
-    "module": "wms",
-    "key": "replenishment.inline_slot_err_room",
-    "translations": {
-      "en-US": "Room is required when assigning a Display rack coordinate.",
-      "id-ID": "Ruang wajib diisi jika menetapkan koordinat rak Display."
-    }
-  },
-  {
-    "module": "wms",
     "key": "replenishment.inline_slot_err_room",
     "translations": {
       "en-US": "Room is required when assigning a Display rack coordinate.",
@@ -15369,66 +17033,10 @@
   },
   {
     "module": "wms",
-    "key": "replenishment.inline_slot_preview",
-    "translations": {
-      "en-US": "Coordinate preview",
-      "id-ID": "Pratinjau koordinat"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "replenishment.inline_slot_rack",
-    "translations": {
-      "en-US": "Rack",
-      "id-ID": "Rak"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "replenishment.inline_slot_rack",
-    "translations": {
-      "en-US": "Rack",
-      "id-ID": "Rak"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "replenishment.inline_slot_room",
-    "translations": {
-      "en-US": "Room",
-      "id-ID": "Ruang"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "replenishment.inline_slot_room",
-    "translations": {
-      "en-US": "Room",
-      "id-ID": "Ruang"
-    }
-  },
-  {
-    "module": "wms",
     "key": "replenishment.inline_slot_tier",
     "translations": {
       "en-US": "Tier (Optional)",
       "id-ID": "Tingkat (Opsional)"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "replenishment.inline_slot_tier",
-    "translations": {
-      "en-US": "Tier (Optional)",
-      "id-ID": "Tingkat (Opsional)"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "replenishment.inline_slot_toggle",
-    "translations": {
-      "en-US": "Assign Display rack coordinate (Optional)",
-      "id-ID": "Tetapkan koordinat rak Display (Opsional)"
     }
   },
   {
@@ -15457,14 +17065,6 @@
   },
   {
     "module": "wms",
-    "key": "replenishment.move_stock_btn",
-    "translations": {
-      "en-US": "Move Stock",
-      "id-ID": "Pindah Stok"
-    }
-  },
-  {
-    "module": "wms",
     "key": "replenishment.no_storage_filter_placeholder",
     "translations": {
       "en-US": "No storage locations",
@@ -15477,14 +17077,6 @@
     "translations": {
       "en-US": "No items on this tab have available storage stock",
       "id-ID": "Tidak ada SKU pada tab ini yang memiliki stok storage"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "replenishment.order_count_singular",
-    "translations": {
-      "en-US": "{count} Order",
-      "id-ID": "{count} Order"
     }
   },
   {
@@ -15507,7 +17099,7 @@
     "module": "wms",
     "key": "replenishment.orders_count_label",
     "translations": {
-      "en-US": "{count} Orders",
+      "en-US": "{count} Order | {count} Orders",
       "id-ID": "{count} Order"
     }
   },
@@ -15747,15 +17339,7 @@
     "module": "wms",
     "key": "replenishment.sku_count_plural",
     "translations": {
-      "en-US": "{count} SKUs",
-      "id-ID": "{count} SKU"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "replenishment.sku_count_singular",
-    "translations": {
-      "en-US": "{count} SKU",
+      "en-US": "{count} SKU | {count} SKUs",
       "id-ID": "{count} SKU"
     }
   },
@@ -15905,26 +17489,10 @@
   },
   {
     "module": "wms",
-    "key": "replenishment.th_balance_deficit",
-    "translations": {
-      "en-US": "Display / Demand / Deficit",
-      "id-ID": "Display / Butuh / Defisit"
-    }
-  },
-  {
-    "module": "wms",
     "key": "replenishment.th_blocking_skus",
     "translations": {
       "en-US": "Blocking SKUs",
       "id-ID": "SKU Pemblokir"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "replenishment.th_deficit",
-    "translations": {
-      "en-US": "Deficit",
-      "id-ID": "Defisit"
     }
   },
   {
@@ -15953,14 +17521,6 @@
   },
   {
     "module": "wms",
-    "key": "replenishment.th_orders_sla",
-    "translations": {
-      "en-US": "Orders & Nearest SLA",
-      "id-ID": "Order & SLA Terdekat"
-    }
-  },
-  {
-    "module": "wms",
     "key": "replenishment.th_product_sku",
     "translations": {
       "en-US": "SKU & Product",
@@ -15973,14 +17533,6 @@
     "translations": {
       "en-US": "Storage Source",
       "id-ID": "Sumber Storage"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "replenishment.th_status",
-    "translations": {
-      "en-US": "Status",
-      "id-ID": "Status"
     }
   },
   {
@@ -16065,22 +17617,6 @@
   },
   {
     "module": "wms",
-    "key": "replenishment.unassigned_dest_hint",
-    "translations": {
-      "en-US": "This SKU has no Home Display floor yet. Please choose or scan the destination Display floor explicitly.",
-      "id-ID": "SKU ini belum memiliki lantai Display tetap. Pilih atau scan barcode lantai Display tujuan secara eksplisit."
-    }
-  },
-  {
-    "module": "wms",
-    "key": "replenishment.view_detail_btn",
-    "translations": {
-      "en-US": "View Details",
-      "id-ID": "Lihat Detail"
-    }
-  },
-  {
-    "module": "wms",
     "key": "replenishment.warehouse_global",
     "translations": {
       "en-US": "Global",
@@ -16093,22 +17629,6 @@
     "translations": {
       "en-US": "Unassigned",
       "id-ID": "Belum Dislot"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "replenishment.warehouse_unassigned",
-    "translations": {
-      "en-US": "Unassigned",
-      "id-ID": "Belum Dislot"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "return.bad_condition",
-    "translations": {
-      "en-US": "Damaged",
-      "id-ID": "Rusak"
     }
   },
   {
@@ -16161,18 +17681,26 @@
   },
   {
     "module": "wms",
-    "key": "return.fetch_error",
+    "key": "return.err_invalid_condition",
     "translations": {
-      "en-US": "Failed to fetch return data",
-      "id-ID": "Gagal mengambil data retur"
+      "en-US": "Returned item condition must be GOOD or BAD.",
+      "id-ID": "Kondisi barang retur harus GOOD atau BAD."
     }
   },
   {
     "module": "wms",
-    "key": "return.good_condition",
+    "key": "return.err_invalid_payload",
     "translations": {
-      "en-US": "Good",
-      "id-ID": "Bagus"
+      "en-US": "Product, destination location, and return quantity must be positive.",
+      "id-ID": "Produk, lokasi tujuan, dan jumlah retur harus bernilai positif."
+    }
+  },
+  {
+    "module": "wms",
+    "key": "return.fetch_error",
+    "translations": {
+      "en-US": "Failed to fetch return data",
+      "id-ID": "Gagal mengambil data retur"
     }
   },
   {
@@ -16281,14 +17809,6 @@
   },
   {
     "module": "wms",
-    "key": "return.product",
-    "translations": {
-      "en-US": "Product",
-      "id-ID": "Produk"
-    }
-  },
-  {
-    "module": "wms",
     "key": "return.remaining_label",
     "translations": {
       "en-US": "Remaining",
@@ -16353,14 +17873,6 @@
   },
   {
     "module": "wms",
-    "key": "return.total_label",
-    "translations": {
-      "en-US": "Total",
-      "id-ID": "Total"
-    }
-  },
-  {
-    "module": "wms",
     "key": "return.warn_bad_loc_required",
     "translations": {
       "en-US": "Please select floor location for Damaged condition items",
@@ -16413,6 +17925,14 @@
     "translations": {
       "en-US": "Scanner",
       "id-ID": "Scanner"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "scanner.test_title",
+    "translations": {
+      "en-US": "Scanner Test",
+      "id-ID": "Uji Scanner"
     }
   },
   {
@@ -16473,14 +17993,6 @@
   },
   {
     "module": "wms",
-    "key": "simulation.search_label",
-    "translations": {
-      "en-US": "Search Product",
-      "id-ID": "Cari Produk"
-    }
-  },
-  {
-    "module": "wms",
     "key": "simulation.search_placeholder",
     "translations": {
       "en-US": "Type name or SKU",
@@ -16497,26 +18009,10 @@
   },
   {
     "module": "wms",
-    "key": "simulation.th_product",
-    "translations": {
-      "en-US": "Product",
-      "id-ID": "Produk"
-    }
-  },
-  {
-    "module": "wms",
     "key": "simulation.th_volume",
     "translations": {
       "en-US": "Volume",
       "id-ID": "Volume"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "simulation.th_weight",
-    "translations": {
-      "en-US": "Weight",
-      "id-ID": "Berat"
     }
   },
   {
@@ -16793,14 +18289,6 @@
   },
   {
     "module": "wms",
-    "key": "slotting.primary",
-    "translations": {
-      "en-US": "Primary",
-      "id-ID": "Utama"
-    }
-  },
-  {
-    "module": "wms",
     "key": "slotting.priority_hint",
     "translations": {
       "en-US": "Picking priority follows Primary Rack",
@@ -16865,26 +18353,10 @@
   },
   {
     "module": "wms",
-    "key": "slotting.select_location",
-    "translations": {
-      "en-US": "Select Location",
-      "id-ID": "Pilih Lokasi"
-    }
-  },
-  {
-    "module": "wms",
     "key": "slotting.select_location_first",
     "translations": {
       "en-US": "Please select a location first",
       "id-ID": "Pilih lokasi terlebih dahulu"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "slotting.select_location_placeholder",
-    "translations": {
-      "en-US": "Select Location...",
-      "id-ID": "Pilih Lokasi..."
     }
   },
   {
@@ -16925,14 +18397,6 @@
     "translations": {
       "en-US": "Set as primary picking rack",
       "id-ID": "Jadikan sebagai rak pengambilan utama"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "slotting.stock_label",
-    "translations": {
-      "en-US": "Stock",
-      "id-ID": "Stok"
     }
   },
   {
@@ -17017,14 +18481,6 @@
   },
   {
     "module": "wms",
-    "key": "spreadsheet.th_stock",
-    "translations": {
-      "en-US": "Stock",
-      "id-ID": "Stok"
-    }
-  },
-  {
-    "module": "wms",
     "key": "spreadsheet.to_loc_required",
     "translations": {
       "en-US": "Row {row} SKU {sku}: Destination location is required",
@@ -17089,26 +18545,10 @@
   },
   {
     "module": "wms",
-    "key": "spreadsheet_view.tab_inbound",
-    "translations": {
-      "en-US": "Inbound",
-      "id-ID": "Inbound"
-    }
-  },
-  {
-    "module": "wms",
     "key": "spreadsheet_view.tab_outbound",
     "translations": {
       "en-US": "Outbound",
       "id-ID": "Outbound"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "spreadsheet_view.tab_transfer",
-    "translations": {
-      "en-US": "Transfer",
-      "id-ID": "Transfer"
     }
   },
   {
@@ -17177,6 +18617,14 @@
   },
   {
     "module": "wms",
+    "key": "stock.err_export_date_range_too_large",
+    "translations": {
+      "en-US": "Maximum export date range is 366 days.",
+      "id-ID": "Rentang tanggal export maksimal 366 hari."
+    }
+  },
+  {
+    "module": "wms",
     "key": "stock.err_insufficient_decrease",
     "translations": {
       "en-US": "Stock for SKU '{sku}' is insufficient to decrease. Available: {available}, To decrease: {requested}.",
@@ -17197,6 +18645,14 @@
     "translations": {
       "en-US": "Insufficient stock for SKU '{sku}'. Available: {available}, Needed: {requested}.",
       "id-ID": "Stok SKU '{sku}' kurang. Ada: {available}, Butuh: {requested}."
+    }
+  },
+  {
+    "module": "wms",
+    "key": "stock.err_invalid_qty",
+    "translations": {
+      "en-US": "Stock movement failed: product and quantity must be positive.",
+      "id-ID": "Mutasi gagal: produk dan jumlah harus bernilai positif."
     }
   },
   {
@@ -17249,14 +18705,6 @@
   },
   {
     "module": "wms",
-    "key": "stock.err_origin_invalid",
-    "translations": {
-      "en-US": "Invalid origin location for {sku}.",
-      "id-ID": "Lokasi asal tidak valid untuk {sku}."
-    }
-  },
-  {
-    "module": "wms",
     "key": "stock.err_origin_required",
     "translations": {
       "en-US": "Origin location is required for {sku}.",
@@ -17281,6 +18729,22 @@
   },
   {
     "module": "wms",
+    "key": "stock.err_row_actual_invalid",
+    "translations": {
+      "en-US": "Row {line}: Actual stock '{actual}' is invalid (must be a number >= 0)",
+      "id-ID": "Baris {line}: Stok Aktual '{actual}' tidak valid (harus angka >= 0)"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "stock.err_row_loc_invalid",
+    "translations": {
+      "en-US": "Row {line}: Location '{loc}' is invalid",
+      "id-ID": "Baris {line}: Lokasi '{loc}' tidak valid"
+    }
+  },
+  {
+    "module": "wms",
     "key": "stock.err_row_loc_not_found",
     "translations": {
       "en-US": "Line {line}: Location '{loc}' not found.",
@@ -17297,6 +18761,14 @@
   },
   {
     "module": "wms",
+    "key": "stock.err_row_sku_empty",
+    "translations": {
+      "en-US": "Row {line}: SKU is empty",
+      "id-ID": "Baris {line}: SKU kosong"
+    }
+  },
+  {
+    "module": "wms",
     "key": "stock.err_row_sku_required",
     "translations": {
       "en-US": "Line {line}: SKU is required.",
@@ -17305,10 +18777,26 @@
   },
   {
     "module": "wms",
+    "key": "stock.err_same_location",
+    "translations": {
+      "en-US": "Stock movement failed: origin and destination locations cannot be the same.",
+      "id-ID": "Mutasi gagal: lokasi asal dan tujuan tidak boleh sama."
+    }
+  },
+  {
+    "module": "wms",
     "key": "stock.err_sku_not_found",
     "translations": {
       "en-US": "SKU '{sku}' not found in database.",
       "id-ID": "SKU '{sku}' tidak ditemukan di database."
+    }
+  },
+  {
+    "module": "wms",
+    "key": "stock.err_sku_required",
+    "translations": {
+      "en-US": "SKU is required.",
+      "id-ID": "SKU wajib diisi."
     }
   },
   {
@@ -17393,6 +18881,46 @@
   },
   {
     "module": "wms",
+    "key": "stock.template_col_location",
+    "translations": {
+      "en-US": "Location",
+      "id-ID": "LT (Lokasi)"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "stock.template_sheet_adjustment",
+    "translations": {
+      "en-US": "Stock Input",
+      "id-ID": "Input Stok"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "stock.template_sheet_inbound",
+    "translations": {
+      "en-US": "Inbound Stock",
+      "id-ID": "Inbound Stok"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "stock.template_val_loc_msg",
+    "translations": {
+      "en-US": "Please select a valid location from the dropdown list.",
+      "id-ID": "Silakan pilih lokasi yang valid dari daftar dropdown."
+    }
+  },
+  {
+    "module": "wms",
+    "key": "stock.template_val_loc_title",
+    "translations": {
+      "en-US": "Invalid Location",
+      "id-ID": "Lokasi Tidak Valid"
+    }
+  },
+  {
+    "module": "wms",
     "key": "stock.transfer_success",
     "translations": {
       "en-US": "Stock transfer successful.",
@@ -17449,34 +18977,10 @@
   },
   {
     "module": "wms",
-    "key": "stock_req.confirm_reset_btn",
-    "translations": {
-      "en-US": "Yes, Reset",
-      "id-ID": "Ya, Reset"
-    }
-  },
-  {
-    "module": "wms",
     "key": "stock_req.confirm_reset_desc_from",
     "translations": {
       "en-US": "Changing origin location will reset all selected products. Are you sure?",
       "id-ID": "Mengubah lokasi asal akan mereset seluruh daftar produk yang sudah dipilih. Yakin?"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "stock_req.confirm_reset_desc_to",
-    "translations": {
-      "en-US": "Changing destination location will reset all selected products. Are you sure?",
-      "id-ID": "Mengubah lokasi tujuan akan mereset seluruh daftar produk yang sudah dipilih. Yakin?"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "stock_req.confirm_reset_title",
-    "translations": {
-      "en-US": "Reset Product List?",
-      "id-ID": "Reset Daftar Produk?"
     }
   },
   {
@@ -17505,14 +19009,6 @@
   },
   {
     "module": "wms",
-    "key": "stock_req.notes_label",
-    "translations": {
-      "en-US": "Notes / Reason",
-      "id-ID": "Catatan / Alasan"
-    }
-  },
-  {
-    "module": "wms",
     "key": "stock_req.notes_placeholder",
     "translations": {
       "en-US": "e.g. Stock for weekend event...",
@@ -17533,22 +19029,6 @@
     "translations": {
       "en-US": "Save Draft",
       "id-ID": "Simpan Draf"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "stock_req.select_from_location",
-    "translations": {
-      "en-US": "Select Origin Location",
-      "id-ID": "Pilih Lokasi Asal"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "stock_req.select_location",
-    "translations": {
-      "en-US": "Select Location",
-      "id-ID": "Pilih Lokasi"
     }
   },
   {
@@ -17621,6 +19101,30 @@
     "translations": {
       "en-US": "Source and destination locations are required for transfer.",
       "id-ID": "Lokasi asal dan tujuan harus diisi untuk transfer."
+    }
+  },
+  {
+    "module": "wms",
+    "key": "stock_request.err_invalid_item",
+    "translations": {
+      "en-US": "Product and requested quantity must be positive.",
+      "id-ID": "Produk dan jumlah permintaan harus bernilai positif."
+    }
+  },
+  {
+    "module": "wms",
+    "key": "stock_request.err_invalid_received_qty",
+    "translations": {
+      "en-US": "Received quantity cannot be negative.",
+      "id-ID": "Jumlah diterima tidak boleh negatif."
+    }
+  },
+  {
+    "module": "wms",
+    "key": "stock_request.err_invalid_type",
+    "translations": {
+      "en-US": "Invalid stock request type.",
+      "id-ID": "Tipe permintaan stok tidak valid."
     }
   },
   {
@@ -17809,6 +19313,38 @@
   },
   {
     "module": "wms",
+    "key": "stock_requests.col_physical",
+    "translations": {
+      "en-US": "Physical",
+      "id-ID": "Fisik"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "stock_requests.col_received",
+    "translations": {
+      "en-US": "Received",
+      "id-ID": "Diterima"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "stock_requests.col_recorded",
+    "translations": {
+      "en-US": "Recorded",
+      "id-ID": "Tercatat"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "stock_requests.col_requested",
+    "translations": {
+      "en-US": "Requested",
+      "id-ID": "Diminta"
+    }
+  },
+  {
+    "module": "wms",
     "key": "stock_requests.confirm_approve",
     "translations": {
       "en-US": "Are you sure you want to approve this request?",
@@ -17913,10 +19449,66 @@
   },
   {
     "module": "wms",
+    "key": "stock_requests.item_list",
+    "translations": {
+      "en-US": "Item List",
+      "id-ID": "Daftar Barang"
+    }
+  },
+  {
+    "module": "wms",
     "key": "stock_requests.load_failed",
     "translations": {
       "en-US": "Failed to load stock requests",
       "id-ID": "Gagal memuat permintaan stok"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "stock_requests.print_approved_by",
+    "translations": {
+      "en-US": "Approved By",
+      "id-ID": "Disetujui Oleh"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "stock_requests.print_created_by",
+    "translations": {
+      "en-US": "Created By",
+      "id-ID": "Dibuat Oleh"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "stock_requests.print_doc_number",
+    "translations": {
+      "en-US": "Document Number",
+      "id-ID": "Nomor Dokumen"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "stock_requests.print_received_by",
+    "translations": {
+      "en-US": "Received By",
+      "id-ID": "Penerima Barang"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "stock_requests.print_title_delivery",
+    "translations": {
+      "en-US": "DELIVERY ORDER",
+      "id-ID": "SURAT JALAN / DELIVERY ORDER"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "stock_requests.print_title_request",
+    "translations": {
+      "en-US": "STOCK REQUEST DOCUMENT",
+      "id-ID": "DOKUMEN PERMINTAAN STOK"
     }
   },
   {
@@ -17965,6 +19557,30 @@
     "translations": {
       "en-US": "Dimension",
       "id-ID": "Dimensi"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "table.dimension_format",
+    "translations": {
+      "en-US": "(L x W x H)",
+      "id-ID": "(P x L x T)"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "table.dpp_label",
+    "translations": {
+      "en-US": "Base Price (DPP):",
+      "id-ID": "DPP:"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "table.final_vat_label",
+    "translations": {
+      "en-US": "Final (11%):",
+      "id-ID": "Final (11%):"
     }
   },
   {
@@ -18049,14 +19665,6 @@
   },
   {
     "module": "wms",
-    "key": "table.package_components",
-    "translations": {
-      "en-US": "Package Components",
-      "id-ID": "Komponen Paket"
-    }
-  },
-  {
-    "module": "wms",
     "key": "table.price_with_vat",
     "translations": {
       "en-US": "Price + VAT",
@@ -18081,14 +19689,6 @@
   },
   {
     "module": "wms",
-    "key": "table.stock",
-    "translations": {
-      "en-US": "Stock",
-      "id-ID": "Stok"
-    }
-  },
-  {
-    "module": "wms",
     "key": "table.stock_slot_tooltip",
     "translations": {
       "en-US": "Stock: {count} ({slots})",
@@ -18105,18 +19705,18 @@
   },
   {
     "module": "wms",
-    "key": "table.virtual_stock_hint",
+    "key": "table.virtual_stock_badge",
     "translations": {
-      "en-US": "Virtual Stock (Calculated from Components)",
-      "id-ID": "Stok Virtual (Kalkulasi dari Komponen)"
+      "en-US": "Virtual: {count}",
+      "id-ID": "Virtual: {count}"
     }
   },
   {
     "module": "wms",
-    "key": "table.weight",
+    "key": "table.virtual_stock_hint",
     "translations": {
-      "en-US": "Weight",
-      "id-ID": "Berat"
+      "en-US": "Virtual Stock (Calculated from Components)",
+      "id-ID": "Stok Virtual (Kalkulasi dari Komponen)"
     }
   },
   {
@@ -18161,10 +19761,26 @@
   },
   {
     "module": "wms",
+    "key": "transaction.err_invalid_product_id",
+    "translations": {
+      "en-US": "Invalid product ID.",
+      "id-ID": "ID produk tidak valid."
+    }
+  },
+  {
+    "module": "wms",
     "key": "transaction.err_invalid_quantity",
     "translations": {
       "en-US": "Invalid quantity.",
       "id-ID": "Jumlah kuantitas tidak valid."
+    }
+  },
+  {
+    "module": "wms",
+    "key": "transaction.err_movement_completed",
+    "translations": {
+      "en-US": "Item movement for this transaction is already completed.",
+      "id-ID": "Pergerakan barang pada transaksi ini sudah selesai dipenuhi."
     }
   },
   {
@@ -18189,6 +19805,14 @@
     "translations": {
       "en-US": "Transaction is not currently held and cannot be released.",
       "id-ID": "Transaksi tidak dalam status tertahan dan tidak dapat dilepas."
+    }
+  },
+  {
+    "module": "wms",
+    "key": "transaction.err_not_pickable",
+    "translations": {
+      "en-US": "Transaction is not in a pickable status.",
+      "id-ID": "Transaksi tidak berada pada status yang dapat diproses untuk picking."
     }
   },
   {
@@ -18225,26 +19849,10 @@
   },
   {
     "module": "wms",
-    "key": "transfer.error_same_location",
-    "translations": {
-      "en-US": "Origin and destination locations cannot be the same.",
-      "id-ID": "Lokasi asal dan tujuan tidak boleh sama."
-    }
-  },
-  {
-    "module": "wms",
     "key": "transfer.error_select_both",
     "translations": {
       "en-US": "Origin and destination locations must be selected.",
       "id-ID": "Lokasi asal dan tujuan harus dipilih."
-    }
-  },
-  {
-    "module": "wms",
-    "key": "transfer.modal_title",
-    "translations": {
-      "en-US": "Stock Transfer",
-      "id-ID": "Transfer Stok"
     }
   },
   {
@@ -18257,50 +19865,34 @@
   },
   {
     "module": "wms",
-    "key": "transfer.select_from_placeholder",
-    "translations": {
-      "en-US": "Select origin location",
-      "id-ID": "Pilih lokasi asal"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "transfer.select_to_placeholder",
-    "translations": {
-      "en-US": "Select destination location",
-      "id-ID": "Pilih lokasi tujuan"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "transfer.stock_label",
-    "translations": {
-      "en-US": "Stock",
-      "id-ID": "Stok"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "type.all",
-    "translations": {
-      "en-US": "All Types",
-      "id-ID": "Semua Tipe"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "type.package",
-    "translations": {
-      "en-US": "Package",
-      "id-ID": "Paket"
-    }
-  },
-  {
-    "module": "wms",
     "key": "type.single",
     "translations": {
       "en-US": "Single",
       "id-ID": "Tunggal"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "validation.quantity_positive",
+    "translations": {
+      "en-US": "Quantity must be greater than 0",
+      "id-ID": "Jumlah harus lebih dari 0"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "validation.same_origin_destination",
+    "translations": {
+      "en-US": "There is a row where the Origin and Destination locations are the same.",
+      "id-ID": "Terdapat baris di mana Lokasi Asal dan Tujuan sama."
+    }
+  },
+  {
+    "module": "wms",
+    "key": "validation.sku_required",
+    "translations": {
+      "en-US": "SKU cannot be empty",
+      "id-ID": "SKU tidak boleh kosong"
     }
   },
   {

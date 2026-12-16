@@ -1,0 +1,68 @@
+name: Localization SSoT & Parity Audit
+
+on:
+  push:
+    branches:
+      - main
+      - dev
+    paths:
+      - "backend/**"
+      - "frontend/src/**"
+      - ".github/workflows/ci-i18n.yml"
+  pull_request:
+    branches:
+      - main
+      - dev
+    paths:
+      - "backend/**"
+      - "frontend/src/**"
+      - ".github/workflows/ci-i18n.yml"
+
+jobs:
+  i18n-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: "backend/go.mod"
+          cache-dependency-path: backend/go.sum
+
+      - name: Audit Localization SSoT, Key Parity, Orphans & FE Sync
+        working-directory: ./backend
+        run: go run scripts/seed_localization.go -check -audit-dry -fail-on-orphans
+
+  frontend-i18n-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install Frontend Dependencies
+        working-directory: ./frontend
+        run: npm ci
+
+      - name: Frontend Type-Check
+        working-directory: ./frontend
+        run: npm run type-check
+
+      - name: Frontend I18N Unit Tests
+        working-directory: ./frontend
+        run: >-
+          npx vitest run
+          src/core/presentation/composables/useI18n.test.ts
+          src/core/presentation/stores/localeStore.test.ts
+          src/core/utils/formatters.test.ts
+          src/core/domain/validators.i18n.test.ts
+          src/modules/settings/presentation/views/LocalizationManagement.test.ts
+          src/modules/settings/presentation/views/GuideView.test.ts
