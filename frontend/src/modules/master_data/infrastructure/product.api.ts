@@ -1,6 +1,13 @@
 import { http } from '@/core/infrastructure/http.client'
-import type { ProductSearchFilter } from '../domain/product.entity'
+import type { Product, ProductSearchFilter } from '../domain/product.entity'
 import { packageApi } from './package.api'
+
+export interface ProductSearchPaginatedResult {
+  data: Product[]
+  nextCursor?: number | null
+}
+
+export type ProductSearchResponse = Product[] | ProductSearchPaginatedResult
 
 export const productApi = {
   /**
@@ -19,14 +26,24 @@ export const productApi = {
   /**
    * Mencari produk berdasarkan nama/SKU.
    */
-  async searchProducts(filter: ProductSearchFilter | { q: string; [key: string]: any }): Promise<any> {
-    const params: Record<string, any> = { q: filter.q, page: filter.page || 1, limit: filter.limit || 20 }
+  async searchProducts(filter: ProductSearchFilter): Promise<ProductSearchResponse> {
+    const params: Record<string, string | number | boolean> = {
+      q: filter.q ?? '',
+      page: filter.page || 1,
+      limit: filter.limit || 20
+    }
     if (filter.locationId) params.locationId = filter.locationId
     if (filter.inStockOnly) params.inStockOnly = true
     if (filter.excludeMediaId) params.excludeMediaId = filter.excludeMediaId
 
-    const response = await http.get('/products/search', { params })
-    return response.data || response // Tangani struktur paginasi atau list biasa
+    const response = await http.get<ProductSearchResponse>('/products/search', { params })
+    if (Array.isArray(response)) {
+      return response
+    }
+    if (response && 'nextCursor' in response && Array.isArray(response.data)) {
+      return response as unknown as ProductSearchPaginatedResult
+    }
+    return response.data ?? (response as unknown as ProductSearchResponse)
   },
 
   async updateProduct(id: number | string, payload: any): Promise<any> {

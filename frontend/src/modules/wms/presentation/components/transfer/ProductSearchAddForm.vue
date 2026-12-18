@@ -66,7 +66,7 @@ async function handleCameraDetect(code) {
   isScannerPaused.value = true
 
   try {
-    const results = await productApi.searchProducts({ q: code, location_id: props.searchLocationId, page: 1, limit: 1 })
+    const results = await productApi.searchProducts({ q: code, locationId: props.searchLocationId, page: 1, limit: 1 })
     let match = null
     const data = Array.isArray(results) ? results : results.data || []
 
@@ -137,7 +137,9 @@ async function handleCameraDetect(code) {
         v-if="(activeTab === 'TRANSFER' || activeTab === 'ADJUSTMENT') && selectedProduct"
         class="h-[42px] flex flex-col justify-center items-center px-3 bg-secondary/20 border border-secondary/20 shadow-sm rounded-lg min-w-[70px] shrink-0"
       >
-        <span class="text-[10px] text-text/70 uppercase font-bold leading-none mb-1">{{ t('common.label.stock') }}</span>
+        <span class="text-[10px] text-text/70 uppercase font-bold leading-none mb-1">{{
+          t('common.label.stock')
+        }}</span>
         <span
           class="font-bold text-sm leading-none"
           :class="{
@@ -174,7 +176,11 @@ async function handleCameraDetect(code) {
   </div>
 
   <Teleport to="body">
-    <BaseModal :show="isCameraModalOpen" :title="t('wms.product_search.camera_scanner_title')" @close="isCameraModalOpen = false">
+    <BaseModal
+      :show="isCameraModalOpen"
+      :title="t('wms.product_search.camera_scanner_title')"
+      @close="isCameraModalOpen = false"
+    >
       <div class="flex flex-col items-center justify-center min-h-[300px]">
         <BaseQrScanner
           v-if="isCameraModalOpen"
@@ -183,7 +189,9 @@ async function handleCameraDetect(code) {
           @detect="handleCameraDetect"
         />
 
-        <div v-if="isSearchingCamera" class="mt-4 text-primary font-bold animate-pulse">{{ t('wms.product_search.checking_sku') }}</div>
+        <div v-if="isSearchingCamera" class="mt-4 text-primary font-bold animate-pulse">
+          {{ t('wms.product_search.checking_sku') }}
+        </div>
         <div v-else class="mt-4 text-sm text-text/60 text-center">
           {{ t('wms.product_search.camera_instructions') }}
         </div>

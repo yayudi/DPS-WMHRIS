@@ -68,10 +68,10 @@ export const useProductSearch = (options: ProductSearchOptions = {}) => {
       }
       const res = await productApi.searchProducts({ 
         q: debouncedQuery.value.trim(), 
-        location_id: resolvedLocationId.value, 
+        locationId: resolvedLocationId.value, 
         page: pageParam, 
         limit: maxResults, 
-        in_stock_only: resolvedInStockOnly.value,
+        inStockOnly: resolvedInStockOnly.value,
         excludeMediaId: resolvedExcludeMediaId.value
       })
       // If res is array (backward compat), wrap it. Else it is { data, nextCursor }

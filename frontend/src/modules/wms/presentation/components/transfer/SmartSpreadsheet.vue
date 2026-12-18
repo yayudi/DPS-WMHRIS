@@ -335,7 +335,7 @@ async function handleCellChange(instance, cell, x, y) {
 
       if (query) {
         try {
-          const results = await productApi.searchProducts({ q: query, location_id: fromLocId || null, page: 1, limit: 5 })
+          const results = await productApi.searchProducts({ q: query, locationId: fromLocId || null, page: 1, limit: 5 })
           const productList = Array.isArray(results) ? results : results?.data || []
 
           let matched = null

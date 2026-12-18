@@ -7,20 +7,20 @@ import { userApi } from '@/modules/settings/infrastructure/user.api'
 import { useMasterDataStore } from '@/modules/master_data/application/masterData.store'
 import { cue } from '@/core/presentation/composables/useCue'
 import { useBatchClipboard } from '@/modules/wms/presentation/composables/useBatchClipboard'
-import { useMovement } from '../../application/useMovement'
 import BatchMovementHeader from '@/modules/wms/presentation/components/transfer/BatchMovementHeader.vue'
 import ProductSearchAddForm from '@/modules/wms/presentation/components/transfer/ProductSearchAddForm.vue'
 import BatchItemList from '@/modules/wms/presentation/components/transfer/BatchItemList.vue'
 import MultiLocationTransferTab from '@/modules/wms/presentation/components/transfer/MultiLocationTransferTab.vue'
 import BatchInboundModal from '@/modules/wms/presentation/components/stock/BatchInboundModal.vue'
+import { stockApi } from '@/modules/wms/infrastructure/stock.api'
 
 const masterData = useMasterDataStore()
 const { t } = useI18n()
 const { copyBatchToClipboard } = useBatchClipboard()
-const StickerGeneratorModal = defineAsyncComponent(() => import('@/modules/master_data/presentation/components/stickers/StickerGeneratorModal.vue'))
-
+const StickerGeneratorModal = defineAsyncComponent(
+  () => import('@/modules/master_data/presentation/components/stickers/StickerGeneratorModal.vue')
+)
 const { toast } = useToast()
-const { batchMove } = useMovement()
 
 // --- STATE UTAMA ---
 const myLocations = ref([])
@@ -254,7 +254,7 @@ async function submitBatch() {
       movements: batchList.value.map(({ sku, quantity }) => ({ sku, quantity }))
     }
 
-    const response = await processBatchMovement(payload)
+    const response = await stockApi.processBatchMovement(payload)
 
     if (response.success) {
       toast(response.message, 'success')
