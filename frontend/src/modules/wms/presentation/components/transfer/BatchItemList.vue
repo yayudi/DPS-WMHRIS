@@ -36,7 +36,6 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   'remove-item': [index: number]
-  'duplicate-item': [index: number]
   'print-sticker': [item: BatchItemRow]
 }>()
 
@@ -61,10 +60,6 @@ const hasFiniteStock = (item: BatchItemRow): item is BatchItemRow & { current_st
 
 function emitRemove(index: number): void {
   emit('remove-item', index)
-}
-
-function emitDuplicate(index: number): void {
-  emit('duplicate-item', index)
 }
 
 function validateQuantity(item: BatchItemRow): void {
@@ -169,11 +164,6 @@ const contextMenuOptions = computed<ContextMenuOption[]>(() => {
   options.push(
     { divider: true },
     {
-      action: 'duplicate',
-      label: t('wms.batch_item.duplicate'),
-      icon: 'fa-solid fa-copy'
-    },
-    {
       action: 'remove',
       label: t('wms.batch_item.delete_item'),
       icon: 'fa-solid fa-trash',
@@ -201,9 +191,6 @@ const handleContextMenuAction = (action: string | undefined): void => {
   } else if (action === 'flip_sign' && Number.isFinite(row.quantity)) {
     row.quantity = -row.quantity
     validateQuantity(row)
-  } else if (action === 'duplicate') {
-    const idx = resolveRowIndex(row)
-    if (idx !== -1) emitDuplicate(idx)
   } else if (action === 'remove') {
     const idx = resolveRowIndex(row)
     if (idx !== -1) emitRemove(idx)
@@ -288,16 +275,6 @@ const handleContextMenuAction = (action: string | undefined): void => {
             </td>
             <td :class="isMobile ? 'pt-3 mt-2 border-t border-secondary/10 block' : 'p-2 text-center'">
               <div class="flex items-center justify-center gap-2">
-                <button
-                  type="button"
-                  @click="emitDuplicate(index)"
-                  v-if="!isMobile"
-                  class="text-primary hover:text-primary/80 px-2"
-                  :title="t('wms.batch_item.duplicate')"
-                  :aria-label="t('wms.batch_item.duplicate')"
-                >
-                  <font-awesome-icon icon="fa-solid fa-copy" />
-                </button>
                 <button
                   type="button"
                   @click="emitRemove(index)"

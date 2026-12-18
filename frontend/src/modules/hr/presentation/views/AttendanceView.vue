@@ -17,9 +17,15 @@ import { useI18n } from '@/core/presentation/composables/useI18n'
 // Lazy load tab components
 const DetailView = defineAsyncComponent(() => import('@/modules/hr/presentation/components/DetailView.vue'))
 const SummaryView = defineAsyncComponent(() => import('@/modules/hr/presentation/components/SummaryView.vue'))
-const AttendanceStats = defineAsyncComponent(() => import('@/modules/analytics/presentation/components/AttendanceStats.vue'))
-const AttendanceUploadTab = defineAsyncComponent(() => import('@/modules/hr/presentation/components/AttendanceUploadTab.vue'))
-const AttendanceExclusionsModal = defineAsyncComponent(() => import('@/modules/hr/presentation/components/AttendanceExclusionsModal.vue'))
+const AttendanceStats = defineAsyncComponent(
+  () => import('@/modules/analytics/presentation/components/AttendanceStats.vue')
+)
+const AttendanceUploadTab = defineAsyncComponent(
+  () => import('@/modules/hr/presentation/components/AttendanceUploadTab.vue')
+)
+const AttendanceExclusionsModal = defineAsyncComponent(
+  () => import('@/modules/hr/presentation/components/AttendanceExclusionsModal.vue')
+)
 
 // --- STATE ---
 const { t } = useI18n()
@@ -340,7 +346,7 @@ async function handleExportExcel() {
     </div>
   </header>
 
-  <main class="mt-10">
+  <main class="mt-4">
     <div class="bg-secondary/20 rounded-xl shadow-md border border-secondary/20 px-6 py-4 space-y-3">
       <KeepAlive>
         <div v-if="activeTab === 'summary'" key="summary">

@@ -142,14 +142,15 @@ describe('BatchItemList.vue — validation, a11y, and dual-host context menu', (
     }
   })
 
-  it('renders type="button" and aria-label on desktop row action buttons and emits duplicate-item / remove-item', async () => {
+  it('renders type="button" and aria-label on desktop row action buttons without Duplicate and emits remove-item', async () => {
     const items = reactive<BatchItemRow[]>([
       { _id: 1, sku: 'SKU-01', name: 'Item A', current_stock: 8, quantity: 2 }
     ])
 
     const wrapper = mountList(items, 'TRANSFER')
     const buttons = wrapper.findAll('button')
-    expect(buttons).toHaveLength(3)
+    expect(buttons).toHaveLength(2)
+    expect(wrapper.find('i[data-icon="fa-solid fa-copy"]').exists()).toBe(false)
 
     for (const btn of buttons) {
       expect(btn.attributes('type')).toBe('button')
@@ -157,13 +158,10 @@ describe('BatchItemList.vue — validation, a11y, and dual-host context menu', (
     }
 
     await buttons[0].trigger('click')
-    expect(wrapper.emitted('duplicate-item')).toEqual([[0]])
-
-    await buttons[1].trigger('click')
     expect(wrapper.emitted('remove-item')).toEqual([[0]])
   })
 
-  it('opens standalone viewport context menu (z-index 9999) on TRANSFER with copy, set-max-stock, duplicate, and remove actions', async () => {
+  it('opens standalone viewport context menu (z-index 9999) on TRANSFER with copy, set-max-stock, and remove actions (no duplicate)', async () => {
     const items = reactive<BatchItemRow[]>([
       { _id: 10, sku: 'SKU-MAX', name: 'Kabel LAN 5M', current_stock: 18, quantity: 4 }
     ])
@@ -179,10 +177,11 @@ describe('BatchItemList.vue — validation, a11y, and dual-host context menu', (
     expect(menuEl?.textContent).toContain('Kabel LAN 5M')
     expect(menuEl?.textContent).toContain('SKU-MAX')
     expect(menuEl?.textContent).toContain('18')
+    expect(menuEl?.querySelector('i[data-icon="fa-solid fa-copy"]')).toBeNull()
 
-    // Copy SKU, Copy Name, Set to Max Stock, Duplicate, Delete -> 5 items
+    // Copy SKU, Copy Name, Set to Max Stock, Delete -> 4 items
     const menuItems = Array.from(menuEl?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? [])
-    expect(menuItems).toHaveLength(5)
+    expect(menuItems).toHaveLength(4)
 
     // Click Copy SKU
     menuItems[0].click()
@@ -197,16 +196,16 @@ describe('BatchItemList.vue — validation, a11y, and dual-host context menu', (
     await nextTick()
     expect(items[0].quantity).toBe(18)
 
-    // Re-open now that quantity === current_stock -> Set to Max Stock is hidden (4 items)
+    // Re-open now that quantity === current_stock -> Set to Max Stock is hidden (3 items)
     await wrapper.find('[data-testid="batch-item-menu-btn"]').trigger('click')
     await nextTick()
     const maxHiddenItems = Array.from(document.body.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'))
-    expect(maxHiddenItems).toHaveLength(4)
+    expect(maxHiddenItems).toHaveLength(3)
 
-    // Click Duplicate from context menu
+    // Click Delete from context menu
     maxHiddenItems[2].click()
     await nextTick()
-    expect(wrapper.emitted('duplicate-item')).toEqual([[0]])
+    expect(wrapper.emitted('remove-item')).toEqual([[0]])
   })
 
   it('supports ADJUSTMENT zero-out-stock and flip-sign actions with stock clamping', async () => {
@@ -218,9 +217,9 @@ describe('BatchItemList.vue — validation, a11y, and dual-host context menu', (
     await wrapper.find('[data-testid="batch-item-menu-btn"]').trigger('click')
     await nextTick()
 
-    // Copy SKU, Copy Name, Zero Out Stock, Flip Sign, Duplicate, Delete -> 6 items
+    // Copy SKU, Copy Name, Zero Out Stock, Flip Sign, Delete -> 5 items
     const menuItems = Array.from(document.body.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'))
-    expect(menuItems).toHaveLength(6)
+    expect(menuItems).toHaveLength(5)
 
     // Flip Sign on quantity=10 with current_stock=5 -> flips to -10 then clamps to -5
     menuItems[3].click()
@@ -238,14 +237,14 @@ describe('BatchItemList.vue — validation, a11y, and dual-host context menu', (
     expect(items[0].quantity).toBe(-5)
   })
 
-  it('exposes Duplicate and Copy actions via mobile bottom action sheet when inline Duplicate is hidden', async () => {
+  it('exposes Copy and Delete actions via mobile bottom action sheet without Duplicate', async () => {
     mockIsMobile.value = true
     const items = reactive<BatchItemRow[]>([
       { _id: 30, sku: 'SKU-MOB', name: 'Charger 20W', quantity: 3 }
     ])
 
     const wrapper = mountList(items, 'INBOUND')
-    // Only Delete + ellipsis menu button rendered on mobile card (inline Duplicate is hidden)
+    // Delete + ellipsis menu button rendered on mobile card
     const buttons = wrapper.findAll('button')
     expect(buttons).toHaveLength(2)
 
@@ -255,13 +254,14 @@ describe('BatchItemList.vue — validation, a11y, and dual-host context menu', (
     const sheetPanel = document.body.querySelector('.sheet-panel[role="menu"]') as HTMLElement | null
     expect(sheetPanel).not.toBeNull()
     expect(sheetPanel?.querySelector('[data-testid="context-menu-cancel"]')).not.toBeNull()
+    expect(sheetPanel?.querySelector('i[data-icon="fa-solid fa-copy"]')).toBeNull()
     const menuItems = Array.from(sheetPanel?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? [])
-    // Copy SKU, Copy Name, Duplicate, Delete -> 4 items
-    expect(menuItems).toHaveLength(4)
+    // Copy SKU, Copy Name, Delete -> 3 items
+    expect(menuItems).toHaveLength(3)
 
-    menuItems[2].click()
+    menuItems[1].click()
     await nextTick()
-    expect(wrapper.emitted('duplicate-item')).toEqual([[0]])
+    expect(mockCopyToClipboard).toHaveBeenCalledWith('Charger 20W', expect.any(String))
   })
 
   it('auto-scopes context menu to MODAL_CONTEXT (z-index 7010) inside BaseModal and unwinds Escape LIFO', async () => {
@@ -329,9 +329,9 @@ describe('BatchItemList.vue — validation, a11y, and dual-host context menu', (
     await wrapper.find('[data-testid="batch-item-menu-btn"]').trigger('click')
     await nextTick()
 
-    // Copy SKU, Copy Name, Print Sticker, Duplicate, Delete -> 5 items
+    // Copy SKU, Copy Name, Print Sticker, Delete -> 4 items
     const menuItems = Array.from(document.body.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'))
-    expect(menuItems).toHaveLength(5)
+    expect(menuItems).toHaveLength(4)
     expect(menuItems[2].querySelector('i[data-icon="fa-solid fa-print"]')).not.toBeNull()
 
     menuItems[2].click()

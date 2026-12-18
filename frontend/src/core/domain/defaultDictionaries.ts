@@ -1,7 +1,7 @@
 /**
  * Baseline Default Dictionaries for DPS-WMHRIS (id-ID and en-US).
  * Generated automatically from backend/scripts/data/translations_seed.json.
- * Total bilingual keys: 2498
+ * Total bilingual keys: 2501
  */
 
 export const DEFAULT_ID_DICTIONARY: Record<string, string> = {
@@ -2023,6 +2023,7 @@ export const DEFAULT_ID_DICTIONARY: Record<string, string> = {
   "wms.movement.save_error": "Gagal mencatat movement",
   "wms.multi_transfer.batch_list_title": "Daftar Transfer Rinci",
   "wms.multi_transfer.btn_submit": "Submit Batch Transfer",
+  "wms.multi_transfer.confirm_clear_desc": "Hapus semua {count} item dari daftar transfer multi-lokasi?",
   "wms.multi_transfer.empty_items": "Belum ada item yang ditambahkan.",
   "wms.multi_transfer.incomplete_fields_warning": "Harap lengkapi Produk, Lokasi Asal, Lokasi Tujuan, dan Kuantitas.",
   "wms.multi_transfer.invalid_items_error": "Terdapat item dengan Lokasi Asal dan Tujuan yang sama. Harap perbaiki sebelum memproses.",
@@ -2034,12 +2035,14 @@ export const DEFAULT_ID_DICTIONARY: Record<string, string> = {
   "wms.multi_transfer.no_stock_found": "Stok tidak ditemukan.",
   "wms.multi_transfer.notes_label": "Catatan (Opsional)",
   "wms.multi_transfer.notes_placeholder": "e.g., Transfer batch multi-lokasi",
+  "wms.multi_transfer.origin_stock_pool_exceeded": "Total transfer {sku} dari {location} ({total}) melebihi stok tersedia ({max}).",
   "wms.multi_transfer.qty_adjusted": "Kuantitas disesuaikan karena stok di lokasi asal baru hanya {max}.",
   "wms.multi_transfer.qty_exceed_origin": "Kuantitas tidak boleh melebihi stok di lokasi asal ({max}).",
   "wms.multi_transfer.same_loc_error": "Lokasi Asal dan Lokasi Tujuan tidak boleh sama.",
   "wms.multi_transfer.same_loc_warning": "Peringatan: Lokasi Asal dan Tujuan sama.",
   "wms.multi_transfer.select_from_placeholder": "Pilih asal",
   "wms.multi_transfer.select_to_placeholder": "Pilih tujuan",
+  "wms.multi_transfer.swap_locations": "Tukar Lokasi Asal & Tujuan",
   "wms.notification.stock_request_new_msg": "Permintaan stok baru ({type}) telah dibuat dan menunggu persetujuan.",
   "wms.notification.stock_request_new_title": "Permintaan Stok Baru",
   "wms.offline.btn_sync": "Sync",
@@ -4524,6 +4527,7 @@ export const DEFAULT_EN_DICTIONARY: Record<string, string> = {
   "wms.movement.save_error": "Failed to record movement",
   "wms.multi_transfer.batch_list_title": "Detailed Transfer List",
   "wms.multi_transfer.btn_submit": "Submit Batch Transfer",
+  "wms.multi_transfer.confirm_clear_desc": "Clear all {count} items from the multi-location transfer list?",
   "wms.multi_transfer.empty_items": "No items added yet.",
   "wms.multi_transfer.incomplete_fields_warning": "Please complete Product, Origin Location, Destination Location, and Quantity.",
   "wms.multi_transfer.invalid_items_error": "There are items with identical Origin and Destination locations. Please fix before processing.",
@@ -4535,12 +4539,14 @@ export const DEFAULT_EN_DICTIONARY: Record<string, string> = {
   "wms.multi_transfer.no_stock_found": "Stock not found.",
   "wms.multi_transfer.notes_label": "Notes (Optional)",
   "wms.multi_transfer.notes_placeholder": "e.g., Multi-location batch transfer",
+  "wms.multi_transfer.origin_stock_pool_exceeded": "Total transfer quantity for {sku} from {location} ({total}) exceeds available stock ({max}).",
   "wms.multi_transfer.qty_adjusted": "Quantity adjusted because stock in new origin location is only {max}.",
   "wms.multi_transfer.qty_exceed_origin": "Quantity cannot exceed stock in origin location ({max}).",
   "wms.multi_transfer.same_loc_error": "Origin and Destination locations cannot be the same.",
   "wms.multi_transfer.same_loc_warning": "Warning: Origin and Destination locations are the same.",
   "wms.multi_transfer.select_from_placeholder": "Select origin",
   "wms.multi_transfer.select_to_placeholder": "Select destination",
+  "wms.multi_transfer.swap_locations": "Swap Origin & Destination",
   "wms.notification.stock_request_new_msg": "New stock request ({type}) has been created and is awaiting approval.",
   "wms.notification.stock_request_new_title": "New Stock Request",
   "wms.offline.btn_sync": "Sync",

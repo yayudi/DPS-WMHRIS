@@ -228,9 +228,9 @@ describe('StockRequestModal.vue overlay stack, MODAL_CONTEXT, and stock persiste
     expect(menuEl?.style.zIndex).toBe(String(Z_LAYER.modal + Z_LAYER.modalChildOffset))
     expect(menuEl?.textContent).toContain('14')
 
-    // Click Set to Max Stock -> updates row quantity to 14
+    // Click Set to Max Stock (Copy SKU, Copy Name, Set to Max Stock, Delete -> 4 items) -> updates row quantity to 14
     const menuItems = Array.from(menuEl?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? [])
-    expect(menuItems).toHaveLength(5)
+    expect(menuItems).toHaveLength(4)
     menuItems[2].click()
     await nextTick()
 

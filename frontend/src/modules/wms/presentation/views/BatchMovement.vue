@@ -232,13 +232,6 @@ function removeFromBatch(index) {
   batchList.value.splice(index, 1)
 }
 
-function duplicateFromBatch(index) {
-  const item = batchList.value[index]
-  if (item) {
-    batchList.value.splice(index + 1, 0, { ...item, _id: Date.now() + Math.random() })
-  }
-}
-
 async function submitBatch() {
   if (!isBatchLocationSelected.value || batchList.value.length === 0) {
     return
@@ -292,6 +285,7 @@ async function submitBatch() {
       ref="detailedTransferTabRef"
       :all-locations="allLocations"
       :is-loading-locations="isLoading"
+      @print-sticker="openSingleSticker"
     />
 
     <!-- Panel untuk semua mode 'BATCH' ('TRANSFER', 'INBOUND') -->
@@ -310,7 +304,6 @@ async function submitBatch() {
         :active-tab="activeTab"
         :allow-print-sticker="true"
         @remove-item="removeFromBatch"
-        @duplicate-item="duplicateFromBatch"
         @print-sticker="openSingleSticker"
       />
 

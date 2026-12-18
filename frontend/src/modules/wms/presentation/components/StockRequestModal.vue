@@ -146,13 +146,6 @@ function removeFromBatch(index: number): void {
   batchList.value.splice(index, 1)
 }
 
-function duplicateFromBatch(index: number): void {
-  const item = batchList.value[index]
-  if (item) {
-    batchList.value.splice(index + 1, 0, { ...item, _id: Date.now() + Math.random() })
-  }
-}
-
 async function submitRequest(): Promise<void> {
   if (type.value === 'TRANSFER') {
     if (!fromLocationId.value || !toLocationId.value) return
@@ -311,7 +304,6 @@ async function closeModal(): Promise<void> {
               :items="batchList"
               :active-tab="type"
               @remove-item="removeFromBatch"
-              @duplicate-item="duplicateFromBatch"
             />
           </div>
       </div>

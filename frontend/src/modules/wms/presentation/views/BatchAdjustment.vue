@@ -213,13 +213,6 @@ function removeFromBatch(index) {
   batchList.value.splice(index, 1)
 }
 
-function duplicateFromBatch(index) {
-  const item = batchList.value[index]
-  if (item) {
-    batchList.value.splice(index + 1, 0, { ...item, _id: Date.now() + Math.random() })
-  }
-}
-
 async function submitBatch() {
   if (!notes.value?.trim()) {
     toast(t('wms.batch_adj_view.notes_required'), 'warning')
@@ -323,7 +316,6 @@ watch(Alt_S, pressed => {
         active-tab="ADJUSTMENT"
         :allow-print-sticker="true"
         @remove-item="removeFromBatch"
-        @duplicate-item="duplicateFromBatch"
         @print-sticker="openSingleSticker"
       />
 

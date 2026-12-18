@@ -16145,6 +16145,14 @@
   },
   {
     "module": "wms",
+    "key": "multi_transfer.confirm_clear_desc",
+    "translations": {
+      "en-US": "Clear all {count} items from the multi-location transfer list?",
+      "id-ID": "Hapus semua {count} item dari daftar transfer multi-lokasi?"
+    }
+  },
+  {
+    "module": "wms",
     "key": "multi_transfer.empty_items",
     "translations": {
       "en-US": "No items added yet.",
@@ -16233,6 +16241,14 @@
   },
   {
     "module": "wms",
+    "key": "multi_transfer.origin_stock_pool_exceeded",
+    "translations": {
+      "en-US": "Total transfer quantity for {sku} from {location} ({total}) exceeds available stock ({max}).",
+      "id-ID": "Total transfer {sku} dari {location} ({total}) melebihi stok tersedia ({max})."
+    }
+  },
+  {
+    "module": "wms",
     "key": "multi_transfer.qty_adjusted",
     "translations": {
       "en-US": "Quantity adjusted because stock in new origin location is only {max}.",
@@ -16277,6 +16293,14 @@
     "translations": {
       "en-US": "Select destination",
       "id-ID": "Pilih tujuan"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "multi_transfer.swap_locations",
+    "translations": {
+      "en-US": "Swap Origin & Destination",
+      "id-ID": "Tukar Lokasi Asal & Tujuan"
     }
   },
   {
