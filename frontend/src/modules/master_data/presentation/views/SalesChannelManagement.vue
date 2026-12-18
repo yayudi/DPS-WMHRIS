@@ -139,7 +139,7 @@ const confirmDelete = async (item: any) => {
 }
 
 // --- INLINE EDIT HANDLERS ---
-const { contextMenu, openContextMenu } = useContextMenu()
+const { contextMenu, openContextMenu } = useContextMenu<SalesChannel>()
 const { handleCellBlur, handleDropdownChange } = useInstantInlineEdit(
   async (id: number, payload: any) => {
     await updateSalesChannel(id, payload)
@@ -160,11 +160,14 @@ const validateChannelName = (val: string) => {
   return true
 }
 
-const handleContextAction = (action: string) => {
+const handleContextAction = (action?: string) => {
+  const row = contextMenu.value.row
+  if (!row) return
+
   if (action === 'delete') {
-    confirmDelete(contextMenu.value.row)
+    confirmDelete(row)
   } else if (action === 'edit') {
-    openModal('edit', contextMenu.value.row)
+    openModal('edit', row)
   }
 }
 </script>
@@ -197,6 +200,7 @@ const handleContextAction = (action: string) => {
               <th class="px-6 py-3 border-b border-secondary/10">{{ t('master_data.channel.col_store_name') }}</th>
               <th class="px-6 py-3 border-b border-secondary/10">{{ t('master_data.channel.col_notes') }}</th>
               <th class="px-6 py-3 border-b border-secondary/10 text-center">{{ t('common.label.status') }}</th>
+              <th class="px-6 py-3 border-b border-secondary/10 w-16 text-center">{{ t('common.label.action') }}</th>
             </tr>
           </thead>
           <TransitionGroup
@@ -214,11 +218,14 @@ const handleContextAction = (action: string) => {
                 <td class="px-6 py-4 text-center">
                   <BaseSkeleton shape="rect" className="w-12 h-5 mx-auto rounded-lg" />
                 </td>
+                <td class="px-6 py-4">
+                  <BaseSkeleton shape="rect" className="w-8 h-8 mx-auto rounded-full" />
+                </td>
               </tr>
             </template>
 
             <tr v-else-if="channels.length === 0" key="empty">
-              <td colspan="4" class="py-12 text-center text-text/50 italic">
+              <td colspan="5" class="py-12 text-center text-text/50 italic">
                 <font-awesome-icon icon="fa-solid fa-store-slash" class="text-3xl text-text/20 mb-3 block" />
                 {{ t('master_data.channel.empty_desc') }}
               </td>
@@ -299,6 +306,21 @@ const handleContextAction = (action: string) => {
                   <option :value="false" class="bg-background text-text">{{ t('common.status.inactive') }}</option>
                 </select>
               </td>
+              <td :class="isMobile ? 'flex justify-end items-center pt-2' : 'px-4 py-4 text-center'">
+                <div
+                  class="flex items-center justify-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100 transition-opacity"
+                >
+                  <button
+                    type="button"
+                    @click.stop="openContextMenu($event, item)"
+                    class="w-9 h-9 sm:w-8 sm:h-8 flex items-center justify-center rounded-full hover:bg-primary/10 text-text/50 hover:text-primary transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                    :title="t('common.table.advanced_options')"
+                    :aria-label="t('common.table.advanced_options')"
+                  >
+                    <font-awesome-icon icon="fa-solid fa-ellipsis-vertical" />
+                  </button>
+                </div>
+              </td>
             </tr>
           </TransitionGroup>
         </table>
@@ -321,6 +343,7 @@ const handleContextAction = (action: string) => {
       :visible="contextMenu.visible"
       :x="contextMenu.x"
       :y="contextMenu.y"
+      :title="contextMenu.row?.name ?? ''"
       :options="[
         { label: t('common.btn.full_edit'), action: 'edit', icon: 'fa-solid fa-pen-to-square' },
         { label: t('master_data.channel.context_delete'), action: 'delete', icon: 'fa-solid fa-trash', danger: true }

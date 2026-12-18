@@ -1,5 +1,6 @@
 <script setup>
 import { cue } from '@/core/presentation/composables/useCue'
+import { hasOpenOverlay } from '@/core/presentation/composables/useOverlayStack'
 import { productApi } from '@/modules/master_data/infrastructure/product.api'
 import { ref, watch, computed, onMounted } from 'vue'
 import { useToast } from '@/core/presentation/composables/useToast'
@@ -224,7 +225,7 @@ async function handleAdjustConfirm(payload) {
   }
 }
 
-const { Slash, Escape } = useMagicKeys()
+const { Slash } = useMagicKeys()
 
 const anyModalOpen = computed(() => {
   return (
@@ -240,17 +241,11 @@ const anyModalOpen = computed(() => {
 })
 
 watch(Slash, pressed => {
-  if (pressed && !anyModalOpen.value && !cue.isOpen()) {
+  if (pressed && !anyModalOpen.value && !hasOpenOverlay()) {
     setTimeout(() => {
       const el = document.getElementById('global-search-input')
       if (el) el.focus()
     }, 10)
-  }
-})
-
-watch(Escape, pressed => {
-  if (pressed && !cue.isOpen()) {
-    closeModal()
   }
 })
 </script>

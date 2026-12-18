@@ -5,6 +5,7 @@ import { stickerApi } from '@/modules/master_data/infrastructure/sticker.api'
 import { useToast } from '@/core/presentation/composables/useToast'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 import { cue } from '@/core/presentation/composables/useCue'
+import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
 
 const props = defineProps({
   show: { type: Boolean, required: true }
@@ -44,11 +45,19 @@ const fetchPaperSizes = async () => {
     isLoading.value = false
   }
 }
-watch(() => props.show, (newVal) => {
-  if (newVal && paperSizes.value.length === 0) {
-    fetchPaperSizes()
-  }
-}, { immediate: true })
+watch(
+  () => props.show,
+  newVal => {
+    if (!newVal) {
+      showForm.value = false
+      return
+    }
+    if (paperSizes.value.length === 0) {
+      fetchPaperSizes()
+    }
+  },
+  { immediate: true }
+)
 
 const openAddForm = () => {
   formData.value = {
@@ -126,36 +135,20 @@ const previewScale = computed(() => {
 </script>
 
 <template>
-  <transition name="modal-fade">
-    <div v-if="show" class="fixed inset-0 z-[110] flex items-center justify-center">
-      <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" @click="$emit('close')"></div>
-
-      <div
-        class="bg-secondary w-full max-w-5xl max-h-[95vh] rounded-2xl shadow-2xl relative flex flex-col border border-secondary/20 z-10 m-4"
-      >
-        <!-- Header -->
-        <div
-          class="p-5 border-b border-primary/10 flex justify-between items-center bg-background/50 rounded-t-2xl shrink-0"
-        >
-          <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center text-primary">
-              <font-awesome-icon icon="fa-solid fa-ruler-combined" />
-            </div>
-            <div>
-              <h3 class="text-xl font-bold text-text">{{ t('master_data.paper.modal_title') }}</h3>
-              <p class="text-sm text-text/60">{{ t('master_data.paper.modal_subtitle') }}</p>
-            </div>
-          </div>
-          <button
-            @click="$emit('close')"
-            class="text-text/50 hover:text-accent transition-colors w-8 h-8 rounded-full hover:bg-accent/10 flex items-center justify-center"
-          >
-            <font-awesome-icon icon="fa-solid fa-times" />
-          </button>
+  <BaseModal :show="show" maxWidth="max-w-5xl" @close="$emit('close')">
+    <template #title>
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center text-primary shrink-0">
+          <font-awesome-icon icon="fa-solid fa-ruler-combined" />
         </div>
+        <div>
+          <h3 class="text-xl font-bold text-text">{{ t('master_data.paper.modal_title') }}</h3>
+          <p class="text-sm text-text/60 font-normal">{{ t('master_data.paper.modal_subtitle') }}</p>
+        </div>
+      </div>
+    </template>
 
-        <!-- Body -->
-        <div class="p-6 overflow-y-auto custom-scrollbar flex-1 relative">
+    <div class="pt-2 relative">
           <!-- Form Mode -->
           <div v-if="showForm" class="flex flex-col lg:flex-row gap-6">
             <!-- Left: Inputs -->
@@ -409,9 +402,7 @@ const previewScale = computed(() => {
                 </div>
               </div>
             </div>
-          </div>
-        </div>
       </div>
     </div>
-  </transition>
+  </BaseModal>
 </template>

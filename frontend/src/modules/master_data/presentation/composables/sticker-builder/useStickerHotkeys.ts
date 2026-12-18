@@ -6,6 +6,7 @@ type StickerFabricObject = FabricObject & { id?: string }
 
 export interface StickerHotkeysOptions {
   getShow: () => boolean
+  isTop?: () => boolean
   getFabricCanvas: () => Canvas | null
   deleteSelected: () => void
   handleSelection: () => void
@@ -26,6 +27,7 @@ const isTextObject = (obj: FabricObject | undefined): obj is FabricText =>
 
 export function useStickerHotkeys({
   getShow,
+  isTop,
   getFabricCanvas,
   deleteSelected,
   handleSelection,
@@ -42,7 +44,7 @@ export function useStickerHotkeys({
 }: StickerHotkeysOptions): void {
   const handleKeydown = (e: KeyboardEvent): void => {
     const canvas = getFabricCanvas()
-    if (isCueOpen() || !getShow() || !canvas) return
+    if (isCueOpen() || !getShow() || (isTop && !isTop()) || !canvas) return
 
     const target = e.target
     if (target instanceof HTMLElement && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {

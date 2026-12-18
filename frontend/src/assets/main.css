@@ -8,10 +8,10 @@
   }
 }
 
-/* Shared overlay z-index scale across modals, popovers, dialogs, and toasts */
+/* Shared overlay z-index scale across modals, popovers, dialogs, and toasts (kept in sync with Z_LAYER in zLayers.ts) */
 :root {
-  --z-modal: 50;
-  --z-popover: 100;
+  --z-modal: 7000;
+  --z-popover: 9999;
   --z-dialog: 100100;
   --z-toast: 100200;
 }

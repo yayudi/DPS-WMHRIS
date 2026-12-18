@@ -173,4 +173,45 @@ describe('LocationManagement.vue', () => {
     expect(wrapper.text()).toContain('FS-OFF')
     expect(wrapper.text()).not.toContain('FS-ON-15')
   })
+
+  it('membuka context menu melalui tombol ellipsis baris dengan judul kode dan nama lokasi', async () => {
+    vi.mocked(locationApi.fetchAllLocations).mockResolvedValue([
+      {
+        id: 7,
+        code: 'A1-2',
+        building: 'Gedung A',
+        floor: '1',
+        name: 'Rak Suku Cadang',
+        purpose: 'WAREHOUSE',
+        is_fulfillment_source: true
+      }
+    ])
+
+    const wrapper = mount(LocationManagement, {
+      global: {
+        stubs: {
+          FontAwesomeIcon: true,
+          BaseModal: true,
+          BaseContextMenu: true,
+          BaseSkeleton: true,
+          Teleport: true
+        }
+      }
+    })
+
+    await flushPromises()
+
+    const actionBtn = wrapper.find('button[aria-label="Opsi Lanjutan"]')
+    expect(actionBtn.exists()).toBe(true)
+    await actionBtn.trigger('click')
+    await flushPromises()
+
+    const contextMenu = wrapper.findComponent({ name: 'BaseContextMenu' })
+    expect(contextMenu.props('visible')).toBe(true)
+    expect(contextMenu.props('title')).toBe('A1-2 — Rak Suku Cadang')
+    expect(contextMenu.props('options')).toEqual([
+      expect.objectContaining({ action: 'edit' }),
+      expect.objectContaining({ action: 'delete' })
+    ])
+  })
 })

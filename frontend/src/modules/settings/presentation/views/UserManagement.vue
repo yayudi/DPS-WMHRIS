@@ -163,7 +163,7 @@ function openEditModal(user: UserManagementUser) {
 }
 
 // --- INLINE EDIT HANDLERS ---
-const { contextMenu, openContextMenu } = useContextMenu()
+const { contextMenu, openContextMenu } = useContextMenu<UserManagementUser>()
 const { handleCellBlur, handleDropdownChange } = useInstantInlineEdit(
   async (id: number, payload: any) => {
     await updateUser(id, payload)
@@ -177,13 +177,16 @@ const { handleCellBlur, handleDropdownChange } = useInstantInlineEdit(
   () => fetchUsers() // Callback onSuccess untuk menyegarkan tabel
 )
 
-const handleContextAction = (action: string) => {
+const handleContextAction = (action?: string) => {
+  const row = contextMenu.value.row
+  if (!row) return
+
   if (action === 'delete') {
-    handleDeleteUser(contextMenu.value.row)
+    handleDeleteUser(row)
   } else if (action === 'edit') {
-    openEditModal(contextMenu.value.row)
+    openEditModal(row)
   } else if (action === 'location') {
-    openLocationModal(contextMenu.value.row)
+    openLocationModal(row)
   }
 }
 
@@ -412,12 +415,14 @@ onMounted(fetchData)
             "
           >
             <div
-              class="flex items-center justify-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity"
+              class="flex items-center justify-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100 transition-opacity"
             >
               <button
+                type="button"
                 @click.stop="openContextMenu($event, user)"
-                class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-primary/10 text-text/40 hover:text-primary transition-colors"
+                class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-primary/10 text-text/40 hover:text-primary transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                 :title="t('common.table.advanced_options')"
+                :aria-label="t('common.table.advanced_options')"
               >
                 <font-awesome-icon icon="fa-solid fa-ellipsis-vertical" />
               </button>
@@ -433,6 +438,7 @@ onMounted(fetchData)
     :visible="contextMenu.visible"
     :x="contextMenu.x"
     :y="contextMenu.y"
+    :title="contextMenu.row?.username ?? ''"
     :options="contextMenuOptions"
     @close="contextMenu.visible = false"
     @action="handleContextAction"

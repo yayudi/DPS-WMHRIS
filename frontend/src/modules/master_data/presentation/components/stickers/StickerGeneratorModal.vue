@@ -1,9 +1,13 @@
 <script setup>
 import { cue } from '@/core/presentation/composables/useCue'
-import { ref, computed, watch, defineAsyncComponent } from 'vue'
+import { ref, computed, watch, provide, defineAsyncComponent } from 'vue'
 import { useToast } from '@/core/presentation/composables/useToast'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 import { useDownload } from '@/core/presentation/composables/useDownload'
+import { useMobile } from '@/core/presentation/composables/useMobile'
+import { useBackdropDismiss } from '@/core/presentation/composables/useBackdropDismiss'
+import { useStackedOverlayLayer } from '@/core/presentation/composables/useStackedOverlayLayer'
+import { MODAL_CONTEXT } from '@/core/presentation/components/ui/modalContext'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import DpvStickerTemplate from './DpvStickerTemplate.vue'
 const DynamicStickerRenderer = defineAsyncComponent(() => import('./DynamicStickerRenderer.vue'))
@@ -20,11 +24,40 @@ const props = defineProps({
   initialBatch: { type: Array, default: () => [] }
 })
 
-defineEmits(['close'])
+const emit = defineEmits(['close'])
 const { toast } = useToast()
 const { t, d } = useI18n()
+const { isMobile } = useMobile()
 const getFormattedToday = () => d(new Date(), { day: '2-digit', month: 'short', year: 'numeric' })
 const { downloadBlob } = useDownload()
+
+const panelRef = ref(null)
+const bodyRef = ref(null)
+
+const closeModal = () => {
+  if (!props.show) return
+  emit('close')
+}
+
+const { zIndex: resolvedZIndex, isTop } = useStackedOverlayLayer(() => props.show, {
+  kind: 'modal',
+  onDismiss: closeModal
+})
+
+const { handleBackdropPointerDown, handleBackdropClick } = useBackdropDismiss({
+  canDismiss: isTop,
+  onDismiss: closeModal,
+  resetSources: () => props.show
+})
+
+provide(MODAL_CONTEXT, {
+  zIndex: resolvedZIndex,
+  panelEl: panelRef,
+  scrollEl: bodyRef,
+  isMobile,
+  isTop,
+  close: closeModal
+})
 
 // Data struktur: array of { id, line1, line2, copies }
 const stickers = ref([])
@@ -403,10 +436,20 @@ const printStickerHeight = computed(() => {
 <template>
   <!-- Modal Overlay (Hidden during print) -->
   <transition name="modal-fade">
-    <div v-if="show" class="fixed inset-0 z-[100] flex items-center justify-center print:hidden">
-      <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" @click="$emit('close')"></div>
-
+    <div
+      v-if="show"
+      data-testid="sticker-generator-overlay"
+      class="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center print:hidden"
+      :style="{ zIndex: resolvedZIndex }"
+      @pointerdown="handleBackdropPointerDown"
+      @mousedown="handleBackdropPointerDown"
+      @click.self="handleBackdropClick"
+    >
       <div
+        ref="panelRef"
+        role="dialog"
+        aria-modal="true"
+        :aria-label="t('master_data.sticker.modal_title')"
         class="bg-secondary w-full max-w-6xl max-h-[90vh] rounded-2xl shadow-2xl relative flex flex-col border border-secondary/20 z-10 m-4"
       >
         <!-- Header -->
@@ -421,7 +464,9 @@ const printStickerHeight = computed(() => {
             </div>
           </div>
           <button
-            @click="$emit('close')"
+            type="button"
+            @click="closeModal"
+            :aria-label="t('common.btn.close')"
             class="text-text/50 hover:text-accent transition-colors w-8 h-8 rounded-full hover:bg-accent/10 flex items-center justify-center"
           >
             <font-awesome-icon icon="fa-solid fa-times" />
@@ -429,7 +474,7 @@ const printStickerHeight = computed(() => {
         </div>
 
         <!-- Body -->
-        <div class="p-4 sm:p-6 overflow-y-auto custom-scrollbar flex-1 flex flex-col lg:flex-row gap-6">
+        <div ref="bodyRef" class="p-4 sm:p-6 overflow-y-auto custom-scrollbar flex-1 flex flex-col lg:flex-row gap-6">
           <!-- Editor Form -->
           <div class="flex-1 space-y-4 w-full lg:w-1/2">
             <div class="flex justify-between items-center">

@@ -1,14 +1,19 @@
-<script setup>
-import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+<script setup lang="ts">
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import debounce from 'lodash/debounce'
+import { isCueOpen } from '@/core/presentation/composables/useCue'
 import { useToast } from '@/core/presentation/composables/useToast'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 import { useAuthStore } from '@/modules/auth/application/auth.store'
 import { mediaApi } from '@/modules/master_data/infrastructure/media.api'
 import { uploadMediaToR2, formatSkippedDuplicatesMessage } from '@/modules/master_data/application/utils/mediaUploader'
 import { resolveUrl } from '@/modules/master_data/presentation/composables/useImageUrl'
+import { useImageActions } from '@/modules/master_data/presentation/composables/useImageActions'
 import MediaCard from '@/core/presentation/components/common/MediaCard.vue'
+import MediaLightbox, { type MediaLightboxItem } from '@/core/presentation/components/common/MediaLightbox.vue'
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
-import debounce from 'lodash/debounce'
+import BaseContextMenu, { type ContextMenuOption } from '@/core/presentation/components/ui/BaseContextMenu.vue'
+import { useContextMenu } from '@/core/presentation/composables/useContextMenu'
 import {
   isGenericTitle,
   stripExtension,
@@ -19,30 +24,82 @@ import {
   formatAutoCompressNotice
 } from '@/modules/master_data/application/utils/mediaUtils'
 
-const props = defineProps({
-  show: Boolean,
-  defaultTags: {
-    type: Array,
-    default: () => []
-  }
-})
+interface PickerMediaRecord {
+  id: number
+  title?: string | null
+  main_path?: string | null
+  thumbnail_path?: string | null
+  status?: string | null
+  width?: number | null
+  height?: number | null
+  size_bytes?: number | null
+}
 
-const emit = defineEmits(['close', 'select'])
+interface QueuedPickerFile extends File {
+  preview?: string
+}
+
+type MediaPickerMenuTarget =
+  | { kind: 'gallery'; image: PickerMediaRecord; index: number }
+  | { kind: 'queued'; file: QueuedPickerFile; index: number }
+
+const props = withDefaults(
+  defineProps<{
+    show?: boolean
+    defaultTags?: string[]
+  }>(),
+  {
+    show: false,
+    defaultTags: () => []
+  }
+)
+
+const emit = defineEmits<{
+  close: []
+  select: [image: PickerMediaRecord]
+}>()
 
 const { toast } = useToast()
 const { t } = useI18n()
 const authStore = useAuthStore()
+const { copyLinkToClipboard, copyImageToClipboard, downloadImage } = useImageActions()
 
 const loading = ref(false)
 const uploadPercent = ref(0)
 const fetching = ref(false)
-const selectedImages = ref([])
-const existingImages = ref([])
+const selectedImages = ref<QueuedPickerFile[]>([])
+const existingImages = ref<PickerMediaRecord[]>([])
 const searchQuery = ref('')
+const fileTitles = ref<string[]>([])
+const isLightboxOpen = ref(false)
+const lightboxIndex = ref(0)
+const queuedTitleInputs = new Map<number, HTMLInputElement>()
 
-const canUpload = computed(() => authStore.isAuthenticated)
+const { contextMenu, openContextMenu, closeContextMenu } = useContextMenu<MediaPickerMenuTarget>()
 
-const fetchImages = async () => {
+const setQueuedTitleInputRef = (index: number, el: unknown): void => {
+  if (el instanceof HTMLInputElement) {
+    queuedTitleInputs.set(index, el)
+  } else {
+    queuedTitleInputs.delete(index)
+  }
+}
+
+const canUpload = computed<boolean>(() => authStore.isAuthenticated)
+const getImageUrl = resolveUrl
+
+const lightboxImages = computed<MediaLightboxItem[]>(() =>
+  existingImages.value.map(img => ({
+    main_path: img.main_path || img.thumbnail_path,
+    thumbnail_path: img.thumbnail_path || img.main_path,
+    title: img.title || t('common.label.image'),
+    width: img.width,
+    height: img.height,
+    size_bytes: img.size_bytes
+  }))
+)
+
+const fetchImages = async (): Promise<void> => {
   fetching.value = true
   try {
     const data = await mediaApi.getMedia({
@@ -50,8 +107,14 @@ const fetchImages = async () => {
       limit: 100, // Fetch up to 100 recent assets for the picker
       search: searchQuery.value
     })
-    const list = Array.isArray(data) ? data : data?.data || []
+    const list = (Array.isArray(data) ? data : data?.data || []) as PickerMediaRecord[]
     existingImages.value = list
+    if (contextMenu.value.visible && contextMenu.value.row?.kind === 'gallery') {
+      const targetId = contextMenu.value.row.image.id
+      if (!existingImages.value.some(img => img.id === targetId)) {
+        closeContextMenu()
+      }
+    }
   } catch (error) {
     console.error('Fetch Media Error:', error)
   } finally {
@@ -62,18 +125,21 @@ const fetchImages = async () => {
 const debouncedFetch = debounce(fetchImages, 500)
 
 watch(searchQuery, () => {
-  debouncedFetch()
+  if (!props.show) return
+  void debouncedFetch()
 })
 
-const fileTitles = ref([])
-
-const clearSelectedImages = () => {
+const clearSelectedImages = (): void => {
+  if (contextMenu.value.row?.kind === 'queued') {
+    closeContextMenu()
+  }
   selectedImages.value.forEach(file => revokeImagePreview(file?.preview))
   selectedImages.value = []
   fileTitles.value = []
+  queuedTitleInputs.clear()
 }
 
-const queueSelectedFiles = rawFiles => {
+const queueSelectedFiles = (rawFiles: Iterable<File> | ArrayLike<File>): void => {
   const validation = validateMediaImageFiles(rawFiles)
   const warning = formatMediaValidationWarning(validation)
   if (warning) {
@@ -85,7 +151,8 @@ const queueSelectedFiles = rawFiles => {
   }
   if (validation.validFiles.length === 0) return
 
-  validation.validFiles.forEach(file => {
+  validation.validFiles.forEach(rawFile => {
+    const file: QueuedPickerFile = rawFile
     file.preview = createImagePreview(file)
     selectedImages.value.push(file)
     fileTitles.value.push(stripExtension(file.name))
@@ -95,38 +162,46 @@ const queueSelectedFiles = rawFiles => {
 watch(
   () => props.show,
   val => {
+    debouncedFetch.cancel()
+    closeContextMenu()
+    isLightboxOpen.value = false
     clearSelectedImages()
     if (val) {
       loading.value = false
       existingImages.value = []
       searchQuery.value = ''
-      fetchImages()
+      void fetchImages()
     }
   }
 )
 
-async function handleImageUpload(event) {
-  const files = event.target.files
+function handleImageUpload(event: Event): void {
+  const input = event.target as HTMLInputElement | null
+  const files = input?.files
   if (!files || files.length === 0) return
 
   queueSelectedFiles(files)
-  event.target.value = ''
+  if (input) input.value = ''
 }
 
-function removeSelectedImage(index) {
+function removeSelectedImage(index: number): void {
+  if (contextMenu.value.row?.kind === 'queued') {
+    closeContextMenu()
+  }
   revokeImagePreview(selectedImages.value[index]?.preview)
   selectedImages.value.splice(index, 1)
   fileTitles.value.splice(index, 1)
 }
 
-const handlePaste = event => {
-  if (!props.show || loading.value) return
-  if (event.target.tagName === 'INPUT' || event.target.tagName === 'TEXTAREA') return
+const handlePaste = (event: ClipboardEvent): void => {
+  if (!props.show || loading.value || isLightboxOpen.value || isCueOpen()) return
+  const target = event.target as HTMLElement | null
+  if (target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA') return
 
   const items = event.clipboardData?.items
   if (!items) return
 
-  const pastedFiles = []
+  const pastedFiles: File[] = []
   for (let i = 0; i < items.length; i++) {
     if (items[i].kind === 'file' || items[i].type?.startsWith('image/')) {
       const file = items[i].getAsFile()
@@ -145,16 +220,14 @@ onMounted(() => {
 
 onUnmounted(() => {
   window.removeEventListener('paste', handlePaste)
-  if (debouncedFetch) debouncedFetch.cancel()
+  debouncedFetch.cancel()
   clearSelectedImages()
 })
 
-
-
-async function saveNewImages() {
+async function saveNewImages(): Promise<void> {
   if (selectedImages.value.length === 0) return
 
-  const invalidIndex = fileTitles.value.findIndex(t => isGenericTitle(t))
+  const invalidIndex = fileTitles.value.findIndex(title => isGenericTitle(title))
   if (invalidIndex !== -1) {
     toast(t('core.media.rename_generic_prompt', { filename: fileTitles.value[invalidIndex] }), 'warning')
     return
@@ -188,11 +261,12 @@ async function saveNewImages() {
     }
   } catch (error) {
     console.error(error)
-    const errData = error.response?.data
+    const err = error as { message?: string; response?: { data?: { error_code?: string; message?: string } } }
+    const errData = err.response?.data
     if (errData?.error_code === 'DUPLICATE_MEDIA') {
-      toast(t('core.media.duplicate_warning', { message: errData.message }), 'warning')
+      toast(t('core.media.duplicate_warning', { message: errData.message ?? '' }), 'warning')
     } else if (!errData || typeof errData !== 'object') {
-      toast(error.message || t('master_data.media.upload_partial_failed'), 'error')
+      toast(err.message || t('master_data.media.upload_partial_failed'), 'error')
     }
   } finally {
     loading.value = false
@@ -200,12 +274,137 @@ async function saveNewImages() {
   }
 }
 
-const selectImage = img => {
+const selectImage = (img: PickerMediaRecord): void => {
+  closeContextMenu()
   emit('select', img)
   emit('close')
 }
 
-const getImageUrl = resolveUrl
+const openGalleryContextMenu = (event: MouseEvent, image: PickerMediaRecord, index: number): void => {
+  openContextMenu(event, { kind: 'gallery', image, index })
+}
+
+const openQueuedContextMenu = (event: MouseEvent, file: QueuedPickerFile, index: number): void => {
+  openContextMenu(event, { kind: 'queued', file, index })
+}
+
+const buildGalleryOptions = (image: PickerMediaRecord): ContextMenuOption[] => {
+  const options: ContextMenuOption[] = [
+    {
+      label: t('core.media.select_media'),
+      action: 'select',
+      icon: 'fa-solid fa-check',
+      disabled: loading.value
+    },
+    {
+      label: t('core.media.preview_image'),
+      action: 'preview',
+      icon: 'fa-solid fa-expand'
+    }
+  ]
+
+  const imageUrl = getImageUrl(image.main_path || image.thumbnail_path)
+  if (imageUrl) {
+    options.push({ divider: true })
+    options.push({ label: t('core.media.copy_link'), action: 'copy_link', icon: 'fa-solid fa-link' })
+    options.push({ label: t('core.media.copy_image'), action: 'copy_image', icon: 'fa-solid fa-copy' })
+    options.push({ label: t('core.media.download_image'), action: 'download', icon: 'fa-solid fa-download' })
+  }
+
+  return options
+}
+
+const buildQueuedOptions = (): ContextMenuOption[] => [
+  {
+    label: t('master_data.media.edit_title'),
+    action: 'rename',
+    icon: 'fa-solid fa-pen',
+    disabled: loading.value
+  },
+  { divider: true },
+  {
+    label: t('core.media.cancel_upload'),
+    action: 'remove',
+    icon: 'fa-solid fa-times',
+    danger: true,
+    disabled: loading.value
+  }
+]
+
+const contextMenuOptions = computed<ContextMenuOption[]>(() => {
+  const target = contextMenu.value.row
+  if (!target) return []
+  return target.kind === 'gallery' ? buildGalleryOptions(target.image) : buildQueuedOptions()
+})
+
+const contextMenuTitle = computed<string>(() => {
+  const target = contextMenu.value.row
+  if (!target) return ''
+  if (target.kind === 'gallery') {
+    return target.image.title || t('common.label.image')
+  }
+  return fileTitles.value[target.index]?.trim() || target.file.name
+})
+
+const contextMenuSubtitle = computed<string>(() => {
+  const target = contextMenu.value.row
+  if (!target) return ''
+  if (target.kind === 'gallery') {
+    return target.image.status === 'PENDING'
+      ? t('core.media.status_process')
+      : t('core.media.select_from_gallery')
+  }
+  return `${(target.file.size / 1024).toFixed(1)} KB`
+})
+
+const contextMenuHeaderThumb = computed<string | undefined>(() => {
+  const target = contextMenu.value.row
+  if (!target) return undefined
+  if (target.kind === 'gallery') {
+    return getImageUrl(target.image.thumbnail_path || target.image.main_path) ?? undefined
+  }
+  return target.file.preview
+})
+
+const handleContextMenuAction = (action: string | undefined): void => {
+  const target = contextMenu.value.row
+  if (!target || !action) return
+
+  if (target.kind === 'gallery') {
+    const imageUrl = getImageUrl(target.image.main_path || target.image.thumbnail_path)
+    switch (action) {
+      case 'select':
+        selectImage(target.image)
+        break
+      case 'preview':
+        lightboxIndex.value = target.index
+        isLightboxOpen.value = true
+        break
+      case 'copy_link':
+        if (imageUrl) void copyLinkToClipboard(imageUrl)
+        break
+      case 'copy_image':
+        if (imageUrl) void copyImageToClipboard(imageUrl)
+        break
+      case 'download':
+        if (imageUrl) void downloadImage(imageUrl, target.image.title || undefined)
+        break
+    }
+    return
+  }
+
+  switch (action) {
+    case 'rename': {
+      const input = queuedTitleInputs.get(target.index)
+      input?.focus({ preventScroll: true })
+      input?.select()
+      break
+    }
+    case 'remove':
+      removeSelectedImage(target.index)
+      break
+  }
+}
 </script>
 
 <template>
@@ -217,7 +416,7 @@ const getImageUrl = resolveUrl
       </div>
     </template>
 
-    <div class="flex flex-col gap-6 h-[70vh] pb-6 overflow-y-auto custom-scrollbar">
+    <div class="flex flex-col gap-6 min-h-[65vh] pb-2">
       <!-- Search Bar -->
       <div
         class="flex items-center gap-2 sticky top-0 bg-background/90 backdrop-blur-sm z-10 py-2 border-b border-secondary/20"
@@ -272,6 +471,8 @@ const getImageUrl = resolveUrl
                 <div
                   v-for="(file, idx) in selectedImages"
                   :key="idx"
+                  data-testid="picker-queued-row"
+                  @contextmenu.prevent.stop="openQueuedContextMenu($event, file, idx)"
                   class="flex flex-col md:flex-row gap-3 items-start md:items-center p-3 bg-secondary/5 rounded-lg border border-secondary/20 hover:border-primary/30 transition-colors"
                 >
                   <div class="flex items-center gap-3 w-full md:w-auto shrink-0">
@@ -294,12 +495,24 @@ const getImageUrl = resolveUrl
                       />
                       <input
                         type="text"
+                        :ref="el => setQueuedTitleInputRef(idx, el)"
                         v-model="fileTitles[idx]"
                         class="w-full bg-background border border-secondary/20 rounded pl-8 pr-3 py-1.5 text-xs text-text focus:border-primary focus:ring-1 focus:ring-primary outline-none"
                         :placeholder="t('core.media.edit_title_placeholder')"
                       />
                     </div>
                     <button
+                      type="button"
+                      data-testid="picker-queued-menu-trigger"
+                      @click.stop.prevent="openQueuedContextMenu($event, file, idx)"
+                      class="shrink-0 w-8 h-8 rounded-full bg-secondary/15 text-text/60 flex items-center justify-center hover:bg-primary/15 hover:text-primary transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                      :title="t('common.table.advanced_options')"
+                      :aria-label="t('common.table.advanced_options')"
+                    >
+                      <font-awesome-icon icon="fa-solid fa-ellipsis-vertical" class="text-xs" />
+                    </button>
+                    <button
+                      type="button"
                       @click.prevent="removeSelectedImage(idx)"
                       class="shrink-0 w-8 h-8 rounded-full bg-danger/10 text-danger flex items-center justify-center hover:bg-danger hover:text-white transition-colors"
                       :title="t('core.media.cancel_upload')"
@@ -312,6 +525,7 @@ const getImageUrl = resolveUrl
 
               <div class="flex justify-end gap-3 mt-4 border-t border-secondary/10 pt-4">
                 <button
+                  type="button"
                   @click="clearSelectedImages"
                   :disabled="loading"
                   class="px-4 py-2 text-text/60 font-bold hover:bg-secondary/10 rounded-lg text-sm transition-colors disabled:opacity-50"
@@ -319,6 +533,7 @@ const getImageUrl = resolveUrl
                   {{ t('common.btn.cancel') }}
                 </button>
                 <button
+                  type="button"
                   @click="saveNewImages"
                   :disabled="loading"
                   class="px-6 py-2 bg-primary hover:bg-primary-dark text-secondary font-bold rounded-lg shadow-lg flex items-center gap-2 transition-all active:scale-95"
@@ -349,28 +564,78 @@ const getImageUrl = resolveUrl
 
           <div v-else class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
             <MediaCard
-              v-for="img in existingImages"
+              v-for="(img, index) in existingImages"
               :key="img.id"
               :image-url="getImageUrl(img.thumbnail_path || img.main_path)"
               :image-id="img.id"
               :display-name="img.title || t('common.label.image')"
               @click="selectImage(img)"
+              @contextmenu.prevent.stop="openGalleryContextMenu($event, img, index)"
               class="cursor-pointer hover:ring-2 hover:ring-primary transition-all"
             >
               <template #badges>
                 <div
                   v-if="img.status === 'PENDING'"
-                  class="absolute top-2 right-2 bg-warning text-text text-[10px] font-bold px-2 py-0.5 rounded shadow-sm z-10 flex items-center gap-1"
+                  class="absolute top-2 left-2 bg-warning text-text text-[10px] font-bold px-2 py-0.5 rounded shadow-sm z-10 flex items-center gap-1"
                 >
                   <font-awesome-icon icon="fa-solid fa-spinner" spin /> {{ t('core.media.status_process') }}
                 </div>
+                <button
+                  type="button"
+                  data-testid="picker-gallery-menu-trigger"
+                  @click.stop="openGalleryContextMenu($event, img, index)"
+                  class="absolute top-2 right-2 z-20 w-8 h-8 sm:w-7 sm:h-7 rounded-full bg-background/85 backdrop-blur-sm border border-secondary/30 text-text/70 hover:text-primary hover:bg-background flex items-center justify-center shadow-sm transition-opacity opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                  :title="t('common.table.advanced_options')"
+                  :aria-label="t('common.table.advanced_options')"
+                >
+                  <font-awesome-icon icon="fa-solid fa-ellipsis-vertical" class="text-xs" />
+                </button>
               </template>
             </MediaCard>
           </div>
         </div>
       </div>
     </div>
+
+    <BaseContextMenu
+      :visible="contextMenu.visible"
+      :x="contextMenu.x"
+      :y="contextMenu.y"
+      boundary="modal"
+      :title="contextMenuTitle"
+      :options="contextMenuOptions"
+      @close="closeContextMenu"
+      @action="handleContextMenuAction"
+    >
+      <template #header>
+        <div v-if="contextMenu.row" data-testid="media-picker-menu-header" class="flex items-center gap-2.5 min-w-0">
+          <img
+            v-if="contextMenuHeaderThumb"
+            :src="contextMenuHeaderThumb"
+            :alt="contextMenuTitle"
+            class="w-9 h-9 rounded-md object-cover border border-secondary/20 shrink-0 bg-secondary/10"
+          />
+          <div
+            v-else
+            class="w-9 h-9 rounded-md border border-secondary/20 bg-secondary/10 flex items-center justify-center text-text/40 shrink-0"
+          >
+            <font-awesome-icon icon="fa-solid fa-image" class="text-sm" />
+          </div>
+          <div class="flex flex-col min-w-0 flex-1">
+            <span class="text-xs font-bold text-text truncate">{{ contextMenuTitle }}</span>
+            <span class="text-[10px] text-text/50 truncate">{{ contextMenuSubtitle }}</span>
+          </div>
+        </div>
+      </template>
+    </BaseContextMenu>
   </BaseModal>
+
+  <MediaLightbox
+    :show="isLightboxOpen"
+    :images="lightboxImages"
+    :initialIndex="lightboxIndex"
+    @close="isLightboxOpen = false"
+  />
 </template>
 
 <style scoped>

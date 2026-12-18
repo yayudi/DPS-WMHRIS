@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { effectScope, nextTick, ref, type EffectScope } from 'vue'
 import { isCheatSheetOpen, isLanguageToggleShortcut, useAppHotkeys, useLanguageHotkey } from './useAppHotkeys'
+import { resetOverlayStack, useOverlayLayer } from './useOverlayStack'
 
 const listeners: Array<(e: KeyboardEvent) => void | Promise<void>> = []
 const cycleLocaleMock = vi.fn()
@@ -159,6 +160,7 @@ describe('useAppHotkeys dialog integration', () => {
   })
 
   afterEach(() => {
+    resetOverlayStack()
     scope?.stop()
     scope = null
   })
@@ -175,6 +177,27 @@ describe('useAppHotkeys dialog integration', () => {
     magicKeys.Escape.value = false
     await nextTick()
     isCueOpenMock.mockReturnValue(false)
+
+    magicKeys.Escape.value = true
+    await nextTick()
+    expect(isCheatSheetOpen.value).toBe(false)
+  })
+
+  it('does not close cheat sheet on Escape while a registered overlay layer is open', async () => {
+    runHotkeysInScope()
+    const layerOpen = ref(true)
+    scope!.run(() => {
+      useOverlayLayer(layerOpen, { kind: 'menu', onDismiss: () => {} })
+    })
+    isCheatSheetOpen.value = true
+
+    magicKeys.Escape.value = true
+    await nextTick()
+    expect(isCheatSheetOpen.value).toBe(true)
+
+    magicKeys.Escape.value = false
+    await nextTick()
+    layerOpen.value = false
 
     magicKeys.Escape.value = true
     await nextTick()

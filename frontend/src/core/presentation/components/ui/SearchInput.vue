@@ -3,6 +3,7 @@ import { ref, computed, onMounted } from 'vue'
 import { onClickOutside } from '@vueuse/core'
 import { useFloating, offset, flip, shift, autoUpdate } from '@floating-ui/vue'
 import { useI18n } from '@/core/presentation/composables/useI18n'
+import { useScopedPopover } from '@/core/presentation/composables/useScopedPopover'
 
 const { t } = useI18n()
 
@@ -69,12 +70,25 @@ const { floatingStyles: searchByFloatingStyles, isPositioned: isSearchByPosition
   }
 )
 
+const closeSearchBy = () => {
+  isSearchByOpen.value = false
+}
+
+const { zIndex: searchByZIndex, hasBlockingLayerAbove } = useScopedPopover(
+  () => hasSearchBy.value && isSearchByOpen.value,
+  () => {
+    closeSearchBy()
+    searchByButtonRef.value?.focus()
+  }
+)
+
 onClickOutside(
   searchByDropdownRef,
   () => {
-    isSearchByOpen.value = false
+    if (!isSearchByOpen.value || hasBlockingLayerAbove()) return
+    closeSearchBy()
   },
-  { ignore: [searchByButtonRef] }
+  { ignore: [searchByButtonRef], capture: false }
 )
 
 function focus() {
@@ -165,9 +179,9 @@ defineExpose({ focus })
       <div
         v-if="hasSearchBy && isSearchByOpen"
         ref="searchByDropdownRef"
-        :style="searchByFloatingStyles"
+        :style="[searchByFloatingStyles, { zIndex: searchByZIndex }]"
         @keydown.escape="isSearchByOpen = false"
-        class="fixed z-[9999]"
+        class="fixed"
         :class="{ 'invisible pointer-events-none': !isSearchByPositioned }"
       >
         <div

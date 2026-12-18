@@ -1,47 +1,104 @@
-<script setup>
-import { computed, ref, onMounted, onUnmounted } from 'vue'
+<script setup lang="ts">
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useAuthStore } from '@/modules/auth/application/auth.store'
 import BaseSkeleton from '@/core/presentation/components/ui/BaseSkeleton.vue'
+import BaseContextMenu, { type ContextMenuOption } from '@/core/presentation/components/ui/BaseContextMenu.vue'
 import { productApi } from '@/modules/master_data/infrastructure/product.api'
 import { formatNumber, formatCurrency } from '@/core/utils/formatters'
 import FloatingTooltip from '@/core/presentation/components/ui/FloatingTooltip.vue'
-import { useFloating, offset, flip, shift, autoUpdate } from '@floating-ui/vue'
 import { resolveProductImageUrl } from '@/modules/master_data/presentation/composables/useImageUrl'
 import ProductThumbnail from '@/core/presentation/components/common/ProductThumbnail.vue'
 import { useMobile } from '@/core/presentation/composables/useMobile'
 import { useClipboard } from '@/core/presentation/composables/useClipboard'
+import { useContextMenu } from '@/core/presentation/composables/useContextMenu'
+import { useOverlayLayer } from '@/core/presentation/composables/useOverlayStack'
 import { filterLocationsByView } from '@/modules/wms/application/useWmsTransform'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 
+interface WmsProductSlot {
+  id: number | string
+  formatted_coordinate?: string
+  is_primary?: boolean | number
+}
+
+interface WmsProductLocation {
+  location_id: number
+  location_code: string
+  quantity: number
+  building?: string
+  floor?: number
+  purpose?: string
+  slots?: WmsProductSlot[]
+}
+
+interface WmsPackageComponent {
+  id?: number
+  component_product_id?: number
+  name: string
+  sku?: string
+  quantity?: number
+  quantity_per_package?: number
+  stock_available?: number
+  weight?: number
+}
+
+export interface WmsProductRow {
+  id: number
+  name: string
+  sku: string
+  category_name?: string | null
+  weight?: number | null
+  length?: number | null
+  width?: number | null
+  height?: number | null
+  price?: number | null
+  is_package?: boolean | number
+  components?: WmsPackageComponent[]
+  stock_locations?: WmsProductLocation[]
+  totalStock?: number | null
+  stockGudang?: number | null
+  stockPajangan?: number | null
+  stockLTC?: number | null
+  thumbnail_path?: string | null
+  image_path?: string | null
+}
+
+type PriceUpdateEntry = { status: 'ok'; date: string } | { status: 'empty' | 'error' }
+
 const { t, dt } = useI18n()
 
-const props = defineProps({
-  products: { type: Array, required: true },
-  activeView: { type: String, required: true },
-  sortBy: String,
-  sortOrder: String,
-  recentlyUpdatedProducts: {
-    type: Set,
-    required: false,
-    default: () => new Set()
-  },
-  loading: { type: Boolean, default: false },
-  mobileLayout: { type: String, default: 'card' },
-  visibleColumns: { type: Object, required: true }
-})
+const props = withDefaults(
+  defineProps<{
+    products: WmsProductRow[]
+    activeView: string
+    sortBy?: string
+    sortOrder?: string
+    recentlyUpdatedProducts?: Set<number>
+    loading?: boolean
+    mobileLayout?: string
+    visibleColumns: Set<string>
+  }>(),
+  {
+    sortBy: '',
+    sortOrder: '',
+    recentlyUpdatedProducts: () => new Set<number>(),
+    loading: false,
+    mobileLayout: 'card'
+  }
+)
 
-const emit = defineEmits([
-  'copy',
-  'openAdjust',
-  'openTransfer',
-  'openSlotting',
-  'sort',
-  'openHistory',
-  'openEdit',
-  'delete',
-  'view-image',
-  'openSticker'
-])
+const emit = defineEmits<{
+  copy: [text: string, field?: string]
+  openAdjust: [product: WmsProductRow]
+  openTransfer: [product: WmsProductRow]
+  openSlotting: [product: WmsProductRow, locationId?: number | null]
+  sort: [column: string]
+  openHistory: [product: WmsProductRow]
+  openEdit: [product: WmsProductRow]
+  delete: [product: WmsProductRow]
+  'view-image': [product: WmsProductRow]
+  openSticker: [product: WmsProductRow]
+}>()
 
 const auth = useAuthStore()
 const { isMobile } = useMobile()
@@ -49,48 +106,54 @@ const { copyToClipboard } = useClipboard()
 const PPN_RATE = 0.11
 
 // --- SINGLETON STATE ---
-const activeProduct = ref(null)
-const localComponents = ref([])
+const activeProduct = ref<WmsProductRow | null>(null)
+const localComponents = ref<WmsPackageComponent[]>([])
 const isLoadingComponents = ref(false)
-const priceUpdatesCache = ref({})
+const priceUpdatesCache = ref<Record<number, PriceUpdateEntry>>({})
 const isFetchingPriceUpdate = ref(false)
 
 // References
-const locationTargetRef = ref(null)
-const packageTargetRef = ref(null)
-const priceTargetRef = ref(null)
-const menuTargetRef = ref(null)
+const locationTargetRef = ref<HTMLElement | null>(null)
+const packageTargetRef = ref<HTMLElement | null>(null)
+const priceTargetRef = ref<HTMLElement | null>(null)
 
 // Visibilities
 const isLocationTooltipVisible = ref(false)
 const isPackageTooltipVisible = ref(false)
 const isPriceTooltipVisible = ref(false)
-const isMenuVisible = ref(false)
 
-const menuFloating = ref(null)
-const { floatingStyles: menuFloatingStyles } = useFloating(menuTargetRef, menuFloating, {
-  placement: 'bottom-end',
-  strategy: 'fixed',
-  middleware: [offset(4), flip(), shift({ padding: 8 })],
-  whileElementsMounted: autoUpdate
+const { contextMenu, openContextMenu, closeContextMenu } = useContextMenu<WmsProductRow>()
+
+const { hasBlockingLayerAbove: isLocationTooltipBlocked } = useOverlayLayer(isLocationTooltipVisible, {
+  kind: 'popover',
+  onDismiss: () => {
+    isLocationTooltipVisible.value = false
+  }
+})
+
+const { hasBlockingLayerAbove: isPackageTooltipBlocked } = useOverlayLayer(isPackageTooltipVisible, {
+  kind: 'popover',
+  onDismiss: () => {
+    isPackageTooltipVisible.value = false
+  }
 })
 
 // --- HELPERS ---
-function handleSort(column) {
+function handleSort(column: string): void {
   emit('sort', column)
 }
 
-function sortIcon(column) {
+function sortIcon(column: string): string {
   if (props.sortBy !== column) return 'fa-solid fa-sort'
   if (props.sortOrder === 'asc') return 'fa-solid fa-sort-up'
   return 'fa-solid fa-sort-down'
 }
 
-function getImageUrl(product) {
+function getImageUrl(product: WmsProductRow): string | null {
   return resolveProductImageUrl(product)
 }
 
-function getVirtualStock(product) {
+function getVirtualStock(product: WmsProductRow): number {
   if (product.is_package && product.components && product.components.length > 0) {
     const possiblePackages = product.components.map(c => {
       const stockAvail = c.stock_available || 0
@@ -102,17 +165,19 @@ function getVirtualStock(product) {
   return 0
 }
 
-function getCurrentStock(product) {
-  let physicalStock = 0
+function getCurrentStock(product: WmsProductRow): number {
+  let physicalStock: number | null | undefined = 0
   if (props.activeView === 'all') physicalStock = product.totalStock
   else if (props.activeView === 'gudang') physicalStock = product.stockGudang
   else if (props.activeView === 'pajangan') physicalStock = product.stockPajangan
   else if (props.activeView === 'ltc') physicalStock = product.stockLTC
 
-  return physicalStock !== 0 && physicalStock !== null ? physicalStock : getVirtualStock(product)
+  return physicalStock !== 0 && physicalStock !== null && physicalStock !== undefined
+    ? physicalStock
+    : getVirtualStock(product)
 }
 
-function getDisplayWeight(product) {
+function getDisplayWeight(product: WmsProductRow): number {
   if (product.weight && product.weight > 0) return product.weight
   if (product.is_package && product.components && product.components.length > 0) {
     const hasUnweighedComponent = product.components.some(c => !c.weight || c.weight <= 0)
@@ -122,55 +187,66 @@ function getDisplayWeight(product) {
   return 0
 }
 
-function getVisibleLocations(product) {
-  return filterLocationsByView(product?.stock_locations || [], props.activeView).filter(loc => loc.quantity !== 0)
+function getVisibleLocations(product: WmsProductRow): WmsProductLocation[] {
+  return (filterLocationsByView(product?.stock_locations || [], props.activeView) as WmsProductLocation[]).filter(
+    loc => loc.quantity !== 0
+  )
 }
 
-function hasLocations(product) {
+function hasLocations(product: WmsProductRow): boolean {
   return getVisibleLocations(product).length > 0
 }
 
+function closeAllTooltips(): void {
+  isLocationTooltipVisible.value = false
+  isPackageTooltipVisible.value = false
+  isPriceTooltipVisible.value = false
+}
+
 // --- TOOLTIP & MENU HANDLERS ---
-const locationsForTooltip = computed(() => {
+const locationsForTooltip = computed<WmsProductLocation[]>(() => {
   if (!activeProduct.value) return []
   return getVisibleLocations(activeProduct.value)
 })
 
-function toggleLocationTooltip(event, product) {
+function toggleLocationTooltip(event: MouseEvent, product: WmsProductRow): void {
   if (!hasLocations(product)) return
   if (activeProduct.value?.id === product.id && isLocationTooltipVisible.value) {
     isLocationTooltipVisible.value = false
     return
   }
   activeProduct.value = product
-  locationTargetRef.value = event.currentTarget
+  locationTargetRef.value = event.currentTarget as HTMLElement | null
   isLocationTooltipVisible.value = true
   isPackageTooltipVisible.value = false
-  isMenuVisible.value = false
+  isPriceTooltipVisible.value = false
+  closeContextMenu()
 }
 
-function handleOpenSlotting(product, locationId = null) {
+function handleOpenSlotting(product: WmsProductRow | null, locationId: number | null = null): void {
+  if (!product) return
   isLocationTooltipVisible.value = false
   emit('openSlotting', product, locationId)
 }
 
-async function togglePackageTooltip(event, product) {
+async function togglePackageTooltip(event: MouseEvent, product: WmsProductRow): Promise<void> {
   if (activeProduct.value?.id === product.id && isPackageTooltipVisible.value) {
     isPackageTooltipVisible.value = false
     return
   }
   activeProduct.value = product
-  packageTargetRef.value = event.currentTarget
+  packageTargetRef.value = event.currentTarget as HTMLElement | null
   isPackageTooltipVisible.value = true
   isLocationTooltipVisible.value = false
-  isMenuVisible.value = false
+  isPriceTooltipVisible.value = false
+  closeContextMenu()
 
   if (product.components && product.components.length > 0) {
     localComponents.value = product.components
   } else {
     isLoadingComponents.value = true
     try {
-      const data = await productApi.fetchProductById(product.id)
+      const data = (await productApi.fetchProductById(product.id)) as { components?: WmsPackageComponent[] } | null
       localComponents.value = data?.components || []
       product.components = localComponents.value
     } catch {
@@ -181,15 +257,16 @@ async function togglePackageTooltip(event, product) {
   }
 }
 
-async function showPriceTooltip(event, product) {
+async function showPriceTooltip(event: MouseEvent, product: WmsProductRow): Promise<void> {
+  if (contextMenu.value.visible) return
   activeProduct.value = product
-  priceTargetRef.value = event.currentTarget
+  priceTargetRef.value = event.currentTarget as HTMLElement | null
   isPriceTooltipVisible.value = true
 
   if (priceUpdatesCache.value[product.id] === undefined) {
     isFetchingPriceUpdate.value = true
     try {
-      const dateStr = await productApi.fetchProductLastPriceUpdate(product.id)
+      const dateStr = (await productApi.fetchProductLastPriceUpdate(product.id)) as string | null
       if (dateStr) {
         priceUpdatesCache.value[product.id] = { status: 'ok', date: dateStr }
       } else {
@@ -203,48 +280,139 @@ async function showPriceTooltip(event, product) {
   }
 }
 
-function formatCachedPriceUpdate(entry) {
+function formatCachedPriceUpdate(entry?: PriceUpdateEntry): string {
   if (!entry) return ''
   if (entry.status === 'empty') return t('common.empty.no_data')
   if (entry.status === 'error') return t('wms.table.load_failed')
   return dt(entry.date) || '-'
 }
 
-function hidePriceTooltip() {
+function hidePriceTooltip(): void {
   isPriceTooltipVisible.value = false
 }
 
-function toggleMenu(event, product) {
-  if (activeProduct.value?.id === product.id && isMenuVisible.value) {
-    isMenuVisible.value = false
+function openRowMenu(event: MouseEvent, product: WmsProductRow, allowToggle = false): void {
+  if (allowToggle && contextMenu.value.visible && contextMenu.value.row?.id === product.id) {
+    closeContextMenu()
     return
   }
-  activeProduct.value = product
-  menuTargetRef.value = event.currentTarget
-  isMenuVisible.value = true
-  isLocationTooltipVisible.value = false
-  isPackageTooltipVisible.value = false
+  closeAllTooltips()
+  openContextMenu(event, product)
 }
 
-function handleMenuAction(action) {
-  if (action === 'openSlotting') {
-    handleOpenSlotting(activeProduct.value)
-    isMenuVisible.value = false
-    return
+const contextMenuOptions = computed<ContextMenuOption[]>(() => {
+  if (!contextMenu.value.row) return []
+
+  const options: ContextMenuOption[] = []
+
+  if (auth.hasPermission('stock_adjustment.manage')) {
+    options.push({
+      label: t('wms.action.adjust_stock'),
+      action: 'openAdjust',
+      icon: 'fa-solid fa-calculator'
+    })
   }
-  emit(action, activeProduct.value)
-  isMenuVisible.value = false
+
+  options.push(
+    {
+      label: t('wms.action.transfer_stock'),
+      action: 'openTransfer',
+      icon: 'fa-solid fa-right-left'
+    },
+    {
+      label: t('wms.action.slotting'),
+      action: 'openSlotting',
+      icon: 'fa-solid fa-boxes-stacked'
+    },
+    {
+      label: t('common.btn.print_sticker'),
+      action: 'openSticker',
+      icon: 'fa-solid fa-print'
+    },
+    { divider: true }
+  )
+
+  if (auth.hasPermission('product.manage')) {
+    options.push({
+      label: t('wms.action.edit_product'),
+      action: 'openEdit',
+      icon: 'fa-solid fa-pencil'
+    })
+  }
+
+  options.push({
+    label: t('wms.action.history'),
+    action: 'openHistory',
+    icon: 'fa-solid fa-clock-rotate-left'
+  })
+
+  if (auth.hasPermission('product.manage')) {
+    options.push(
+      { divider: true },
+      {
+        label: t('wms.action.delete_product'),
+        action: 'delete',
+        icon: 'fa-solid fa-trash',
+        danger: true
+      }
+    )
+  }
+
+  return options
+})
+
+const contextMenuHeaderThumb = computed<string | undefined>(() => {
+  if (!contextMenu.value.row) return undefined
+  return getImageUrl(contextMenu.value.row) ?? undefined
+})
+
+function handleContextMenuAction(action: string | undefined): void {
+  const target = contextMenu.value.row
+  if (!target || !action) return
+
+  switch (action) {
+    case 'openAdjust':
+      emit('openAdjust', target)
+      break
+    case 'openTransfer':
+      emit('openTransfer', target)
+      break
+    case 'openSlotting':
+      handleOpenSlotting(target)
+      break
+    case 'openSticker':
+      emit('openSticker', target)
+      break
+    case 'openEdit':
+      emit('openEdit', target)
+      break
+    case 'openHistory':
+      emit('openHistory', target)
+      break
+    case 'delete':
+      emit('delete', target)
+      break
+  }
 }
 
-function handleClickOutside(event) {
-  if (!event.target.closest('.location-cell') && !event.target.closest('.tooltip-teleported')) {
+function handleClickOutside(event: MouseEvent): void {
+  const target = event.target as HTMLElement | null
+  if (!target) return
+  if (
+    isLocationTooltipVisible.value &&
+    !isLocationTooltipBlocked() &&
+    !target.closest('.location-cell') &&
+    !target.closest('.tooltip-teleported')
+  ) {
     isLocationTooltipVisible.value = false
   }
-  if (!event.target.closest('.package-badge-trigger') && !event.target.closest('.package-tooltip-teleported')) {
+  if (
+    isPackageTooltipVisible.value &&
+    !isPackageTooltipBlocked() &&
+    !target.closest('.package-badge-trigger') &&
+    !target.closest('.package-tooltip-teleported')
+  ) {
     isPackageTooltipVisible.value = false
-  }
-  if (!event.target.closest('.action-btn') && !event.target.closest('.menu-teleported')) {
-    isMenuVisible.value = false
   }
 }
 
@@ -362,6 +530,7 @@ onUnmounted(() => {
           v-else
           v-for="product in products"
           :key="product.id"
+          data-testid="wms-product-row"
           class="group relative transition-colors duration-500 md:table-row mb-2 border md:border-0 border-secondary/20 rounded-xl md:rounded-none shadow-sm md:shadow-none overflow-hidden cursor-pointer"
           :class="[
             recentlyUpdatedProducts.has(product.id)
@@ -372,6 +541,7 @@ onUnmounted(() => {
               : 'grid grid-cols-2 gap-x-4 gap-y-2 p-3'
           ]"
           @click="$emit('openEdit', product)"
+          @contextmenu.prevent.stop="openRowMenu($event, product)"
         >
           <!-- IMAGE (Sticky Left) -->
           <td
@@ -425,8 +595,12 @@ onUnmounted(() => {
             <!-- Mobile Menu Button (Card Mode Only) -->
             <button
               v-if="mobileLayout === 'card'"
-              @click.stop="toggleMenu($event, product)"
+              type="button"
+              data-testid="wms-product-mobile-menu-btn"
+              @click.stop="openRowMenu($event, product, true)"
               class="md:hidden action-btn w-8 h-8 flex items-center justify-center rounded-full hover:bg-secondary/20 text-text/60 hover:text-primary transition-colors ml-auto shrink-0"
+              :title="t('common.table.advanced_options')"
+              :aria-label="t('common.table.advanced_options')"
             >
               <font-awesome-icon icon="fa-solid fa-ellipsis-vertical" />
             </button>
@@ -495,7 +669,7 @@ onUnmounted(() => {
               t('common.label.price')
             }}</span>
             <span
-              @click.stop="copyToClipboard(product.price, t('common.label.price'))"
+              @click.stop="copyToClipboard(String(product.price ?? ''), t('common.label.price'))"
               @mouseenter="showPriceTooltip($event, product)"
               @mouseleave="hidePriceTooltip"
               class="cursor-pointer hover:text-primary transition-colors"
@@ -623,8 +797,12 @@ onUnmounted(() => {
           >
             <div class="flex justify-center items-center relative">
               <button
-                @click.stop="toggleMenu($event, product)"
+                type="button"
+                data-testid="wms-product-menu-btn"
+                @click.stop="openRowMenu($event, product, true)"
                 class="action-btn w-8 h-8 flex items-center justify-center rounded-full hover:bg-secondary/20 text-text/60 hover:text-primary transition-colors"
+                :title="t('common.table.advanced_options')"
+                :aria-label="t('common.table.advanced_options')"
               >
                 <font-awesome-icon icon="fa-solid fa-ellipsis-vertical" />
               </button>
@@ -768,7 +946,7 @@ onUnmounted(() => {
       </div>
       <div class="flex justify-between gap-4 font-bold text-primary mt-1 pt-1 border-t border-secondary/20">
         <span>{{ t('wms.table.final_vat_label') }}</span>
-        <span class="font-mono">{{ formatCurrency(activeProduct.price * (1 + PPN_RATE)) }}</span>
+        <span class="font-mono">{{ formatCurrency((activeProduct.price ?? 0) * (1 + PPN_RATE)) }}</span>
       </div>
 
       <div class="mt-2 pt-2 border-t border-secondary/20 text-[10px] text-text/50 flex flex-col items-center">
@@ -782,77 +960,37 @@ onUnmounted(() => {
       </div>
     </FloatingTooltip>
 
-    <!-- Action Menu -->
-    <Teleport to="body">
-      <Transition name="fade">
-        <div
-          v-if="isMenuVisible"
-          ref="menuFloating"
-          class="menu-teleported fixed z-[9999] bg-background text-text w-48 rounded-lg shadow-xl border border-secondary py-1 text-sm overflow-hidden"
-          :style="menuFloatingStyles"
-        >
-          <button
-            v-if="auth.hasPermission('stock_adjustment.manage')"
-            @click="handleMenuAction('openAdjust')"
-            class="w-full text-left px-4 py-2.5 hover:bg-primary/10 hover:text-primary flex items-center gap-3 transition-colors"
+    <!-- Row Context Menu / Mobile Action Sheet -->
+    <BaseContextMenu
+      :visible="contextMenu.visible"
+      :x="contextMenu.x"
+      :y="contextMenu.y"
+      :title="contextMenu.row?.name ?? ''"
+      :options="contextMenuOptions"
+      @close="closeContextMenu"
+      @action="handleContextMenuAction"
+    >
+      <template #header>
+        <div v-if="contextMenu.row" data-testid="wms-product-menu-header" class="flex items-center gap-2.5 min-w-0">
+          <img
+            v-if="contextMenuHeaderThumb"
+            :src="contextMenuHeaderThumb"
+            :alt="contextMenu.row.name"
+            class="w-9 h-9 rounded-md object-cover border border-secondary/20 shrink-0 bg-secondary/10"
+          />
+          <div
+            v-else
+            class="w-9 h-9 rounded-md border border-secondary/20 bg-secondary/10 flex items-center justify-center text-text/40 shrink-0"
           >
-            <font-awesome-icon icon="fa-solid fa-calculator" class="w-4 text-center" />
-            {{ t('wms.action.adjust_stock') }}
-          </button>
-
-          <button
-            @click="handleMenuAction('openTransfer')"
-            class="w-full text-left px-4 py-2.5 hover:bg-primary/10 hover:text-primary flex items-center gap-3 transition-colors"
-          >
-            <font-awesome-icon icon="fa-solid fa-right-left" class="w-4 text-center" />
-            {{ t('wms.action.transfer_stock') }}
-          </button>
-
-          <button
-            @click="handleMenuAction('openSlotting')"
-            class="w-full text-left px-4 py-2.5 hover:bg-primary/10 hover:text-primary flex items-center gap-3 transition-colors"
-          >
-            <font-awesome-icon icon="fa-solid fa-boxes-stacked" class="w-4 text-center" />
-            {{ t('wms.action.slotting') }}
-          </button>
-
-          <button
-            @click="handleMenuAction('openSticker')"
-            class="w-full text-left px-4 py-2.5 hover:bg-primary/10 hover:text-primary flex items-center gap-3 transition-colors"
-          >
-            <font-awesome-icon icon="fa-solid fa-print" class="w-4 text-center" /> {{ t('common.btn.print_sticker') }}
-          </button>
-
-          <div class="h-px bg-primary/10 my-1"></div>
-
-          <button
-            v-if="auth.hasPermission('product.manage')"
-            @click="handleMenuAction('openEdit')"
-            class="w-full text-left px-4 py-2.5 hover:bg-warning/10 hover:text-warning flex items-center gap-3 transition-colors"
-          >
-            <font-awesome-icon icon="fa-solid fa-pencil" class="w-4 text-center" /> {{ t('wms.action.edit_product') }}
-          </button>
-
-          <button
-            @click="handleMenuAction('openHistory')"
-            class="w-full text-left px-4 py-2.5 hover:bg-accent/10 hover:text-accent flex items-center gap-3 transition-colors"
-          >
-            <font-awesome-icon icon="fa-solid fa-clock-rotate-left" class="w-4 text-center" />
-            {{ t('wms.action.history') }}
-          </button>
-
-          <div v-if="auth.hasPermission('product.manage')" class="h-px bg-secondary/10 my-1"></div>
-
-          <button
-            v-if="auth.hasPermission('product.manage')"
-            @click="handleMenuAction('delete')"
-            class="w-full text-left px-4 py-2.5 text-danger hover:bg-danger/10 flex items-center gap-3 transition-colors"
-          >
-            <font-awesome-icon icon="fa-solid fa-trash" class="w-4 text-center" /> {{ t('wms.action.delete_product') }}
-          </button>
+            <font-awesome-icon icon="fa-solid fa-box" class="text-sm" />
+          </div>
+          <div class="flex flex-col min-w-0 flex-1">
+            <span class="text-xs font-bold text-text truncate">{{ contextMenu.row.name }}</span>
+            <span class="text-[10px] text-text/50 font-mono truncate">{{ contextMenu.row.sku }}</span>
+          </div>
         </div>
-      </Transition>
-    </Teleport>
+      </template>
+    </BaseContextMenu>
 
     <slot name="footer" />
   </div>

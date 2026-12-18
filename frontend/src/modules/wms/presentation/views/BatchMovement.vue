@@ -30,7 +30,29 @@ const activeTab = useLocalStorage('draft-bm-tab', 'TRANSFER') // Tab default
 const batchList = useLocalStorage('draft-bm-batch', [])
 const isBatchInboundModalOpen = ref(false)
 const isStickerModalOpen = ref(false)
+const stickerBatchItems = ref([])
 const detailedTransferTabRef = ref(null)
+
+function openBatchStickers() {
+  stickerBatchItems.value = batchList.value
+  isStickerModalOpen.value = true
+}
+
+function openSingleSticker(item) {
+  if (!item) return
+  stickerBatchItems.value = [
+    {
+      ...item,
+      quantity: Math.max(1, Math.abs(Number(item.quantity) || 1))
+    }
+  ]
+  isStickerModalOpen.value = true
+}
+
+function closeStickerModal() {
+  isStickerModalOpen.value = false
+  stickerBatchItems.value = []
+}
 
 const { Alt_S } = useMagicKeys()
 
@@ -286,8 +308,10 @@ async function submitBatch() {
       <BatchItemList
         :items="batchList"
         :active-tab="activeTab"
+        :allow-print-sticker="true"
         @remove-item="removeFromBatch"
         @duplicate-item="duplicateFromBatch"
+        @print-sticker="openSingleSticker"
       />
 
       <!-- Tombol Aksi Final Batch -->
@@ -302,7 +326,7 @@ async function submitBatch() {
         </button>
         <button
           v-if="activeTab === 'INBOUND'"
-          @click="isStickerModalOpen = true"
+          @click="openBatchStickers"
           :disabled="batchList.length === 0"
           class="px-6 py-3 bg-secondary text-text rounded-lg font-bold disabled:opacity-50 border border-primary/20 hover:border-primary flex items-center gap-2"
         >
@@ -340,5 +364,5 @@ async function submitBatch() {
     @success="() => toast(t('wms.batch_move_view.batch_inbound_processed'), 'success')"
   />
 
-  <StickerGeneratorModal :show="isStickerModalOpen" @close="isStickerModalOpen = false" :initial-batch="batchList" />
+  <StickerGeneratorModal :show="isStickerModalOpen" @close="closeStickerModal" :initial-batch="stickerBatchItems" />
 </template>

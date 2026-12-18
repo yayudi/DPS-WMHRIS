@@ -1,6 +1,9 @@
 import { mount } from '@vue/test-utils'
+import { nextTick } from 'vue'
 import { describe, it, expect } from 'vitest'
 import TriStateSelect from '@/core/presentation/components/ui/TriStateSelect.vue'
+import { getBaselineDictionary } from '@/core/domain/defaultDictionaries'
+import { useLocaleStore } from '@/core/presentation/stores/localeStore'
 
 // FontAwesomeIcon stub
 const FontAwesomeIconStub = {
@@ -98,5 +101,38 @@ describe('TriStateSelect.vue', () => {
     // Kategori A harus hilang
     expect(wrapper.text()).not.toContain('Kategori A')
     expect(wrapper.text()).toContain('Kategori B')
+  })
+
+  it('melokalkan tooltip tombol Include/Exclude sesuai locale aktif dan status nonaktif', async () => {
+    const localeStore = useLocaleStore()
+    localeStore.currentLocale = 'en-US'
+    localeStore.dictionary = { ...getBaselineDictionary('en-US') }
+
+    const wrapper = mount(TriStateSelect, {
+      ...mountOptions,
+      props: {
+        ...mountOptions.props,
+        modelValue: { include: [], exclude: [] }
+      }
+    })
+    await wrapper.find('div.cursor-pointer').trigger('click')
+    await nextTick()
+
+    let rowButtons = wrapper.findAll('.select-option')[0].findAll('button')
+    expect(rowButtons[0].attributes('title')).toBe('Include')
+    expect(rowButtons[1].attributes('title')).toBe('Exclude')
+
+    await wrapper.setProps({ modelValue: { include: [1], exclude: [] } })
+    await nextTick()
+    rowButtons = wrapper.findAll('.select-option')[0].findAll('button')
+    expect(rowButtons[1].attributes('title')).toBe('Cannot exclude when include is active')
+
+    localeStore.currentLocale = 'id-ID'
+    localeStore.dictionary = { ...getBaselineDictionary('id-ID') }
+    await wrapper.setProps({ modelValue: { include: [], exclude: [2] } })
+    await nextTick()
+    rowButtons = wrapper.findAll('.select-option')[0].findAll('button')
+    expect(rowButtons[0].attributes('title')).toBe('Tidak bisa include saat ada exclude aktif')
+    expect(rowButtons[1].attributes('title')).toBe('Kecuali')
   })
 })

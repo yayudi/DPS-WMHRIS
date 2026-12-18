@@ -3,6 +3,7 @@ import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useFloating, autoUpdate, offset, flip, shift, size } from '@floating-ui/vue'
 import { useListNavigation } from '@/core/presentation/composables/useListNavigation'
 import { useI18n } from '@/core/presentation/composables/useI18n'
+import { useScopedPopover } from '@/core/presentation/composables/useScopedPopover'
 
 const { t } = useI18n()
 
@@ -49,6 +50,11 @@ const containerRef = ref(null)
 const triggerRef = ref(null)
 const dropdownRef = ref(null)
 const inputRef = ref(null)
+
+const { zIndex, hasBlockingLayerAbove } = useScopedPopover(isOpen, () => {
+  close()
+  triggerRef.value?.focus()
+})
 
 const { floatingStyles } = useFloating(triggerRef, dropdownRef, {
   placement: 'bottom-start',
@@ -117,6 +123,7 @@ const handleKeydown = event => {
   }
 
   if (event.key === 'Escape') {
+    event.stopPropagation()
     close()
     triggerRef.value?.focus()
     return
@@ -161,7 +168,7 @@ const displayValue = computed(() => {
     if (includeCount.value <= 2) {
       parts.push(safeModelValue.value.include.map(getLabel).join(', '))
     } else {
-      parts.push(t('common.select.selected_count').replace('{count}', String(includeCount.value)))
+      parts.push(t('common.select.selected_count', { count: includeCount.value }))
     }
   }
 
@@ -169,7 +176,7 @@ const displayValue = computed(() => {
     if (excludeCount.value <= 2) {
       parts.push(t('common.select.except_prefix') + safeModelValue.value.exclude.map(getLabel).join(', '))
     } else {
-      parts.push(t('common.select.excluded_count').replace('{count}', String(excludeCount.value)))
+      parts.push(t('common.select.excluded_count', { count: excludeCount.value }))
     }
   }
 
@@ -284,6 +291,7 @@ function excludeFiltered() {
 
 // Click Outside
 const handleClickOutside = event => {
+  if (!isOpen.value || hasBlockingLayerAbove()) return
   const isClickInsideContainer = containerRef.value && containerRef.value.contains(event.target)
   const isClickInsideDropdown = dropdownRef.value && dropdownRef.value.contains(event.target)
 
@@ -359,8 +367,8 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
         <div
           v-if="isOpen"
           ref="dropdownRef"
-          :style="floatingStyles"
-          class="z-[9999] w-max max-w-[90vw] p-2 md:max-w-md bg-background border border-secondary/20 rounded-lg shadow-xl overflow-hidden text-sm flex flex-col"
+          :style="[floatingStyles, { zIndex }]"
+          class="w-max max-w-[90vw] p-2 md:max-w-md bg-background border border-secondary/20 rounded-lg shadow-xl overflow-hidden text-sm flex flex-col"
         >
           <!-- HEADER -->
           <div
@@ -386,7 +394,7 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
               v-if="searchable && searchQuery && filteredOptions.length > 0"
               class="w-full flex items-center justify-between px-1 py-1.5 text-[11px] font-semibold text-text/50 mt-1"
             >
-              <span>{{ t('common.select.results_count').replace('{count}', String(filteredOptions.length)) }}</span>
+              <span>{{ t('common.select.results_count', { count: filteredOptions.length }) }}</span>
               <div class="flex items-center gap-2">
                 <button
                   @click="includeFiltered"
@@ -453,7 +461,7 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
                       : 'bg-primary/10 text-primary border-secondary/30 rounded-s-md hover:border-primary hover:text-primary',
                     excludeCount > 0 ? 'opacity-30 cursor-not-allowed hover:border-secondary/30 hover:text-text/30' : ''
                   ]"
-                  :title="excludeCount > 0 ? 'Tidak bisa include saat ada exclude aktif' : 'Termasuk'"
+                  :title="excludeCount > 0 ? t('common.select.cannot_include_active_exclude') : t('common.select.include')"
                   :disabled="excludeCount > 0"
                 >
                   <font-awesome-icon icon="fa-solid fa-check" class="text-[10px]" />
@@ -473,7 +481,7 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
                       : 'bg-danger/10 text-danger border-secondary/30 rounded-e-md hover:border-danger hover:text-danger',
                     includeCount > 0 ? 'opacity-30 cursor-not-allowed hover:border-secondary/30 hover:text-text/30' : ''
                   ]"
-                  :title="includeCount > 0 ? 'Tidak bisa exclude saat ada include aktif' : 'Kecuali'"
+                  :title="includeCount > 0 ? t('common.select.cannot_exclude_active_include') : t('common.select.exclude')"
                   :disabled="includeCount > 0"
                 >
                   <font-awesome-icon icon="fa-solid fa-ban" class="text-[10px]" />

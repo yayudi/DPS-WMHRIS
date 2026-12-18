@@ -3,6 +3,7 @@ import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { useFloating, autoUpdate, offset, flip, shift, size } from '@floating-ui/vue'
 import { useListNavigation } from '@/core/presentation/composables/useListNavigation'
 import { useI18n } from '@/core/presentation/composables/useI18n'
+import { useScopedPopover } from '@/core/presentation/composables/useScopedPopover'
 
 const { t } = useI18n()
 
@@ -89,6 +90,11 @@ const triggerRef = ref(null)
 const dropdownRef = ref(null)
 const inputRef = ref(null)
 
+const { zIndex, hasBlockingLayerAbove } = useScopedPopover(isOpen, () => {
+  close()
+  triggerRef.value?.focus()
+})
+
 const { floatingStyles } = useFloating(triggerRef, dropdownRef, {
   placement: 'bottom-start',
   whileElementsMounted: autoUpdate,
@@ -164,6 +170,7 @@ const handleKeydown = event => {
   }
 
   if (event.key === 'Escape') {
+    event.stopPropagation()
     close()
     triggerRef.value?.focus()
     return
@@ -309,6 +316,7 @@ function handleClear(event) {
 
 // Click Outside Handler
 const handleClickOutside = event => {
+  if (!isOpen.value || hasBlockingLayerAbove()) return
   const isClickInsideContainer = containerRef.value && containerRef.value.contains(event.target)
   const isClickInsideDropdown = dropdownRef.value && dropdownRef.value.contains(event.target)
 
@@ -432,8 +440,8 @@ onUnmounted(() => {
         <div
           v-if="isOpen"
           ref="dropdownRef"
-          :style="floatingStyles"
-          class="z-[9999] bg-background border border-secondary/20 rounded-lg shadow-xl overflow-hidden text-sm"
+          :style="[floatingStyles, { zIndex }]"
+          class="bg-background border border-secondary/20 rounded-lg shadow-xl overflow-hidden text-sm"
         >
           <!-- Search Input -->
           <div v-if="searchable" class="p-2 border-b border-secondary/10 bg-secondary/5">

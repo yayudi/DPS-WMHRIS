@@ -1,7 +1,11 @@
 <script setup>
 import { cue } from '@/core/presentation/composables/useCue'
-import { ref, watch } from 'vue'
+import { provide, ref, watch } from 'vue'
 import { useI18n } from '@/core/presentation/composables/useI18n'
+import { useMobile } from '@/core/presentation/composables/useMobile'
+import { useStackedOverlayLayer } from '@/core/presentation/composables/useStackedOverlayLayer'
+import { MODAL_CONTEXT } from '@/core/presentation/components/ui/modalContext'
+import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
 import { stickerApi } from '@/modules/master_data/infrastructure/sticker.api'
 import MediaPickerModal from '@/core/presentation/components/shared/MediaPickerModal.vue'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
@@ -21,6 +25,10 @@ const props = defineProps({
 })
 const emit = defineEmits(['close', 'saved'])
 const { t } = useI18n()
+const { isMobile } = useMobile()
+
+const builderPanelRef = ref(null)
+const builderScrollRef = ref(null)
 
 // Basic State
 const templateName = ref('')
@@ -169,8 +177,39 @@ useStickerWorkspace({
   initSnapping
 })
 
+const closeBuilder = () => {
+  if (!props.show) return
+  emit('close')
+}
+
+const handleBuilderEscape = () => {
+  if (fabricCanvas && fabricCanvas.getActiveObject()) {
+    fabricCanvas.discardActiveObject()
+    fabricCanvas.requestRenderAll()
+    handleSelection()
+    doSyncLayers()
+    return
+  }
+  closeBuilder()
+}
+
+const { zIndex: builderZIndex, isTop: isBuilderTop } = useStackedOverlayLayer(() => props.show, {
+  kind: 'modal',
+  onDismiss: handleBuilderEscape
+})
+
+provide(MODAL_CONTEXT, {
+  zIndex: builderZIndex,
+  panelEl: builderPanelRef,
+  scrollEl: builderScrollRef,
+  isMobile,
+  isTop: isBuilderTop,
+  close: closeBuilder
+})
+
 useStickerHotkeys({
   getShow: () => props.show,
+  isTop: isBuilderTop,
   getFabricCanvas,
   deleteSelected,
   handleSelection,
@@ -263,8 +302,19 @@ const saveTemplate = async () => {
 <template>
   <Teleport to="body">
     <transition name="modal-fade">
-      <div v-if="show" class="fixed inset-0 z-[1000] flex items-center justify-center print:hidden bg-secondary">
-        <div class="w-full h-full relative flex flex-col z-10 overflow-hidden">
+      <div
+        v-if="show"
+        data-testid="sticker-builder-overlay"
+        class="fixed inset-0 flex items-center justify-center print:hidden bg-secondary"
+        :style="{ zIndex: builderZIndex }"
+      >
+        <div
+          ref="builderPanelRef"
+          role="dialog"
+          aria-modal="true"
+          :aria-label="t('master_data.sticker.builder_title')"
+          class="w-full h-full relative flex flex-col z-10 overflow-hidden"
+        >
           <!-- Header -->
           <div class="p-4 border-b border-primary/10 flex justify-between items-center bg-background">
             <div class="flex items-center gap-3">
@@ -277,7 +327,9 @@ const saveTemplate = async () => {
               </div>
             </div>
             <button
-              @click="$emit('close')"
+              type="button"
+              @click="closeBuilder"
+              :aria-label="t('common.btn.close')"
               class="text-text/50 hover:text-accent transition-colors w-8 h-8 rounded-full hover:bg-accent/10 flex items-center justify-center"
             >
               <font-awesome-icon icon="fa-solid fa-times" />
@@ -285,7 +337,7 @@ const saveTemplate = async () => {
           </div>
 
           <!-- Toolbar & Canvas Area -->
-          <div class="flex flex-col lg:flex-row flex-1 bg-background min-h-0">
+          <div ref="builderScrollRef" class="flex flex-col lg:flex-row flex-1 bg-background min-h-0">
             <!-- Toolbar Kiri -->
             <div class="w-full lg:w-[20%] border-r border-primary/10 flex flex-col bg-secondary/30 h-full">
               <!-- PROPERTY INSPECTOR -->
@@ -1196,106 +1248,90 @@ const saveTemplate = async () => {
     <MediaPickerModal :show="isMediaPickerOpen" @close="closeMediaPicker" @select="insertMediaToCanvas" />
 
     <!-- Barcode / QR Code Modal -->
-    <transition
-      enter-active-class="transition ease-out duration-300"
-      enter-from-class="opacity-0"
-      enter-to-class="opacity-100"
-      leave-active-class="transition ease-in duration-200"
-      leave-from-class="opacity-100"
-      leave-to-class="opacity-0"
-    >
-      <div
-        v-if="isBarcodeModalOpen"
-        class="fixed inset-0 z-[1200] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
-      >
-        <div
-          class="bg-background rounded-2xl shadow-2xl w-full max-w-md border border-primary/20 overflow-hidden"
-          @click.stop
-        >
-          <div class="px-6 py-4 border-b border-primary/10 flex justify-between items-center bg-secondary/30">
-            <h3 class="text-lg font-black text-text flex items-center gap-2">
-              <font-awesome-icon icon="fa-solid fa-qrcode" class="text-primary" /> {{ t('master_data.sticker.barcode_modal_title') }}
-            </h3>
-            <button
-              @click="closeBarcodeModal"
-              class="text-text/50 hover:text-danger transition-colors w-8 h-8 rounded-full hover:bg-danger/10 flex items-center justify-center"
-            >
-              <font-awesome-icon icon="fa-solid fa-times" />
-            </button>
-          </div>
-          <div class="p-6 space-y-4">
-            <div>
-              <label class="block text-sm font-bold text-text/70 mb-2">{{ t('master_data.sticker.barcode_code_type') }}</label>
-              <div class="grid grid-cols-2 gap-3">
-                <button
-                  @click="barcodeConfig.type = 'barcode'"
-                  class="py-3 px-4 rounded-xl border flex flex-col items-center justify-center gap-2 transition-all"
-                  :class="
-                    barcodeConfig.type === 'barcode'
-                      ? 'bg-primary/10 border-primary text-primary'
-                      : 'bg-background border-secondary text-text/60 hover:border-primary/50'
-                  "
-                >
-                  <font-awesome-icon icon="fa-solid fa-barcode" class="text-2xl" />
-                  <span class="text-xs font-bold">{{ t('master_data.sticker.barcode_code128') }}</span>
-                </button>
-                <button
-                  @click="barcodeConfig.type = 'qrcode'"
-                  class="py-3 px-4 rounded-xl border flex flex-col items-center justify-center gap-2 transition-all"
-                  :class="
-                    barcodeConfig.type === 'qrcode'
-                      ? 'bg-primary/10 border-primary text-primary'
-                      : 'bg-background border-secondary text-text/60 hover:border-primary/50'
-                  "
-                >
-                  <font-awesome-icon icon="fa-solid fa-qrcode" class="text-2xl" />
-                  <span class="text-xs font-bold">{{ t('master_data.sticker.qr_code') }}</span>
-                </button>
-              </div>
-            </div>
+    <BaseModal :show="isBarcodeModalOpen" maxWidth="max-w-md" @close="closeBarcodeModal">
+      <template #title>
+        <span class="flex items-center gap-2">
+          <font-awesome-icon icon="fa-solid fa-qrcode" class="text-primary" />
+          {{ t('master_data.sticker.barcode_modal_title') }}
+        </span>
+      </template>
 
-            <div>
-              <label class="block text-sm font-bold text-text/70 mb-2">{{ t('master_data.sticker.barcode_value_label') }}</label>
-              <input
-                type="text"
-                v-model="barcodeConfig.value"
-                :placeholder="t('master_data.sticker.barcode_value_placeholder')"
-                class="w-full bg-background border border-primary/20 rounded-xl px-4 py-2.5 text-text focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
-              />
-              <p class="text-xs text-text/50 mt-2">
-                {{ t('master_data.sticker.barcode_value_hint_prefix') }}
-                <code class="bg-secondary px-1 py-0.5 rounded text-primary" v-pre>{{ nama_variabel }}</code>
-                {{ t('master_data.sticker.barcode_value_hint_suffix') }}
-              </p>
-            </div>
-
-            <div v-if="barcodeConfig.type === 'barcode'" class="flex items-center gap-3 pt-2">
-              <label class="relative inline-flex items-center cursor-pointer">
-                <input type="checkbox" v-model="barcodeConfig.displayValue" class="sr-only peer" />
-                <div
-                  class="w-11 h-6 bg-secondary peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"
-                ></div>
-              </label>
-              <span class="text-sm font-bold text-text/80">{{ t('master_data.sticker.barcode_show_text') }}</span>
-            </div>
-          </div>
-          <div class="px-6 py-4 border-t border-primary/10 bg-secondary/30 flex justify-end gap-3">
+      <div class="space-y-4 py-2">
+        <div>
+          <label class="block text-sm font-bold text-text/70 mb-2">{{ t('master_data.sticker.barcode_code_type') }}</label>
+          <div class="grid grid-cols-2 gap-3">
             <button
-              @click="closeBarcodeModal"
-              class="px-4 py-2 text-sm font-bold text-text/70 hover:text-text transition-colors"
+              type="button"
+              @click="barcodeConfig.type = 'barcode'"
+              class="py-3 px-4 rounded-xl border flex flex-col items-center justify-center gap-2 transition-all"
+              :class="
+                barcodeConfig.type === 'barcode'
+                  ? 'bg-primary/10 border-primary text-primary'
+                  : 'bg-background border-secondary text-text/60 hover:border-primary/50'
+              "
             >
-              {{ t('common.btn.cancel') }}
+              <font-awesome-icon icon="fa-solid fa-barcode" class="text-2xl" />
+              <span class="text-xs font-bold">{{ t('master_data.sticker.barcode_code128') }}</span>
             </button>
             <button
-              @click="addBarcode"
-              class="px-6 py-2 bg-primary text-white rounded-xl font-bold text-sm shadow-md hover:bg-primary/90 hover:shadow-lg transition-all flex items-center gap-2"
+              type="button"
+              @click="barcodeConfig.type = 'qrcode'"
+              class="py-3 px-4 rounded-xl border flex flex-col items-center justify-center gap-2 transition-all"
+              :class="
+                barcodeConfig.type === 'qrcode'
+                  ? 'bg-primary/10 border-primary text-primary'
+                  : 'bg-background border-secondary text-text/60 hover:border-primary/50'
+              "
             >
-              <font-awesome-icon icon="fa-solid fa-check" /> {{ t('master_data.sticker.barcode_add_to_canvas') }}
+              <font-awesome-icon icon="fa-solid fa-qrcode" class="text-2xl" />
+              <span class="text-xs font-bold">{{ t('master_data.sticker.qr_code') }}</span>
             </button>
           </div>
         </div>
+
+        <div>
+          <label class="block text-sm font-bold text-text/70 mb-2">{{ t('master_data.sticker.barcode_value_label') }}</label>
+          <input
+            type="text"
+            v-model="barcodeConfig.value"
+            :placeholder="t('master_data.sticker.barcode_value_placeholder')"
+            class="w-full bg-background border border-primary/20 rounded-xl px-4 py-2.5 text-text focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
+          />
+          <p class="text-xs text-text/50 mt-2">
+            {{ t('master_data.sticker.barcode_value_hint_prefix') }}
+            <code class="bg-secondary px-1 py-0.5 rounded text-primary" v-pre>{{ nama_variabel }}</code>
+            {{ t('master_data.sticker.barcode_value_hint_suffix') }}
+          </p>
+        </div>
+
+        <div v-if="barcodeConfig.type === 'barcode'" class="flex items-center gap-3 pt-2">
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input type="checkbox" v-model="barcodeConfig.displayValue" class="sr-only peer" />
+            <div
+              class="w-11 h-6 bg-secondary peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"
+            ></div>
+          </label>
+          <span class="text-sm font-bold text-text/80">{{ t('master_data.sticker.barcode_show_text') }}</span>
+        </div>
       </div>
-    </transition>
+
+      <template #footer>
+        <button
+          type="button"
+          @click="closeBarcodeModal"
+          class="px-4 py-2 text-sm font-bold text-text/70 hover:text-text transition-colors"
+        >
+          {{ t('common.btn.cancel') }}
+        </button>
+        <button
+          type="button"
+          @click="addBarcode"
+          class="px-6 py-2 bg-primary text-white rounded-xl font-bold text-sm shadow-md hover:bg-primary/90 hover:shadow-lg transition-all flex items-center gap-2"
+        >
+          <font-awesome-icon icon="fa-solid fa-check" /> {{ t('master_data.sticker.barcode_add_to_canvas') }}
+        </button>
+      </template>
+    </BaseModal>
   </Teleport>
 </template>
 

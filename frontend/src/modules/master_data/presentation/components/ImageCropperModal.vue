@@ -5,6 +5,8 @@ import { useFloating, offset, flip, shift, autoUpdate } from '@floating-ui/vue'
 import 'cropperjs' // This auto-registers the web components (e.g. <cropper-canvas>)
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
 import { useI18n } from '@/core/presentation/composables/useI18n'
+import { useOverlayLayer } from '@/core/presentation/composables/useOverlayStack'
+import { Z_LAYER } from '@/core/presentation/constants/zLayers'
 
 const props = defineProps({
   show: Boolean,
@@ -31,13 +33,23 @@ const { floatingStyles } = useFloating(dropdownBtnRef, dropdownRef, {
   whileElementsMounted: autoUpdate
 })
 
+const closeRatioDropdown = () => {
+  isRatioDropdownOpen.value = false
+}
+
+const { hasBlockingLayerAbove: isRatioBlocked } = useOverlayLayer(isRatioDropdownOpen, {
+  kind: 'popover',
+  onDismiss: closeRatioDropdown
+})
+
 onClickOutside(
   dropdownRef,
   event => {
+    if (!isRatioDropdownOpen.value || isRatioBlocked()) return
     if (dropdownBtnRef.value && dropdownBtnRef.value.contains(event.target)) return
     closeRatioDropdown()
   },
-  { ignore: [dropdownBtnRef] }
+  { ignore: [dropdownBtnRef], capture: false }
 )
 
 watch(
@@ -49,6 +61,7 @@ watch(
         isModalReady.value = true
       }, 300)
     } else {
+      closeRatioDropdown()
       isModalReady.value = false
       if (imageObjectUrl.value) {
         URL.revokeObjectURL(imageObjectUrl.value)
@@ -90,10 +103,6 @@ const setAspectRatio = ratio => {
 
 const toggleRatioDropdown = () => {
   isRatioDropdownOpen.value = !isRatioDropdownOpen.value
-}
-
-const closeRatioDropdown = () => {
-  isRatioDropdownOpen.value = false
 }
 
 const reset = () => {
@@ -231,8 +240,8 @@ const closeModal = () => {
               <ul
                 v-if="isRatioDropdownOpen"
                 ref="dropdownRef"
-                :style="floatingStyles"
-                class="menu p-2 shadow-2xl bg-background rounded-xl w-44 border border-secondary shadow-black/50 z-[99999] absolute"
+                :style="[floatingStyles, { zIndex: Z_LAYER.popover }]"
+                class="menu p-2 shadow-2xl bg-background rounded-xl w-44 border border-secondary shadow-black/50 absolute"
               >
                 <li>
                   <a

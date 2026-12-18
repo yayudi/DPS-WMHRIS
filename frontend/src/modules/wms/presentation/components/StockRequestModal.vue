@@ -1,40 +1,61 @@
-<script setup>
+<script setup lang="ts">
 import { ref, watch, onMounted } from 'vue'
 import { useLocalStorage } from '@vueuse/core'
+import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
 import { useToast } from '@/core/presentation/composables/useToast'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 import { userApi } from '@/modules/settings/infrastructure/user.api'
 import { useMasterDataStore } from '@/modules/master_data/application/masterData.store'
 import { stockRequestApi } from '@/modules/wms/infrastructure/stockRequest.api'
 import ProductSearchAddForm from '@/modules/wms/presentation/components/transfer/ProductSearchAddForm.vue'
-import BatchItemList from '@/modules/wms/presentation/components/transfer/BatchItemList.vue'
+import BatchItemList, { type BatchItemRow } from '@/modules/wms/presentation/components/transfer/BatchItemList.vue'
 import { cue } from '@/core/presentation/composables/useCue'
 
-defineProps({
-  isOpen: {
-    type: Boolean,
-    required: true
-  }
-})
+interface StockRequestLocation {
+  id: number
+  code?: string
+  name?: string
+}
 
-const emit = defineEmits(['close', 'request-created'])
+interface StockRequestProductInput {
+  id: number
+  sku: string
+  name: string
+  current_stock?: number
+}
+
+type StockRequestType = 'TRANSFER' | 'STOCK_OPNAME'
+
+interface StockRequestBatchItem extends BatchItemRow {
+  productId: number
+}
+
+defineProps<{
+  isOpen: boolean
+}>()
+
+const emit = defineEmits<{
+  close: []
+  'request-created': []
+}>()
+
 const { toast } = useToast()
 const { t } = useI18n()
 const isLoading = ref(false)
-const myLocations = ref([])
-const allLocations = ref([])
-const fromLocationId = useLocalStorage('draft-sr-from', null)
-const toLocationId = useLocalStorage('draft-sr-to', null)
-const notes = useLocalStorage('draft-sr-notes', '')
-const type = useLocalStorage('draft-sr-type', 'TRANSFER')
-const batchList = useLocalStorage('draft-sr-batch', [])
+const myLocations = ref<StockRequestLocation[]>([])
+const allLocations = ref<StockRequestLocation[]>([])
+const fromLocationId = useLocalStorage<number | null>('draft-sr-from', null)
+const toLocationId = useLocalStorage<number | null>('draft-sr-to', null)
+const notes = useLocalStorage<string>('draft-sr-notes', '')
+const type = useLocalStorage<StockRequestType>('draft-sr-type', 'TRANSFER')
+const batchList = useLocalStorage<StockRequestBatchItem[]>('draft-sr-batch', [])
 
 onMounted(async () => {
   try {
     const masterData = useMasterDataStore()
     const [myLocs, allLocs] = await Promise.all([userApi.fetchMyLocations(), masterData.getLocations()])
-    myLocations.value = myLocs
-    allLocations.value = allLocs
+    myLocations.value = Array.isArray(myLocs) ? (myLocs as StockRequestLocation[]) : []
+    allLocations.value = Array.isArray(allLocs) ? (allLocs as StockRequestLocation[]) : []
   } catch (error) {
     console.error(error)
   }
@@ -94,37 +115,45 @@ watch(toLocationId, async (newVal, oldVal) => {
   }
 })
 
-function handleAddProduct({ product, quantity }) {
+function handleAddProduct({ product, quantity }: { product: StockRequestProductInput | null; quantity: number }): void {
   if (!product || !quantity || quantity <= 0) {
     toast(t('wms.stock_req.invalid_qty'), 'warning')
     return
   }
+  const finiteStock =
+    typeof product.current_stock === 'number' && Number.isFinite(product.current_stock)
+      ? product.current_stock
+      : undefined
   const existing = batchList.value.find(item => item.sku === product.sku)
   if (existing) {
     existing.quantity += quantity
+    if (finiteStock !== undefined) {
+      existing.current_stock = finiteStock
+    }
   } else {
     batchList.value.push({
       _id: Date.now() + Math.random(),
       productId: product.id,
       sku: product.sku,
       name: product.name,
-      quantity: quantity
+      current_stock: finiteStock,
+      quantity
     })
   }
 }
 
-function removeFromBatch(index) {
+function removeFromBatch(index: number): void {
   batchList.value.splice(index, 1)
 }
 
-function duplicateFromBatch(index) {
+function duplicateFromBatch(index: number): void {
   const item = batchList.value[index]
   if (item) {
     batchList.value.splice(index + 1, 0, { ...item, _id: Date.now() + Math.random() })
   }
 }
 
-async function submitRequest() {
+async function submitRequest(): Promise<void> {
   if (type.value === 'TRANSFER') {
     if (!fromLocationId.value || !toLocationId.value) return
     if (fromLocationId.value === toLocationId.value) return
@@ -154,13 +183,13 @@ async function submitRequest() {
     clearDraft()
     emit('close')
   } catch (error) {
-    console.error(error) // Auto-added to prevent unused var
+    console.error(error)
   } finally {
     isLoading.value = false
   }
 }
 
-function clearDraft() {
+function clearDraft(): void {
   fromLocationId.value = null
   notes.value = ''
   type.value = 'TRANSFER'
@@ -170,22 +199,29 @@ function clearDraft() {
   }
 }
 
-async function closeModal() {
+let isClosingConfirmOpen = false
+async function closeModal(): Promise<void> {
+  if (isClosingConfirmOpen) return
   if (batchList.value.length > 0 || notes.value.trim() !== '') {
-    const choice = await cue.choice({
-      title: t('wms.stock_req.confirm_close_title'),
-      text: t('wms.stock_req.confirm_close_desc'),
-      icon: 'question',
-      confirmText: t('wms.stock_req.save_draft'),
-      denyText: t('wms.stock_req.clear_fields'),
-      cancelText: t('common.btn.cancel')
-    })
+    isClosingConfirmOpen = true
+    try {
+      const choice = await cue.choice({
+        title: t('wms.stock_req.confirm_close_title'),
+        text: t('wms.stock_req.confirm_close_desc'),
+        icon: 'question',
+        confirmText: t('wms.stock_req.save_draft'),
+        denyText: t('wms.stock_req.clear_fields'),
+        cancelText: t('common.btn.cancel')
+      })
 
-    if (choice === 'confirm') {
-      emit('close')
-    } else if (choice === 'deny') {
-      clearDraft()
-      emit('close')
+      if (choice === 'confirm') {
+        emit('close')
+      } else if (choice === 'deny') {
+        clearDraft()
+        emit('close')
+      }
+    } finally {
+      isClosingConfirmOpen = false
     }
   } else {
     emit('close')
@@ -195,23 +231,15 @@ async function closeModal() {
 
 <template>
   <Teleport to="body">
-    <div v-if="isOpen" class="fixed inset-0 z-[7000] flex items-center justify-center p-4 bg-text/50 backdrop-blur-sm">
-      <div
-        class="bg-background border border-secondary/20 rounded-xl shadow-xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden animate-fade-in"
-      >
-        <!-- Header -->
-        <div class="px-6 py-4 border-b border-secondary/20 flex justify-between items-center bg-secondary/5">
-          <h3 class="text-lg font-bold text-text flex items-center gap-2">
-            <font-awesome-icon icon="fa-solid fa-file-invoice" class="text-primary" />
-            {{ t('wms.stock_req.modal_title') }}
-          </h3>
-          <button @click="closeModal" class="text-text/50 hover:text-danger transition-colors">
-            <font-awesome-icon icon="fa-solid fa-xmark" class="text-xl" />
-          </button>
-        </div>
+    <BaseModal :show="isOpen" maxWidth="max-w-4xl" @close="closeModal">
+      <template #title>
+        <span class="flex items-center gap-2">
+          <font-awesome-icon icon="fa-solid fa-file-invoice" class="text-primary" />
+          {{ t('wms.stock_req.modal_title') }}
+        </span>
+      </template>
 
-        <!-- Body -->
-        <div class="p-4 md:p-5 overflow-y-auto space-y-4 md:space-y-5 custom-scrollbar">
+      <div class="pt-1 space-y-4 md:space-y-5">
           <!-- Lokasi & Notes -->
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4 bg-secondary/5 p-4 rounded-xl border border-secondary/20">
             <div class="space-y-4">
@@ -286,53 +314,27 @@ async function closeModal() {
               @duplicate-item="duplicateFromBatch"
             />
           </div>
-        </div>
-
-        <!-- Footer -->
-        <div class="px-6 py-4 border-t border-secondary/20 bg-secondary/5 flex justify-end gap-3">
-          <button
-            @click="closeModal"
-            class="px-5 py-2.5 rounded-lg text-sm font-bold text-text/70 bg-background border border-secondary/30 hover:bg-secondary/10 transition-colors"
-          >
-            {{ t('common.btn.cancel') }}
-          </button>
-          <button
-            @click="submitRequest"
-            :disabled="isLoading || batchList.length === 0 || !toLocationId || (type === 'TRANSFER' && !fromLocationId)"
-            class="px-5 py-2.5 bg-primary text-secondary rounded-lg text-sm font-bold disabled:opacity-50 flex items-center gap-2 hover:bg-primary/90 transition-colors"
-          >
-            <font-awesome-icon v-if="isLoading" icon="fa-solid fa-spinner" class="animate-spin" />
-            <font-awesome-icon v-else icon="fa-solid fa-paper-plane" />
-            {{ t('wms.stock_req.btn_send_request') }}
-          </button>
-        </div>
       </div>
-    </div>
+
+      <template #footer>
+        <button
+          type="button"
+          @click="closeModal"
+          class="px-5 py-2.5 rounded-lg text-sm font-bold text-text/70 bg-background border border-secondary/30 hover:bg-secondary/10 transition-colors"
+        >
+          {{ t('common.btn.cancel') }}
+        </button>
+        <button
+          type="button"
+          @click="submitRequest"
+          :disabled="isLoading || batchList.length === 0 || !toLocationId || (type === 'TRANSFER' && !fromLocationId)"
+          class="px-5 py-2.5 bg-primary text-secondary rounded-lg text-sm font-bold disabled:opacity-50 flex items-center gap-2 hover:bg-primary/90 transition-colors"
+        >
+          <font-awesome-icon v-if="isLoading" icon="fa-solid fa-spinner" class="animate-spin" />
+          <font-awesome-icon v-else icon="fa-solid fa-paper-plane" />
+          {{ t('wms.stock_req.btn_send_request') }}
+        </button>
+      </template>
+    </BaseModal>
   </Teleport>
 </template>
-
-<style scoped>
-.animate-fade-in {
-  animation: fadeIn 0.3s ease-out forwards;
-}
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-.custom-scrollbar::-webkit-scrollbar {
-  width: 6px;
-}
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: transparent;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background-color: var(--color-secondary, #cbd5e1);
-  border-radius: 20px;
-}
-</style>

@@ -1,42 +1,76 @@
-<script setup>
-import { watch } from 'vue'
-import { useMagicKeys } from '@vueuse/core'
+<script setup lang="ts">
+import { computed, inject, provide, ref } from 'vue'
 import { useMobile } from '@/core/presentation/composables/useMobile'
 import { useI18n } from '@/core/presentation/composables/useI18n'
-import { isCueOpen } from '@/core/presentation/composables/useCue'
+import { useBackdropDismiss } from '@/core/presentation/composables/useBackdropDismiss'
+import { useStackedOverlayLayer } from '@/core/presentation/composables/useStackedOverlayLayer'
+import { Z_LAYER, parseTailwindZIndex } from '@/core/presentation/constants/zLayers'
+import { MODAL_CONTEXT } from './modalContext'
+
+export interface BaseModalProps {
+  show?: boolean
+  title?: string
+  maxWidth?: string
+  height?: string
+  zIndex?: number
+  zIndexClass?: string
+}
 
 const { isMobile } = useMobile()
 const { t } = useI18n()
 
-const props = defineProps({
-  show: {
-    type: Boolean,
-    default: false
-  },
-  title: {
-    type: String,
-    default: 'Judul Modal'
-  },
-  maxWidth: {
-    type: String,
-    default: 'max-w-xl'
-  },
-  height: {
-    type: String
-  },
-  zIndexClass: {
-    type: String,
-    default: 'z-[7000]'
+const props = withDefaults(defineProps<BaseModalProps>(), {
+  show: false,
+  title: 'Judul Modal',
+  maxWidth: 'max-w-xl',
+  height: '',
+  zIndex: undefined,
+  zIndexClass: undefined
+})
+
+const emit = defineEmits<{
+  close: []
+}>()
+
+const parentModal = inject(MODAL_CONTEXT, null)
+const panelRef = ref<HTMLElement | null>(null)
+const bodyRef = ref<HTMLElement | null>(null)
+
+const closeModal = (): void => {
+  emit('close')
+}
+
+const { zIndex: resolvedZIndex, isTop } = useStackedOverlayLayer(() => props.show, {
+  kind: 'modal',
+  onDismiss: closeModal,
+  parentZIndex: () => parentModal?.zIndex.value ?? null,
+  zIndexOverride: () => {
+    if (typeof props.zIndex === 'number' && Number.isFinite(props.zIndex)) {
+      return props.zIndex
+    }
+    return parseTailwindZIndex(props.zIndexClass)
   }
 })
 
-const emit = defineEmits(['close'])
+const resolvedZIndexClass = computed<string>(() => {
+  if (props.zIndexClass) return props.zIndexClass
+  if (typeof props.zIndex === 'number' || parentModal) return ''
+  return resolvedZIndex.value === Z_LAYER.modal ? 'z-[7000]' : ''
+})
 
-const { Escape } = useMagicKeys()
-watch(Escape, pressed => {
-  if (props.show && pressed && !isCueOpen()) {
-    emit('close')
-  }
+const { handleBackdropPointerDown, handleBackdropClick } = useBackdropDismiss({
+  canDismiss: isTop,
+  onDismiss: closeModal,
+  resetSources: () => props.show
+})
+
+provide(MODAL_CONTEXT, {
+  zIndex: resolvedZIndex,
+  panelEl: panelRef,
+  scrollEl: bodyRef,
+  isMobile,
+  isTop,
+  close: closeModal
 })
 </script>
 
@@ -53,14 +87,20 @@ watch(Escape, pressed => {
     <!-- Backdrop (area gelap di belakang) -->
     <div
       v-if="show"
-      @click.self="emit('close')"
+      @pointerdown="handleBackdropPointerDown"
+      @mousedown="handleBackdropPointerDown"
+      @click.self="handleBackdropClick"
       class="fixed inset-0 bg-text bg-opacity-60 flex justify-center transition-all duration-300"
-      :class="[zIndexClass, isMobile ? 'items-end p-0' : 'items-center p-4']"
+      :class="[resolvedZIndexClass, isMobile ? 'items-end p-0' : 'items-center p-4']"
+      :style="{ zIndex: resolvedZIndex }"
     >
       <!-- Panel Modal -->
       <div
+        ref="panelRef"
+        role="dialog"
+        aria-modal="true"
         class="bg-background shadow-xl w-full flex flex-col transition-all duration-300 max-h-[90vh]"
-        :class="isMobile ? 'max-w-full rounded-t-2xl rounded-b-none mb-0' : `${height} ${maxWidth} rounded-xl`"
+        :class="isMobile ? 'max-w-full rounded-t-2xl rounded-b-none mb-0' : [height, maxWidth, 'rounded-xl']"
       >
         <!-- Header Modal -->
         <div class="p-4 flex justify-between items-center shrink-0">
@@ -69,7 +109,9 @@ watch(Escape, pressed => {
             <slot name="title">{{ title === 'Judul Modal' ? t('common.modal.title') : title }}</slot>
           </h3>
           <button
-            @click="emit('close')"
+            type="button"
+            @click="closeModal"
+            :aria-label="t('common.btn.close')"
             class="text-text/50 hover:text-primary transition-colors text-2xl font-light align-top mt-[-10px]"
           >
             &times;
@@ -77,7 +119,7 @@ watch(Escape, pressed => {
         </div>
 
         <!-- Konten Utama Modal -->
-        <div class="px-4 pb-4 overflow-y-auto custom-scrollbar flex-1">
+        <div ref="bodyRef" class="px-4 pb-4 overflow-y-auto custom-scrollbar flex-1">
           <!-- Slot default untuk konten apa pun -->
           <slot />
         </div>

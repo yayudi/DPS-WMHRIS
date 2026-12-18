@@ -1,8 +1,9 @@
 <script setup>
-import { ref, watch, toRef, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, toRef, onMounted, onUnmounted } from 'vue'
 import { useProductSearch } from '@/modules/wms/application/useProductSearch'
 import { useListNavigation } from '@/core/presentation/composables/useListNavigation'
 import { useI18n } from '@/core/presentation/composables/useI18n'
+import { useScopedPopover } from '@/core/presentation/composables/useScopedPopover'
 import { useFloating, autoUpdate, offset, flip, shift, size } from '@floating-ui/vue'
 
 const props = defineProps({
@@ -159,7 +160,16 @@ function closeDropdown() {
   showDropdown.value = false
 }
 
+const isDropdownVisible = computed(() => showDropdown.value && (searchResults.value.length > 0 || isLoading.value))
+
+const { zIndex: dropdownZIndex, hasBlockingLayerAbove } = useScopedPopover(
+  isDropdownVisible,
+  closeDropdown,
+  'popover'
+)
+
 const handleClickOutside = event => {
+  if (!showDropdown.value || hasBlockingLayerAbove()) return
   const isClickInsideContainer = triggerRef.value && triggerRef.value.contains(event.target)
   const isClickInsideDropdown = dropdownRef.value && dropdownRef.value.contains(event.target)
 
@@ -240,10 +250,11 @@ defineExpose({ focusInput })
         leave-to-class="opacity-0"
       >
         <div
-          v-if="showDropdown && (searchResults.length > 0 || isLoading)"
+          v-if="isDropdownVisible"
           ref="dropdownRef"
-          :style="floatingStyles"
-          class="z-[9999] bg-background border border-secondary/20 rounded-lg shadow-xl overflow-hidden text-sm"
+          data-testid="product-search-dropdown"
+          :style="[floatingStyles, { zIndex: dropdownZIndex }]"
+          class="bg-background border border-secondary/20 rounded-lg shadow-xl overflow-hidden text-sm"
         >
           <ul class="max-h-60 overflow-y-auto custom-scrollbar p-1" ref="dropdownListRef">
             <li

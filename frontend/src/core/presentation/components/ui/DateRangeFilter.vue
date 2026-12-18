@@ -2,6 +2,7 @@
 import { ref, computed, nextTick } from 'vue'
 import { dayjs } from '@/core/utils/time'
 import { useI18n } from '@/core/presentation/composables/useI18n'
+import { useScopedPopover } from '@/core/presentation/composables/useScopedPopover'
 
 const { t, d } = useI18n()
 
@@ -101,13 +102,16 @@ const closeDropdown = () => {
   isOpen.value = false
 }
 
+const { zIndex, hasBlockingLayerAbove } = useScopedPopover(isOpen, closeDropdown)
+
 onClickOutside(
   dropdownRef,
   (event) => {
+    if (!isOpen.value || hasBlockingLayerAbove()) return
     if (containerRef.value && containerRef.value.contains(event.target)) return
-    isOpen.value = false
+    closeDropdown()
   },
-  { ignore: [containerRef] }
+  { ignore: [containerRef], capture: false }
 )
 </script>
 
@@ -137,8 +141,8 @@ onClickOutside(
       <div
         v-if="isOpen"
         ref="dropdownRef"
-        class="date-range-popover fixed z-[5000] w-auto min-w-[320px] max-w-[calc(100vw-32px)] md:max-w-[600px] bg-background border border-secondary/20 shadow-xl rounded-xl overflow-hidden flex flex-col md:flex-row ml-[-5vw] md:m-0"
-        :style="floatingStyles"
+        class="date-range-popover fixed w-auto min-w-[320px] max-w-[calc(100vw-32px)] md:max-w-[600px] bg-background border border-secondary/20 shadow-xl rounded-xl overflow-hidden flex flex-col md:flex-row ml-[-5vw] md:m-0"
+        :style="[floatingStyles, { zIndex }]"
       >
         <!-- Sidebar / Presets -->
         <div

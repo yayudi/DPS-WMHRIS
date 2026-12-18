@@ -169,4 +169,37 @@ describe('CategoryManagement.vue', () => {
     expect(wrapper.text()).not.toContain('Kategori Terpakai')
     expect(wrapper.text()).toContain('Kategori Kosong')
   })
+
+  it('membuka context menu melalui tombol ellipsis baris dengan judul nama kategori', async () => {
+    vi.mocked(categoryApi.fetchCategories).mockResolvedValue([
+      { id: 12, name: 'Elektronik', is_active: true, product_count: 3 }
+    ])
+
+    const wrapper = mount(CategoryManagement, {
+      global: {
+        stubs: {
+          FontAwesomeIcon: true,
+          BaseModal: true,
+          BaseContextMenu: true,
+          BaseSkeleton: true,
+          Teleport: true
+        }
+      }
+    })
+
+    await flushPromises()
+
+    const actionBtn = wrapper.find('button[aria-label="Opsi Lanjutan"]')
+    expect(actionBtn.exists()).toBe(true)
+    await actionBtn.trigger('click')
+    await flushPromises()
+
+    const contextMenu = wrapper.findComponent({ name: 'BaseContextMenu' })
+    expect(contextMenu.props('visible')).toBe(true)
+    expect(contextMenu.props('title')).toBe('Elektronik')
+    expect(contextMenu.props('options')).toEqual([
+      expect.objectContaining({ action: 'edit' }),
+      expect.objectContaining({ action: 'delete' })
+    ])
+  })
 })

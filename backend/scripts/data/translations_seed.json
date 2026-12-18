@@ -5321,6 +5321,14 @@
   },
   {
     "module": "common",
+    "key": "select.exclude",
+    "translations": {
+      "en-US": "Exclude",
+      "id-ID": "Kecuali"
+    }
+  },
+  {
+    "module": "common",
     "key": "select.exclude_all",
     "translations": {
       "en-US": "- Exclude All",
@@ -5333,6 +5341,14 @@
     "translations": {
       "en-US": "{count} Excluded",
       "id-ID": "{count} Dikecualikan"
+    }
+  },
+  {
+    "module": "common",
+    "key": "select.include",
+    "translations": {
+      "en-US": "Include",
+      "id-ID": "Termasuk"
     }
   },
   {
@@ -6349,6 +6365,14 @@
     "translations": {
       "en-US": "Previous (Left Arrow)",
       "id-ID": "Sebelumnya (Panah Kiri)"
+    }
+  },
+  {
+    "module": "core",
+    "key": "media.preview_image",
+    "translations": {
+      "en-US": "Preview Image",
+      "id-ID": "Pratinjau Gambar"
     }
   },
   {
@@ -14497,6 +14521,14 @@
   },
   {
     "module": "wms",
+    "key": "batch_item.flip_sign",
+    "translations": {
+      "en-US": "Flip Quantity Sign",
+      "id-ID": "Balik Tanda Jumlah"
+    }
+  },
+  {
+    "module": "wms",
     "key": "batch_item.item_list",
     "translations": {
       "en-US": "Item List",
@@ -14517,6 +14549,22 @@
     "translations": {
       "en-US": "Reduction exceeds available stock ({stock}).",
       "id-ID": "Pengurangan melebihi stok yang tersedia ({stock})."
+    }
+  },
+  {
+    "module": "wms",
+    "key": "batch_item.set_max_stock",
+    "translations": {
+      "en-US": "Set to Max Stock ({stock})",
+      "id-ID": "Atur ke Stok Maks ({stock})"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "batch_item.zero_out_stock",
+    "translations": {
+      "en-US": "Zero Out Stock (-{stock})",
+      "id-ID": "Nolkan Stok (-{stock})"
     }
   },
   {
@@ -14981,6 +15029,30 @@
     "translations": {
       "en-US": "No movement history found.",
       "id-ID": "Tidak ada riwayat pergerakan."
+    }
+  },
+  {
+    "module": "wms",
+    "key": "history.filter_by_location",
+    "translations": {
+      "en-US": "Filter by Location ({location})",
+      "id-ID": "Filter Lokasi ({location})"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "history.filter_by_type",
+    "translations": {
+      "en-US": "Filter by Type ({type})",
+      "id-ID": "Filter Tipe ({type})"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "history.filter_by_user",
+    "translations": {
+      "en-US": "Filter by User ({user})",
+      "id-ID": "Filter Pengguna ({user})"
     }
   },
   {

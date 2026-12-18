@@ -12,7 +12,7 @@ import {
 import { MAX_MEDIA_FILE_SIZE_BYTES } from './mediaUtils'
 import { selectPluralForm } from '@/core/presentation/composables/useI18n'
 import { useLocaleStore } from '@/core/presentation/stores/localeStore'
-import { DEFAULT_LOCALE } from '@/core/domain/defaultDictionaries'
+import { DEFAULT_LOCALE } from '@/core/domain/localization.types'
 
 export const DEFAULT_UPLOAD_CHUNK_SIZE = 5
 export const MAX_UPLOAD_CHUNK_SIZE = 20

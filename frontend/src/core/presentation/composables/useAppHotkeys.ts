@@ -7,6 +7,7 @@ import { useI18n } from './useI18n'
 import { useToast } from './useToast'
 import { useAuthStore } from '@/modules/auth/application/auth.store'
 import { isCueOpen } from './useCue'
+import { hasOpenOverlay } from './useOverlayStack'
 
 export const isCheatSheetOpen = ref(false)
 
@@ -58,7 +59,7 @@ export function useAppHotkeys(emitLogout?: () => void) {
   })
 
   watch(Escape, pressed => {
-    if (pressed && !isCueOpen()) {
+    if (pressed && !hasOpenOverlay()) {
       isCheatSheetOpen.value = false
     }
   })

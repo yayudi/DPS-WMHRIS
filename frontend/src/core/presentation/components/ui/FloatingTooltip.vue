@@ -6,6 +6,7 @@ defineOptions({
   inheritAttrs: false
 })
 import { useMobile } from '@/core/presentation/composables/useMobile'
+import { Z_LAYER } from '@/core/presentation/constants/zLayers'
 
 const { isMobile } = useMobile()
 
@@ -43,8 +44,8 @@ const {
 <template>
   <Teleport to="body">
     <Transition name="fade">
-      <div v-if="show && !isMobile" ref="floating" :style="floatingStyles" v-bind="$attrs"
-        class="fixed z-[9999] max-w-xs rounded-lg shadow-xl backdrop-blur-md"
+      <div v-if="show && !isMobile" ref="floating" :style="[floatingStyles, { zIndex: Z_LAYER.popover }]" v-bind="$attrs"
+        class="fixed max-w-xs rounded-lg shadow-xl backdrop-blur-md"
         :class="[
           !interactive ? 'pointer-events-none' : '',
           variant === 'compact'

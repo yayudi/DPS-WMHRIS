@@ -172,7 +172,7 @@ async function handleSave() {
 }
 
 // --- INLINE EDIT HANDLERS ---
-const { contextMenu, openContextMenu } = useContextMenu()
+const { contextMenu, openContextMenu } = useContextMenu<Location>()
 const { handleCellBlur, handleDropdownChange } = useInstantInlineEdit(
   async (id: number, payload: any) => {
     await updateLocation(id, payload)
@@ -180,11 +180,14 @@ const { handleCellBlur, handleDropdownChange } = useInstantInlineEdit(
   (item: any) => ({ ...item, floor: item.floor ? Number(item.floor) : null }) // send full location object with floor as number
 )
 
-function handleContextAction(action: string) {
+function handleContextAction(action?: string) {
+  const row = contextMenu.value.row
+  if (!row) return
+
   if (action === 'delete') {
-    handleDelete(contextMenu.value.row.id)
+    handleDelete(row.id)
   } else if (action === 'edit') {
-    openEditModal(contextMenu.value.row)
+    openEditModal(row)
   }
 }
 
@@ -309,6 +312,11 @@ watch(Slash, pressed => {
             <th class="px-6 py-3 border-b border-secondary/10 text-center">
               {{ t('master_data.location.fulfillment_source') }}
             </th>
+            <th
+              class="px-6 py-3 sticky right-0 z-30 bg-background/95 backdrop-blur-md border-b border-secondary/10 text-center shadow-[-4px_0_8px_-4px_rgba(0,0,0,0.05)]"
+            >
+              {{ t('common.label.action') }}
+            </th>
           </tr>
         </thead>
         <TransitionGroup
@@ -325,15 +333,16 @@ watch(Slash, pressed => {
               <td class="px-6 py-4"><BaseSkeleton shape="text" className="w-3/4 h-4" /></td>
               <td class="px-6 py-4"><BaseSkeleton shape="rect" className="w-16 h-6 rounded-md" /></td>
               <td class="px-6 py-4"><BaseSkeleton shape="rect" className="w-10 h-5 mx-auto rounded-full" /></td>
+              <td class="px-6 py-4"><BaseSkeleton shape="rect" className="w-8 h-8 mx-auto rounded-full" /></td>
             </tr>
           </template>
 
           <tr v-else-if="allLocations.length === 0" key="empty">
-            <td colspan="6" class="py-12 text-center text-text/50 italic">{{ t('master_data.location.empty') }}</td>
+            <td colspan="7" class="py-12 text-center text-text/50 italic">{{ t('master_data.location.empty') }}</td>
           </tr>
 
           <tr v-else-if="filteredLocations.length === 0" key="not-found">
-            <td colspan="6" class="py-12 text-center text-text/50 italic">
+            <td colspan="7" class="py-12 text-center text-text/50 italic">
               {{ t('master_data.location.not_found') }}
             </td>
           </tr>
@@ -463,6 +472,24 @@ watch(Slash, pressed => {
                 </span>
               </div>
             </td>
+            <td
+              class="transition-colors"
+              :class="isMobile ? 'flex justify-end items-center pt-2' : 'px-4 py-4 sticky right-0 z-20 bg-background group-hover:bg-secondary/5 shadow-[-4px_0_8px_-4px_rgba(0,0,0,0.05)]'"
+            >
+              <div
+                class="flex items-center justify-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100 transition-opacity"
+              >
+                <button
+                  type="button"
+                  @click.stop="openContextMenu($event, loc)"
+                  class="w-9 h-9 sm:w-8 sm:h-8 flex items-center justify-center rounded-full hover:bg-primary/10 text-text/50 hover:text-primary transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                  :title="t('common.table.advanced_options')"
+                  :aria-label="t('common.table.advanced_options')"
+                >
+                  <font-awesome-icon icon="fa-solid fa-ellipsis-vertical" />
+                </button>
+              </div>
+            </td>
           </tr>
         </TransitionGroup>
       </table>
@@ -485,6 +512,7 @@ watch(Slash, pressed => {
     :visible="contextMenu.visible"
     :x="contextMenu.x"
     :y="contextMenu.y"
+    :title="contextMenu.row ? `${contextMenu.row.code} — ${contextMenu.row.name}` : ''"
     :options="[
       { label: t('common.btn.full_edit'), action: 'edit', icon: 'fa-solid fa-pen-to-square' },
       { label: t('master_data.location.context_delete'), action: 'delete', icon: 'fa-solid fa-trash', danger: true }

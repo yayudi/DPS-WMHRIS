@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, computed, watch } from 'vue'
+import { ref, onMounted, computed, watch, defineAsyncComponent } from 'vue'
 import { useMagicKeys, useLocalStorage } from '@vueuse/core'
 import { useToast } from '@/core/presentation/composables/useToast'
 import { useI18n } from '@/core/presentation/composables/useI18n'
@@ -18,6 +18,9 @@ const { toast } = useToast()
 const { t, d, tTime } = useI18n()
 const { isMobile } = useMobile()
 const { downloadFile } = useDownload()
+const StickerGeneratorModal = defineAsyncComponent(
+  () => import('@/modules/master_data/presentation/components/stickers/StickerGeneratorModal.vue')
+)
 
 // --- STATE UTAMA ---
 const myLocations = ref([])
@@ -33,6 +36,24 @@ const isUploading = ref(false)
 const uploadInputKey = ref(0)
 const isDownloading = ref(false)
 const isDryRun = ref(false)
+const isStickerModalOpen = ref(false)
+const stickerBatchItems = ref([])
+
+function openSingleSticker(item) {
+  if (!item) return
+  stickerBatchItems.value = [
+    {
+      ...item,
+      quantity: Math.max(1, Math.abs(Number(item.quantity) || 1))
+    }
+  ]
+  isStickerModalOpen.value = true
+}
+
+function closeStickerModal() {
+  isStickerModalOpen.value = false
+  stickerBatchItems.value = []
+}
 
 // Ambil data lokasi
 onMounted(async () => {
@@ -182,6 +203,7 @@ async function handleAddProduct({ product, quantity }) {
       sku: product.sku,
       name: product.name,
       current_stock: product.current_stock ?? 0,
+      price: product.price,
       quantity: quantity
     })
   }
@@ -237,6 +259,7 @@ const { Alt_S } = useMagicKeys()
 
 watch(Alt_S, pressed => {
   if (pressed) {
+    if (isStickerModalOpen.value) return
     // Prevent default browser behavior if needed
     if (inputMode.value === 'manual') {
       if (isBatchLocationSelected.value && batchList.value.length > 0 && !isLoading.value) {
@@ -298,8 +321,10 @@ watch(Alt_S, pressed => {
       <BatchItemList
         :items="batchList"
         active-tab="ADJUSTMENT"
+        :allow-print-sticker="true"
         @remove-item="removeFromBatch"
         @duplicate-item="duplicateFromBatch"
+        @print-sticker="openSingleSticker"
       />
 
       <div class="flex justify-end pt-6 border-t border-secondary/20">
@@ -553,6 +578,8 @@ watch(Alt_S, pressed => {
       </div>
     </div>
   </div>
+
+  <StickerGeneratorModal :show="isStickerModalOpen" @close="closeStickerModal" :initial-batch="stickerBatchItems" />
 </template>
 
 <style scoped></style>

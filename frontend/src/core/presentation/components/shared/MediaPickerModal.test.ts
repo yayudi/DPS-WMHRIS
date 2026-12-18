@@ -1,15 +1,32 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { mount, flushPromises } from '@vue/test-utils'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { mount, flushPromises, type VueWrapper } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
+import { defineComponent, ref } from 'vue'
 import MediaPickerModal from './MediaPickerModal.vue'
+import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
+import MediaCard from '@/core/presentation/components/common/MediaCard.vue'
 import { mediaApi } from '@/modules/master_data/infrastructure/media.api'
+import { Z_LAYER } from '@/core/presentation/constants/zLayers'
+import { clearCues } from '@/core/presentation/composables/useCue'
+import { resetOverlayStack } from '@/core/presentation/composables/useOverlayStack'
 
-const { mockToast } = vi.hoisted(() => ({
-  mockToast: vi.fn()
+const { mockToast, mockCopyLink, mockCopyImage, mockDownload } = vi.hoisted(() => ({
+  mockToast: vi.fn(),
+  mockCopyLink: vi.fn(),
+  mockCopyImage: vi.fn(),
+  mockDownload: vi.fn()
 }))
 
 vi.mock('@/core/presentation/composables/useToast', () => ({
   useToast: () => ({ toast: mockToast })
+}))
+
+vi.mock('@/modules/master_data/presentation/composables/useImageActions', () => ({
+  useImageActions: () => ({
+    copyLinkToClipboard: mockCopyLink,
+    copyImageToClipboard: mockCopyImage,
+    downloadImage: mockDownload
+  })
 }))
 
 vi.mock('@/modules/master_data/infrastructure/media.api', () => ({
@@ -20,43 +37,99 @@ vi.mock('@/modules/master_data/infrastructure/media.api', () => ({
 
 describe('MediaPickerModal.vue', () => {
   let previewSeq = 0
+  const mountedWrappers: VueWrapper[] = []
+
+  const trackWrapper = <T extends VueWrapper>(wrapper: T): T => {
+    mountedWrappers.push(wrapper)
+    return wrapper
+  }
 
   beforeEach(() => {
     vi.clearAllMocks()
+    clearCues()
+    resetOverlayStack()
     previewSeq = 0
-    vi.mocked(mediaApi.getMedia).mockResolvedValue([])
+    vi.mocked(mediaApi.getMedia).mockResolvedValue([] as never)
     globalThis.URL.createObjectURL = vi.fn(() => `blob:picker-preview-${++previewSeq}`)
     globalThis.URL.revokeObjectURL = vi.fn()
   })
 
+  afterEach(() => {
+    while (mountedWrappers.length > 0) {
+      mountedWrappers.pop()?.unmount()
+    }
+    vi.restoreAllMocks()
+    clearCues()
+    resetOverlayStack()
+    document.body.innerHTML = ''
+  })
+
   const mountPicker = async () => {
-    const wrapper = mount(MediaPickerModal, {
-      props: {
-        show: false
-      },
-      global: {
-        plugins: [
-          createTestingPinia({
-            createSpy: vi.fn,
-            stubActions: false,
-            initialState: {
-              auth: {
-                user: {
-                  id: 1,
-                  role_id: 2,
-                  permissions: []
+    const wrapper = trackWrapper(
+      mount(MediaPickerModal, {
+        props: {
+          show: false
+        },
+        global: {
+          plugins: [
+            createTestingPinia({
+              createSpy: vi.fn,
+              stubActions: false,
+              initialState: {
+                auth: {
+                  user: {
+                    id: 1,
+                    role_id: 2,
+                    permissions: []
+                  }
                 }
               }
-            }
-          })
-        ],
-        stubs: {
-          BaseModal: { template: '<div><slot name="title" /><slot /></div>' },
-          MediaCard: true,
-          'font-awesome-icon': true
+            })
+          ],
+          stubs: {
+            BaseModal: { template: '<div><slot name="title" /><slot /></div>' },
+            MediaCard: true,
+            MediaLightbox: true,
+            'font-awesome-icon': true
+          }
         }
-      }
-    })
+      })
+    )
+    await wrapper.setProps({ show: true })
+    await flushPromises()
+    return wrapper
+  }
+
+  const mountFullOverlayPicker = async () => {
+    const wrapper = trackWrapper(
+      mount(MediaPickerModal, {
+        props: {
+          show: false
+        },
+        attachTo: document.body,
+        global: {
+          plugins: [
+            createTestingPinia({
+              createSpy: vi.fn,
+              stubActions: false,
+              initialState: {
+                auth: {
+                  user: {
+                    id: 1,
+                    role_id: 2,
+                    permissions: []
+                  }
+                }
+              }
+            })
+          ],
+          stubs: {
+            Teleport: true,
+            'font-awesome-icon': true
+          }
+        }
+      })
+    )
     await wrapper.setProps({ show: true })
     await flushPromises()
     return wrapper
@@ -120,5 +193,181 @@ describe('MediaPickerModal.vue', () => {
     const textInputs = wrapper.findAll('input[type="text"]')
     expect(textInputs).toHaveLength(2)
     expect((textInputs[1].element as HTMLInputElement).value).toBe('foto-7mb')
+  })
+
+  it('opens gallery context menu without triggering card selection, supports lightbox preview, clipboard copy, and explicit select', async () => {
+    const galleryItems = [
+      { id: 1, title: 'Banner Pending', main_path: 'main/pending.webp', status: 'PENDING' },
+      { id: 2, title: 'Logo Utama', main_path: 'main/logo.webp', status: 'COMPLETED' }
+    ]
+    vi.mocked(mediaApi.getMedia).mockResolvedValue(galleryItems as never)
+
+    const wrapper = await mountFullOverlayPicker()
+
+    // Clicking ellipsis on first card opens menu WITHOUT emitting select/close
+    const triggers = wrapper.findAll('[data-testid="picker-gallery-menu-trigger"]')
+    expect(triggers).toHaveLength(2)
+    await triggers[0].trigger('click', { clientX: 180, clientY: 160 })
+    await flushPromises()
+
+    expect(wrapper.emitted('select')).toBeUndefined()
+    expect(wrapper.emitted('close')).toBeUndefined()
+    expect(wrapper.find('[role="menu"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="media-picker-menu-header"]').text()).toContain('Banner Pending')
+    expect(wrapper.find('[data-testid="media-picker-menu-header"]').text()).toContain('Proses')
+
+    // Preview opens MediaLightbox on top and closes only lightbox on Escape
+    const previewBtn = wrapper.findAll('[role="menuitem"]').find(item => item.text().includes('Pratinjau Gambar'))
+    await previewBtn!.trigger('click')
+    await flushPromises()
+    expect(document.body.querySelectorAll('[role="dialog"]')).toHaveLength(2)
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }))
+    await flushPromises()
+    expect(document.body.querySelectorAll('[role="dialog"]')).toHaveLength(1)
+    expect(wrapper.emitted('close')).toBeUndefined()
+
+    // Right-click second card -> copy link and explicit select actions work
+    const cards = wrapper.findAllComponents(MediaCard)
+    await cards[1].trigger('contextmenu', { clientX: 240, clientY: 180 })
+    await flushPromises()
+    expect(wrapper.find('[data-testid="media-picker-menu-header"]').text()).toContain('Logo Utama')
+
+    const copyBtn = wrapper.findAll('[role="menuitem"]').find(item => item.text().includes('Salin Tautan'))
+    await copyBtn!.trigger('click')
+    await flushPromises()
+    expect(mockCopyLink).toHaveBeenCalledWith(expect.stringContaining('main/logo.webp'))
+
+    await cards[1].trigger('contextmenu', { clientX: 240, clientY: 180 })
+    await flushPromises()
+    const selectBtn = wrapper.findAll('[role="menuitem"]').find(item => item.text().includes('Pilih Media'))
+    await selectBtn!.trigger('click')
+    await flushPromises()
+    expect(wrapper.emitted('select')?.[0]).toEqual([galleryItems[1]])
+    expect(wrapper.emitted('close')).toHaveLength(1)
+  })
+
+  it('adapts context menu for queued uploads (rename focus retention + cancel upload) and stacks cleanly above a host sibling modal', async () => {
+    vi.mocked(mediaApi.getMedia).mockResolvedValue([
+      { id: 9, title: 'Produk Galeri', main_path: 'main/galeri.webp', status: 'COMPLETED' }
+    ] as never)
+
+    const Host = defineComponent({
+      components: { BaseModal, MediaPickerModal },
+      setup() {
+        const hostOpen = ref(true)
+        const pickerOpen = ref(false)
+        return { hostOpen, pickerOpen }
+      },
+      template: `
+        <div>
+          <BaseModal :show="hostOpen" title="Parent Gallery" @close="hostOpen = false">
+            <div>Host Content</div>
+          </BaseModal>
+          <MediaPickerModal :show="pickerOpen" @close="pickerOpen = false" />
+        </div>
+      `
+    })
+
+    const wrapper = trackWrapper(
+      mount(Host, {
+        attachTo: document.body,
+        global: {
+          plugins: [
+            createTestingPinia({
+              createSpy: vi.fn,
+              stubActions: false,
+              initialState: {
+                auth: {
+                  user: {
+                    id: 1,
+                    role_id: 2,
+                    permissions: []
+                  }
+                }
+              }
+            })
+          ],
+          stubs: {
+            Teleport: true,
+            'font-awesome-icon': true
+          }
+        }
+      })
+    )
+    await flushPromises()
+
+    wrapper.vm.pickerOpen = true
+    await flushPromises()
+
+    // Sibling MediaPickerModal stacks at 7100 above host BaseModal (7000)
+    const pickerComponent = wrapper.findComponent(MediaPickerModal)
+    const pickerBackdrop = pickerComponent.find('.fixed.inset-0')
+    expect(pickerBackdrop.attributes('style')).toContain(`z-index: ${Z_LAYER.modal + Z_LAYER.nestedModalStep}`)
+
+    // Queue file and open queued context menu -> layers at 7110
+    const queuedFile = new File(['abc'], 'foto-katalog.png', { type: 'image/png' })
+    Object.defineProperty(queuedFile, 'size', { value: 3072, configurable: true })
+    const fileInput = pickerComponent.find('input[type="file"]')
+    Object.defineProperty(fileInput.element, 'files', { value: [queuedFile], configurable: true })
+    await fileInput.trigger('change')
+    await flushPromises()
+
+    await pickerComponent.find('[data-testid="picker-queued-menu-trigger"]').trigger('click', {
+      clientX: 200,
+      clientY: 220
+    })
+    await flushPromises()
+
+    const menu = pickerComponent.find('[role="menu"]')
+    expect(menu.attributes('style')).toContain(
+      `z-index: ${Z_LAYER.modal + Z_LAYER.nestedModalStep + Z_LAYER.modalChildOffset}`
+    )
+    expect(pickerComponent.find('[data-testid="media-picker-menu-header"]').text()).toContain('foto-katalog')
+    expect(pickerComponent.find('[data-testid="media-picker-menu-header"]').text()).toContain('3.0 KB')
+    expect(pickerComponent.findAll('[role="menuitem"]').map(i => i.text())).toEqual(['Edit Judul', 'Batal Unggah'])
+
+    // Rename focuses title input without menu stealing focus back
+    const renameBtn = pickerComponent.findAll('[role="menuitem"]').find(i => i.text().includes('Edit Judul'))
+    await renameBtn!.trigger('click')
+    await flushPromises()
+    const titleInput = pickerComponent.find('[data-testid="picker-queued-row"] input[type="text"]')
+      .element as HTMLInputElement
+    expect(document.activeElement).toBe(titleInput)
+
+    // Re-open queued menu and cancel upload via context menu
+    await pickerComponent.find('[data-testid="picker-queued-menu-trigger"]').trigger('click', {
+      clientX: 200,
+      clientY: 220
+    })
+    await flushPromises()
+    const removeBtn = pickerComponent.findAll('[role="menuitem"]').find(i => i.text().includes('Batal Unggah'))
+    await removeBtn!.trigger('click')
+    await flushPromises()
+    expect(pickerComponent.find('[data-testid="picker-queued-row"]').exists()).toBe(false)
+    expect(globalThis.URL.revokeObjectURL).toHaveBeenCalledWith('blob:picker-preview-1')
+
+    // Re-open gallery menu -> 3-layer LIFO Escape: menu -> MediaPickerModal -> host BaseModal
+    await pickerComponent.find('[data-testid="picker-gallery-menu-trigger"]').trigger('click', {
+      clientX: 220,
+      clientY: 240
+    })
+    await flushPromises()
+    expect(pickerComponent.find('[role="menu"]').exists()).toBe(true)
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }))
+    await flushPromises()
+    expect(pickerComponent.find('[role="menu"]').exists()).toBe(false)
+    expect(wrapper.vm.pickerOpen).toBe(true)
+    expect(wrapper.vm.hostOpen).toBe(true)
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }))
+    await flushPromises()
+    expect(wrapper.vm.pickerOpen).toBe(false)
+    expect(wrapper.vm.hostOpen).toBe(true)
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }))
+    await flushPromises()
+    expect(wrapper.vm.hostOpen).toBe(false)
   })
 })

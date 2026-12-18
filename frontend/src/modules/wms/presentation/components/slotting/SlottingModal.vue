@@ -1,35 +1,68 @@
-<script setup>
+<script setup lang="ts">
 import { ref, watch, computed } from 'vue'
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
+import BaseContextMenu, { type ContextMenuOption } from '@/core/presentation/components/ui/BaseContextMenu.vue'
+import { useContextMenu } from '@/core/presentation/composables/useContextMenu'
 import { useSlotting } from '@/modules/wms/application/useSlotting'
+import type { ProductLocationSlot, ProductLocationSlotLog } from '@/modules/wms/domain/slot.entity'
+import { useClipboard } from '@/core/presentation/composables/useClipboard'
 import { useToast } from '@/core/presentation/composables/useToast'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 
-const props = defineProps({
-  show: {
-    type: Boolean,
-    default: false
-  },
-  product: {
-    type: Object,
-    default: null
-  },
-  locations: {
-    type: Array,
-    default: () => []
-  },
-  initialLocationId: {
-    type: Number,
-    default: null
-  }
-})
+interface SlottingStockLocation {
+  id?: number | string
+  location_id?: number | string
+  code?: string
+  location_code?: string
+  quantity?: number
+  purpose?: string
+}
 
-const emit = defineEmits(['close', 'saved'])
+interface SlottingProduct {
+  id: number | string
+  sku?: string
+  name?: string
+  category_name?: string
+  stock_locations?: SlottingStockLocation[]
+}
+
+interface SlottingLocationOption {
+  id: number
+  code: string
+  quantity: number
+  purpose: string
+}
+
+type SlottingMenuTarget =
+  | { kind: 'slot'; slot: ProductLocationSlot }
+  | { kind: 'log'; log: ProductLocationSlotLog }
+
+const props = withDefaults(
+  defineProps<{
+    show?: boolean
+    product?: SlottingProduct | null
+    locations?: SlottingStockLocation[]
+    initialLocationId?: number | null
+  }>(),
+  {
+    show: false,
+    product: null,
+    locations: () => [],
+    initialLocationId: null
+  }
+)
+
+const emit = defineEmits<{
+  close: []
+  saved: [payload: { productId: number; locationId: number }]
+}>()
 const { toast } = useToast()
 const { t, dt } = useI18n()
+const { copyToClipboard } = useClipboard()
 
-const activeTab = ref('config') // 'config' | 'history'
-const selectedLocationId = ref(null)
+const activeTab = ref<'config' | 'history'>('config')
+const selectedLocationId = ref<number | null>(null)
+const { contextMenu, openContextMenu, closeContextMenu } = useContextMenu<SlottingMenuTarget>()
 
 const {
   slots,
@@ -39,7 +72,6 @@ const {
   loadingLogs,
   submitting,
   previewCoordinate,
-  isFormValid,
   resetForm,
   fetchSlots,
   fetchLogs,
@@ -49,9 +81,9 @@ const {
 } = useSlotting()
 
 // Filter atau susun opsi lokasi (Dukung loc.location_id dari stock_locations & loc.id dari master locations)
-const availableLocations = computed(() => {
-  const result = []
-  const seenIds = new Set()
+const availableLocations = computed<SlottingLocationOption[]>(() => {
+  const result: SlottingLocationOption[] = []
+  const seenIds = new Set<number>()
 
   // 1. Prioritaskan lokasi yang memiliki stok produk ini
   const productLocs = props.product?.stock_locations || []
@@ -86,10 +118,16 @@ const availableLocations = computed(() => {
   return result
 })
 
+const selectedLocationCode = computed<string>(() => {
+  const match = availableLocations.value.find(loc => loc.id === selectedLocationId.value)
+  return match?.code || ''
+})
+
 // Auto select lokasi pertama saat modal dibuka atau saat product berubah
 watch(
   [() => props.show, () => props.product, () => props.initialLocationId],
   ([isOpen, product, initialLocId]) => {
+    closeContextMenu()
     if (isOpen && product) {
       activeTab.value = 'config'
       if (initialLocId) {
@@ -109,6 +147,7 @@ watch(
 )
 
 watch(selectedLocationId, newLocId => {
+  closeContextMenu()
   if (props.show && props.product && newLocId) {
     loadDataForSelectedLocation()
   }
@@ -144,7 +183,7 @@ async function handleAddSlot() {
   }
 }
 
-async function handleDeleteSlot(slotId) {
+async function handleDeleteSlot(slotId: number) {
   if (!props.product?.id || !selectedLocationId.value) return
   const success = await removeSlot(Number(props.product.id), Number(selectedLocationId.value), Number(slotId))
   if (success) {
@@ -155,7 +194,7 @@ async function handleDeleteSlot(slotId) {
   }
 }
 
-async function handleSetPrimary(slotId) {
+async function handleSetPrimary(slotId: number) {
   if (!props.product?.id || !selectedLocationId.value) return
   const success = await setPrimary(Number(props.product.id), Number(selectedLocationId.value), Number(slotId))
   if (success) {
@@ -166,14 +205,15 @@ async function handleSetPrimary(slotId) {
   }
 }
 
-function handleTabChange(tab) {
+function handleTabChange(tab: 'config' | 'history') {
+  closeContextMenu()
   activeTab.value = tab
   if (tab === 'history' && props.product?.id && selectedLocationId.value) {
-    fetchLogs(props.product.id, selectedLocationId.value, 1)
+    fetchLogs(Number(props.product.id), Number(selectedLocationId.value), 1)
   }
 }
 
-function getActionBadge(action) {
+function getActionBadge(action: string) {
   switch (action) {
     case 'INITIAL_ASSIGN':
       return { label: t('wms.slotting.action.initial_assign'), bg: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' }
@@ -187,6 +227,101 @@ function getActionBadge(action) {
       return { label: t('wms.slotting.action.cleared'), bg: 'bg-rose-500/10 text-rose-400 border-rose-500/20' }
     default:
       return { label: action, bg: 'bg-secondary/20 text-text/70 border-secondary/40' }
+  }
+}
+
+const openSlotMenu = (event: MouseEvent, slot: ProductLocationSlot): void => {
+  openContextMenu(event, { kind: 'slot', slot })
+}
+
+const openLogMenu = (event: MouseEvent, log: ProductLocationSlotLog): void => {
+  openContextMenu(event, { kind: 'log', log })
+}
+
+const contextMenuTitle = computed<string>(() => {
+  const row = contextMenu.value.row
+  if (!row) return ''
+  if (row.kind === 'slot') return row.slot.formatted_coordinate
+  return getActionBadge(row.log.action).label
+})
+
+const contextMenuOptions = computed<ContextMenuOption[]>(() => {
+  const row = contextMenu.value.row
+  if (!row) return []
+
+  if (row.kind === 'slot') {
+    const options: ContextMenuOption[] = [
+      {
+        action: 'copy_slot_coordinate',
+        label: t('common.a11y.copy_value', { value: row.slot.formatted_coordinate }),
+        icon: 'fa-solid fa-copy'
+      }
+    ]
+    if (!row.slot.is_primary) {
+      options.push({
+        action: 'set_primary',
+        label: t('wms.slotting.set_primary'),
+        icon: 'fa-solid fa-star'
+      })
+    }
+    options.push({ divider: true })
+    options.push({
+      action: 'delete_slot',
+      label: t('wms.slotting.delete_rack_title'),
+      icon: 'fa-solid fa-trash',
+      danger: true
+    })
+    return options
+  }
+
+  const options: ContextMenuOption[] = []
+  const coord = row.log.to_coordinate || row.log.from_coordinate
+  if (coord) {
+    options.push({
+      action: 'copy_log_coordinate',
+      label: t('common.a11y.copy_value', { value: coord }),
+      icon: 'fa-solid fa-copy'
+    })
+  }
+  if (row.log.user_name) {
+    options.push({
+      action: 'copy_log_actor',
+      label: t('common.a11y.copy_value', { value: row.log.user_name }),
+      icon: 'fa-solid fa-user'
+    })
+  }
+  if (row.log.notes) {
+    options.push({
+      action: 'copy_log_notes',
+      label: t('common.a11y.copy_value', { value: t('common.label.notes') }),
+      icon: 'fa-solid fa-note-sticky'
+    })
+  }
+  return options
+})
+
+const handleContextMenuSelect = (action: string | undefined): void => {
+  const row = contextMenu.value.row
+  if (!row || !action) return
+
+  if (row.kind === 'slot') {
+    if (action === 'copy_slot_coordinate') {
+      copyToClipboard(row.slot.formatted_coordinate, t('wms.slotting.rack'))
+    } else if (action === 'set_primary') {
+      handleSetPrimary(row.slot.id)
+    } else if (action === 'delete_slot') {
+      handleDeleteSlot(row.slot.id)
+    }
+    return
+  }
+
+  if (action === 'copy_log_coordinate') {
+    const coord = row.log.to_coordinate || row.log.from_coordinate
+    if (coord) copyToClipboard(coord, t('wms.slotting.rack'))
+  } else if (action === 'copy_log_actor' && row.log.user_name) {
+    copyToClipboard(row.log.user_name, t('wms.history.th_by'))
+  } else if (action === 'copy_log_notes' && row.log.notes) {
+    copyToClipboard(row.log.notes, t('common.label.notes'))
   }
 }
 </script>
@@ -279,6 +414,8 @@ function getActionBadge(action) {
             <div
               v-for="s in slots"
               :key="s.id"
+              data-testid="slotting-slot-row"
+              @contextmenu.prevent.stop="openSlotMenu($event, s)"
               class="p-2.5 rounded-xl border flex items-center justify-between transition-colors"
               :class="s.is_primary ? 'bg-primary/5 border-primary/30' : 'bg-secondary/10 border-secondary/20'"
             >
@@ -322,6 +459,16 @@ function getActionBadge(action) {
                   :title="t('wms.slotting.delete_rack_title')"
                 >
                   <font-awesome-icon icon="fa-solid fa-trash" />
+                </button>
+
+                <button
+                  type="button"
+                  data-testid="slotting-slot-menu-btn"
+                  @click.stop="openSlotMenu($event, s)"
+                  :aria-label="t('common.label.actions')"
+                  class="w-7 h-7 rounded hover:bg-secondary/30 text-text/50 hover:text-text transition-colors flex items-center justify-center text-xs"
+                >
+                  <font-awesome-icon icon="fa-solid fa-ellipsis-vertical" />
                 </button>
               </div>
             </div>
@@ -436,19 +583,32 @@ function getActionBadge(action) {
           <div
             v-for="log in logs"
             :key="log.id"
+            data-testid="slotting-log-row"
+            @contextmenu.prevent.stop="openLogMenu($event, log)"
             class="p-3 bg-secondary/10 rounded-xl border border-secondary/20 hover:border-secondary/40 transition-colors space-y-2"
           >
             <!-- Log Header: Badge & Date -->
-            <div class="flex items-center justify-between text-xs">
+            <div class="flex items-center justify-between gap-2 text-xs">
               <span
                 class="px-2 py-0.5 rounded text-[11px] font-bold border"
                 :class="getActionBadge(log.action).bg"
               >
                 {{ getActionBadge(log.action).label }}
               </span>
-              <span class="text-[11px] text-text/50 font-mono">
-                {{ dt(log.created_at) || '-' }}
-              </span>
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] text-text/50 font-mono">
+                  {{ dt(log.created_at) || '-' }}
+                </span>
+                <button
+                  type="button"
+                  data-testid="slotting-log-menu-btn"
+                  @click.stop="openLogMenu($event, log)"
+                  :aria-label="t('common.label.actions')"
+                  class="w-6 h-6 rounded hover:bg-secondary/30 text-text/50 hover:text-text transition-colors flex items-center justify-center text-xs"
+                >
+                  <font-awesome-icon icon="fa-solid fa-ellipsis-vertical" />
+                </button>
+              </div>
             </div>
 
             <!-- Coordinate Transition -->
@@ -499,5 +659,43 @@ function getActionBadge(action) {
         </button>
       </div>
     </template>
+
+    <BaseContextMenu
+      :visible="contextMenu.visible"
+      :x="contextMenu.x"
+      :y="contextMenu.y"
+      :title="contextMenuTitle"
+      :options="contextMenuOptions"
+      boundary="modal"
+      @action="handleContextMenuSelect"
+      @close="closeContextMenu"
+    >
+      <template #header>
+        <div v-if="contextMenu.row?.kind === 'slot'" class="flex items-center gap-2.5 min-w-0">
+          <div
+            class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 text-xs"
+            :class="contextMenu.row.slot.is_primary ? 'bg-primary/20 text-primary' : 'bg-secondary/30 text-text/60'"
+          >
+            <font-awesome-icon :icon="contextMenu.row.slot.is_primary ? 'fa-solid fa-star' : 'fa-solid fa-layer-group'" />
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="font-mono font-bold text-xs text-text truncate">
+              {{ contextMenu.row.slot.formatted_coordinate }}
+            </div>
+            <div class="text-[11px] text-text/60 truncate">
+              {{ selectedLocationCode || (contextMenu.row.slot.is_primary ? t('common.label.primary') : t('wms.slotting.buffer')) }}
+            </div>
+          </div>
+        </div>
+        <div v-else-if="contextMenu.row?.kind === 'log'" class="min-w-0">
+          <div class="text-xs font-bold text-text truncate">
+            {{ getActionBadge(contextMenu.row.log.action).label }}
+          </div>
+          <div class="text-[11px] font-mono text-text/60 truncate">
+            {{ contextMenu.row.log.to_coordinate || contextMenu.row.log.from_coordinate || dt(contextMenu.row.log.created_at) || '-' }}
+          </div>
+        </div>
+      </template>
+    </BaseContextMenu>
   </BaseModal>
 </template>

@@ -146,7 +146,7 @@ async function handleRestore(category: Category) {
   }
 }
 
-const { contextMenu, openContextMenu } = useContextMenu()
+const { contextMenu, openContextMenu } = useContextMenu<Category>()
 const { handleCellBlur } = useInstantInlineEdit(
   async (id: number, payload: any) => {
     await updateCategory(id, payload)
@@ -162,13 +162,16 @@ const validateCategoryName = (val: string) => {
   return true
 }
 
-function handleContextAction(action: string) {
+function handleContextAction(action?: string) {
+  const row = contextMenu.value.row
+  if (!row) return
+
   if (action === 'delete') {
-    handleDelete(contextMenu.value.row.id)
+    handleDelete(row.id)
   } else if (action === 'edit') {
-    openEditModal(contextMenu.value.row)
+    openEditModal(row)
   } else if (action === 'restore') {
-    handleRestore(contextMenu.value.row)
+    handleRestore(row)
   }
 }
 
@@ -259,6 +262,9 @@ watch(Slash, pressed => {
             <th class="px-6 py-3 border-b border-secondary/10 w-32 text-right">
               {{ t('nav.products') }}
             </th>
+            <th class="px-6 py-3 border-b border-secondary/10 w-16 text-center">
+              {{ t('common.label.action') }}
+            </th>
           </tr>
         </thead>
         <TransitionGroup
@@ -273,11 +279,12 @@ watch(Slash, pressed => {
               <td class="px-6 py-4 text-center"><BaseSkeleton shape="rect" className="w-4 h-4 mx-auto" /></td>
               <td class="px-6 py-4"><BaseSkeleton shape="text" className="w-1/2 h-4" /></td>
               <td class="px-6 py-4"><BaseSkeleton shape="text" className="w-12 h-4 ml-auto" /></td>
+              <td class="px-6 py-4"><BaseSkeleton shape="rect" className="w-8 h-8 mx-auto rounded-full" /></td>
             </tr>
           </template>
 
           <tr v-else-if="filteredCategories.length === 0" key="empty">
-            <td colspan="3" class="py-12 text-center text-text/50 italic">
+            <td colspan="4" class="py-12 text-center text-text/50 italic">
               <font-awesome-icon icon="fa-solid fa-tags" class="text-3xl text-text/20 mb-3 block" />
               {{
                 searchQuery.trim() || filterStatus === 'archived' || filterUsage !== 'all'
@@ -318,7 +325,7 @@ watch(Slash, pressed => {
                 >{{ cat.name }}</span
               >
             </td>
-            <td :class="isMobile ? 'flex justify-between items-center py-2' : 'px-6 py-4 text-right'">
+            <td :class="isMobile ? 'flex justify-between items-center py-2 border-b border-secondary/10' : 'px-6 py-4 text-right'">
               <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">{{
                 t('nav.products')
               }}</span>
@@ -328,6 +335,21 @@ watch(Slash, pressed => {
               >
                 {{ cat.product_count ?? 0 }}
               </span>
+            </td>
+            <td :class="isMobile ? 'flex justify-end items-center pt-2' : 'px-4 py-4 text-center'">
+              <div
+                class="flex items-center justify-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100 transition-opacity"
+              >
+                <button
+                  type="button"
+                  @click.stop="openContextMenu($event, cat)"
+                  class="w-9 h-9 sm:w-8 sm:h-8 flex items-center justify-center rounded-full hover:bg-primary/10 text-text/50 hover:text-primary transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                  :title="t('common.table.advanced_options')"
+                  :aria-label="t('common.table.advanced_options')"
+                >
+                  <font-awesome-icon icon="fa-solid fa-ellipsis-vertical" />
+                </button>
+              </div>
             </td>
           </tr>
         </TransitionGroup>
@@ -351,6 +373,7 @@ watch(Slash, pressed => {
     :visible="contextMenu.visible"
     :x="contextMenu.x"
     :y="contextMenu.y"
+    :title="contextMenu.row?.name ?? ''"
     :options="contextMenuOptions"
     @close="contextMenu.visible = false"
     @action="handleContextAction"
