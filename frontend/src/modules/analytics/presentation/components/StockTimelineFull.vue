@@ -127,6 +127,26 @@ const handleClear = () => {
       <p class="text-text/50 text-sm max-w-md">
         {{ t('analytics.timeline.empty_select_desc') }}
       </p>
+      <div class="mt-6 flex flex-wrap items-center justify-center gap-2.5 max-w-xl">
+        <span
+          class="inline-flex items-center gap-2 rounded-full border border-secondary/25 bg-secondary/5 px-3.5 py-1.5 text-xs font-medium text-text/75"
+        >
+          <font-awesome-icon icon="fa-solid fa-clock-rotate-left" class="text-primary" aria-hidden="true" />
+          {{ t('analytics.timeline.capability_history') }}
+        </span>
+        <span
+          class="inline-flex items-center gap-2 rounded-full border border-secondary/25 bg-secondary/5 px-3.5 py-1.5 text-xs font-medium text-text/75"
+        >
+          <font-awesome-icon icon="fa-solid fa-bolt" class="text-warning" aria-hidden="true" />
+          {{ t('analytics.timeline.capability_anomaly') }}
+        </span>
+        <span
+          class="inline-flex items-center gap-2 rounded-full border border-secondary/25 bg-secondary/5 px-3.5 py-1.5 text-xs font-medium text-text/75"
+        >
+          <font-awesome-icon icon="fa-solid fa-arrow-right-arrow-left" class="text-success" aria-hidden="true" />
+          {{ t('analytics.timeline.capability_compare') }}
+        </span>
+      </div>
     </div>
   </div>
 </template>

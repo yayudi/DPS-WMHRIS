@@ -8,6 +8,16 @@ import { useMasterDataStore } from '@/modules/master_data/application/masterData
 import { stockApi } from '@/modules/wms/infrastructure/stock.api'
 import HotkeyBanner from '@/core/presentation/components/ui/HotkeyBanner.vue'
 import BaseTabs from '@/core/presentation/components/ui/BaseTabs.vue'
+import { useContextualHelp } from '@/core/presentation/composables/useContextualHelp'
+
+const { activeTourId, shouldShowTourPrompt, dismissPrompt, startTour } = useContextualHelp()
+const showTourPrompt = computed(() => shouldShowTourPrompt('wms_spreadsheet') && !activeTourId.value)
+
+const modeHintKey = computed(() => {
+  if (transactionType.value === 'INBOUND') return 'wms.spreadsheet_view.hint_inbound'
+  if (transactionType.value === 'OUTBOUND') return 'wms.spreadsheet_view.hint_outbound'
+  return 'wms.spreadsheet_view.hint_transfer'
+})
 
 const { toast } = useToast()
 const { t } = useI18n()
@@ -114,10 +124,46 @@ const handleReset = async () => {
 
 <template>
   <div class="h-full flex flex-col space-y-4 animate-fade-in relative">
-    <BaseTabs :tabs="tabs" v-model:model-value="transactionType" />
+    <!-- Dismissible First-Visit Tour Prompt -->
+    <div
+      v-if="showTourPrompt"
+      data-testid="spreadsheet-tour-prompt"
+      class="flex items-center justify-between gap-3 rounded-xl border border-primary/25 bg-primary/5 px-4 py-2 text-xs text-text/80"
+    >
+      <button
+        type="button"
+        class="inline-flex items-center gap-2 font-semibold text-primary hover:underline text-left"
+        @click="startTour('wms_spreadsheet')"
+      >
+        <font-awesome-icon icon="fa-solid fa-play-circle" class="text-sm shrink-0" aria-hidden="true" />
+        <span>{{ t('wms.spreadsheet_view.tour_prompt') }}</span>
+      </button>
+      <button
+        type="button"
+        class="shrink-0 rounded-lg p-1 text-text/45 hover:bg-secondary/20 hover:text-text transition-colors"
+        :aria-label="t('common.btn.close')"
+        @click="dismissPrompt('wms_spreadsheet')"
+      >
+        <font-awesome-icon icon="fa-solid fa-xmark" class="text-xs" aria-hidden="true" />
+      </button>
+    </div>
+
+    <div data-help-tour="spreadsheet-mode" class="space-y-2">
+      <BaseTabs :tabs="tabs" v-model:model-value="transactionType" />
+      <p
+        data-testid="spreadsheet-mode-hint"
+        class="rounded-lg border border-secondary/30 bg-secondary/10 px-3 py-1.5 text-xs text-text/75 flex items-center gap-2"
+      >
+        <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
+        <span>{{ t(modeHintKey) }}</span>
+      </p>
+    </div>
 
     <!-- Spreadsheet Component -->
-    <div class="flex-1 bg-background border border-secondary/20 rounded-xl p-4 shadow-sm flex flex-col relative z-20">
+    <div
+      data-help-tour="spreadsheet-grid"
+      class="flex-1 bg-background border border-secondary/20 rounded-xl p-4 shadow-sm flex flex-col relative z-20"
+    >
       <SmartSpreadsheet
         ref="spreadsheetRef"
         :mode="transactionType"
@@ -130,7 +176,7 @@ const handleReset = async () => {
     <HotkeyBanner class="relative z-10" />
 
     <!-- Action Buttons Floating Overlay -->
-    <div class="flex justify-end pt-4 pb-1 sticky bottom-4 z-30 gap-3">
+    <div data-help-tour="spreadsheet-actions" class="flex justify-end pt-4 pb-1 sticky bottom-4 z-30 gap-3">
       <button
         class="bg-danger text-secondary px-6 py-2.5 rounded-lg font-bold hover:bg-error/10 hover:text-error transition-all flex items-center gap-2"
         :disabled="isSubmitting"

@@ -418,16 +418,20 @@ const handleContextMenuAction = (action: string | undefined): void => {
 
     <div class="flex flex-col gap-6 min-h-[65vh] pb-2">
       <!-- Search Bar -->
-      <div
-        class="flex items-center gap-2 sticky top-0 bg-background/90 backdrop-blur-sm z-10 py-2 border-b border-secondary/20"
-      >
-        <font-awesome-icon icon="fa-solid fa-search" class="text-text/50" />
-        <input
-          type="text"
-          v-model="searchQuery"
-          :placeholder="t('core.media.search_placeholder')"
-          class="flex-1 bg-transparent border-none focus:ring-0 text-sm p-2 outline-none"
-        />
+      <div class="sticky top-0 bg-background/90 backdrop-blur-sm z-10 border-b border-secondary/20 pb-2">
+        <div class="flex items-center gap-2 py-1">
+          <font-awesome-icon icon="fa-solid fa-search" class="text-text/50" />
+          <input
+            type="text"
+            v-model="searchQuery"
+            :placeholder="t('core.media.search_placeholder')"
+            class="flex-1 bg-transparent border-none focus:ring-0 text-sm p-2 outline-none"
+          />
+        </div>
+        <p data-testid="media-picker-hint" class="px-1 text-[11px] text-text/60 flex items-center gap-1.5">
+          <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
+          <span>{{ t('core.media.picker_reuse_hint') }}</span>
+        </p>
       </div>
 
       <div

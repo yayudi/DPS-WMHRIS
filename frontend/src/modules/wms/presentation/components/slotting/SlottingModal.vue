@@ -8,6 +8,7 @@ import type { ProductLocationSlot, ProductLocationSlotLog } from '@/modules/wms/
 import { useClipboard } from '@/core/presentation/composables/useClipboard'
 import { useToast } from '@/core/presentation/composables/useToast'
 import { useI18n } from '@/core/presentation/composables/useI18n'
+import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
 
 interface SlottingStockLocation {
   id?: number | string
@@ -481,6 +482,7 @@ const handleContextMenuSelect = (action: string | undefined): void => {
             <span class="text-xs font-bold text-text uppercase tracking-wider flex items-center gap-1.5">
               <font-awesome-icon icon="fa-solid fa-plus" class="text-primary text-[10px]" />
               <span>{{ t('wms.slotting.add_new_rack') }}</span>
+              <ContextualHelpTip metric-id="slotting_coordinate_rule" />
             </span>
             <!-- Live Preview -->
             <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-primary/10 text-primary border border-primary/20 rounded font-mono font-bold text-[11px]">

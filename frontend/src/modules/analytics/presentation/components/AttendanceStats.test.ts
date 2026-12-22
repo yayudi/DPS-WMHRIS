@@ -84,5 +84,6 @@ describe('AttendanceStats & summary numeric duration fix', () => {
     // Zero-duration mobile fallback uses formatJamMenit(0) = '0:00', never hardcoded '0j 0m'
     expect(text).not.toContain('0j 0m')
     expect(text).toContain('0:00')
+    expect(wrapper.findAll('button[aria-haspopup="dialog"]').length).toBeGreaterThanOrEqual(3)
   })
 })

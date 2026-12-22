@@ -557,10 +557,14 @@ const handleContextMenuAction = (action: string | undefined): void => {
 
       <div v-else class="flex flex-col gap-8">
         <div>
-          <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center justify-between mb-1.5">
             <h4 class="font-bold text-text/80 text-sm uppercase tracking-wide">{{ t('master_data.media.saved_photos') }}</h4>
             <span class="text-xs text-text/50">{{ existingImages.length }} {{ t('master_data.media.images_count') }}</span>
           </div>
+          <p data-testid="product-image-hint" class="text-[11px] text-text/65 mb-3 flex items-center gap-1.5">
+            <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
+            <span>{{ t('master_data.media.primary_duplicate_hint') }}</span>
+          </p>
 
           <div
             v-if="existingImages.length === 0"

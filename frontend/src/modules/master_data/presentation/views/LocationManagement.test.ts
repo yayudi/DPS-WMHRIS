@@ -71,6 +71,8 @@ describe('LocationManagement.vue', () => {
     const addBtn = wrapper.findAll('button').find(btn => btn.text().includes('Tambah Lokasi'))
     expect(addBtn).toBeDefined()
     expect(addBtn?.element.parentElement?.contains(searchInput.element)).toBe(true)
+    expect(wrapper.find('[data-testid="location-slotting-hint"]').exists()).toBe(true)
+    expect(wrapper.findAll('thead th button[aria-haspopup="dialog"]')).toHaveLength(2)
   })
 
   it('memfilter lokasi berdasarkan pencarian, gedung, purpose, dan mereset halaman ke 1', async () => {

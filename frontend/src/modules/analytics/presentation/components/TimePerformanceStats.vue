@@ -9,6 +9,7 @@ import BaseSelect from '@/core/presentation/components/ui/BaseSelect.vue'
 import { analyticsApi } from '@/modules/analytics/infrastructure/analytics.api'
 import { serializeFilterParams } from '@/core/utils/filterParams'
 import { useMasterDataStore } from '@/modules/master_data/application/masterData.store'
+import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
 
 const { t, getMonthName, getMonthOptions } = useI18n()
 const masterData = useMasterDataStore()
@@ -181,6 +182,42 @@ const displayedData = computed(() => {
 const toggleSort = () => {
   sortDesc.value = !sortDesc.value
 }
+
+const periodTotals = computed(() => {
+  let totalIn = 0
+  let totalOut = 0
+  for (const row of timelineList.value) {
+    totalIn += Number(row.total_in) || 0
+    totalOut += Number(row.total_out) || 0
+  }
+  return { totalIn, totalOut, net: totalIn - totalOut }
+})
+
+const hasActiveFilters = computed(() => {
+  const f = filterValues.value
+  const currentYear = new Date().getFullYear()
+  const currentMonth = ('0' + (new Date().getMonth() + 1)).slice(-2)
+  return (
+    f.reportType !== 'monthly' ||
+    f.year !== currentYear ||
+    f.selectedMonth !== currentMonth ||
+    f.searchQuery.trim() !== '' ||
+    f.buildings.length > 0
+  )
+})
+
+const resetFilters = (): void => {
+  filterValues.value = {
+    reportType: 'monthly',
+    year: new Date().getFullYear(),
+    selectedMonth: ('0' + (new Date().getMonth() + 1)).slice(-2),
+    startDate: dayjs().startOf('month').format('YYYY-MM-DD'),
+    endDate: dayjs().endOf('month').format('YYYY-MM-DD'),
+    searchQuery: '',
+    buildings: []
+  }
+  fetchStatistics()
+}
 </script>
 
 <template>
@@ -289,9 +326,25 @@ const toggleSort = () => {
     <template v-else-if="timelineList.length > 0">
       <div class="bg-background border border-secondary p-5 md:p-8 rounded-xl shadow-sm animate-fade-in w-full">
         <h4 class="font-bold text-text text-lg mb-2">{{ t('analytics.time_perf.chart_title') }}</h4>
-        <p class="text-xs md:text-sm text-text/50 mb-6">
+        <p class="text-xs md:text-sm text-text/50 mb-3">
           {{ t('analytics.time_perf.chart_desc') }}
         </p>
+
+        <div
+          data-testid="time-perf-insight"
+          class="mb-5 rounded-lg border border-secondary/30 bg-secondary/10 px-3 py-2 text-xs text-text/80 flex items-start gap-2 leading-relaxed"
+        >
+          <font-awesome-icon icon="fa-solid fa-lightbulb" class="text-warning mt-0.5 shrink-0" aria-hidden="true" />
+          <span>
+            {{
+              t('analytics.time_perf.insight_totals', {
+                totalIn: periodTotals.totalIn,
+                totalOut: periodTotals.totalOut,
+                net: `${periodTotals.net > 0 ? '+' : ''}${periodTotals.net}`
+              })
+            }}
+          </span>
+        </div>
 
         <div class="w-full block">
           <VueApexCharts
@@ -317,7 +370,6 @@ const toggleSort = () => {
                 <th
                   @click="toggleSort"
                   class="px-6 py-4 font-semibold text-text/80 cursor-pointer hover:bg-secondary/40 w-[200px]"
-                  :title="t('analytics.time_perf.col_period_title')"
                 >
                   <div class="flex items-center gap-2">
                     {{ t('analytics.time_perf.col_period') }}
@@ -327,23 +379,23 @@ const toggleSort = () => {
                     />
                   </div>
                 </th>
-                <th
-                  class="px-6 py-4 font-semibold text-text/80 text-center"
-                  :title="t('analytics.time_perf.col_inbound_title')"
-                >
-                  {{ t('analytics.time_perf.col_inbound') }}
+                <th class="px-6 py-4 font-semibold text-text/80 text-center">
+                  <div class="inline-flex items-center justify-center gap-1.5">
+                    <span>{{ t('analytics.time_perf.col_inbound') }}</span>
+                    <ContextualHelpTip metric-id="time_perf_inbound" />
+                  </div>
                 </th>
-                <th
-                  class="px-6 py-4 font-semibold text-text/80 text-center"
-                  :title="t('analytics.time_perf.col_outbound_title')"
-                >
-                  {{ t('analytics.time_perf.col_outbound') }}
+                <th class="px-6 py-4 font-semibold text-text/80 text-center">
+                  <div class="inline-flex items-center justify-center gap-1.5">
+                    <span>{{ t('analytics.time_perf.col_outbound') }}</span>
+                    <ContextualHelpTip metric-id="time_perf_outbound" />
+                  </div>
                 </th>
-                <th
-                  class="px-6 py-4 font-semibold text-text/80 text-right"
-                  :title="t('analytics.time_perf.col_net_title')"
-                >
-                  {{ t('analytics.time_perf.col_net') }}
+                <th class="px-6 py-4 font-semibold text-text/80 text-right">
+                  <div class="inline-flex items-center justify-end gap-1.5">
+                    <span>{{ t('analytics.time_perf.col_net') }}</span>
+                    <ContextualHelpTip metric-id="time_perf_net" placement="left" />
+                  </div>
                 </th>
               </tr>
             </thead>
@@ -392,6 +444,16 @@ const toggleSort = () => {
       <p class="text-text/60 mt-2 text-sm max-w-sm">
         {{ t('analytics.time_perf.empty_desc') }}
       </p>
+      <button
+        v-if="hasActiveFilters"
+        type="button"
+        data-testid="time-perf-reset-filters"
+        class="mt-4 inline-flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/10 px-4 py-2 text-xs font-bold text-primary hover:bg-primary/20 transition-colors"
+        @click="resetFilters"
+      >
+        <font-awesome-icon icon="fa-solid fa-rotate-left" aria-hidden="true" />
+        {{ t('analytics.movement.reset_filters') }}
+      </button>
     </main>
   </div>
 </template>

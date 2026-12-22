@@ -297,6 +297,14 @@ watch(Alt_S, pressed => {
     </div>
 
     <div v-if="inputMode === 'manual'" class="space-y-6 animate-fade-in">
+      <p
+        data-testid="batch-adjustment-inline-hint"
+        class="flex items-center gap-2 rounded-xl border border-secondary/25 bg-secondary/5 px-3.5 py-2 text-xs text-text/75"
+      >
+        <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
+        <span>{{ t('wms.batch_adj_view.manual_inline_hint') }}</span>
+      </p>
+
       <BatchAdjustmentHeader
         v-model:adjustmentLocation="adjustmentLocation"
         v-model:notes="notes"

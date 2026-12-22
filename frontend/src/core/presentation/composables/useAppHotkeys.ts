@@ -8,6 +8,7 @@ import { useToast } from './useToast'
 import { useAuthStore } from '@/modules/auth/application/auth.store'
 import { isCueOpen } from './useCue'
 import { hasOpenOverlay } from './useOverlayStack'
+import { useContextualHelp } from './useContextualHelp'
 
 export const isCheatSheetOpen = ref(false)
 
@@ -42,11 +43,12 @@ export function useAppHotkeys(emitLogout?: () => void) {
   const router = useRouter()
   const auth = useAuthStore()
   const { themes, currentTheme, applyTheme } = useTheme()
+  const { toggleDrawer } = useContextualHelp()
   const { Escape, Alt_1, Alt_2, Alt_3, Alt_4, Alt_5, Alt_H, Alt_T, Alt_Q, Alt_Shift_L } = useMagicKeys()
 
-  // Navigation
+  // Contextual Help Drawer (in-context help without leaving the current screen)
   watch(Alt_H, pressed => {
-    if (pressed && !isCueOpen()) router.push('/guide')
+    if (pressed && !isCueOpen()) toggleDrawer()
   })
 
   // Cycle Theme

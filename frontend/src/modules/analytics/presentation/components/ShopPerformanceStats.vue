@@ -5,6 +5,7 @@ import { useTheme } from '@/core/presentation/composables/useTheme'
 import { useI18n } from '@/core/infrastructure/localization'
 import FilterBar from '@/core/presentation/components/ui/FilterBar.vue'
 import FilterToggle from '@/core/presentation/components/ui/FilterToggle.vue'
+import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
 import { analyticsApi } from '@/modules/analytics/infrastructure/analytics.api'
 import { salesChannelApi } from '@/modules/master_data/infrastructure/sales_channel.api'
 import { serializeFilterParams } from '@/core/utils/filterParams'
@@ -99,7 +100,7 @@ const getApiPayload = () => {
 
 const mainFilters = computed(() => {
   const filters = [
-    { type: 'segmented', key: 'reportType', label: t('analytics.shop.report_type'), options: reportTypeOptions }
+    { type: 'segmented', key: 'reportType', label: t('analytics.shop.report_type'), options: reportTypeOptions.value }
   ]
 
   if (filterValues.value.reportType === 'annual') {
@@ -192,6 +193,62 @@ onMounted(async () => {
   fetchStatistics()
 })
 const applyFilters = () => fetchStatistics()
+
+const resetFilters = (): void => {
+  filterValues.value = {
+    reportType: 'monthly',
+    year: new Date().getFullYear(),
+    selectedMonth: ('0' + (new Date().getMonth() + 1)).slice(-2),
+    startDate: dayjs().startOf('month').format('YYYY-MM-DD'),
+    endDate: dayjs().endOf('month').format('YYYY-MM-DD'),
+    source: { include: [], exclude: [] },
+    shopName: { include: [], exclude: [] }
+  }
+  applyFilters()
+}
+
+const hasActiveFilters = computed(() => {
+  const f = filterValues.value
+  const currentYear = new Date().getFullYear()
+  const currentMonth = ('0' + (new Date().getMonth() + 1)).slice(-2)
+  return (
+    f.reportType !== 'monthly' ||
+    f.year !== currentYear ||
+    f.selectedMonth !== currentMonth ||
+    f.source.include.length > 0 ||
+    f.source.exclude.length > 0 ||
+    f.shopName.include.length > 0 ||
+    f.shopName.exclude.length > 0
+  )
+})
+
+const topShopTakeaway = computed(() => {
+  if (summaryData.value.length === 0 || totalRevenueOverall.value <= 0) return ''
+  let leader = summaryData.value[0]
+  for (let i = 1; i < summaryData.value.length; i++) {
+    if ((summaryData.value[i].total_revenue || 0) > (leader.total_revenue || 0)) {
+      leader = summaryData.value[i]
+    }
+  }
+  const pct = getPercentage(leader.total_revenue, totalRevenueOverall.value)
+  return t('analytics.shop.insight_top_shop', {
+    name: leader.shop_name,
+    pct,
+    revenue: formatCurrency(leader.total_revenue)
+  })
+})
+
+const comparisonTakeaway = computed(() => {
+  const rev = compMetrics.value[0]
+  if (!rev) return ''
+  const sign = rev.delta > 0 ? '+' : ''
+  return t('analytics.shop.insight_comparison', {
+    delta: `${sign}${rev.delta}`,
+    previousPeriod: periodLabel.value.previous,
+    current: formatCurrency(rev.current),
+    previous: formatCurrency(rev.previous)
+  })
+})
 
 const labelColor = computed(() => themeColors.value.text)
 
@@ -402,20 +459,7 @@ const periodLabel = computed(() => {
         v-model="filterValues"
         :filters="mainFilters"
         @change="applyFilters"
-        @clear="
-          () => {
-            filterValues = {
-              reportType: 'monthly',
-              year: new Date().getFullYear(),
-              selectedMonth: ('0' + (new Date().getMonth() + 1)).slice(-2),
-              startDate: dayjs().startOf('month').format('YYYY-MM-DD'),
-              endDate: dayjs().endOf('month').format('YYYY-MM-DD'),
-              source: { include: [], exclude: [] },
-              shopName: { include: [], exclude: [] }
-            }
-            applyFilters()
-          }
-        "
+        @clear="resetFilters"
       />
     </div>
 
@@ -456,6 +500,16 @@ const periodLabel = computed(() => {
       <p class="text-text/60 mt-2 text-sm max-w-sm">
         {{ t('analytics.shop.empty_desc') }}
       </p>
+      <button
+        v-if="hasActiveFilters"
+        type="button"
+        data-testid="shop-reset-filters"
+        class="mt-4 inline-flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/10 px-4 py-2 text-xs font-bold text-primary hover:bg-primary/20 transition-colors"
+        @click="resetFilters"
+      >
+        <font-awesome-icon icon="fa-solid fa-rotate-left" aria-hidden="true" />
+        {{ t('analytics.movement.reset_filters') }}
+      </button>
     </main>
 
     <!-- ====== TAB: RINGKASAN ====== -->
@@ -479,7 +533,10 @@ const periodLabel = computed(() => {
           <p class="text-2xl font-bold text-text mt-1">{{ formatNumber(totalOrdersOverall) }}</p>
         </div>
         <div class="bg-background border border-secondary rounded-xl p-5 shadow-sm">
-          <p class="text-xs font-semibold text-text/50 uppercase">{{ t('analytics.shop.aov') }}</p>
+          <div class="flex items-center gap-1.5">
+            <p class="text-xs font-semibold text-text/50 uppercase">{{ t('analytics.shop.aov') }}</p>
+            <ContextualHelpTip metric-id="channel_aov" />
+          </div>
           <p class="text-2xl font-bold text-success mt-1">{{ formatCurrency(aovOverall) }}</p>
         </div>
       </div>
@@ -488,7 +545,15 @@ const periodLabel = computed(() => {
         <!-- pie Chart -->
         <div class="bg-background border border-secondary p-5 md:p-8 rounded-xl shadow-sm w-full lg:col-span-1">
           <h4 class="font-bold text-text text-lg mb-2">{{ t('analytics.shop.revenue_dist') }}</h4>
-          <p class="text-xs md:text-sm text-text/50 mb-6">{{ t('analytics.shop.revenue_dist_desc') }}</p>
+          <p class="text-xs md:text-sm text-text/50 mb-3">{{ t('analytics.shop.revenue_dist_desc') }}</p>
+          <div
+            v-if="topShopTakeaway"
+            data-testid="shop-revenue-insight"
+            class="mb-4 rounded-lg border border-secondary/30 bg-secondary/10 px-3 py-2 text-xs text-text/80 flex items-start gap-2 leading-relaxed"
+          >
+            <font-awesome-icon icon="fa-solid fa-lightbulb" class="text-warning mt-0.5 shrink-0" aria-hidden="true" />
+            <span>{{ topShopTakeaway }}</span>
+          </div>
           <div class="w-full flex justify-center">
             <VueApexCharts
               v-if="!isThemeChanging"
@@ -510,44 +575,41 @@ const periodLabel = computed(() => {
             <table class="w-full text-left text-sm whitespace-nowrap">
               <thead class="bg-background border-b border-secondary sticky top-0 z-10">
                 <tr>
-                  <th class="px-6 py-4 font-semibold text-text/80" :title="t('analytics.shop.col_shop_name_tooltip')">
+                  <th class="px-6 py-4 font-semibold text-text/80">
                     {{ t('analytics.shop.col_shop_name') }}
                   </th>
-                  <th
-                    class="px-6 py-4 font-semibold text-text/80 text-center"
-                    :title="t('analytics.shop.col_channel_tooltip')"
-                  >
+                  <th class="px-6 py-4 font-semibold text-text/80 text-center">
                     {{ t('analytics.shop.col_channel') }}
                   </th>
-                  <th
-                    class="px-6 py-4 font-semibold text-text/80 text-right"
-                    :title="t('analytics.shop.col_orders_tooltip')"
-                  >
-                    {{ t('analytics.shop.col_orders') }}
+                  <th class="px-6 py-4 font-semibold text-text/80 text-right">
+                    <div class="inline-flex items-center justify-end gap-1.5">
+                      <span>{{ t('analytics.shop.col_orders') }}</span>
+                      <ContextualHelpTip metric-id="channel_orders" />
+                    </div>
                   </th>
-                  <th
-                    class="px-6 py-4 font-semibold text-text/80 text-right"
-                    :title="t('analytics.shop.col_pct_orders_tooltip')"
-                  >
-                    {{ t('analytics.shop.col_pct_orders') }}
+                  <th class="px-6 py-4 font-semibold text-text/80 text-right">
+                    <div class="inline-flex items-center justify-end gap-1.5">
+                      <span>{{ t('analytics.shop.col_pct_orders') }}</span>
+                      <ContextualHelpTip metric-id="channel_pct_orders" />
+                    </div>
                   </th>
-                  <th
-                    class="px-6 py-4 font-semibold text-text/80 text-right"
-                    :title="t('analytics.shop.col_qty_sold_tooltip')"
-                  >
-                    {{ t('analytics.shop.col_qty_sold') }}
+                  <th class="px-6 py-4 font-semibold text-text/80 text-right">
+                    <div class="inline-flex items-center justify-end gap-1.5">
+                      <span>{{ t('analytics.shop.col_qty_sold') }}</span>
+                      <ContextualHelpTip metric-id="channel_qty_sold" />
+                    </div>
                   </th>
-                  <th
-                    class="px-6 py-4 font-semibold text-text/80 text-right"
-                    :title="t('analytics.shop.col_revenue_tooltip')"
-                  >
-                    {{ t('analytics.shop.col_revenue') }}
+                  <th class="px-6 py-4 font-semibold text-text/80 text-right">
+                    <div class="inline-flex items-center justify-end gap-1.5">
+                      <span>{{ t('analytics.shop.col_revenue') }}</span>
+                      <ContextualHelpTip metric-id="channel_revenue" />
+                    </div>
                   </th>
-                  <th
-                    class="px-6 py-4 font-semibold text-text/80 text-right"
-                    :title="t('analytics.shop.col_pct_revenue_tooltip')"
-                  >
-                    {{ t('analytics.shop.col_pct_revenue') }}
+                  <th class="px-6 py-4 font-semibold text-text/80 text-right">
+                    <div class="inline-flex items-center justify-end gap-1.5">
+                      <span>{{ t('analytics.shop.col_pct_revenue') }}</span>
+                      <ContextualHelpTip metric-id="channel_pct_revenue" placement="left" />
+                    </div>
                   </th>
                 </tr>
               </thead>
@@ -668,33 +730,22 @@ const periodLabel = computed(() => {
           <table class="w-full text-left text-sm whitespace-nowrap">
             <thead class="bg-background border-b border-secondary sticky top-0 z-10">
               <tr>
-                <th class="px-6 py-4 font-semibold text-text/80" :title="t('analytics.shop.col_rank_tooltip')">#</th>
-                <th class="px-6 py-4 font-semibold text-text/80" :title="t('analytics.shop.col_product_sku_tooltip')">
-                  SKU
+                <th class="px-6 py-4 font-semibold text-text/80">#</th>
+                <th class="px-6 py-4 font-semibold text-text/80">SKU</th>
+                <th class="px-6 py-4 font-semibold text-text/80">{{ t('common.label.product') }}</th>
+                <th class="px-6 py-4 font-semibold text-text/80">{{ t('analytics.shop.col_shop_name') }}</th>
+                <th class="px-6 py-4 font-semibold text-text/80 text-center">{{ t('analytics.shop.col_channel') }}</th>
+                <th class="px-6 py-4 font-semibold text-text/80 text-right">
+                  <div class="inline-flex items-center justify-end gap-1.5">
+                    <span>{{ t('analytics.shop.col_qty_sold') }}</span>
+                    <ContextualHelpTip metric-id="channel_qty_sold" />
+                  </div>
                 </th>
-                <th class="px-6 py-4 font-semibold text-text/80" :title="t('common.label.product_name')">
-                  {{ t('common.label.product') }}
-                </th>
-                <th class="px-6 py-4 font-semibold text-text/80" :title="t('analytics.shop.col_product_shop_tooltip')">
-                  {{ t('analytics.shop.col_shop_name') }}
-                </th>
-                <th
-                  class="px-6 py-4 font-semibold text-text/80 text-center"
-                  :title="t('analytics.shop.col_product_channel_tooltip')"
-                >
-                  {{ t('analytics.shop.col_channel') }}
-                </th>
-                <th
-                  class="px-6 py-4 font-semibold text-text/80 text-right"
-                  :title="t('analytics.shop.col_product_qty_tooltip')"
-                >
-                  {{ t('analytics.shop.col_qty_sold') }}
-                </th>
-                <th
-                  class="px-6 py-4 font-semibold text-text/80 text-right"
-                  :title="t('analytics.shop.col_product_revenue_tooltip')"
-                >
-                  {{ t('analytics.shop.col_income') }}
+                <th class="px-6 py-4 font-semibold text-text/80 text-right">
+                  <div class="inline-flex items-center justify-end gap-1.5">
+                    <span>{{ t('analytics.shop.col_income') }}</span>
+                    <ContextualHelpTip metric-id="channel_revenue" placement="left" />
+                  </div>
                 </th>
               </tr>
             </thead>
@@ -742,6 +793,15 @@ const periodLabel = computed(() => {
           <span class="px-4 py-2 bg-primary/10 text-primary font-bold rounded-lg">{{ periodLabel.current }}</span>
           <font-awesome-icon icon="fa-solid fa-right-left" class="text-text/30" />
           <span class="px-4 py-2 bg-secondary/20 text-text/70 font-bold rounded-lg">{{ periodLabel.previous }}</span>
+        </div>
+
+        <div
+          v-if="comparisonTakeaway"
+          data-testid="shop-comparison-insight"
+          class="rounded-xl border border-secondary/30 bg-secondary/10 px-4 py-2.5 text-xs text-text/80 flex items-start gap-2 leading-relaxed"
+        >
+          <font-awesome-icon icon="fa-solid fa-lightbulb" class="text-warning mt-0.5 shrink-0" aria-hidden="true" />
+          <span>{{ comparisonTakeaway }}</span>
         </div>
 
         <!-- Delta Cards -->

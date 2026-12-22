@@ -310,6 +310,14 @@ useResizeObserver(document.body, () => {
     />
   </div>
   <!-- Calendar Controls -->
+  <p
+    v-if="selectedUserId"
+    data-testid="shift-schedule-inline-hint"
+    class="flex items-center gap-2 rounded-xl border border-secondary/25 bg-secondary/5 px-3.5 py-2 text-xs text-text/75"
+  >
+    <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
+    <span>{{ t('hris.shift.schedule_inline_hint') }}</span>
+  </p>
   <div
     v-if="selectedUserId"
     class="bg-background border border-secondary/20 rounded-xl overflow-hidden shadow-sm selection-none"

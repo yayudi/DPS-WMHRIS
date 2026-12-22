@@ -89,4 +89,29 @@ describe('PackageAnalysisTable.vue', () => {
     
     expect(analyticsApi.fetchPackageAnalysis).toHaveBeenCalled()
   })
+
+  it('replaces th[title] attributes with ContextualHelpTip triggers and renders summary insight', async () => {
+    const { analyticsApi } = await import('@/modules/analytics/infrastructure/analytics.api')
+    vi.mocked(analyticsApi.fetchPackageAnalysis).mockResolvedValueOnce([
+      {
+        component_product_id: 1,
+        sku: 'CMP-001',
+        name: 'Komponen 1',
+        current_stock: 5,
+        total_needed: 15,
+        deficit: 10,
+        status: 'DEFICIT',
+        packages: []
+      }
+    ] as unknown as Awaited<ReturnType<typeof analyticsApi.fetchPackageAnalysis>>)
+
+    const wrapper = mountComponent()
+    await flushPromises()
+
+    for (const th of wrapper.findAll('thead th')) {
+      expect(th.attributes('title')).toBeUndefined()
+    }
+    expect(wrapper.findAll('thead th button[aria-haspopup="dialog"]')).toHaveLength(3)
+    expect(wrapper.find('[data-testid="package-status-insight"]').exists()).toBe(true)
+  })
 })

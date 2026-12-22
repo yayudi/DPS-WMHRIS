@@ -279,6 +279,14 @@ async function submitBatch() {
       :allow-adjustment="false"
     />
 
+    <p
+      data-testid="batch-movement-inline-hint"
+      class="mt-4 flex items-center gap-2 rounded-xl border border-secondary/25 bg-secondary/5 px-3.5 py-2 text-xs text-text/75"
+    >
+      <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
+      <span>{{ t('wms.batch_move_view.inline_hint') }}</span>
+    </p>
+
     <!-- Panel Konten -->
     <MultiLocationTransferTab
       v-if="activeTab === 'DETAILED_TRANSFER'"

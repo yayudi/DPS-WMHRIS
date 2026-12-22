@@ -10,6 +10,7 @@ import { analyticsApi } from '@/modules/analytics/infrastructure/analytics.api'
 import { serializeFilterParams } from '@/core/utils/filterParams'
 import { formatNumber } from '@/core/utils/formatters'
 import { useMasterDataStore } from '@/modules/master_data/application/masterData.store'
+import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
 
 const { t, getMonthOptions } = useI18n()
 const masterStore = useMasterDataStore()
@@ -238,6 +239,49 @@ const getStatusText = (status: string) => {
   if (status === 'DEFICIT') return t('analytics.package.status_deficit')
   return status
 }
+
+const resetFilters = (): void => {
+  filterValues.value = {
+    reportType: 'monthly',
+    year: new Date().getFullYear(),
+    selectedMonth: ('0' + (new Date().getMonth() + 1)).slice(-2),
+    startDate: dayjs().startOf('month').format('YYYY-MM-DD'),
+    endDate: dayjs().endOf('month').format('YYYY-MM-DD'),
+    searchQuery: '',
+    packageCategoryId: { include: [], exclude: [] },
+    componentCategoryId: { include: [], exclude: [] },
+    stockStatus: { include: [], exclude: [] }
+  }
+  applyFilters()
+}
+
+const hasActiveFilters = computed(() => {
+  const f = filterValues.value
+  const currentYear = new Date().getFullYear()
+  const currentMonth = ('0' + (new Date().getMonth() + 1)).slice(-2)
+  return (
+    f.reportType !== 'monthly' ||
+    f.year !== currentYear ||
+    f.selectedMonth !== currentMonth ||
+    f.searchQuery.trim() !== '' ||
+    f.packageCategoryId.include.length > 0 ||
+    f.packageCategoryId.exclude.length > 0 ||
+    f.componentCategoryId.include.length > 0 ||
+    f.componentCategoryId.exclude.length > 0 ||
+    f.stockStatus.include.length > 0 ||
+    f.stockStatus.exclude.length > 0
+  )
+})
+
+const packageStatusSummary = computed(() => {
+  let deficit = 0
+  let warning = 0
+  for (const item of filteredAnalysisData.value) {
+    if (item.status === 'DEFICIT') deficit++
+    else if (item.status === 'WARNING') warning++
+  }
+  return { deficit, warning, total: filteredAnalysisData.value.length }
+})
 </script>
 
 <template>
@@ -255,26 +299,11 @@ const getStatusText = (status: string) => {
     <!-- Filter Controls -->
     <div v-show="showFilters" class="animate-fade-in-down">
       <FilterBar
-      v-model="filterValues"
-      :filters="mainFilters"
-      @change="applyFilters"
-      @clear="
-        () => {
-          filterValues = {
-            reportType: 'monthly',
-            year: new Date().getFullYear(),
-            selectedMonth: ('0' + (new Date().getMonth() + 1)).slice(-2),
-            startDate: dayjs().startOf('month').format('YYYY-MM-DD'),
-            endDate: dayjs().endOf('month').format('YYYY-MM-DD'),
-            searchQuery: '',
-            packageCategoryId: { include: [], exclude: [] },
-            componentCategoryId: { include: [], exclude: [] },
-            stockStatus: { include: [], exclude: [] }
-          }
-          applyFilters()
-        }
-      "
-    />
+        v-model="filterValues"
+        :filters="mainFilters"
+        @change="applyFilters"
+        @clear="resetFilters"
+      />
     </div>
 
     <!-- Loading -->
@@ -296,22 +325,63 @@ const getStatusText = (status: string) => {
       <p class="text-text/60 mt-2 text-sm max-w-sm">
         {{ t('analytics.package.empty_desc') }}
       </p>
+      <button
+        v-if="hasActiveFilters"
+        type="button"
+        data-testid="package-reset-filters"
+        class="mt-4 inline-flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/10 px-4 py-2 text-xs font-bold text-primary hover:bg-primary/20 transition-colors"
+        @click="resetFilters"
+      >
+        <font-awesome-icon icon="fa-solid fa-rotate-left" aria-hidden="true" />
+        {{ t('analytics.movement.reset_filters') }}
+      </button>
     </main>
 
     <!-- Data Table -->
     <template v-else>
+      <div
+        data-testid="package-status-insight"
+        class="rounded-xl border border-secondary/30 bg-secondary/10 px-4 py-2.5 text-xs text-text/80 flex items-start gap-2 leading-relaxed"
+      >
+        <font-awesome-icon icon="fa-solid fa-lightbulb" class="text-warning mt-0.5 shrink-0" aria-hidden="true" />
+        <span>
+          {{
+            t('analytics.package.insight_summary', {
+              deficit: packageStatusSummary.deficit,
+              warning: packageStatusSummary.warning,
+              total: packageStatusSummary.total
+            })
+          }}
+        </span>
+      </div>
+
       <div class="bg-background border border-secondary rounded-xl overflow-hidden shadow-sm animate-fade-in">
         <div class="overflow-x-auto">
           <table class="w-full text-left text-sm whitespace-nowrap">
             <thead class="bg-secondary/5 border-b border-secondary sticky top-0 z-10">
               <tr>
                 <th class="px-4 py-3 w-10"></th>
-                <th class="px-4 py-3 font-semibold text-text/80" :title="t('analytics.package.col_component_sku_tooltip')">{{ t('analytics.package.col_component_sku') }}</th>
-                <th class="px-4 py-3 font-semibold text-text/80" :title="t('analytics.package.col_component_name_tooltip')">{{ t('analytics.package.col_component_name') }}</th>
-                <th class="px-4 py-3 font-semibold text-text/80 text-right" :title="t('analytics.package.col_current_stock_tooltip')">{{ t('common.label.current_stock') }}</th>
-                <th class="px-4 py-3 font-semibold text-text/80 text-right" :title="t('analytics.package.col_total_needed_tooltip')">{{ t('analytics.package.col_total_needed') }}</th>
-                <th class="px-4 py-3 font-semibold text-text/80 text-right" :title="t('analytics.package.col_deficit_tooltip')">{{ t('common.label.deficit') }}</th>
-                <th class="px-4 py-3 font-semibold text-text/80 text-center" :title="t('analytics.package.col_status_tooltip')">{{ t('common.label.status') }}</th>
+                <th class="px-4 py-3 font-semibold text-text/80">{{ t('analytics.package.col_component_sku') }}</th>
+                <th class="px-4 py-3 font-semibold text-text/80">{{ t('analytics.package.col_component_name') }}</th>
+                <th class="px-4 py-3 font-semibold text-text/80 text-right">{{ t('common.label.current_stock') }}</th>
+                <th class="px-4 py-3 font-semibold text-text/80 text-right">
+                  <div class="inline-flex items-center justify-end gap-1.5">
+                    <span>{{ t('analytics.package.col_total_needed') }}</span>
+                    <ContextualHelpTip metric-id="package_total_needed" />
+                  </div>
+                </th>
+                <th class="px-4 py-3 font-semibold text-text/80 text-right">
+                  <div class="inline-flex items-center justify-end gap-1.5">
+                    <span>{{ t('common.label.deficit') }}</span>
+                    <ContextualHelpTip metric-id="package_deficit" />
+                  </div>
+                </th>
+                <th class="px-4 py-3 font-semibold text-text/80 text-center">
+                  <div class="inline-flex items-center justify-center gap-1.5">
+                    <span>{{ t('common.label.status') }}</span>
+                    <ContextualHelpTip metric-id="package_status" placement="left" />
+                  </div>
+                </th>
               </tr>
             </thead>
             <tbody class="divide-y divide-secondary/20">
@@ -362,11 +432,16 @@ const getStatusText = (status: string) => {
                       >
                         <thead class="bg-secondary/10 text-text/60 border-b border-secondary/20">
                           <tr>
-                            <th class="px-3 py-2 font-semibold" :title="t('analytics.package.col_package_sku_tooltip')">{{ t('master_data.package.sku') }}</th>
-                            <th class="px-3 py-2 font-semibold" :title="t('analytics.package.col_package_name_tooltip')">{{ t('common.label.package_name') }}</th>
-                            <th class="px-3 py-2 font-semibold text-right" :title="t('analytics.package.col_sold_tooltip')">{{ t('analytics.package.col_sold') }}</th>
-                            <th class="px-3 py-2 font-semibold text-right" :title="t('analytics.package.col_qty_per_package_tooltip')">{{ t('analytics.package.col_qty_per_package') }}</th>
-                            <th class="px-3 py-2 font-semibold text-right" :title="t('analytics.package.col_subtotal_needed_tooltip')">{{ t('analytics.package.col_subtotal_needed') }}</th>
+                            <th class="px-3 py-2 font-semibold">{{ t('master_data.package.sku') }}</th>
+                            <th class="px-3 py-2 font-semibold">{{ t('common.label.package_name') }}</th>
+                            <th class="px-3 py-2 font-semibold text-right">{{ t('analytics.package.col_sold') }}</th>
+                            <th class="px-3 py-2 font-semibold text-right">{{ t('analytics.package.col_qty_per_package') }}</th>
+                            <th class="px-3 py-2 font-semibold text-right">
+                              <div class="inline-flex items-center justify-end gap-1.5">
+                                <span>{{ t('analytics.package.col_subtotal_needed') }}</span>
+                                <ContextualHelpTip metric-id="package_subtotal_needed" placement="left" />
+                              </div>
+                            </th>
                           </tr>
                         </thead>
                         <tbody class="divide-y divide-secondary/10">

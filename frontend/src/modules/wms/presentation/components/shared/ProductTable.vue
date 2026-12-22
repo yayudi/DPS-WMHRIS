@@ -5,7 +5,8 @@ import BaseSkeleton from '@/core/presentation/components/ui/BaseSkeleton.vue'
 import BaseContextMenu, { type ContextMenuOption } from '@/core/presentation/components/ui/BaseContextMenu.vue'
 import { productApi } from '@/modules/master_data/infrastructure/product.api'
 import { formatNumber, formatCurrency } from '@/core/utils/formatters'
-import FloatingTooltip from '@/core/presentation/components/ui/FloatingTooltip.vue'
+import DetailPopover from '@/core/presentation/components/ui/DetailPopover.vue'
+import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
 import { resolveProductImageUrl } from '@/modules/master_data/presentation/composables/useImageUrl'
 import ProductThumbnail from '@/core/presentation/components/common/ProductThumbnail.vue'
 import { useMobile } from '@/core/presentation/composables/useMobile'
@@ -135,6 +136,13 @@ const { hasBlockingLayerAbove: isPackageTooltipBlocked } = useOverlayLayer(isPac
   kind: 'popover',
   onDismiss: () => {
     isPackageTooltipVisible.value = false
+  }
+})
+
+const { hasBlockingLayerAbove: isPriceTooltipBlocked } = useOverlayLayer(isPriceTooltipVisible, {
+  kind: 'popover',
+  onDismiss: () => {
+    isPriceTooltipVisible.value = false
   }
 })
 
@@ -280,6 +288,17 @@ async function showPriceTooltip(event: MouseEvent, product: WmsProductRow): Prom
   }
 }
 
+async function togglePriceTooltip(event: MouseEvent, product: WmsProductRow): Promise<void> {
+  if (activeProduct.value?.id === product.id && isPriceTooltipVisible.value) {
+    isPriceTooltipVisible.value = false
+    return
+  }
+  isLocationTooltipVisible.value = false
+  isPackageTooltipVisible.value = false
+  closeContextMenu()
+  await showPriceTooltip(event, product)
+}
+
 function formatCachedPriceUpdate(entry?: PriceUpdateEntry): string {
   if (!entry) return ''
   if (entry.status === 'empty') return t('common.empty.no_data')
@@ -413,6 +432,14 @@ function handleClickOutside(event: MouseEvent): void {
     !target.closest('.package-tooltip-teleported')
   ) {
     isPackageTooltipVisible.value = false
+  }
+  if (
+    isPriceTooltipVisible.value &&
+    !isPriceTooltipBlocked() &&
+    !target.closest('.price-info-trigger') &&
+    !target.closest('.price-tooltip-teleported')
+  ) {
+    isPriceTooltipVisible.value = false
   }
 }
 
@@ -668,14 +695,26 @@ onUnmounted(() => {
             <span class="md:hidden text-[10px] font-bold text-text/50 uppercase tracking-wide">{{
               t('common.label.price')
             }}</span>
-            <span
-              @click.stop="copyToClipboard(String(product.price ?? ''), t('common.label.price'))"
-              @mouseenter="showPriceTooltip($event, product)"
-              @mouseleave="hidePriceTooltip"
-              class="cursor-pointer hover:text-primary transition-colors"
-            >
-              {{ formatCurrency(product.price) }}
-            </span>
+            <div class="inline-flex items-center justify-end gap-1.5">
+              <span
+                @click.stop="copyToClipboard(String(product.price ?? ''), t('common.label.price'))"
+                @mouseenter="!isMobile && showPriceTooltip($event, product)"
+                @mouseleave="!isMobile && hidePriceTooltip()"
+                class="cursor-pointer hover:text-primary transition-colors"
+              >
+                {{ formatCurrency(product.price) }}
+              </span>
+              <button
+                v-if="isMobile"
+                type="button"
+                data-testid="wms-price-detail-trigger"
+                class="price-info-trigger inline-flex items-center justify-center rounded-full p-0.5 text-text/45 hover:text-primary focus:text-primary transition-colors"
+                :aria-label="t('wms.table.price_with_vat')"
+                @click.stop="togglePriceTooltip($event, product)"
+              >
+                <font-awesome-icon icon="fa-solid fa-info-circle" class="text-[11px]" aria-hidden="true" />
+              </button>
+            </div>
           </td>
 
           <!-- LOCATION -->
@@ -758,9 +797,9 @@ onUnmounted(() => {
               >
                 {{ getCurrentStock(product) || 0 }}
                 <!-- Virtual Stock Info -->
-                <div v-if="product.is_package" class="text-[10px] text-text/50 font-normal leading-tight">
-                  (Virtual: {{ getVirtualStock(product) }}
-                  <span class="text-[9px] cursor-help" :title="t('wms.table.virtual_stock_hint')">[V]</span>)
+                <div v-if="product.is_package" class="inline-flex items-center gap-1 text-[10px] text-text/50 font-normal leading-tight">
+                  <span>(Virtual: {{ getVirtualStock(product) }})</span>
+                  <ContextualHelpTip metric-id="wms_virtual_stock" placement="left" icon-class="text-[11px]" />
                 </div>
               </span>
               <!-- Price for Compact Mode -->
@@ -783,9 +822,9 @@ onUnmounted(() => {
             >
               {{ getCurrentStock(product) || 0 }}
               <!-- Virtual Stock Info -->
-              <span v-if="product.is_package" class="text-[10px] text-text/50 font-normal ml-1">
-                ({{ t('wms.table.virtual_stock_badge', { count: getVirtualStock(product) }) }}
-                <span class="text-[9px] cursor-help" :title="t('wms.table.virtual_stock_hint')">[V]</span>)
+              <span v-if="product.is_package" class="inline-flex items-center gap-1 text-[10px] text-text/50 font-normal ml-1">
+                <span>({{ t('wms.table.virtual_stock_badge', { count: getVirtualStock(product) }) }})</span>
+                <ContextualHelpTip metric-id="wms_virtual_stock" placement="left" icon-class="text-[11px]" />
               </span>
             </span>
           </td>
@@ -813,13 +852,14 @@ onUnmounted(() => {
     </table>
 
     <!-- SINGLETON FLOATING ELEMENTS -->
-    <!-- Location Tooltip -->
-    <FloatingTooltip
+    <!-- Location Popover (Desktop + Mobile) -->
+    <DetailPopover
       class="tooltip-teleported"
       :show="isLocationTooltipVisible"
       :reference-el="locationTargetRef"
       :title="t('wms.table.location_rack_detail')"
       interactive
+      @close="isLocationTooltipVisible = false"
     >
       <div v-if="locationsForTooltip.length > 0" class="space-y-3 min-w-[260px] max-w-[340px] py-1 text-xs">
         <div
@@ -898,16 +938,17 @@ onUnmounted(() => {
       <div v-else class="text-center py-2 text-text/50 italic text-xs">
         {{ t('wms.table.no_active_location') }}
       </div>
-    </FloatingTooltip>
+    </DetailPopover>
 
-    <!-- Package Components Tooltip -->
-    <FloatingTooltip
+    <!-- Package Components Popover (Desktop + Mobile) -->
+    <DetailPopover
       class="package-tooltip-teleported"
       :show="isPackageTooltipVisible"
       :reference-el="packageTargetRef"
       :title="t('wms.product_form.components_title')"
       :loading="isLoadingComponents"
       interactive
+      @close="isPackageTooltipVisible = false"
     >
       <div v-if="localComponents && localComponents.length > 0">
         <ul class="space-y-2">
@@ -931,14 +972,17 @@ onUnmounted(() => {
         </ul>
       </div>
       <div v-else class="text-center py-2 text-text/50 italic">{{ t('wms.table.no_components_data') }}</div>
-    </FloatingTooltip>
+    </DetailPopover>
 
-    <!-- Price Tooltip -->
-    <FloatingTooltip
+    <!-- Price Popover (Desktop Hover + Mobile Tap) -->
+    <DetailPopover
       v-if="activeProduct"
+      class="price-tooltip-teleported"
       :show="isPriceTooltipVisible"
       :reference-el="priceTargetRef"
       :title="t('wms.table.price_with_vat')"
+      :interactive="isMobile"
+      @close="hidePriceTooltip"
     >
       <div class="flex justify-between gap-4 min-w-[120px]">
         <span class="text-text/70">{{ t('wms.table.dpp_label') }}</span>
@@ -958,7 +1002,7 @@ onUnmounted(() => {
           <span class="font-bold">{{ formatCachedPriceUpdate(priceUpdatesCache[activeProduct.id]) }}</span>
         </span>
       </div>
-    </FloatingTooltip>
+    </DetailPopover>
 
     <!-- Row Context Menu / Mobile Action Sheet -->
     <BaseContextMenu

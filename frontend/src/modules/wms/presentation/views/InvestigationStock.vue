@@ -51,7 +51,10 @@
 
           <!-- Include Notes -->
           <div>
-            <label class="block text-sm font-medium text-text/80 mb-1">{{ t('wms.investigation.search_query') }}</label>
+            <label class="flex items-center gap-1.5 text-sm font-medium text-text/80 mb-1">
+              <span>{{ t('wms.investigation.search_query') }}</span>
+              <ContextualHelpTip metric-id="investigation_notes_regex" />
+            </label>
             <input
               type="text"
               v-model="filters.includeNotes"
@@ -566,6 +569,7 @@ import { useToast } from '@/core/presentation/composables/useToast'
 import BasePagination from '@/core/presentation/components/ui/BasePagination.vue'
 import TriStateSelect from '@/core/presentation/components/ui/TriStateSelect.vue'
 import SegmentedControl from '@/core/presentation/components/ui/SegmentedControl.vue'
+import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
 import { useMasterDataStore } from '@/modules/master_data/application/masterData.store'
 import { useInvestigationFilters } from '@/modules/wms/presentation/composables/useInvestigationFilters'
 import { useInvestigationLogic } from '@/modules/wms/presentation/composables/useInvestigationLogic'

@@ -10,6 +10,7 @@ import SearchInput from '@/core/presentation/components/ui/SearchInput.vue'
 import TriStateSelect from '@/core/presentation/components/ui/TriStateSelect.vue'
 import BaseSelect from '@/core/presentation/components/ui/BaseSelect.vue'
 import BasePagination from '@/core/presentation/components/ui/BasePagination.vue'
+import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
 import type {
   TranslationMatrixResponse,
   TranslationMatrixRow
@@ -315,6 +316,7 @@ watch(Slash, pressed => {
           <h1 class="text-2xl font-bold text-text">
             {{ t('localization.title') }}
           </h1>
+          <ContextualHelpTip metric-id="localization_dirty_sync" placement="bottom" />
         </div>
         <p class="text-sm text-text/60 mt-1">
           {{ t('localization.subtitle') }}
@@ -354,6 +356,15 @@ watch(Slash, pressed => {
           </span>
         </button>
       </div>
+    </div>
+
+    <!-- Inline Workflow Hint -->
+    <div
+      data-testid="localization-workflow-hint"
+      class="flex items-center gap-2 rounded-xl border border-secondary/20 bg-secondary/5 px-3.5 py-2 text-xs text-text/75"
+    >
+      <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
+      <span>{{ t('localization.workflow_hint') }}</span>
     </div>
 
     <!-- Statistics Cards -->

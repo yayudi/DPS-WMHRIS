@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import { defineComponent } from 'vue'
 import { getBaselineDictionary } from '@/core/domain/defaultDictionaries'
 import { useLocaleStore } from '@/core/presentation/stores/localeStore'
 import { useAuthStore } from '@/modules/auth/application/auth.store'
@@ -91,13 +93,26 @@ describe('GuideView Localization & Content Parity', () => {
 
     expect(wrapper.text()).toContain('PWA Installation')
     expect(wrapper.text()).toContain('Attendance Guide')
-    expect(wrapper.text()).not.toContain('WMS Operations')
+    // Authenticated-only WMS topics remain visible without extra permissions
+    expect(wrapper.text()).toContain('WMS Operations')
+    expect(wrapper.text()).toContain('WMS Product & Stock Dashboard')
+    expect(wrapper.text()).toContain('Replenishment Queue')
+    expect(wrapper.text()).toContain('Stock Requests')
     expect(wrapper.text()).not.toContain('Stock Movement')
+    expect(wrapper.text()).not.toContain('Stock Investigation')
+    expect(wrapper.text()).not.toContain('Spreadsheet Transaction')
     expect(wrapper.text()).not.toContain('Products & Media')
     expect(wrapper.text()).not.toContain('Shift Management')
+    expect(wrapper.text()).not.toContain('Settings & Localization')
 
     hasPermissionSpy.mockImplementation(perm =>
-      ['stock_batch.move', 'stock_adjustment.manage', 'product.manage', 'user.manage'].includes(perm)
+      [
+        'stock_batch.move',
+        'stock_adjustment.manage',
+        'product.manage',
+        'user.manage',
+        'system.localization.manage'
+      ].includes(perm)
     )
 
     const privilegedWrapper = mount(GuideView, {
@@ -116,5 +131,59 @@ describe('GuideView Localization & Content Parity', () => {
     expect(privilegedWrapper.text()).toContain('Stock Movement')
     expect(privilegedWrapper.text()).toContain('Sticker & Barcode Printing')
     expect(privilegedWrapper.text()).toContain('Shift Management')
+    expect(privilegedWrapper.text()).toContain('Settings & Localization')
+    expect(privilegedWrapper.text()).toContain('Localization Management')
+  })
+
+  it('deep-links registry-backed analytics topics via ?topic= and enforces report.view permission', async () => {
+    setTestLocale('en-US')
+    const authStore = useAuthStore()
+    const hasPermissionSpy = vi.spyOn(authStore, 'hasPermission').mockImplementation(perm => perm === 'report.view')
+
+    const Dummy = defineComponent({ template: '<div />' })
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/guide', name: 'Guide', component: GuideView },
+        { path: '/analytics/stock-movement', name: 'StockMovement', component: Dummy }
+      ]
+    })
+    await router.push('/guide?topic=analytics_stock_movement')
+    await router.isReady()
+
+    const wrapper = mount(GuideView, {
+      global: {
+        plugins: [router],
+        stubs: { 'font-awesome-icon': true }
+      }
+    })
+
+    await flushPromises()
+    await vi.dynamicImportSettled()
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Analytics & Reports')
+    expect(wrapper.text()).toContain('Days of Inventory')
+    expect(wrapper.text()).toContain('Open page')
+
+    setTestLocale('id-ID')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Analitik & Laporan')
+    expect(wrapper.text()).toContain('Estimasi Sisa Hari')
+
+    // Unauthorized user falls back safely to default PWA topic
+    hasPermissionSpy.mockReturnValue(false)
+    const deniedWrapper = mount(GuideView, {
+      global: {
+        plugins: [router],
+        stubs: { 'font-awesome-icon': true }
+      }
+    })
+    await flushPromises()
+    await vi.dynamicImportSettled()
+    await flushPromises()
+
+    expect(deniedWrapper.text()).not.toContain('Analitik & Laporan')
+    expect(deniedWrapper.text()).toContain('Cara Instalasi Aplikasi (PWA)')
   })
 })

@@ -4,6 +4,7 @@ import { useI18n } from '@/core/infrastructure/localization'
 import { useDownload } from '@/core/presentation/composables/useDownload'
 import { useDownloadStore } from '@/core/presentation/stores/downloadStore'
 import BaseSkeleton from '@/core/presentation/components/ui/BaseSkeleton.vue'
+import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
 import { useMobile } from '@/core/presentation/composables/useMobile'
 import { formatFileName, formatJobType, isZipArchiveFile } from '@/core/utils/formatters'
 
@@ -76,11 +77,22 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="max-w-7xl mx-auto">
-    <!-- Header -->
+  <div class="max-w-7xl mx-auto space-y-4">
+    <!-- Inline Queue Hint -->
+    <div
+      data-testid="reports-queue-hint"
+      class="flex items-center justify-between gap-3 rounded-xl border border-secondary/20 bg-background px-4 py-2.5 text-xs text-text/75 shadow-sm"
+    >
+      <div class="flex items-center gap-2 min-w-0">
+        <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
+        <span>{{ t('analytics.reports.queue_hint') }}</span>
+      </div>
+      <ContextualHelpTip metric-id="export_async_jobs" placement="bottom" />
+    </div>
+
     <!-- Job List -->
     <div
-      class="bg-background rounded-xl shadow-lg border border-secondary/20 overflow-x-auto overflow-y-auto relative custom-scrollbar h-[calc(100vh-100px)]"
+      class="bg-background rounded-xl shadow-lg border border-secondary/20 overflow-x-auto overflow-y-auto relative custom-scrollbar h-[calc(100vh-164px)]"
     >
       <table class="w-full text-left border-collapse" :class="isMobile ? 'block' : 'min-w-[800px]'">
         <thead

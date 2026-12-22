@@ -6,6 +6,7 @@ import { useAuthStore } from '@/modules/auth/application/auth.store'
 import { formatJamMenit } from '@/core/utils/time'
 import { formatCurrency } from '@/core/utils/formatters'
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
+import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
 import { useI18n } from '@/core/infrastructure/localization'
 
 const props = defineProps({
@@ -99,7 +100,8 @@ const kpiStats = computed(() => {
       sub: `${totalHadirDays} / ${maxManDays} ${t('analytics.attendance.man_days')}`,
       color: 'text-success',
       bg: 'bg-success/10',
-      icon: 'fa-solid fa-users-viewfinder'
+      icon: 'fa-solid fa-users-viewfinder',
+      metricId: 'attendance_rate'
     },
     {
       label: t('analytics.attendance.lateness_label'),
@@ -107,7 +109,8 @@ const kpiStats = computed(() => {
       sub: tp('analytics.attendance.users_late', totalTelatUsers),
       color: 'text-warning',
       bg: 'bg-warning/10',
-      icon: 'fa-solid fa-user-clock'
+      icon: 'fa-solid fa-user-clock',
+      metricId: 'attendance_lateness_penalty'
     },
     {
       label: t('analytics.attendance.total_absent_label'),
@@ -372,7 +375,10 @@ const userOvertimeChartOptions = computed(() => ({
           class="bg-background border border-secondary/20 rounded-xl p-4 shadow-sm hover:border-primary/20 transition-colors group"
         >
           <div class="flex justify-between items-start mb-2">
-            <span class="text-xs font-bold text-text/50 uppercase">{{ kpi.label }}</span>
+            <span class="inline-flex items-center gap-1.5 text-xs font-bold text-text/50 uppercase">
+              <span>{{ kpi.label }}</span>
+              <ContextualHelpTip v-if="kpi.metricId" :metric-id="kpi.metricId" placement="bottom" />
+            </span>
             <div :class="`w-8 h-8 rounded-full ${kpi.bg} flex items-center justify-center ${kpi.color}`">
               <font-awesome-icon :icon="kpi.icon" />
             </div>
@@ -485,7 +491,12 @@ const userOvertimeChartOptions = computed(() => ({
                 <th class="px-6 py-3 text-center">{{ t('hris.attendance.early') }}</th>
                 <th class="px-6 py-3 text-center">{{ t('hris.attendance.overtime') }}</th>
                 <th class="px-6 py-3 text-center">{{ t('hris.attendance.absent') }}</th>
-                <th class="px-6 py-3 text-right">{{ t('hris.attendance.penalty') }}</th>
+                <th class="px-6 py-3 text-right">
+                  <span class="inline-flex items-center justify-end gap-1">
+                    <span>{{ t('hris.attendance.penalty') }}</span>
+                    <ContextualHelpTip metric-id="attendance_lateness_penalty" placement="bottom" />
+                  </span>
+                </th>
               </tr>
             </thead>
             <tbody class="block md:table-row-group">

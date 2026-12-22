@@ -159,6 +159,10 @@ const closeModal = () => {
     </template>
 
     <!-- Cropper Container -->
+    <p data-testid="image-cropper-hint" class="mb-2 flex items-center gap-1.5 text-[11px] text-text/65">
+      <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
+      <span>{{ t('core.media.cropper_inline_hint') }}</span>
+    </p>
     <div
       class="w-full bg-black/10 overflow-hidden relative h-[50vh] min-h-[400px] rounded-xl border border-secondary/20 flex items-center justify-center"
     >
@@ -200,6 +204,7 @@ const closeModal = () => {
           <button
             @click="rotateLeft"
             class="px-4 py-2 rounded-lg bg-secondary text-text font-medium hover:brightness-95 transition-all flex items-center gap-2"
+            :aria-label="t('core.media.cropper_rotate_left')"
             :title="t('core.media.cropper_rotate_left')"
           >
             <font-awesome-icon icon="fa-solid fa-rotate-left" />
@@ -207,6 +212,7 @@ const closeModal = () => {
           <button
             @click="rotateRight"
             class="px-4 py-2 rounded-lg bg-secondary text-text font-medium hover:brightness-95 transition-all flex items-center gap-2"
+            :aria-label="t('core.media.cropper_rotate_right')"
             :title="t('core.media.cropper_rotate_right')"
           >
             <font-awesome-icon icon="fa-solid fa-rotate-right" />
@@ -214,6 +220,7 @@ const closeModal = () => {
           <button
             @click="flipHorizontal"
             class="px-4 py-2 rounded-lg bg-secondary text-text font-medium hover:brightness-95 transition-all flex items-center gap-2"
+            :aria-label="t('core.media.cropper_flip_horizontal')"
             :title="t('core.media.cropper_flip_horizontal')"
           >
             <font-awesome-icon icon="fa-solid fa-arrows-left-right" />
@@ -221,6 +228,7 @@ const closeModal = () => {
           <button
             @click="flipVertical"
             class="px-4 py-2 rounded-lg bg-secondary text-text font-medium hover:brightness-95 transition-all flex items-center gap-2"
+            :aria-label="t('core.media.cropper_flip_vertical')"
             :title="t('core.media.cropper_flip_vertical')"
           >
             <font-awesome-icon icon="fa-solid fa-arrows-up-down" />
@@ -231,6 +239,7 @@ const closeModal = () => {
               ref="dropdownBtnRef"
               @click="toggleRatioDropdown"
               class="px-4 py-2 rounded-lg bg-secondary text-text font-medium hover:brightness-95 transition-all flex items-center gap-2"
+              :aria-label="t('core.media.cropper_aspect_ratio')"
               :title="t('core.media.cropper_aspect_ratio')"
             >
               <font-awesome-icon icon="fa-solid fa-expand" /> {{ t('core.media.cropper_aspect_ratio') }}
@@ -275,9 +284,10 @@ const closeModal = () => {
           <button
             @click="reset"
             class="px-4 py-2 rounded-lg bg-secondary text-text font-medium hover:brightness-95 transition-all flex items-center gap-2"
+            :aria-label="t('common.btn.reset')"
             :title="t('common.btn.reset')"
           >
-            <font-awesome-icon icon="fa-solid fa-arrow-rotate-left" /> {{ t('common.btn.reset') }}
+            <font-awesome-icon icon="fa-solid fa-rotate-left" /> {{ t('common.btn.reset') }}
           </button>
         </div>
 

@@ -185,34 +185,10 @@
   },
   {
     "module": "analytics",
-    "key": "capacity.col_building_floor_tooltip",
-    "translations": {
-      "en-US": "Building and floor where the location is situated",
-      "id-ID": "Gedung dan lantai tempat lokasi berada"
-    }
-  },
-  {
-    "module": "analytics",
     "key": "capacity.col_cbm",
     "translations": {
-      "en-US": "Cubication (mÂ³)",
-      "id-ID": "Kubikasi (mÂ³)"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "capacity.col_cbm_tooltip",
-    "translations": {
-      "en-US": "Estimated total volume of goods in this location in cubic meters (mÂ³)",
-      "id-ID": "Estimasi total volume/kubikasi barang di lokasi ini dalam meter kubik (mÂ³)"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "capacity.col_code_tooltip",
-    "translations": {
-      "en-US": "Unique storage location code",
-      "id-ID": "Kode unik lokasi penyimpanan"
+      "en-US": "Cubication (m³)",
+      "id-ID": "Kubikasi (m³)"
     }
   },
   {
@@ -225,26 +201,10 @@
   },
   {
     "module": "analytics",
-    "key": "capacity.col_purpose_tooltip",
-    "translations": {
-      "en-US": "Purpose or operational function of the location",
-      "id-ID": "Tujuan penggunaan atau fungsi lokasi"
-    }
-  },
-  {
-    "module": "analytics",
     "key": "capacity.col_quantity",
     "translations": {
       "en-US": "Quantity",
       "id-ID": "Kuantitas"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "capacity.col_quantity_tooltip",
-    "translations": {
-      "en-US": "Total physical items (quantity) in this location",
-      "id-ID": "Total keseluruhan barang (kuantitas) di lokasi ini"
     }
   },
   {
@@ -257,26 +217,10 @@
   },
   {
     "module": "analytics",
-    "key": "capacity.col_sku_count_tooltip",
-    "translations": {
-      "en-US": "Number of distinct products/SKUs present in this location",
-      "id-ID": "Jumlah jenis produk/SKU berbeda yang ada di lokasi ini"
-    }
-  },
-  {
-    "module": "analytics",
     "key": "capacity.col_weight",
     "translations": {
       "en-US": "Weight (kg)",
       "id-ID": "Berat (kg)"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "capacity.col_weight_tooltip",
-    "translations": {
-      "en-US": "Estimated total weight of goods in this location in kilograms (kg)",
-      "id-ID": "Estimasi total berat barang di lokasi ini dalam kilogram (kg)"
     }
   },
   {
@@ -317,6 +261,38 @@
     "translations": {
       "en-US": "Summary (Main Table)",
       "id-ID": "Summary (Tabel Utama)"
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "capacity.heatmap_high",
+    "translations": {
+      "en-US": "≥ 80% (High)",
+      "id-ID": "≥ 80% (Tinggi)"
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "capacity.heatmap_legend_label",
+    "translations": {
+      "en-US": "Load vs max:",
+      "id-ID": "Beban vs maks:"
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "capacity.heatmap_low",
+    "translations": {
+      "en-US": "< 50% (Light)",
+      "id-ID": "< 50% (Ringan)"
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "capacity.heatmap_medium",
+    "translations": {
+      "en-US": "50–79% (Medium)",
+      "id-ID": "50–79% (Sedang)"
     }
   },
   {
@@ -417,6 +393,14 @@
   },
   {
     "module": "analytics",
+    "key": "capacity.tour_prompt",
+    "translations": {
+      "en-US": "New here? Take a 3-step capacity tour",
+      "id-ID": "Baru pertama kali? Ikuti tur kapasitas 3 langkah"
+    }
+  },
+  {
+    "module": "analytics",
     "key": "dashboard.conn_error",
     "translations": {
       "en-US": "Failed to connect to the server.",
@@ -433,34 +417,10 @@
   },
   {
     "module": "analytics",
-    "key": "distribution.col_building_floor_tooltip",
-    "translations": {
-      "en-US": "Building and floor where the location is situated",
-      "id-ID": "Gedung dan lantai tempat lokasi berada"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "distribution.col_code_tooltip",
-    "translations": {
-      "en-US": "Unique storage location code",
-      "id-ID": "Kode unik lokasi penyimpanan"
-    }
-  },
-  {
-    "module": "analytics",
     "key": "distribution.col_location_count",
     "translations": {
       "en-US": "Location Count",
       "id-ID": "Jml Lokasi"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "distribution.col_location_count_tooltip",
-    "translations": {
-      "en-US": "Number of different locations storing this product",
-      "id-ID": "Jumlah lokasi berbeda yang menyimpan produk ini"
     }
   },
   {
@@ -473,50 +433,10 @@
   },
   {
     "module": "analytics",
-    "key": "distribution.col_locations_list_tooltip",
-    "translations": {
-      "en-US": "List of location codes where this product is stored",
-      "id-ID": "Daftar kode lokasi tempat produk ini disimpan"
-    }
-  },
-  {
-    "module": "analytics",
     "key": "distribution.col_product_count",
     "translations": {
       "en-US": "Product Count",
       "id-ID": "Jml Produk"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "distribution.col_product_count_tooltip",
-    "translations": {
-      "en-US": "Number of distinct products/SKUs mixed and stored in this location",
-      "id-ID": "Jumlah jenis produk/SKU berbeda yang disimpan bercampur di lokasi ini"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "distribution.col_product_tooltip",
-    "translations": {
-      "en-US": "Product name and SKU code",
-      "id-ID": "Nama produk dan kode SKU"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "distribution.col_purpose_tooltip",
-    "translations": {
-      "en-US": "Purpose or operational function of the location (e.g. Bulky, Retail, etc.)",
-      "id-ID": "Tujuan penggunaan atau fungsi lokasi (misal: Bulky, Retail, dll)"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "distribution.col_quantity_tooltip",
-    "translations": {
-      "en-US": "Total physical items (quantity) stored in this location",
-      "id-ID": "Total keseluruhan barang (kuantitas) yang ada di lokasi ini"
     }
   },
   {
@@ -613,6 +533,14 @@
     "translations": {
       "en-US": "Stock Distribution & Placement",
       "id-ID": "Sebaran Stok & Penempatan"
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "export.async_hint",
+    "translations": {
+      "en-US": "Exports run asynchronously in the background—changing Purpose clears Building selections, and completed files appear in Export History and Reports Center.",
+      "id-ID": "Ekspor diproses di latar belakang—mengubah Tujuan akan mereset pilihan Gedung, dan file yang selesai tersedia di Riwayat Ekspor maupun Pusat Laporan."
     }
   },
   {
@@ -937,22 +865,6 @@
   },
   {
     "module": "analytics",
-    "key": "inventory.col_hpp_tooltip",
-    "translations": {
-      "en-US": "Cost of Goods Sold (COGS) or average cost per unit",
-      "id-ID": "Harga Pokok Penjualan (HPP) atau modal rata-rata per satuan produk"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "inventory.col_name_tooltip",
-    "translations": {
-      "en-US": "Full product name",
-      "id-ID": "Nama lengkap produk"
-    }
-  },
-  {
-    "module": "analytics",
     "key": "inventory.col_physical_stock",
     "translations": {
       "en-US": "Physical Stock",
@@ -977,30 +889,6 @@
   },
   {
     "module": "analytics",
-    "key": "inventory.col_share_tooltip",
-    "translations": {
-      "en-US": "Percentage contribution of this product value to total inventory value",
-      "id-ID": "Persentase kontribusi nilai produk ini terhadap total keseluruhan nilai inventaris"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "inventory.col_sku_tooltip",
-    "translations": {
-      "en-US": "Unique product code (Stock Keeping Unit)",
-      "id-ID": "Kode unik produk (Stock Keeping Unit)"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "inventory.col_stock_tooltip",
-    "translations": {
-      "en-US": "Total product stock across all locations",
-      "id-ID": "Jumlah total stok produk ini di semua lokasi"
-    }
-  },
-  {
-    "module": "analytics",
     "key": "inventory.col_total_stock",
     "translations": {
       "en-US": "Total Stock",
@@ -1009,18 +897,34 @@
   },
   {
     "module": "analytics",
-    "key": "inventory.col_value_tooltip",
-    "translations": {
-      "en-US": "Total asset value (COGS multiplied by Total Stock)",
-      "id-ID": "Total nilai aset (HPP dikalikan dengan Total Stok)"
-    }
-  },
-  {
-    "module": "analytics",
     "key": "inventory.display_rank",
     "translations": {
       "en-US": "Display Rank:",
       "id-ID": "Tampilkan Peringkat:"
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "inventory.insight_top5_share",
+    "translations": {
+      "en-US": "Top {count} SKUs hold {pct}% of total asset value ({value}).",
+      "id-ID": "{count} SKU teratas menyimpan {pct}% dari total nilai aset ({value})."
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "inventory.insight_top5_zero",
+    "translations": {
+      "en-US": "No positive inventory valuation in the current filter.",
+      "id-ID": "Belum ada nilai aset inventaris positif pada filter aktif."
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "inventory.insight_top_assets_count",
+    "translations": {
+      "en-US": "Showing top {shown} SKUs ranked by gross value (out of {total} displayed SKUs).",
+      "id-ID": "Menampilkan {shown} SKU teratas berdasarkan nilai kotor (dari {total} SKU tampil)."
     }
   },
   {
@@ -1321,14 +1225,6 @@
   },
   {
     "module": "analytics",
-    "key": "movement.col_avg_out_tooltip",
-    "translations": {
-      "en-US": "Average daily outbound (total out Ã· number of days in range)",
-      "id-ID": "Rata-rata barang keluar per hari (total out Ã· jumlah hari dalam rentang)"
-    }
-  },
-  {
-    "module": "analytics",
     "key": "movement.col_current_stock",
     "translations": {
       "en-US": "Remaining Stock",
@@ -1345,30 +1241,6 @@
   },
   {
     "module": "analytics",
-    "key": "movement.col_days_tooltip",
-    "translations": {
-      "en-US": "Estimated days stock will last based on average outflow (Remaining Stock Ã· Avg. Out)",
-      "id-ID": "Estimasi berapa hari stok akan bertahan berdasarkan rata-rata pengeluaran (Sisa Stok Ã· Avg. Out)"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "movement.col_inbound_tooltip",
-    "translations": {
-      "en-US": "Total items moved in (purchases, returns, inbound transfer, etc.) within selected range",
-      "id-ID": "Total barang masuk (pembelian, retur, transfer masuk, dll) dalam rentang waktu yang dipilih"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "movement.col_name_tooltip",
-    "translations": {
-      "en-US": "Full product name",
-      "id-ID": "Nama lengkap produk"
-    }
-  },
-  {
-    "module": "analytics",
     "key": "movement.col_out",
     "translations": {
       "en-US": "Out",
@@ -1377,42 +1249,10 @@
   },
   {
     "module": "analytics",
-    "key": "movement.col_out_tooltip",
-    "translations": {
-      "en-US": "Total items moved out (sales, outbound transfer, etc.) within selected range",
-      "id-ID": "Total barang keluar (penjualan, transfer keluar, dll) dalam rentang waktu yang dipilih"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "movement.col_sku_tooltip",
-    "translations": {
-      "en-US": "Unique product code (Stock Keeping Unit)",
-      "id-ID": "Kode unik produk (Stock Keeping Unit)"
-    }
-  },
-  {
-    "module": "analytics",
     "key": "movement.col_stat",
     "translations": {
       "en-US": "Stat",
       "id-ID": "Stat"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "movement.col_status_tooltip",
-    "translations": {
-      "en-US": "Stock health status: Safe (green), Warning (yellow), Critical (red), Dead (gray)",
-      "id-ID": "Status kesehatan stok: Aman (hijau), Waspada (kuning), Kritis (merah), Mati (abu-abu)"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "movement.col_stock_tooltip",
-    "translations": {
-      "en-US": "Current stock quantity (total across all locations)",
-      "id-ID": "Jumlah stok saat ini (total di semua lokasi)"
     }
   },
   {
@@ -1481,6 +1321,78 @@
   },
   {
     "module": "analytics",
+    "key": "movement.insight_flow_balanced",
+    "translations": {
+      "en-US": "Balanced flow: Total Inbound equals Total Outbound in this period.",
+      "id-ID": "Arus seimbang: Total Inbound sama dengan Total Keluar pada periode ini."
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "movement.insight_flow_deficit",
+    "translations": {
+      "en-US": "Net deficit: Outbound exceeds Inbound by {net} pcs in this period.",
+      "id-ID": "Defisit bersih: Keluar lebih tinggi {net} pcs dari Inbound pada periode ini."
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "movement.insight_flow_surplus",
+    "translations": {
+      "en-US": "Net surplus: Inbound exceeds Outbound by +{net} pcs in this period.",
+      "id-ID": "Surplus bersih: Inbound lebih tinggi +{net} pcs dari Keluar pada periode ini."
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "movement.insight_overstock",
+    "translations": {
+      "en-US": "{overstock} SKUs are flagged Overstock (no outbound movement & stock ≥ 100 pcs).",
+      "id-ID": "{overstock} SKU berstatus Overstock (tanpa barang keluar & stok ≥ 100 pcs)."
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "movement.insight_scatter_guide",
+    "translations": {
+      "en-US": "Top-left = fast-moving & low stock (urgent restock) · Bottom-right = high stock & slow movement (review overstock).",
+      "id-ID": "Kiri atas = laku cepat & stok tipis (restock segera) · Kanan bawah = stok menumpuk & lambat (evaluasi overstock)."
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "movement.insight_status",
+    "translations": {
+      "en-US": "{critical} critical · {warning} warning · {negative} negative · {overstock} overstock (of {total} SKUs).",
+      "id-ID": "{critical} kritis · {warning} waspada · {negative} minus · {overstock} overstock (dari {total} SKU)."
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "movement.insight_top_sales",
+    "translations": {
+      "en-US": "Top {count} SKUs account for {pct}% of total outbound ({totalOut} pcs).",
+      "id-ID": "{count} SKU teratas menyumbang {pct}% dari total keluar ({totalOut} pcs)."
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "movement.insight_top_sales_zero",
+    "translations": {
+      "en-US": "No outbound movement recorded in this date range.",
+      "id-ID": "Belum ada pergerakan barang keluar pada rentang tanggal ini."
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "movement.insight_urgent_restock",
+    "translations": {
+      "en-US": "{critical} Critical (0–7 days) and {warning} Warning (> 7–14 days) SKUs require restock review.",
+      "id-ID": "{critical} SKU Kritis (0–7 hari) dan {warning} SKU Waspada (> 7–14 hari) perlu ditinjau untuk restock."
+    }
+  },
+  {
+    "module": "analytics",
     "key": "movement.loading",
     "translations": {
       "en-US": "Loading stock movement data...",
@@ -1529,6 +1441,14 @@
   },
   {
     "module": "analytics",
+    "key": "movement.reset_filters",
+    "translations": {
+      "en-US": "Reset filters",
+      "id-ID": "Reset filter"
+    }
+  },
+  {
+    "module": "analytics",
     "key": "movement.restock_suggestion",
     "translations": {
       "en-US": "Restock Suggestion",
@@ -1547,8 +1467,8 @@
     "module": "analytics",
     "key": "movement.sell_through_sub",
     "translations": {
-      "en-US": "Out Ã· (Out + Remaining Stock)",
-      "id-ID": "Out Ã· (Out + Sisa Stok)"
+      "en-US": "Out ÷ (Out + Remaining Stock)",
+      "id-ID": "Out ÷ (Out + Sisa Stok)"
     }
   },
   {
@@ -1763,8 +1683,8 @@
     "module": "analytics",
     "key": "overview.health_critical",
     "translations": {
-      "en-US": "Critical (â‰¤7d)",
-      "id-ID": "Kritis (â‰¤7h)"
+      "en-US": "Critical (≤7d)",
+      "id-ID": "Kritis (≤7h)"
     }
   },
   {
@@ -1813,6 +1733,14 @@
     "translations": {
       "en-US": "Warning (8-14d)",
       "id-ID": "Waspada (8-14h)"
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "overview.insight_health",
+    "translations": {
+      "en-US": "{urgent} SKUs need attention ({critical} critical · {negative} negative).",
+      "id-ID": "{urgent} SKU perlu perhatian ({critical} kritis · {negative} minus)."
     }
   },
   {
@@ -1955,8 +1883,8 @@
     "module": "analytics",
     "key": "overview.watchlist_critical_title",
     "translations": {
-      "en-US": "Top 5 Critical SKUs (DOI â‰¤ 7 Days)",
-      "id-ID": "Top 5 Stok Kritis (DOI â‰¤ 7 Hari)"
+      "en-US": "Top 5 Critical SKUs (DOI ≤ 7 Days)",
+      "id-ID": "Top 5 Stok Kritis (DOI ≤ 7 Hari)"
     }
   },
   {
@@ -2017,58 +1945,10 @@
   },
   {
     "module": "analytics",
-    "key": "package.col_component_name_tooltip",
-    "translations": {
-      "en-US": "Component product name",
-      "id-ID": "Nama produk komponen"
-    }
-  },
-  {
-    "module": "analytics",
     "key": "package.col_component_sku",
     "translations": {
       "en-US": "Component SKU",
       "id-ID": "SKU Komponen"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "package.col_component_sku_tooltip",
-    "translations": {
-      "en-US": "Unique package component code",
-      "id-ID": "Kode unik komponen penyusun paket"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "package.col_current_stock_tooltip",
-    "translations": {
-      "en-US": "Currently available component stock across all locations",
-      "id-ID": "Jumlah stok komponen yang tersedia di seluruh lokasi saat ini"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "package.col_deficit_tooltip",
-    "translations": {
-      "en-US": "Component stock deficit (if Total Needed exceeds Current Stock)",
-      "id-ID": "Kekurangan stok komponen (jika Total Kebutuhan melebihi Stok Saat Ini)"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "package.col_package_name_tooltip",
-    "translations": {
-      "en-US": "Master package product name",
-      "id-ID": "Nama produk paket induk"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "package.col_package_sku_tooltip",
-    "translations": {
-      "en-US": "Unique master package code requiring this component",
-      "id-ID": "Kode unik produk paket induk yang membutuhkan komponen ini"
     }
   },
   {
@@ -2081,34 +1961,10 @@
   },
   {
     "module": "analytics",
-    "key": "package.col_qty_per_package_tooltip",
-    "translations": {
-      "en-US": "Component quantity required to assemble 1 master package",
-      "id-ID": "Jumlah komponen yang dibutuhkan untuk merakit 1 paket induk"
-    }
-  },
-  {
-    "module": "analytics",
     "key": "package.col_sold",
     "translations": {
       "en-US": "Sold",
       "id-ID": "Terjual"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "package.col_sold_tooltip",
-    "translations": {
-      "en-US": "Quantity of master packages sold/moved out",
-      "id-ID": "Jumlah paket induk yang terjual/bergerak keluar"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "package.col_status_tooltip",
-    "translations": {
-      "en-US": "Component stock availability status (Safe/Deficit)",
-      "id-ID": "Status ketersediaan stok komponen (Aman/Defisit)"
     }
   },
   {
@@ -2121,26 +1977,10 @@
   },
   {
     "module": "analytics",
-    "key": "package.col_subtotal_needed_tooltip",
-    "translations": {
-      "en-US": "Total components required for this package (Sold Ã— Qty per Package)",
-      "id-ID": "Total komponen yang dibutuhkan untuk paket ini (Terjual Ã— Qty per Paket)"
-    }
-  },
-  {
-    "module": "analytics",
     "key": "package.col_total_needed",
     "translations": {
       "en-US": "Total Requirement",
       "id-ID": "Total Kebutuhan"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "package.col_total_needed_tooltip",
-    "translations": {
-      "en-US": "Total component quantity needed based on package movement history",
-      "id-ID": "Total jumlah komponen yang dibutuhkan berdasarkan riwayat pergerakan paket"
     }
   },
   {
@@ -2165,6 +2005,14 @@
     "translations": {
       "en-US": "Sales Details of Packages Using This Component:",
       "id-ID": "Detail Penjualan Paket yang Menggunakan Komponen Ini:"
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "package.insight_summary",
+    "translations": {
+      "en-US": "{deficit} deficit and {warning} warning components out of {total} displayed.",
+      "id-ID": "{deficit} komponen defisit dan {warning} waspada dari {total} komponen tampil."
     }
   },
   {
@@ -2329,6 +2177,14 @@
   },
   {
     "module": "analytics",
+    "key": "reports.queue_hint",
+    "translations": {
+      "en-US": "All background exports from Analytics, Master Data, and WMS queue here. Large outputs package as .zip archives and stay downloadable once Completed.",
+      "id-ID": "Semua ekspor latar belakang dari Analitik, Master Data, dan WMS terkumpul di sini. Hasil berukuran besar dikemas sebagai arsip .zip dan siap diunduh saat Selesai."
+    }
+  },
+  {
+    "module": "analytics",
     "key": "reports.select_month",
     "translations": {
       "en-US": "Select Month",
@@ -2409,14 +2265,6 @@
   },
   {
     "module": "analytics",
-    "key": "shop.col_channel_tooltip",
-    "translations": {
-      "en-US": "Sales platform/channel (Online/Offline/Marketplace)",
-      "id-ID": "Platform/saluran penjualan (Online/Offline/Marketplace)"
-    }
-  },
-  {
-    "module": "analytics",
     "key": "shop.col_income",
     "translations": {
       "en-US": "Income",
@@ -2433,26 +2281,10 @@
   },
   {
     "module": "analytics",
-    "key": "shop.col_orders_tooltip",
-    "translations": {
-      "en-US": "Number of transactions or orders placed",
-      "id-ID": "Jumlah transaksi atau pesanan yang terjadi"
-    }
-  },
-  {
-    "module": "analytics",
     "key": "shop.col_pct_orders",
     "translations": {
       "en-US": "% Orders",
       "id-ID": "% Transaksi"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "shop.col_pct_orders_tooltip",
-    "translations": {
-      "en-US": "Percentage contribution of this shop's transactions to total overall transactions",
-      "id-ID": "Persentase kontribusi transaksi toko ini terhadap total transaksi keseluruhan"
     }
   },
   {
@@ -2465,74 +2297,10 @@
   },
   {
     "module": "analytics",
-    "key": "shop.col_pct_revenue_tooltip",
-    "translations": {
-      "en-US": "Percentage contribution of this shop's revenue to total overall revenue",
-      "id-ID": "Persentase kontribusi omset toko ini terhadap total pendapatan keseluruhan"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "shop.col_product_channel_tooltip",
-    "translations": {
-      "en-US": "Sales platform",
-      "id-ID": "Platform penjualan"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "shop.col_product_qty_tooltip",
-    "translations": {
-      "en-US": "Quantity of product sold",
-      "id-ID": "Jumlah produk yang terjual"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "shop.col_product_revenue_tooltip",
-    "translations": {
-      "en-US": "Total revenue from sales of this product",
-      "id-ID": "Total pendapatan dari penjualan produk ini"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "shop.col_product_shop_tooltip",
-    "translations": {
-      "en-US": "Shop where the product was sold",
-      "id-ID": "Toko tempat produk terjual"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "shop.col_product_sku_tooltip",
-    "translations": {
-      "en-US": "Unique product code",
-      "id-ID": "Kode unik produk"
-    }
-  },
-  {
-    "module": "analytics",
     "key": "shop.col_qty_sold",
     "translations": {
       "en-US": "Qty Sold",
       "id-ID": "Qty Terjual"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "shop.col_qty_sold_tooltip",
-    "translations": {
-      "en-US": "Total item quantity sold from this shop",
-      "id-ID": "Total kuantitas barang yang terjual dari toko ini"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "shop.col_rank_tooltip",
-    "translations": {
-      "en-US": "Sales ranking",
-      "id-ID": "Peringkat penjualan"
     }
   },
   {
@@ -2545,26 +2313,10 @@
   },
   {
     "module": "analytics",
-    "key": "shop.col_revenue_tooltip",
-    "translations": {
-      "en-US": "Total gross revenue from this shop",
-      "id-ID": "Total pendapatan kotor dari toko ini"
-    }
-  },
-  {
-    "module": "analytics",
     "key": "shop.col_shop_name",
     "translations": {
       "en-US": "Shop Name",
       "id-ID": "Nama Toko"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "shop.col_shop_name_tooltip",
-    "translations": {
-      "en-US": "Shop or branch name",
-      "id-ID": "Nama toko atau cabang"
     }
   },
   {
@@ -2613,6 +2365,22 @@
     "translations": {
       "en-US": "No shop sales data",
       "id-ID": "Tidak ada data penjualan toko"
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "shop.insight_comparison",
+    "translations": {
+      "en-US": "Revenue changed {delta}% vs {previousPeriod} ({current} vs {previous}).",
+      "id-ID": "Omset berubah {delta}% dibanding {previousPeriod} ({current} vs {previous})."
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "shop.insight_top_shop",
+    "translations": {
+      "en-US": "{name} leads with {pct}% of total revenue ({revenue}).",
+      "id-ID": "{name} memimpin dengan {pct}% dari total omset ({revenue})."
     }
   },
   {
@@ -2849,26 +2617,10 @@
   },
   {
     "module": "analytics",
-    "key": "time_perf.col_inbound_title",
-    "translations": {
-      "en-US": "Total goods entering (inbound) during this period",
-      "id-ID": "Total barang yang masuk (inbound) pada periode ini"
-    }
-  },
-  {
-    "module": "analytics",
     "key": "time_perf.col_net",
     "translations": {
       "en-US": "Quantity Difference (Net)",
       "id-ID": "Selisih Kuantitas (Net)"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "time_perf.col_net_title",
-    "translations": {
-      "en-US": "Net difference between incoming and outgoing goods (Inbound - Outbound)",
-      "id-ID": "Selisih bersih antara barang masuk dan keluar (Inbound - Outbound)"
     }
   },
   {
@@ -2881,26 +2633,10 @@
   },
   {
     "module": "analytics",
-    "key": "time_perf.col_outbound_title",
-    "translations": {
-      "en-US": "Total goods leaving (outbound) during this period",
-      "id-ID": "Total barang yang keluar (outbound) pada periode ini"
-    }
-  },
-  {
-    "module": "analytics",
     "key": "time_perf.col_period",
     "translations": {
       "en-US": "Time Period",
       "id-ID": "Periode Waktu"
-    }
-  },
-  {
-    "module": "analytics",
-    "key": "time_perf.col_period_title",
-    "translations": {
-      "en-US": "Time period of stock movement (day/month)",
-      "id-ID": "Periode waktu terjadinya pergerakan barang (hari/bulan)"
     }
   },
   {
@@ -2917,6 +2653,14 @@
     "translations": {
       "en-US": "No stock activity",
       "id-ID": "Tidak ada aktivitas stok"
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "time_perf.insight_totals",
+    "translations": {
+      "en-US": "Period totals: +{totalIn} inbound · {totalOut} outbound · {net} net pcs.",
+      "id-ID": "Total periode: +{totalIn} masuk · {totalOut} keluar · {net} bersih (pcs)."
     }
   },
   {
@@ -3005,6 +2749,54 @@
     "translations": {
       "en-US": "All data on this page is hidden by filter.",
       "id-ID": "Semua data pada halaman ini disembunyikan oleh filter."
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "timeline.anomalies_count",
+    "translations": {
+      "en-US": "{count} anomalies — click a dot to jump",
+      "id-ID": "{count} anomali — klik titik untuk melompat"
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "timeline.anomaly_jump_aria",
+    "translations": {
+      "en-US": "Jump to anomaly {change} at {time}",
+      "id-ID": "Lompat ke anomali {change} pada {time}"
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "timeline.capability_anomaly",
+    "translations": {
+      "en-US": "Surge & drop anomaly markers",
+      "id-ID": "Penanda anomali lonjakan & penurunan"
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "timeline.capability_compare",
+    "translations": {
+      "en-US": "Two-point delta comparison",
+      "id-ID": "Perbandingan selisih dua titik"
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "timeline.capability_history",
+    "translations": {
+      "en-US": "Exact historical balance",
+      "id-ID": "Saldo historis presisi"
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "timeline.compare_anchor_hint",
+    "translations": {
+      "en-US": "Anchor pinned — drag the slider or press ← / → to another point to calculate the delta.",
+      "id-ID": "Titik jangkar terkunci — geser slider atau tekan ← / → ke titik lain untuk menghitung selisih."
     }
   },
   {
@@ -3153,6 +2945,38 @@
   },
   {
     "module": "analytics",
+    "key": "timeline.legend_anchor",
+    "translations": {
+      "en-US": "Compare anchor",
+      "id-ID": "Titik jangkar"
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "timeline.legend_current",
+    "translations": {
+      "en-US": "Selected point",
+      "id-ID": "Titik aktif"
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "timeline.legend_drop",
+    "translations": {
+      "en-US": "Sharp drop",
+      "id-ID": "Penurunan tajam"
+    }
+  },
+  {
+    "module": "analytics",
+    "key": "timeline.legend_surge",
+    "translations": {
+      "en-US": "Inflow surge",
+      "id-ID": "Lonjakan masuk"
+    }
+  },
+  {
+    "module": "analytics",
     "key": "timeline.loading",
     "translations": {
       "en-US": "Loading time machine...",
@@ -3219,8 +3043,8 @@
     "module": "analytics",
     "key": "timeline.slider_hint",
     "translations": {
-      "en-US": "Drag Slider (â†/â†’)",
-      "id-ID": "Geser Slider (â†/â†’)"
+      "en-US": "Drag Slider (←/→)",
+      "id-ID": "Geser Slider (←/→)"
     }
   },
   {
@@ -3249,18 +3073,18 @@
   },
   {
     "module": "analytics",
-    "key": "timeline.trx_notes",
+    "key": "timeline.tour_prompt",
     "translations": {
-      "en-US": "Transaction Notes:",
-      "id-ID": "Catatan Transaksi:"
+      "en-US": "New here? Take a 3-step tour",
+      "id-ID": "Baru pertama kali? Ikuti tur 3 langkah"
     }
   },
   {
     "module": "analytics",
-    "key": "timeline.view_doc_tooltip",
+    "key": "timeline.trx_notes",
     "translations": {
-      "en-US": "Click to view document (Upcoming Feature)",
-      "id-ID": "Klik untuk melihat dokumen (Fitur Mendatang)"
+      "en-US": "Transaction Notes:",
+      "id-ID": "Catatan Transaksi:"
     }
   },
   {
@@ -4363,8 +4187,8 @@
     "module": "common",
     "key": "hotkey.guide",
     "translations": {
-      "en-US": "for system guide.",
-      "id-ID": "untuk panduan sistem."
+      "en-US": "for contextual help on this page.",
+      "id-ID": "untuk bantuan halaman ini."
     }
   },
   {
@@ -4459,8 +4283,8 @@
     "module": "common",
     "key": "hotkey.system_guide",
     "translations": {
-      "en-US": "Open Guide Module",
-      "id-ID": "Buka Modul Guide"
+      "en-US": "Toggle Contextual Help Drawer",
+      "id-ID": "Buka/Tutup Bantuan Kontekstual"
     }
   },
   {
@@ -5841,6 +5665,14 @@
   },
   {
     "module": "core",
+    "key": "import.error_recovery_hint",
+    "translations": {
+      "en-US": "Fix only the flagged rows inside the error log file before re-uploading.",
+      "id-ID": "Perbaiki hanya baris bermasalah di file log error sebelum mengunggah ulang."
+    }
+  },
+  {
+    "module": "core",
     "key": "import.file_upload",
     "translations": {
       "en-US": "Uploaded File",
@@ -6077,6 +5909,14 @@
     "translations": {
       "en-US": "Image to crop",
       "id-ID": "Gambar yang akan dipotong"
+    }
+  },
+  {
+    "module": "core",
+    "key": "media.cropper_inline_hint",
+    "translations": {
+      "en-US": "Drag or resize the frame to crop; use toolbar buttons to rotate, flip, or lock aspect ratio before saving.",
+      "id-ID": "Geser atau ubah ukuran bingkai untuk memotong gambar; gunakan tombol toolbar untuk memutar, membalik, atau mengunci rasio sebelum menyimpan."
     }
   },
   {
@@ -6361,6 +6201,14 @@
   },
   {
     "module": "core",
+    "key": "media.picker_reuse_hint",
+    "translations": {
+      "en-US": "Search existing media by title, filename, SKU, or tag to reuse R2 assets before uploading a new copy.",
+      "id-ID": "Cari media yang sudah ada berdasarkan judul, nama file, SKU, atau tag untuk memakai ulang aset R2 sebelum mengunggah salinan baru."
+    }
+  },
+  {
+    "module": "core",
     "key": "media.prev_arrow",
     "translations": {
       "en-US": "Previous (Left Arrow)",
@@ -6549,6 +6397,14 @@
     "translations": {
       "en-US": "Unlink image from product {sku}?",
       "id-ID": "Lepaskan gambar dari produk {sku}?"
+    }
+  },
+  {
+    "module": "core",
+    "key": "media.unlink_safe_hint",
+    "translations": {
+      "en-US": "Unlinking only detaches this image from the product—the original file remains safely stored in R2 and can still be reused.",
+      "id-ID": "Melepas tautan hanya memutus gambar ini dari produk—file asli tetap tersimpan aman di R2 dan tetap dapat digunakan kembali."
     }
   },
   {
@@ -6997,6 +6853,2534 @@
     "translations": {
       "en-US": "Field '{field}' is required",
       "id-ID": "Field '{field}' wajib diisi"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.channel_performance.how_to.1",
+    "translations": {
+      "en-US": "Open Filters to choose Monthly, Annual, or Custom date ranges and narrow by channel or shop.",
+      "id-ID": "Buka Filter untuk memilih periode Bulanan, Tahunan, atau Kustom serta menyaring platform atau toko."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.channel_performance.how_to.2",
+    "translations": {
+      "en-US": "Use Summary and Daily Trend tabs to see revenue distribution and momentum spikes.",
+      "id-ID": "Gunakan tab Ringkasan dan Tren Harian untuk memantau distribusi omset dan lonjakan penjualan."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.channel_performance.how_to.3",
+    "translations": {
+      "en-US": "Switch to Comparison to measure % growth against the immediately preceding equivalent period.",
+      "id-ID": "Buka tab Perbandingan untuk mengukur persentase pertumbuhan dibanding periode sebelumnya yang setara."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.channel_performance.metric.aov.formula",
+    "translations": {
+      "en-US": "Total Revenue ÷ Total Orders",
+      "id-ID": "Total Omset ÷ Total Pesanan"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.channel_performance.metric.aov.reading_guide",
+    "translations": {
+      "en-US": "Rising AOV signals stronger bundling or higher-ticket sales even if order count stays flat.",
+      "id-ID": "Kenaikan AOV menandakan paket bundling lebih efektif atau nilai belanja per pembeli meningkat meski jumlah pesanan tetap."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.channel_performance.metric.aov.summary",
+    "translations": {
+      "en-US": "Average gross revenue generated per order within the selected period and filters.",
+      "id-ID": "Rata-rata pendapatan kotor yang dihasilkan per pesanan pada periode dan filter terpilih."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.channel_performance.metric.aov.title",
+    "translations": {
+      "en-US": "Average Order Value (AOV)",
+      "id-ID": "Rata-rata Nilai Pesanan (AOV)"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.channel_performance.metric.orders.reading_guide",
+    "translations": {
+      "en-US": "Compare against Qty Sold to estimate how many items buyers typically include per checkout.",
+      "id-ID": "Bandingkan dengan Qty Terjual untuk memperkirakan rata-rata jumlah unit dalam satu pesanan."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.channel_performance.metric.orders.summary",
+    "translations": {
+      "en-US": "Count of completed orders or receipts processed by the shop in the selected period.",
+      "id-ID": "Jumlah transaksi atau resi pesanan dari toko tersebut pada periode terpilih."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.channel_performance.metric.orders.title",
+    "translations": {
+      "en-US": "Orders (Transactions)",
+      "id-ID": "Total Pesanan"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.channel_performance.metric.pct_orders.formula",
+    "translations": {
+      "en-US": "(Shop Orders ÷ Total Orders) × 100%",
+      "id-ID": "(Pesanan Toko ÷ Total Pesanan) × 100%"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.channel_performance.metric.pct_orders.reading_guide",
+    "translations": {
+      "en-US": "Compare with Revenue Share (%)—a higher order share than revenue share points to smaller basket sizes.",
+      "id-ID": "Bandingkan dengan Porsi Omset (%)—jika porsi pesanan jauh lebih besar dari porsi omset, nilai per pesanan cenderung kecil."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.channel_performance.metric.pct_orders.summary",
+    "translations": {
+      "en-US": "Share of total order volume contributed by this shop.",
+      "id-ID": "Persentase kontribusi jumlah pesanan toko ini terhadap total seluruh pesanan."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.channel_performance.metric.pct_orders.title",
+    "translations": {
+      "en-US": "Order Share (%)",
+      "id-ID": "Porsi Pesanan (%)"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.channel_performance.metric.pct_revenue.formula",
+    "translations": {
+      "en-US": "(Shop Revenue ÷ Total Revenue) × 100%",
+      "id-ID": "(Omset Toko ÷ Total Omset) × 100%"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.channel_performance.metric.pct_revenue.reading_guide",
+    "translations": {
+      "en-US": "High reliance on a single channel increases revenue risk if listings or promotions are disrupted.",
+      "id-ID": "Ketergantungan tinggi pada satu channel meningkatkan risiko penurunan omset jika terjadi gangguan listing atau promo."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.channel_performance.metric.pct_revenue.summary",
+    "translations": {
+      "en-US": "Percentage contribution of this shop’s gross revenue to total revenue across filtered shops.",
+      "id-ID": "Persentase kontribusi omset toko ini terhadap total omset seluruh toko terfilter."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.channel_performance.metric.pct_revenue.title",
+    "translations": {
+      "en-US": "Revenue Share (%)",
+      "id-ID": "Porsi Omset (%)"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.channel_performance.metric.qty_sold.reading_guide",
+    "translations": {
+      "en-US": "High volume with low revenue may indicate discounted or low-margin items driving packing workload.",
+      "id-ID": "Volume tinggi dengan omset rendah menandakan produk murah/diskon yang menyita beban packing."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.channel_performance.metric.qty_sold.summary",
+    "translations": {
+      "en-US": "Total product units sold across orders in the selected period.",
+      "id-ID": "Total kuantitas unit barang yang terjual dari seluruh pesanan pada periode terpilih."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.channel_performance.metric.qty_sold.title",
+    "translations": {
+      "en-US": "Quantity Sold",
+      "id-ID": "Qty Terjual"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.channel_performance.metric.revenue.reading_guide",
+    "translations": {
+      "en-US": "Figures reflect gross revenue before marketplace fees or COGS deductions.",
+      "id-ID": "Angka ini merupakan pendapatan kotor sebelum potongan biaya platform atau HPP."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.channel_performance.metric.revenue.summary",
+    "translations": {
+      "en-US": "Total gross sales revenue recorded for the shop or SKU in the selected period.",
+      "id-ID": "Total pendapatan kotor dari penjualan toko atau SKU pada periode yang dipilih."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.channel_performance.metric.revenue.title",
+    "translations": {
+      "en-US": "Gross Revenue",
+      "id-ID": "Omset (Pendapatan Kotor)"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.channel_performance.summary",
+    "translations": {
+      "en-US": "Compares revenue, order volume, AOV, daily sales trends, and top-selling SKUs across every shop and marketplace channel.",
+      "id-ID": "Membandingkan omset, jumlah pesanan, AOV, tren harian, dan produk terlaris lintas toko serta platform penjualan."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.channel_performance.title",
+    "translations": {
+      "en-US": "Channel Performance",
+      "id-ID": "Performa Channel"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.dashboard.how_to.1",
+    "translations": {
+      "en-US": "Scan the top pulse cards to compare today’s outbound and inbound volume against yesterday and spot pending queues.",
+      "id-ID": "Cek kartu pulse di atas untuk membandingkan volume keluar dan masuk hari ini terhadap kemarin serta melihat antrean tertunda."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.dashboard.how_to.2",
+    "translations": {
+      "en-US": "Click any stock health badge or building row to drill straight into Stock Movement or Stock Distribution.",
+      "id-ID": "Klik lencana kesehatan stok atau tautan “Lihat Semua” untuk masuk langsung ke Pergerakan Stok atau Distribusi Stok."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.dashboard.how_to.3",
+    "translations": {
+      "en-US": "Review the 3 bottom watchlists daily to restock critical SKUs, consolidate scattered slots, and balance heavy racks.",
+      "id-ID": "Tinjau 3 watchlist di bagian bawah setiap hari untuk restock SKU kritis, merapikan lokasi duplikat, dan menyeimbangkan rak terpadat."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.dashboard.metric.duplicate_locations.reading_guide",
+    "translations": {
+      "en-US": "Consolidating scattered stock speeds up picking and reduces missed-slot errors during fulfillment.",
+      "id-ID": "Menggabungkan stok yang tercecer mempercepat proses picking dan mengurangi kesalahan pencarian saat fulfillment."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.dashboard.metric.duplicate_locations.summary",
+    "translations": {
+      "en-US": "SKUs currently split across more than one rack location with the same purpose (e.g., multiple DISPLAY slots).",
+      "id-ID": "SKU yang tersebar di lebih dari satu lokasi rak dengan fungsi (purpose) yang sama (mis. beberapa slot DISPLAY)."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.dashboard.metric.duplicate_locations.title",
+    "translations": {
+      "en-US": "Duplicate / Scattered Locations",
+      "id-ID": "Lokasi Duplikat / Tercecer"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.dashboard.metric.stock_health.reading_guide",
+    "translations": {
+      "en-US": "Negative (< 0), Empty (= 0), Critical (0–7 days), Warning (> 7–14 days), Overstock/Dead (no outbound & stock ≥ 100), Safe (all others).",
+      "id-ID": "Minus (< 0), Kosong (= 0), Kritis (0–7 hari), Waspada (> 7–14 hari), Overstock/Mati (tanpa keluar & stok ≥ 100), Aman (lainnya)."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.dashboard.metric.stock_health.summary",
+    "translations": {
+      "en-US": "Groups active SKUs based on current on-hand balance and 30-day outbound velocity.",
+      "id-ID": "Mengelompokkan SKU aktif berdasarkan saldo stok saat ini dan laju keluar 30 hari terakhir."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.dashboard.metric.stock_health.title",
+    "translations": {
+      "en-US": "30-Day Stock Health",
+      "id-ID": "Kesehatan Stok 30 Hari"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.dashboard.summary",
+    "translations": {
+      "en-US": "Daily warehouse command center combining operational pulse, 14-day movement trends, 30-day stock health, and top-5 action watchlists.",
+      "id-ID": "Pusat kendali gudang harian yang menggabungkan pulse operasional, tren pergerakan 14 hari, kesehatan stok 30 hari, dan 3 watchlist prioritas."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.dashboard.title",
+    "translations": {
+      "en-US": "Analytics Dashboard",
+      "id-ID": "Dashboard Analitik"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.export_stock.how_to.1",
+    "translations": {
+      "en-US": "Select Purpose first—changing Purpose clears the Building filter so only matching buildings are offered.",
+      "id-ID": "Pilih Tujuan Lokasi terlebih dahulu—mengubah Tujuan akan mereset filter Gedung agar hanya gedung yang relevan yang ditampilkan."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.export_stock.how_to.2",
+    "translations": {
+      "en-US": "Choose Excel (.xlsx) or CSV (.csv) and click Generate Report to queue a background export job.",
+      "id-ID": "Pilih format Excel (.xlsx) atau CSV (.csv) lalu klik Buat Laporan untuk mengantrekan proses ekspor di latar belakang."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.export_stock.how_to.3",
+    "translations": {
+      "en-US": "Monitor Export History on the right (or open Reports Center) and click Download once status reaches Completed.",
+      "id-ID": "Pantau Riwayat Ekspor di kanan (atau buka Pusat Laporan) lalu klik Unduh setelah status berubah menjadi Selesai."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.export_stock.metric.async_jobs.reading_guide",
+    "translations": {
+      "en-US": "Jobs transition Pending -> Processing -> Completed (or Failed with an inline error reason). Very large datasets are bundled into a .zip archive automatically.",
+      "id-ID": "Status berpindah Menunggu -> Memproses -> Selesai (atau Gagal beserta pesan error-nya). Dataset berukuran sangat besar otomatis dikemas ke arsip .zip."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.export_stock.metric.async_jobs.summary",
+    "translations": {
+      "en-US": "Heavy stock, analytics, and audit exports run asynchronously in background workers so the app stays responsive while files are generated.",
+      "id-ID": "Ekspor stok, analitik, dan log berukuran besar dijalankan secara asinkron di worker latar belakang agar aplikasi tetap responsif saat file dibuat."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.export_stock.metric.async_jobs.title",
+    "translations": {
+      "en-US": "Background Export Jobs",
+      "id-ID": "Antrean Ekspor Latar Belakang"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.export_stock.summary",
+    "translations": {
+      "en-US": "Filter stock snapshots by SKU, purpose, building, type, and stock status, then queue an Excel (.xlsx) or CSV (.csv) export processed asynchronously in the background.",
+      "id-ID": "Saring snapshot stok berdasarkan SKU, tujuan lokasi, gedung, tipe produk, dan status stok, lalu antrekan ekspor Excel (.xlsx) atau CSV (.csv) yang diproses secara latar belakang."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.export_stock.title",
+    "translations": {
+      "en-US": "Export Stock Data",
+      "id-ID": "Ekspor Data Stok"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.inventory_value.how_to.1",
+    "translations": {
+      "en-US": "Filter by building, purpose, category, stock status, or SKU type (Single vs Package) to isolate capital concentration.",
+      "id-ID": "Gunakan filter gedung, purpose, kategori, status stok, atau tipe SKU (Satuan vs Paket) untuk melihat konsentrasi modal."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.inventory_value.how_to.2",
+    "translations": {
+      "en-US": "Click any row to inspect building-level stock value splits or jump into its Stock Timeline.",
+      "id-ID": "Klik baris produk mana pun untuk melihat pembagian nilai stok per gedung atau membuka Timeline Stok produk tersebut."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.inventory_value.how_to.3",
+    "translations": {
+      "en-US": "Open the Chart tab to see whether a handful of SKUs dominate total inventory value.",
+      "id-ID": "Buka tab Grafik untuk mengetahui apakah sebagian kecil SKU mendominasi total nilai aset gudang."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.inventory_value.metric.gross_value.formula",
+    "translations": {
+      "en-US": "HPP × Total Stock",
+      "id-ID": "HPP × Total Stok"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.inventory_value.metric.gross_value.reading_guide",
+    "translations": {
+      "en-US": "Cross-check high-value SKUs against Stock Movement to ensure expensive capital is not sitting idle.",
+      "id-ID": "Bandingkan SKU bernilai tinggi dengan Pergerakan Stok agar modal besar tidak mengendap tanpa penjualan."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.inventory_value.metric.gross_value.summary",
+    "translations": {
+      "en-US": "Estimated monetary value currently held in stock for this SKU.",
+      "id-ID": "Estimasi nilai uang yang saat ini tertahan dalam stok SKU ini."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.inventory_value.metric.gross_value.title",
+    "translations": {
+      "en-US": "Gross Asset Value",
+      "id-ID": "Nilai Aset Kotor"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.inventory_value.metric.hpp.reading_guide",
+    "translations": {
+      "en-US": "Keep HPP updated in master data—zero or stale HPP understates or distorts total valuation.",
+      "id-ID": "Pastikan HPP selalu diperbarui di master data; HPP nol atau usang membuat valuasi total tidak akurat."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.inventory_value.metric.hpp.summary",
+    "translations": {
+      "en-US": "Cost of Goods Sold (HPP) or average unit cost recorded for this SKU.",
+      "id-ID": "Harga Pokok Penjualan (HPP) atau modal rata-rata per unit yang tercatat untuk SKU ini."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.inventory_value.metric.hpp.title",
+    "translations": {
+      "en-US": "Unit Cost (HPP / COGS)",
+      "id-ID": "Harga Modal (HPP)"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.inventory_value.metric.share.formula",
+    "translations": {
+      "en-US": "(SKU Gross Value ÷ Total Inventory Value) × 100%",
+      "id-ID": "(Nilai Aset SKU ÷ Total Nilai Inventaris) × 100%"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.inventory_value.metric.share.reading_guide",
+    "translations": {
+      "en-US": "A high share means even small stock variances on this SKU heavily impact financial totals.",
+      "id-ID": "Porsi tinggi berarti selisih stok kecil pada SKU ini berdampak besar pada total nilai keuangan gudang."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.inventory_value.metric.share.summary",
+    "translations": {
+      "en-US": "Percentage contribution of this SKU’s asset value toward the global filtered inventory total.",
+      "id-ID": "Persentase kontribusi nilai aset SKU ini terhadap total keseluruhan nilai inventaris yang tampil."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.inventory_value.metric.share.title",
+    "translations": {
+      "en-US": "Value Share (%)",
+      "id-ID": "Porsi Nilai (%)"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.inventory_value.metric.total_stock.reading_guide",
+    "translations": {
+      "en-US": "Red negative values indicate data anomalies that reduce gross valuation and require opname investigation.",
+      "id-ID": "Nilai negatif berwarna merah menandakan anomali data yang mengurangi valuasi kotor dan perlu investigasi opname."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.inventory_value.metric.total_stock.summary",
+    "translations": {
+      "en-US": "Sum of physical on-hand units across all locations matching your active filters.",
+      "id-ID": "Total unit stok fisik di seluruh lokasi yang sesuai dengan filter aktif."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.inventory_value.metric.total_stock.title",
+    "translations": {
+      "en-US": "Total Stock",
+      "id-ID": "Total Stok"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.inventory_value.summary",
+    "translations": {
+      "en-US": "Quantifies total capital tied up in stock using unit COGS (HPP) multiplied by physical on-hand inventory across filtered locations.",
+      "id-ID": "Menghitung total modal yang tertahan di stok menggunakan HPP per unit dikalikan jumlah stok fisik pada lokasi terfilter."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.inventory_value.title",
+    "translations": {
+      "en-US": "Inventory Value",
+      "id-ID": "Nilai Inventaris"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.location_capacity.how_to.1",
+    "translations": {
+      "en-US": "Filter by Purpose, Building, Floor, or Category—and toggle Hide Empty—to focus on active storage slots.",
+      "id-ID": "Filter berdasarkan Purpose, Gedung, Lantai, atau Kategori—serta aktifkan Sembunyikan Kosong—untuk fokus pada rak aktif."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.location_capacity.how_to.2",
+    "translations": {
+      "en-US": "Sort by Weight or CBM to identify overloaded racks, reading heatmap shades relative to the heaviest visible location.",
+      "id-ID": "Urutkan berdasarkan Berat atau CBM untuk menemukan rak terpadat; warna heatmap bersifat relatif terhadap beban tertinggi pada filter aktif."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.location_capacity.how_to.3",
+    "translations": {
+      "en-US": "Click any location row to expand its SKU breakdown before planning transfers.",
+      "id-ID": "Klik baris lokasi mana pun untuk melihat rincian SKU di dalamnya sebelum merencanakan pemindahan."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.location_capacity.metric.cbm.formula",
+    "translations": {
+      "en-US": "Σ (Qty × L × W × H in cm³) ÷ 1,000,000",
+      "id-ID": "Σ (Qty × P × L × T cm³) ÷ 1.000.000"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.location_capacity.metric.cbm.reading_guide",
+    "translations": {
+      "en-US": "Useful for bulky, lightweight SKUs where weight looks low even though the rack is physically full.",
+      "id-ID": "Berguna untuk barang ringan berukuran besar di mana berat tampak kecil padahal ruang rak sudah penuh."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.location_capacity.metric.cbm.summary",
+    "translations": {
+      "en-US": "Total cubic meters occupied by stored products based on length × width × height dimensions.",
+      "id-ID": "Total volume kubik yang terisi oleh produk berdasarkan dimensi panjang × lebar × tinggi."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.location_capacity.metric.cbm.title",
+    "translations": {
+      "en-US": "Estimated Volume (CBM / m³)",
+      "id-ID": "Estimasi Volume (CBM / m³)"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.location_capacity.metric.purpose.reading_guide",
+    "translations": {
+      "en-US": "Filter by purpose before comparing loads—DISPLAY racks naturally hold smaller buffer quantities than bulk WAREHOUSE racks.",
+      "id-ID": "Filter berdasarkan purpose sebelum membandingkan beban—rak DISPLAY umumnya menyimpan stok lebih sedikit dibanding rak WAREHOUSE."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.location_capacity.metric.purpose.summary",
+    "translations": {
+      "en-US": "Operational role assigned to the rack location (e.g., DISPLAY, WAREHOUSE, RETURN).",
+      "id-ID": "Peran operasional yang ditetapkan untuk lokasi rak (mis. DISPLAY, WAREHOUSE, RETURN)."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.location_capacity.metric.purpose.title",
+    "translations": {
+      "en-US": "Location Purpose",
+      "id-ID": "Fungsi Lokasi (Purpose)"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.location_capacity.metric.weight.formula",
+    "translations": {
+      "en-US": "Σ (Qty × Product Weight in grams) ÷ 1,000",
+      "id-ID": "Σ (Qty × Berat Produk gram) ÷ 1.000"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.location_capacity.metric.weight.reading_guide",
+    "translations": {
+      "en-US": "Products missing weight metadata contribute 0 kg—keep master data updated for accurate rack load safety checks.",
+      "id-ID": "Produk tanpa data berat dihitung 0 kg—lengkapi master data agar pengecekan batas beban rak akurat."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.location_capacity.metric.weight.summary",
+    "translations": {
+      "en-US": "Total physical weight of all items stored in the location, converted from master product gram weights.",
+      "id-ID": "Total berat fisik seluruh barang di lokasi ini, dikonversi dari berat produk (gram) pada master data."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.location_capacity.metric.weight.title",
+    "translations": {
+      "en-US": "Estimated Weight (kg)",
+      "id-ID": "Estimasi Berat (kg)"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.location_capacity.summary",
+    "translations": {
+      "en-US": "Inspect physical rack load by SKU count, unit quantity, estimated weight (kg), and cubic volume (m³) with relative heatmap shading.",
+      "id-ID": "Pantau beban fisik rak berdasarkan jumlah SKU, kuantitas unit, estimasi berat (kg), dan volume kubik (m³) dengan pewarnaan heatmap relatif."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.location_capacity.title",
+    "translations": {
+      "en-US": "Location Capacity",
+      "id-ID": "Kapasitas Lokasi"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.location_capacity.tour.filters.body",
+    "translations": {
+      "en-US": "Use Purpose, Building, Floor, and Category tri-state filters to isolate DISPLAY or WAREHOUSE slots, or search a specific SKU.",
+      "id-ID": "Gunakan filter tri-state Purpose, Gedung, Lantai, dan Kategori untuk fokus pada slot DISPLAY atau WAREHOUSE, atau cari SKU tertentu."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.location_capacity.tour.filters.title",
+    "translations": {
+      "en-US": "Narrow down rack zones",
+      "id-ID": "Saring zona rak"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.location_capacity.tour.heatmap.body",
+    "translations": {
+      "en-US": "Cell colors compare each row against the maximum value currently displayed: red ≥ 80%, amber 50–79%, green < 50%.",
+      "id-ID": "Warna sel membandingkan tiap baris terhadap nilai maksimum yang sedang tampil: merah ≥ 80%, kuning 50–79%, hijau < 50%."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.location_capacity.tour.heatmap.title",
+    "translations": {
+      "en-US": "Read the relative heatmap",
+      "id-ID": "Cara membaca warna heatmap"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.location_capacity.tour.table.body",
+    "translations": {
+      "en-US": "Click column headers to sort by SKU count, weight, or CBM, and click any row to inspect the SKUs stored inside.",
+      "id-ID": "Klik judul kolom untuk mengurutkan berdasarkan jumlah SKU, berat, atau CBM, lalu klik baris lokasi untuk melihat daftar SKU di dalamnya."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.location_capacity.tour.table.title",
+    "translations": {
+      "en-US": "Sort & expand locations",
+      "id-ID": "Urutkan & buka detail lokasi"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.location_capacity.tour.title",
+    "translations": {
+      "en-US": "Location Capacity Tour",
+      "id-ID": "Tur Kapasitas Lokasi"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.package_analysis.how_to.1",
+    "translations": {
+      "en-US": "Select Monthly, Annual, or Custom range and optionally filter by package category, component category, or stock status.",
+      "id-ID": "Pilih periode Bulanan, Tahunan, atau Kustom lalu filter kategori paket, kategori komponen, atau status stok bila perlu."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.package_analysis.how_to.2",
+    "translations": {
+      "en-US": "Prioritize rows marked Deficit or Warning—these components constrain bundle availability.",
+      "id-ID": "Prioritaskan baris berstatus Defisit atau Waspada karena komponen tersebut menghambat ketersediaan paket."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.package_analysis.how_to.3",
+    "translations": {
+      "en-US": "Click any component row to see which sold bundles drove its total demand.",
+      "id-ID": "Klik baris komponen untuk melihat daftar paket terjual yang memicu total kebutuhan tersebut."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.package_analysis.metric.deficit.formula",
+    "translations": {
+      "en-US": "Total Needed − Current Stock",
+      "id-ID": "Total Kebutuhan − Stok Saat Ini"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.package_analysis.metric.deficit.reading_guide",
+    "translations": {
+      "en-US": "Positive shortages display in red as “-N”; 0 means current stock covers the full period demand.",
+      "id-ID": "Nilai kurang ditampilkan merah sebagai “-N”; 0 berarti stok saat ini mencukupi kebutuhan periode tersebut."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.package_analysis.metric.deficit.summary",
+    "translations": {
+      "en-US": "Number of units still short compared to total bundle demand in the period.",
+      "id-ID": "Jumlah unit yang masih kurang dibanding total kebutuhan paket pada periode tersebut."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.package_analysis.metric.deficit.title",
+    "translations": {
+      "en-US": "Deficit (Shortage)",
+      "id-ID": "Defisit (Kekurangan)"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.package_analysis.metric.status.reading_guide",
+    "translations": {
+      "en-US": "Deficit (shortage > 0, or stock = 0 with demand), Warning (surplus 0–20 pcs), Safe (surplus > 20 pcs).",
+      "id-ID": "Defisit (kurang > 0, atau stok = 0 saat ada kebutuhan), Waspada (surplus 0–20 pcs), Aman (surplus > 20 pcs)."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.package_analysis.metric.status.summary",
+    "translations": {
+      "en-US": "Automated readiness status comparing component demand against on-hand stock.",
+      "id-ID": "Status kesiapan otomatis yang membandingkan kebutuhan komponen terhadap stok tersedia."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.package_analysis.metric.status.title",
+    "translations": {
+      "en-US": "Component Stock Status",
+      "id-ID": "Status Stok Komponen"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.package_analysis.metric.subtotal_needed.formula",
+    "translations": {
+      "en-US": "Package Sold × Qty per Package",
+      "id-ID": "Paket Terjual × Qty per Paket"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.package_analysis.metric.subtotal_needed.summary",
+    "translations": {
+      "en-US": "Component units consumed specifically by this bundle SKU.",
+      "id-ID": "Jumlah unit komponen yang dibutuhkan khusus oleh SKU paket ini."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.package_analysis.metric.subtotal_needed.title",
+    "translations": {
+      "en-US": "Subtotal Needed",
+      "id-ID": "Subtotal Kebutuhan"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.package_analysis.metric.total_needed.formula",
+    "translations": {
+      "en-US": "Σ (Bundle Sold × Qty per Package)",
+      "id-ID": "Σ (Paket Terjual × Qty per Paket)"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.package_analysis.metric.total_needed.summary",
+    "translations": {
+      "en-US": "Combined unit demand for this component across all bundle sales in the selected period.",
+      "id-ID": "Total permintaan unit komponen ini dari seluruh penjualan paket pada periode terpilih."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.package_analysis.metric.total_needed.title",
+    "translations": {
+      "en-US": "Total Component Needed",
+      "id-ID": "Total Kebutuhan Komponen"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.package_analysis.summary",
+    "translations": {
+      "en-US": "Explodes bundle/package sales demand into individual component SKU requirements to catch shortages before fulfillment stalls.",
+      "id-ID": "Menguraikan permintaan penjualan paket (bundling) menjadi kebutuhan komponen satuan agar potensi kekurangan stok terdeteksi lebih awal."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.package_analysis.title",
+    "translations": {
+      "en-US": "Package Component Analysis",
+      "id-ID": "Analisis Komponen Paket"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.reports.how_to.1",
+    "translations": {
+      "en-US": "Trigger an export from any Analytics, Master Data, or WMS screen—the job appears at the top of this list automatically.",
+      "id-ID": "Picu ekspor dari halaman Analitik, Master Data, atau WMS mana pun—tugas akan otomatis muncul di bagian atas daftar ini."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.reports.how_to.2",
+    "translations": {
+      "en-US": "Look for the ZIP badge on multi-part archives when an export spans many rows.",
+      "id-ID": "Perhatikan lencana ZIP pada arsip multi-bagian saat hasil ekspor mencakup sangat banyak baris."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.reports.how_to.3",
+    "translations": {
+      "en-US": "Click Download once status is Completed; if Failed, inspect the red error message under the filename before retrying.",
+      "id-ID": "Klik Unduh saat status Selesai; jika Gagal, periksa pesan error merah di bawah nama file sebelum mencoba ulang."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.reports.summary",
+    "translations": {
+      "en-US": "Central queue listing all asynchronous export jobs triggered across Stock Export, Analytics views, Master Data, and Batch Logs.",
+      "id-ID": "Daftar terpusat untuk semua proses ekspor latar belakang yang dipicu dari Ekspor Stok, halaman Analitik, Master Data, dan Log Pergerakan."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.reports.title",
+    "translations": {
+      "en-US": "Reports & Download Center",
+      "id-ID": "Pusat Laporan & Unduhan"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.stock_distribution.how_to.1",
+    "translations": {
+      "en-US": "Select Purpose first to unlock Building, then select Building to unlock Floor filters.",
+      "id-ID": "Pilih Purpose terlebih dahulu untuk membuka filter Gedung, lalu pilih Gedung untuk membuka filter Lantai."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.stock_distribution.how_to.2",
+    "translations": {
+      "en-US": "Compare Location Load on the left to spot overcrowded racks or uneven floor utilization.",
+      "id-ID": "Periksa tabel Beban Lokasi di sebelah kiri untuk menemukan rak terlalu padat atau pemanfaatan lantai yang timpang."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.stock_distribution.how_to.3",
+    "translations": {
+      "en-US": "Use Scattered Products on the right to plan consolidation transfers and simplify picking.",
+      "id-ID": "Gunakan tabel Sebaran Lokasi di kanan untuk merencanakan penggabungan stok dan mempercepat picking."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.stock_distribution.metric.avg_products.formula",
+    "translations": {
+      "en-US": "Total SKU Placements ÷ Active Locations",
+      "id-ID": "Total Penempatan SKU ÷ Jumlah Lokasi Aktif"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.stock_distribution.metric.avg_products.summary",
+    "translations": {
+      "en-US": "Average number of distinct SKUs stored in each active location matching your filter.",
+      "id-ID": "Rata-rata jumlah SKU berbeda yang disimpan pada tiap lokasi aktif sesuai filter."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.stock_distribution.metric.avg_products.title",
+    "translations": {
+      "en-US": "Avg. Products per Location",
+      "id-ID": "Rata-rata SKU / Lokasi"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.stock_distribution.metric.scattered.reading_guide",
+    "translations": {
+      "en-US": "Lower counts mean cleaner slotting and faster fulfillment picks.",
+      "id-ID": "Semakin kecil angkanya, semakin rapi tata letak rak dan semakin cepat proses picking."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.stock_distribution.metric.scattered.summary",
+    "translations": {
+      "en-US": "Number of SKUs occupying 2 or more locations that share the exact same purpose.",
+      "id-ID": "Jumlah SKU yang berada di 2 atau lebih lokasi dengan fungsi (purpose) yang sama."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.stock_distribution.metric.scattered.title",
+    "translations": {
+      "en-US": "Scattered (Duplicate) Products",
+      "id-ID": "Produk Tercecer (Duplikat)"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.stock_distribution.summary",
+    "translations": {
+      "en-US": "Shows how SKUs and quantities are distributed across locations and highlights products split across multiple slots of the same purpose.",
+      "id-ID": "Menampilkan sebaran SKU serta kuantitas di tiap lokasi dan menyorot produk yang tercecer di beberapa slot dengan fungsi yang sama."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.stock_distribution.title",
+    "translations": {
+      "en-US": "Stock Distribution",
+      "id-ID": "Distribusi Stok"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.stock_movement.how_to.1",
+    "translations": {
+      "en-US": "Open Filters to select a date range, building, category, or stock health status before comparing SKUs.",
+      "id-ID": "Buka Filter untuk memilih rentang tanggal, gedung, kategori, atau status kesehatan stok sebelum membandingkan SKU."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.stock_movement.how_to.2",
+    "translations": {
+      "en-US": "Sort columns by Days of Inventory or Outbound to prioritize urgent restocks, and click any row to inspect building-level breakdowns.",
+      "id-ID": "Urutkan kolom berdasarkan Sisa Hari atau Keluar untuk memprioritaskan restock mendesak, lalu klik baris produk untuk melihat rincian per gedung."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.stock_movement.how_to.3",
+    "translations": {
+      "en-US": "Switch to the Chart tab to compare top movers, Inbound vs Outbound balance, and the stock-vs-velocity scatter plot.",
+      "id-ID": "Beralih ke tab Grafik untuk membandingkan SKU teraktif, keseimbangan Masuk vs Keluar, dan sebaran stok terhadap laju harian."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.stock_movement.metric.avg_daily_out.formula",
+    "translations": {
+      "en-US": "Total Outbound ÷ Days in Range (inclusive)",
+      "id-ID": "Total Keluar ÷ Jumlah Hari Rentang (inklusif)"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.stock_movement.metric.avg_daily_out.reading_guide",
+    "translations": {
+      "en-US": "A wider date range smooths out one-off spikes; a shorter range highlights recent demand shifts.",
+      "id-ID": "Rentang tanggal yang lebar meredam lonjakan sesaat; rentang pendek menonjolkan perubahan permintaan terbaru."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.stock_movement.metric.avg_daily_out.summary",
+    "translations": {
+      "en-US": "Average number of units leaving stock per calendar day within the selected date range.",
+      "id-ID": "Rata-rata jumlah unit yang keluar per hari kalender dalam rentang tanggal yang dipilih."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.stock_movement.metric.avg_daily_out.title",
+    "translations": {
+      "en-US": "Avg. Daily Outbound",
+      "id-ID": "Rata-rata Keluar / Hari"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.stock_movement.metric.current_stock.reading_guide",
+    "translations": {
+      "en-US": "Zero stock marks Empty; negative values indicate a data discrepancy that needs immediate investigation.",
+      "id-ID": "Nilai 0 berstatus Kosong; nilai minus menandakan selisih data yang perlu segera diinvestigasi."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.stock_movement.metric.current_stock.summary",
+    "translations": {
+      "en-US": "Latest on-hand quantity summed across all locations matching your active building filter.",
+      "id-ID": "Jumlah stok fisik terkini dari seluruh lokasi yang sesuai dengan filter gedung aktif."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.stock_movement.metric.current_stock.title",
+    "translations": {
+      "en-US": "Current Stock",
+      "id-ID": "Stok Saat Ini"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.stock_movement.metric.days_of_inventory.formula",
+    "translations": {
+      "en-US": "Current Stock ÷ Avg. Daily Outbound",
+      "id-ID": "Stok Saat Ini ÷ Rata-rata Keluar / Hari"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.stock_movement.metric.days_of_inventory.reading_guide",
+    "translations": {
+      "en-US": "0–7 days is Critical, > 7–14 days is Warning, and > 14 days is Safe. No outbound movement shows -1 (∞).",
+      "id-ID": "0–7 hari = Kritis, > 7–14 hari = Waspada, dan > 14 hari = Aman. Tanpa barang keluar bernilai -1 (∞)."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.stock_movement.metric.days_of_inventory.summary",
+    "translations": {
+      "en-US": "Estimated days current stock will last if outbound movement continues at the current daily average.",
+      "id-ID": "Perkiraan berapa hari stok saat ini akan bertahan jika laju barang keluar tetap sama."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.stock_movement.metric.days_of_inventory.title",
+    "translations": {
+      "en-US": "Days of Inventory",
+      "id-ID": "Estimasi Sisa Hari"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.stock_movement.metric.inbound.reading_guide",
+    "translations": {
+      "en-US": "When Inbound is persistently lower than Outbound, current stock will trend downward toward Critical.",
+      "id-ID": "Jika Inbound terus lebih kecil dari Keluar, saldo stok akan turun menuju status Kritis."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.stock_movement.metric.inbound.summary",
+    "translations": {
+      "en-US": "Total units added to inventory (purchases, returns, inbound transfers, etc.) during the selected date range.",
+      "id-ID": "Total unit yang masuk ke stok (pembelian, retur, transfer masuk, dll.) dalam rentang tanggal terpilih."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.stock_movement.metric.inbound.title",
+    "translations": {
+      "en-US": "Inbound",
+      "id-ID": "Barang Masuk (Inbound)"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.stock_movement.metric.out.reading_guide",
+    "translations": {
+      "en-US": "Higher values indicate faster-moving SKUs; pair with Current Stock to verify replenishment urgency.",
+      "id-ID": "Nilai tinggi menandakan SKU cepat laku; bandingkan dengan Stok Saat Ini untuk memastikan urgensi restock."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.stock_movement.metric.out.summary",
+    "translations": {
+      "en-US": "Total units leaving inventory (sales, outbound transfers, etc.) during the selected date range.",
+      "id-ID": "Total unit yang keluar dari stok (penjualan, transfer keluar, dll.) dalam rentang tanggal terpilih."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.stock_movement.metric.out.title",
+    "translations": {
+      "en-US": "Outbound (Total Out)",
+      "id-ID": "Keluar (Total Out)"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.stock_movement.metric.status.reading_guide",
+    "translations": {
+      "en-US": "Negative (< 0), Empty (= 0), Critical (0–7 days), Warning (> 7–14 days), Overstock (no outbound & stock ≥ 100), Safe (all others).",
+      "id-ID": "Minus (< 0), Kosong (= 0), Kritis (0–7 hari), Waspada (> 7–14 hari), Overstock (tanpa keluar & stok ≥ 100), Aman (lainnya)."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.stock_movement.metric.status.summary",
+    "translations": {
+      "en-US": "Automated classification calculated from Current Stock and Days of Inventory.",
+      "id-ID": "Klasifikasi otomatis yang dihitung dari Stok Saat Ini dan Estimasi Sisa Hari."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.stock_movement.metric.status.title",
+    "translations": {
+      "en-US": "Stock Health Status",
+      "id-ID": "Status Kesehatan Stok"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.stock_movement.summary",
+    "translations": {
+      "en-US": "Monitor outbound sales, inbound restocks, daily burn rate, and estimated days of inventory to catch stockouts or dead stock early.",
+      "id-ID": "Pantau barang keluar, barang masuk, laju keluar harian, dan estimasi daya tahan stok untuk mendeteksi potensi kehabisan atau stok mati lebih awal."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.stock_movement.title",
+    "translations": {
+      "en-US": "Stock Movement",
+      "id-ID": "Pergerakan Stok"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.stock_timeline.how_to.1",
+    "translations": {
+      "en-US": "Search and pick a product SKU (optionally filter by building) to load up to 100 transactions per timeline page.",
+      "id-ID": "Cari dan pilih SKU produk (opsional filter gedung) untuk memuat hingga 100 transaksi per halaman timeline."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.stock_timeline.how_to.2",
+    "translations": {
+      "en-US": "Drag the slider left (older) or right (newer), or use ← / → arrow keys to step through individual movements.",
+      "id-ID": "Geser slider ke kiri (lebih lama) atau kanan (lebih baru), atau tekan tombol panah ← / → untuk berpindah antar transaksi."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.stock_timeline.how_to.3",
+    "translations": {
+      "en-US": "Use Compare Mode to pin an anchor point, then move the slider to another transaction to inspect total In, Out, and Net delta.",
+      "id-ID": "Gunakan Mode Perbandingan untuk mengunci titik jangkar, lalu geser slider ke transaksi lain guna melihat total Masuk, Keluar, dan Selisih Bersih."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.stock_timeline.summary",
+    "translations": {
+      "en-US": "Trace a product’s exact stock balance at every past transaction, spot sudden surges or drops, and compare net flow between any two moments.",
+      "id-ID": "Lacak saldo stok produk secara presisi pada setiap transaksi lampau, deteksi lonjakan atau penurunan mendadak, dan bandingkan arus bersih di antara dua titik waktu."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.stock_timeline.title",
+    "translations": {
+      "en-US": "Stock Timeline",
+      "id-ID": "Timeline Stok"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.stock_timeline.tour.compare.body",
+    "translations": {
+      "en-US": "Click to pin the current transaction as an anchor, then move the slider elsewhere to calculate total In, Out, and Net change between both points.",
+      "id-ID": "Klik untuk mengunci transaksi saat ini sebagai titik jangkar, lalu geser slider ke titik lain untuk menghitung total Masuk, Keluar, dan Selisih Bersih di antaranya."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.stock_timeline.tour.compare.title",
+    "translations": {
+      "en-US": "Compare two points in time",
+      "id-ID": "Bandingkan dua titik waktu"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.stock_timeline.tour.scrubber.body",
+    "translations": {
+      "en-US": "Drag left for older records and right for newer ones, or press ← / → on your keyboard for single-step inspection.",
+      "id-ID": "Geser ke kiri untuk catatan lama dan ke kanan untuk catatan baru, atau tekan ← / → di keyboard untuk memeriksa satu per satu."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.stock_timeline.tour.scrubber.title",
+    "translations": {
+      "en-US": "Scrub through stock history",
+      "id-ID": "Telusuri riwayat stok"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.stock_timeline.tour.sparkline.body",
+    "translations": {
+      "en-US": "Colored dots highlight sharp swings exceeding 25% of the visible balance range (and > 5 pcs). Green marks inflow spikes; red marks sharp drops.",
+      "id-ID": "Titik berwarna menandai perubahan tajam lebih dari 25% rentang saldo yang tampil (dan > 5 pcs). Hijau untuk lonjakan masuk; merah untuk penurunan tajam."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.stock_timeline.tour.sparkline.title",
+    "translations": {
+      "en-US": "Spot surge & drop anomalies",
+      "id-ID": "Deteksi anomali lonjakan & penurunan"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.stock_timeline.tour.title",
+    "translations": {
+      "en-US": "Stock Timeline Tour",
+      "id-ID": "Tur Timeline Stok"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.time_performance.how_to.1",
+    "translations": {
+      "en-US": "Choose Monthly (daily bars), Annual (monthly bars), or Custom range, optionally narrow by SKU or building, then click Apply.",
+      "id-ID": "Pilih mode Bulanan (harian), Tahunan (bulanan), atau Kustom, saring SKU atau gedung bila perlu, lalu klik Terapkan."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.time_performance.how_to.2",
+    "translations": {
+      "en-US": "Scan the stacked bar chart to spot peak inbound restock days and high outbound shipping days.",
+      "id-ID": "Amati grafik batang untuk mendeteksi hari puncak barang masuk dan hari pengiriman tertinggi."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.time_performance.how_to.3",
+    "translations": {
+      "en-US": "Click the Period header in the table below to flip between oldest-first and newest-first order.",
+      "id-ID": "Klik judul kolom Periode di tabel bawah untuk membalik urutan tanggal terbaru atau terlama."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.time_performance.metric.inbound.summary",
+    "translations": {
+      "en-US": "Total product units added into stock during that day or month.",
+      "id-ID": "Total unit produk yang masuk ke stok pada hari atau bulan tersebut."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.time_performance.metric.inbound.title",
+    "translations": {
+      "en-US": "Inbound Volume",
+      "id-ID": "Volume Masuk (Inbound)"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.time_performance.metric.net.formula",
+    "translations": {
+      "en-US": "Inbound − Outbound",
+      "id-ID": "Masuk − Keluar"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.time_performance.metric.net.reading_guide",
+    "translations": {
+      "en-US": "Green positive values mean stock grew; red negative values mean stock was drawn down.",
+      "id-ID": "Nilai hijau positif berarti stok bertambah; merah negatif berarti stok berkurang."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.time_performance.metric.net.summary",
+    "translations": {
+      "en-US": "Overall stock gain or drawdown within that day or month.",
+      "id-ID": "Pertambahan atau pengurangan stok bersih dalam hari atau bulan tersebut."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.time_performance.metric.net.title",
+    "translations": {
+      "en-US": "Net Change",
+      "id-ID": "Selisih Bersih (Net)"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.time_performance.metric.outbound.summary",
+    "translations": {
+      "en-US": "Total product units leaving stock during that day or month.",
+      "id-ID": "Total unit produk yang keluar dari stok pada hari atau bulan tersebut."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.time_performance.metric.outbound.title",
+    "translations": {
+      "en-US": "Outbound Volume",
+      "id-ID": "Volume Keluar (Outbound)"
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.time_performance.summary",
+    "translations": {
+      "en-US": "Tracks daily or monthly Inbound vs Outbound movement volume and net stock balance over time.",
+      "id-ID": "Memantau volume barang Masuk vs Keluar harian atau bulanan serta selisih bersih stok dari waktu ke waktu."
+    }
+  },
+  {
+    "module": "help",
+    "key": "analytics.time_performance.title",
+    "translations": {
+      "en-US": "Time Performance",
+      "id-ID": "Performa Waktu"
+    }
+  },
+  {
+    "module": "help",
+    "key": "catalog.locations.how_to.1",
+    "translations": {
+      "en-US": "Use consistent Ruang - Rak - Tingkat naming in codes/names so pickers can locate slots immediately.",
+      "id-ID": "Gunakan penamaan konsisten Ruang - Rak - Tingkat agar tim picker dapat langsung menemukan posisi rak."
+    }
+  },
+  {
+    "module": "help",
+    "key": "catalog.locations.how_to.2",
+    "translations": {
+      "en-US": "Click any code, building, floor, or name cell to edit inline—press Enter or click away to save.",
+      "id-ID": "Klik langsung sel kode, gedung, lantai, atau nama untuk edit cepat—tekan Enter atau klik di luar untuk menyimpan."
+    }
+  },
+  {
+    "module": "help",
+    "key": "catalog.locations.how_to.3",
+    "translations": {
+      "en-US": "Toggle Fulfillment Source only on sellable stock locations; non-fulfillable purposes are automatically locked.",
+      "id-ID": "Aktifkan Sumber Fulfillment hanya pada lokasi stok siap jual; purpose non-fulfillment terkunci otomatis."
+    }
+  },
+  {
+    "module": "help",
+    "key": "catalog.locations.metric.fulfillment_source.reading_guide",
+    "translations": {
+      "en-US": "Disabled automatically for BAD_STOCK, WORKSHOP, and BRANCH purposes to protect sellable stock accuracy.",
+      "id-ID": "Dinonaktifkan otomatis untuk purpose BAD_STOCK, WORKSHOP, dan BRANCH guna menjaga akurasi stok siap jual."
+    }
+  },
+  {
+    "module": "help",
+    "key": "catalog.locations.metric.fulfillment_source.summary",
+    "translations": {
+      "en-US": "Controls whether orders can automatically reserve and deduct inventory from this location.",
+      "id-ID": "Menentukan apakah pesanan dapat mereservasi dan memotong stok secara otomatis dari lokasi ini."
+    }
+  },
+  {
+    "module": "help",
+    "key": "catalog.locations.metric.fulfillment_source.title",
+    "translations": {
+      "en-US": "Fulfillment Source",
+      "id-ID": "Sumber Fulfillment"
+    }
+  },
+  {
+    "module": "help",
+    "key": "catalog.locations.summary",
+    "translations": {
+      "en-US": "Maintain warehouse racks, buildings, floors, operational purposes, and fulfillment source eligibility.",
+      "id-ID": "Kelola daftar rak gudang, gedung, lantai, fungsi lokasi (purpose), serta izin sebagai sumber fulfillment pesanan."
+    }
+  },
+  {
+    "module": "help",
+    "key": "catalog.locations.title",
+    "translations": {
+      "en-US": "Location Management",
+      "id-ID": "Manajemen Lokasi"
+    }
+  },
+  {
+    "module": "help",
+    "key": "catalog.products.metric.dimensions.formula",
+    "translations": {
+      "en-US": "Weight (kg) = Weight (gr) / 1,000 | CBM (m³) = (L × W × H) / 1,000,000",
+      "id-ID": "Berat (kg) = Berat (gr) / 1.000 | CBM (m³) = (P × L × T) / 1.000.000"
+    }
+  },
+  {
+    "module": "help",
+    "key": "catalog.products.metric.dimensions.reading_guide",
+    "translations": {
+      "en-US": "Enter 0 only if unmeasured; missing dimensions keep CBM at 0 in Location Capacity and Sales Simulation.",
+      "id-ID": "Isi 0 hanya jika belum diukur; dimensi yang kosong membuat CBM tetap 0 pada Kapasitas Lokasi dan Simulasi Penjualan."
+    }
+  },
+  {
+    "module": "help",
+    "key": "catalog.products.metric.dimensions.summary",
+    "translations": {
+      "en-US": "Product weight is stored in grams and outer dimensions (L × W × H) in centimeters. Analytics converts weight to kg and calculates volume in CBM automatically.",
+      "id-ID": "Berat produk disimpan dalam gram dan dimensi luar (P × L × T) dalam sentimeter. Halaman analitik mengonversi berat ke kg dan menghitung volume dalam CBM otomatis."
+    }
+  },
+  {
+    "module": "help",
+    "key": "catalog.products.metric.dimensions.title",
+    "translations": {
+      "en-US": "Weight (grams) & Dimensions (cm)",
+      "id-ID": "Berat (gram) & Dimensi (cm)"
+    }
+  },
+  {
+    "module": "help",
+    "key": "catalog.sticker.metric.paper_math.formula",
+    "translations": {
+      "en-US": "Column Gap = max(0, horizontalPitch - labelWidth) | Row Gap = max(0, verticalPitch - labelHeight)",
+      "id-ID": "Jarak Kolom = max(0, horizontalPitch - labelWidth) | Jarak Baris = max(0, verticalPitch - labelHeight)"
+    }
+  },
+  {
+    "module": "help",
+    "key": "catalog.sticker.metric.paper_math.reading_guide",
+    "translations": {
+      "en-US": "Always measure pitch from the start edge of one label to the start edge of the next label (label size + gap), not just the empty gap width.",
+      "id-ID": "Selalu ukur pitch dari tepi awal satu label ke tepi awal label berikutnya (ukuran label + celah), bukan lebar celah kosongnya saja."
+    }
+  },
+  {
+    "module": "help",
+    "key": "catalog.sticker.metric.paper_math.summary",
+    "translations": {
+      "en-US": "1×1 prints one sticker per thermal page step; values greater than 1 print a multi-label grid sheet using margins and pitch spacing.",
+      "id-ID": "Ukuran 1×1 mencetak satu stiker per halaman thermal; nilai lebih dari 1 mencetak lembar grid multi-label berdasarkan margin dan jarak pitch."
+    }
+  },
+  {
+    "module": "help",
+    "key": "catalog.sticker.metric.paper_math.title",
+    "translations": {
+      "en-US": "Thermal Roll vs Grid Sheet Pitch",
+      "id-ID": "Pitch Roll Thermal vs Lembar Grid"
+    }
+  },
+  {
+    "module": "help",
+    "key": "catalog.sticker.metric.variables.formula",
+    "translations": {
+      "en-US": "Auto-mapped: {{produk}}, {{sku}}, {{harga_rp}}, {{tanggal}}",
+      "id-ID": "Pemetaan otomatis: {{produk}}, {{sku}}, {{harga_rp}}, {{tanggal}}"
+    }
+  },
+  {
+    "module": "help",
+    "key": "catalog.sticker.metric.variables.reading_guide",
+    "translations": {
+      "en-US": "Custom placeholders (e.g. {{batch_no}}) appear as editable input fields in the Sticker Generator; aliases like {{product_name}}, {{harga}}, and {{date}} also auto-fill.",
+      "id-ID": "Placeholder kustom (mis. {{batch_no}}) otomatis muncul sebagai kolom input di Generator Stiker; alias seperti {{product_name}}, {{harga}}, dan {{date}} juga terisi otomatis."
+    }
+  },
+  {
+    "module": "help",
+    "key": "catalog.sticker.metric.variables.summary",
+    "translations": {
+      "en-US": "Use double-curly placeholders in text or barcode elements so the Sticker Generator automatically fills values from selected products.",
+      "id-ID": "Gunakan placeholder kurung kurawal ganda pada elemen teks atau barcode agar Generator Stiker mengisi nilainya otomatis dari produk yang dipilih."
+    }
+  },
+  {
+    "module": "help",
+    "key": "catalog.sticker.metric.variables.title",
+    "translations": {
+      "en-US": "Dynamic Template Variables",
+      "id-ID": "Variabel Dinamis Template"
+    }
+  },
+  {
+    "module": "help",
+    "key": "core.import.metric.recovery.reading_guide",
+    "translations": {
+      "en-US": "Download the error log, fix only the failed rows, and re-upload to avoid duplicating previously succeeded entries.",
+      "id-ID": "Unduh log error, perbaiki hanya baris yang gagal, lalu unggah ulang agar baris yang sudah berhasil tidak terduplikasi."
+    }
+  },
+  {
+    "module": "help",
+    "key": "core.import.metric.recovery.summary",
+    "translations": {
+      "en-US": "Imports run in the background; valid rows may succeed while invalid rows are exported into an error log.",
+      "id-ID": "Impor berjalan di latar belakang; baris valid dapat berhasil sementara baris bermasalah diekspor ke file log error."
+    }
+  },
+  {
+    "module": "help",
+    "key": "core.import.metric.recovery.title",
+    "translations": {
+      "en-US": "Partial Failures & Error Recovery",
+      "id-ID": "Kegagalan Sebagian & Pemulihan Error"
+    }
+  },
+  {
+    "module": "help",
+    "key": "drawer.fallback_desc",
+    "translations": {
+      "en-US": "This page does not have a dedicated quick guide yet. Use \"/\" to focus search, Alt+Q to see keyboard shortcuts, or open the full guide below.",
+      "id-ID": "Halaman ini belum memiliki panduan singkat khusus. Tekan \"/\" untuk fokus ke pencarian, Alt+Q untuk melihat pintasan keyboard, atau buka panduan lengkap di bawah."
+    }
+  },
+  {
+    "module": "help",
+    "key": "drawer.fallback_title",
+    "translations": {
+      "en-US": "Need a hand?",
+      "id-ID": "Butuh bantuan?"
+    }
+  },
+  {
+    "module": "help",
+    "key": "drawer.legacy_guide_hint",
+    "translations": {
+      "en-US": "A full step-by-step article for this feature is available in the Guide module. Click the button below to jump straight to that section.",
+      "id-ID": "Artikel panduan langkah demi langkah untuk fitur ini tersedia di modul Panduan. Klik tombol di bawah untuk langsung membuka bagian tersebut."
+    }
+  },
+  {
+    "module": "help",
+    "key": "drawer.open_full_guide",
+    "translations": {
+      "en-US": "Open Full Guide",
+      "id-ID": "Buka Panduan Lengkap"
+    }
+  },
+  {
+    "module": "help",
+    "key": "drawer.section_how_to",
+    "translations": {
+      "en-US": "How to use this page",
+      "id-ID": "Cara menggunakan halaman ini"
+    }
+  },
+  {
+    "module": "help",
+    "key": "drawer.section_metrics",
+    "translations": {
+      "en-US": "Key metrics & definitions",
+      "id-ID": "Metrik utama & definisi"
+    }
+  },
+  {
+    "module": "help",
+    "key": "drawer.section_quick_tips",
+    "translations": {
+      "en-US": "Quick shortcuts",
+      "id-ID": "Pintasan cepat"
+    }
+  },
+  {
+    "module": "help",
+    "key": "drawer.start_tour",
+    "translations": {
+      "en-US": "Start interactive walkthrough",
+      "id-ID": "Mulai tur interaktif"
+    }
+  },
+  {
+    "module": "help",
+    "key": "drawer.title",
+    "translations": {
+      "en-US": "Page Help",
+      "id-ID": "Bantuan Halaman"
+    }
+  },
+  {
+    "module": "help",
+    "key": "drawer.tour_waiting_target",
+    "translations": {
+      "en-US": "Select a product first to load the timeline, then reopen this menu to run the interactive walkthrough.",
+      "id-ID": "Pilih produk terlebih dahulu untuk memuat timeline, lalu buka menu ini kembali untuk menjalankan tur interaktif."
+    }
+  },
+  {
+    "module": "help",
+    "key": "guide.group_analytics",
+    "translations": {
+      "en-US": "Analytics & Reports",
+      "id-ID": "Analitik & Laporan"
+    }
+  },
+  {
+    "module": "help",
+    "key": "guide.group_settings",
+    "translations": {
+      "en-US": "Settings & Localization",
+      "id-ID": "Pengaturan & Lokalisasi"
+    }
+  },
+  {
+    "module": "help",
+    "key": "guide.open_page",
+    "translations": {
+      "en-US": "Open page",
+      "id-ID": "Buka halaman"
+    }
+  },
+  {
+    "module": "help",
+    "key": "guide.tour_available_note",
+    "translations": {
+      "en-US": "An interactive walkthrough is available on this page. Open it anytime via the \"?\" button in the top bar or press Alt+H.",
+      "id-ID": "Tur interaktif tersedia di halaman ini. Buka kapan saja melalui tombol \"?\" di bilah atas atau tekan Alt+H."
+    }
+  },
+  {
+    "module": "help",
+    "key": "hris.attendance_stats.metric.lateness_penalty.formula",
+    "translations": {
+      "en-US": "Grace: 5 min | Penalty: <=15m Rp 5,000 · <=30m Rp 25,000 · >30m Rp 50,000",
+      "id-ID": "Toleransi: 5 mnt | Denda: <=15m Rp 5.000 · <=30m Rp 25.000 · >30m Rp 50.000"
+    }
+  },
+  {
+    "module": "help",
+    "key": "hris.attendance_stats.metric.lateness_penalty.reading_guide",
+    "translations": {
+      "en-US": "Logs marked leave/excused or missing check-in/out are excluded from duration math; late minutes only accrue once delay exceeds the 5-minute grace period.",
+      "id-ID": "Catatan izin/libur atau tanpa jam masuk/keluar lengkap tidak dihitung; menit telat baru tercatat jika melewati toleransi 5 menit."
+    }
+  },
+  {
+    "module": "help",
+    "key": "hris.attendance_stats.metric.lateness_penalty.summary",
+    "translations": {
+      "en-US": "Calculates late minutes past 08:00, early-out/overtime against 16:00 (14:00 Saturday), and tiered late penalties.",
+      "id-ID": "Menghitung menit terlambat lewat 08:00, pulang cepat/lembur terhadap 16:00 (14:00 Sabtu), serta denda keterlambatan bertingkat."
+    }
+  },
+  {
+    "module": "help",
+    "key": "hris.attendance_stats.metric.lateness_penalty.title",
+    "translations": {
+      "en-US": "Lateness, Grace Period & Penalty",
+      "id-ID": "Keterlambatan, Toleransi & Denda"
+    }
+  },
+  {
+    "module": "help",
+    "key": "hris.attendance_stats.metric.rate.formula",
+    "translations": {
+      "en-US": "Attendance Rate = (Total Present Days / (Employees × Workdays)) × 100%",
+      "id-ID": "Tingkat Kehadiran = (Total Hari Hadir / (Jumlah Karyawan × Hari Kerja)) × 100%"
+    }
+  },
+  {
+    "module": "help",
+    "key": "hris.attendance_stats.metric.rate.reading_guide",
+    "translations": {
+      "en-US": "Uses period workdays from attendance metadata (falls back to 20 workdays when unspecified). Click any employee row to inspect daily arrival and overtime charts.",
+      "id-ID": "Menggunakan jumlah hari kerja dari metadata absensi (bawaan 20 hari kerja jika tidak tersedia). Klik baris karyawan untuk melihat grafik jam masuk dan lembur harian."
+    }
+  },
+  {
+    "module": "help",
+    "key": "hris.attendance_stats.metric.rate.summary",
+    "translations": {
+      "en-US": "Share of expected employee man-days fulfilled across the selected period.",
+      "id-ID": "Persentase hari-orang kerja yang terpenuhi dibanding total kapasitas hari kerja pada periode terpilih."
+    }
+  },
+  {
+    "module": "help",
+    "key": "hris.attendance_stats.metric.rate.title",
+    "translations": {
+      "en-US": "Attendance Rate",
+      "id-ID": "Tingkat Kehadiran"
+    }
+  },
+  {
+    "module": "help",
+    "key": "settings.localization.how_to.1",
+    "translations": {
+      "en-US": "Press / anywhere on the page to jump to search, then narrow results by Module or Status (Incomplete / Unsaved).",
+      "id-ID": "Tekan / di mana saja untuk langsung mencari, lalu persempit hasil berdasarkan Modul atau Status (Belum Lengkap / Belum Disimpan)."
+    }
+  },
+  {
+    "module": "help",
+    "key": "settings.localization.how_to.2",
+    "translations": {
+      "en-US": "Edit any id-ID or en-US cell inline; modified inputs highlight in primary color and increment the Save Changes counter.",
+      "id-ID": "Edit langsung kolom id-ID atau en-US; input yang diubah disorot warna utama dan menambah hitungan tombol Simpan Perubahan."
+    }
+  },
+  {
+    "module": "help",
+    "key": "settings.localization.how_to.3",
+    "translations": {
+      "en-US": "Click Save Changes to persist all modified keys and immediately refresh the active client dictionary.",
+      "id-ID": "Klik Simpan Perubahan untuk menyimpan seluruh kunci yang diubah dan langsung menyegarkan kamus aktif di browser."
+    }
+  },
+  {
+    "module": "help",
+    "key": "settings.localization.metric.dirty_sync.reading_guide",
+    "translations": {
+      "en-US": "Filter Status -> Unsaved to review every pending edit before saving. Saving pushes both locales in batch and reloads the live UI dictionary immediately.",
+      "id-ID": "Saring Status -> Belum Disimpan untuk meninjau seluruh perubahan sebelum disimpan. Saat disimpan, kedua bahasa dikirim sekaligus dan kamus UI langsung diperbarui."
+    }
+  },
+  {
+    "module": "help",
+    "key": "settings.localization.metric.dirty_sync.summary",
+    "translations": {
+      "en-US": "Inline cell edits are staged locally per locale as unsaved changes until you click Save Changes.",
+      "id-ID": "Edit langsung di tabel ditahan sementara per bahasa sebagai perubahan belum disimpan hingga Anda mengklik Simpan Perubahan."
+    }
+  },
+  {
+    "module": "help",
+    "key": "settings.localization.metric.dirty_sync.title",
+    "translations": {
+      "en-US": "Draft Edits & Live Sync",
+      "id-ID": "Draf Perubahan & Sinkronisasi Langsung"
+    }
+  },
+  {
+    "module": "help",
+    "key": "settings.localization.summary",
+    "translations": {
+      "en-US": "Edit Bahasa Indonesia (id-ID) and English (en-US) UI copy side-by-side, filter untranslated keys, and publish dictionary updates immediately.",
+      "id-ID": "Ubah teks UI Bahasa Indonesia (id-ID) dan English (en-US) berdampingan, saring kunci yang belum diterjemahkan, lalu terbitkan pembaruan kamus secara langsung."
+    }
+  },
+  {
+    "module": "help",
+    "key": "settings.localization.title",
+    "translations": {
+      "en-US": "Localization Management",
+      "id-ID": "Manajemen Lokalisasi"
+    }
+  },
+  {
+    "module": "help",
+    "key": "tip.aria_label",
+    "translations": {
+      "en-US": "Help info: {title}",
+      "id-ID": "Info bantuan: {title}"
+    }
+  },
+  {
+    "module": "help",
+    "key": "tip.aria_label_default",
+    "translations": {
+      "en-US": "Show help info",
+      "id-ID": "Tampilkan info bantuan"
+    }
+  },
+  {
+    "module": "help",
+    "key": "tour.back",
+    "translations": {
+      "en-US": "Back",
+      "id-ID": "Kembali"
+    }
+  },
+  {
+    "module": "help",
+    "key": "tour.finish",
+    "translations": {
+      "en-US": "Done",
+      "id-ID": "Selesai"
+    }
+  },
+  {
+    "module": "help",
+    "key": "tour.next",
+    "translations": {
+      "en-US": "Next",
+      "id-ID": "Lanjut"
+    }
+  },
+  {
+    "module": "help",
+    "key": "tour.skip",
+    "translations": {
+      "en-US": "Skip tour",
+      "id-ID": "Lewati tur"
+    }
+  },
+  {
+    "module": "help",
+    "key": "tour.step_counter",
+    "translations": {
+      "en-US": "Step {current} of {total}",
+      "id-ID": "Langkah {current} dari {total}"
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.batch_inbound.metric.validation.reading_guide",
+    "translations": {
+      "en-US": "Every row must map to an active SKU, include a destination location, and have quantity > 0.",
+      "id-ID": "Setiap baris wajib terpetakan ke SKU aktif, memiliki lokasi tujuan, dan kuantitas > 0."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.batch_inbound.metric.validation.summary",
+    "translations": {
+      "en-US": "Uploaded rows are parsed for review first so mismatches can be corrected before any stock is added.",
+      "id-ID": "Baris unggahan diparsing ke tab Review terlebih dahulu agar ketidaksesuaian dapat diperbaiki sebelum stok bertambah."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.batch_inbound.metric.validation.title",
+    "translations": {
+      "en-US": "Batch Inbound Validation Rules",
+      "id-ID": "Aturan Validasi Batch Inbound"
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.batch_log.how_to.1",
+    "translations": {
+      "en-US": "Filter by SKU, movement type, source/destination location, user, notes, and date range (defaults to today).",
+      "id-ID": "Saring berdasarkan SKU, tipe pergerakan, lokasi asal/tujuan, pengguna, catatan, dan rentang tanggal (bawaan hari ini)."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.batch_log.how_to.2",
+    "translations": {
+      "en-US": "Read the Route column to see movement direction at a glance: transfer arrow, outbound exit, or inbound entry.",
+      "id-ID": "Baca kolom Rute untuk melihat arah pergerakan sekilas: panah transfer, keluar dari lokasi asal, atau masuk ke lokasi tujuan."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.batch_log.how_to.3",
+    "translations": {
+      "en-US": "Use Export to queue an Excel/ZIP download for up to 366 days per request.",
+      "id-ID": "Gunakan Ekspor untuk mengantrekan unduhan Excel/ZIP hingga maksimal 366 hari per permintaan."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.batch_log.metric.export_limit.reading_guide",
+    "translations": {
+      "en-US": "Exported files appear in Reports Center; ranges containing large log volumes are automatically split and packaged as a .zip file.",
+      "id-ID": "File hasil ekspor muncul di Pusat Laporan; rentang dengan volume log besar otomatis dipecah dan dikemas sebagai file .zip."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.batch_log.metric.export_limit.summary",
+    "translations": {
+      "en-US": "Batch Log exports run asynchronously and enforce a maximum date range of 366 days per request to protect worker memory.",
+      "id-ID": "Ekspor Log Pergerakan berjalan di latar belakang dengan batas maksimal 366 hari per permintaan untuk menjaga kestabilan worker."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.batch_log.metric.export_limit.title",
+    "translations": {
+      "en-US": "Log Export Date Span & ZIP",
+      "id-ID": "Batas Rentang & ZIP Ekspor Log"
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.batch_log.metric.route_flow.reading_guide",
+    "translations": {
+      "en-US": "Gray -> Primary indicates a Transfer between two locations; amber icon alone means outbound/deduction from source; green icon alone means inbound/return/addition into destination.",
+      "id-ID": "Abu-abu -> Primer menandakan Transfer antar dua lokasi; ikon kuning tunggal berarti keluar/pengurangan dari lokasi asal; ikon hijau tunggal berarti masuk/retur/penambahan ke lokasi tujuan."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.batch_log.metric.route_flow.summary",
+    "translations": {
+      "en-US": "Shows where stock moved from and to for each log entry using color-coded badges.",
+      "id-ID": "Menampilkan lokasi asal dan tujuan stok untuk setiap catatan log menggunakan lencana berkode warna."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.batch_log.metric.route_flow.title",
+    "translations": {
+      "en-US": "Movement Route Indicators",
+      "id-ID": "Indikator Rute Pergerakan"
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.batch_log.summary",
+    "translations": {
+      "en-US": "Chronological audit trail of every stock transfer, inbound, return, adjustment, and opname recorded across warehouse locations.",
+      "id-ID": "Jejak audit kronologis dari setiap transfer stok, barang masuk, retur, penyesuaian, dan opname di seluruh lokasi gudang."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.batch_log.title",
+    "translations": {
+      "en-US": "Batch Movement Logs",
+      "id-ID": "Log Pergerakan Batch"
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.dashboard.how_to.1",
+    "translations": {
+      "en-US": "Switch between All, Warehouse, Display, or LTC views, then narrow rows with Building, Floor, Category, Stock Status, or Slotting Status filters.",
+      "id-ID": "Beralih antara tampilan Semua, Gudang, Pajangan, atau LTC, lalu persempit baris dengan filter Gedung, Lantai, Kategori, Status Stok, atau Status Slot."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.dashboard.how_to.2",
+    "translations": {
+      "en-US": "Tap any Location cell, Package badge, or mobile price info icon to open detailed rack coordinates, bundle components, or 11% VAT breakdown popovers.",
+      "id-ID": "Ketuk sel Lokasi, lencana Paket, atau ikon info harga di mobile untuk membuka popover detail koordinat rak, komponen paket, atau rincian PPN 11%."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.dashboard.how_to.3",
+    "translations": {
+      "en-US": "Use the row menu (right-click on desktop or ellipsis icon on mobile) for quick Stock Transfer, Slotting, Sticker Print, History, and Adjustment actions.",
+      "id-ID": "Gunakan menu baris (klik kanan di desktop atau ikon titik tiga di mobile) untuk akses cepat Transfer Stok, Slotting, Cetak Stiker, Riwayat, dan Penyesuaian."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.dashboard.metric.virtual_stock.formula",
+    "translations": {
+      "en-US": "Virtual Stock = min(floor(component.stock_available / component.quantity))",
+      "id-ID": "Stok Virtual = min(floor(stok_komponen / jumlah_per_paket))"
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.dashboard.metric.virtual_stock.reading_guide",
+    "translations": {
+      "en-US": "Displayed whenever physical stock is 0 or empty for a package product. Physical package stock takes priority whenever present (> 0 or negative).",
+      "id-ID": "Ditampilkan otomatis ketika stok fisik produk paket bernilai 0 atau kosong. Stok fisik paket tetap diprioritaskan jika tersedia (> 0 atau negatif)."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.dashboard.metric.virtual_stock.summary",
+    "translations": {
+      "en-US": "Estimated number of complete bundle packages that can be assembled from currently available component stock when the package has no physical stock recorded.",
+      "id-ID": "Perkiraan jumlah paket utuh yang dapat dirakit dari stok komponen yang tersedia saat paket tidak memiliki stok fisik tercatat."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.dashboard.metric.virtual_stock.title",
+    "translations": {
+      "en-US": "Virtual Package Stock",
+      "id-ID": "Stok Virtual Paket"
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.dashboard.summary",
+    "translations": {
+      "en-US": "Primary workspace to search products, filter by warehouse view, building, floor, stock status, or rack slotting status, and inspect rack coordinates, package components, or VAT pricing on both desktop and mobile.",
+      "id-ID": "Ruang kerja utama untuk mencari produk, menyaring berdasarkan tampilan gudang, gedung, lantai, status stok, atau status slot rak, serta memeriksa koordinat rak, komponen paket, maupun harga PPN di desktop dan mobile."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.dashboard.title",
+    "translations": {
+      "en-US": "WMS Product & Stock Dashboard",
+      "id-ID": "Dasbor Produk & Stok WMS"
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.investigation.how_to.1",
+    "translations": {
+      "en-US": "Narrow the date window and select movement types (e.g., Include Sale or Exclude Adjustment) before searching.",
+      "id-ID": "Batasi rentang tanggal dan pilih jenis mutasi (mis. Include Sale atau Exclude Adjustment) sebelum mencari."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.investigation.how_to.2",
+    "translations": {
+      "en-US": "Use Include/Exclude notes presets or regex patterns to pinpoint invoice references or opname batches.",
+      "id-ID": "Gunakan preset catatan Include/Exclude atau pola regex untuk menemukan nomor referensi faktur atau batch opname."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.investigation.how_to.3",
+    "translations": {
+      "en-US": "Verify the source/destination path and root-cause badges before using Revert on any un-reverted transaction.",
+      "id-ID": "Periksa alur lokasi asal/tujuan dan label akar masalah sebelum menekan Revert pada transaksi yang belum pernah dibatalkan."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.investigation.metric.regex.reading_guide",
+    "translations": {
+      "en-US": "Use presets like “Sale Ref” or “Opname” for quick checks, and pair with Exclude (e.g., “Cancelled|Void”) to reduce noise.",
+      "id-ID": "Gunakan preset seperti “Sale Ref” atau “Opname” untuk cek cepat, dan padukan dengan Exclude (mis. “Cancelled|Void”) untuk mengurangi hasil tidak relevan."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.investigation.metric.regex.summary",
+    "translations": {
+      "en-US": "Filters transaction notes using plain keywords or regular expressions (e.g., Sale.*Item).",
+      "id-ID": "Menyaring catatan transaksi menggunakan kata kunci biasa atau regular expression (contoh: Sale.*Item)."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.investigation.metric.regex.title",
+    "translations": {
+      "en-US": "Notes Keyword & Regex Filter",
+      "id-ID": "Filter Kata Kunci & Regex Catatan"
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.investigation.summary",
+    "translations": {
+      "en-US": "Search raw stock transaction logs by date, movement type, location, and regex notes to trace discrepancies and safely revert erroneous entries.",
+      "id-ID": "Telusuri log transaksi stok berdasarkan tanggal, jenis mutasi, lokasi, dan catatan regex untuk melacak selisih serta membatalkan entri yang keliru secara aman."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.investigation.title",
+    "translations": {
+      "en-US": "Stock Investigation",
+      "id-ID": "Investigasi Stok"
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.replenishment.how_to.1",
+    "translations": {
+      "en-US": "Work through Ready first (storage available), then check Shortage, Anomaly, and Blocked tabs.",
+      "id-ID": "Kerjakan tab Siap terlebih dahulu (stok gudang tersedia), lalu periksa tab Kurang, Anomali, dan Terblokir."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.replenishment.how_to.2",
+    "translations": {
+      "en-US": "Filter by target building and source floor to batch picks along a single warehouse zone.",
+      "id-ID": "Filter berdasarkan gudang tujuan dan lantai asal agar pengambilan barang lebih efisien dalam satu zona."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.replenishment.how_to.3",
+    "translations": {
+      "en-US": "Select rows to print a bulk pick list, or expand any row to inspect affected orders, blockers, and launch Quick Transfer.",
+      "id-ID": "Centang beberapa baris untuk cetak daftar ambil massal, atau buka baris untuk melihat pesanan terdampak, penghalang, dan Transfer Cepat."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.replenishment.metric.allocation.formula",
+    "translations": {
+      "en-US": "Deficit = Held Demand − Display Available",
+      "id-ID": "Defisit = Permintaan Hold − Stok Display Tersedia"
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.replenishment.metric.allocation.reading_guide",
+    "translations": {
+      "en-US": "Transferring at least the Deficit releases all ready held orders for this SKU automatically.",
+      "id-ID": "Memindahkan minimal sejumlah Defisit akan melepaskan seluruh pesanan siap kirim untuk SKU ini secara otomatis."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.replenishment.metric.allocation.summary",
+    "translations": {
+      "en-US": "Units needed in the target DISPLAY slot to cover all currently held fulfillment orders.",
+      "id-ID": "Jumlah unit yang dibutuhkan di rak DISPLAY tujuan untuk mencukupi seluruh pesanan hold yang tertahan."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.replenishment.metric.allocation.title",
+    "translations": {
+      "en-US": "Deficit & Transfer Allocation",
+      "id-ID": "Alokasi Defisit & Transfer"
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.replenishment.metric.display_confidence.reading_guide",
+    "translations": {
+      "en-US": "SLOTTED = explicit slot metadata; INFERRED = derived from stock history; ZONE_DEFAULT = zone fallback; UNASSIGNED = slot needs manual assignment.",
+      "id-ID": "SLOTTED = metadata slot resmi; INFERRED = disimpulkan dari riwayat stok; ZONE_DEFAULT = default zona; UNASSIGNED = perlu penetapan slot manual."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.replenishment.metric.display_confidence.summary",
+    "translations": {
+      "en-US": "Indicates how the system picked the recommended destination display slot.",
+      "id-ID": "Menunjukkan bagaimana sistem menentukan lokasi display tujuan yang direkomendasikan."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.replenishment.metric.display_confidence.title",
+    "translations": {
+      "en-US": "Home Display Confidence",
+      "id-ID": "Tingkat Kepastian Lokasi Display"
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.replenishment.metric.tabs.reading_guide",
+    "translations": {
+      "en-US": "Ready = actionable transfer; Shortage = needs inbound restock; Anomaly = run Reconcile; Blocked = resolve the linked blocker SKU first.",
+      "id-ID": "Siap = langsung transfer; Kurang = butuh inbound; Anomali = jalankan Rekonsiliasi; Terblokir = selesaikan SKU penghalang terlebih dahulu."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.replenishment.metric.tabs.summary",
+    "translations": {
+      "en-US": "Each tab groups held fulfillment SKUs by whether warehouse storage can immediately satisfy the deficit.",
+      "id-ID": "Setiap tab mengelompokkan SKU yang tertahan berdasarkan kesiapan stok gudang untuk menutupi kekurangan display."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.replenishment.metric.tabs.title",
+    "translations": {
+      "en-US": "Replenishment Queue Tabs",
+      "id-ID": "Status Tab Antrean"
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.replenishment.summary",
+    "translations": {
+      "en-US": "Prioritize and fulfill stock transfers from warehouse storage to display slots so held marketplace orders can be released.",
+      "id-ID": "Prioritaskan dan jalankan pemindahan stok dari gudang penyimpanan ke rak display agar pesanan yang tertahan (hold) dapat segera dirilis."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.replenishment.title",
+    "translations": {
+      "en-US": "Replenishment Queue",
+      "id-ID": "Antrean Replenishment"
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.replenishment.tour.filters.body",
+    "translations": {
+      "en-US": "Narrow by target display building and source floor so staff can pick multiple SKUs in one trip.",
+      "id-ID": "Saring berdasarkan gedung display tujuan dan lantai asal agar staf dapat mengambil banyak SKU dalam satu perjalanan."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.replenishment.tour.filters.title",
+    "translations": {
+      "en-US": "Group picks by zone",
+      "id-ID": "Kelompokkan ambil barang per zona"
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.replenishment.tour.header.body",
+    "translations": {
+      "en-US": "Toggle sound alerts for newly held orders, print selected Ready rows as a pick list, or refresh live counts.",
+      "id-ID": "Aktifkan/matikan bunyi peringatan pesanan baru, cetak daftar ambil dari baris terpilih, atau muat ulang jumlah terbaru."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.replenishment.tour.header.title",
+    "translations": {
+      "en-US": "Alerts, bulk print & refresh",
+      "id-ID": "Notifikasi suara, cetak massal & muat ulang"
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.replenishment.tour.list.body",
+    "translations": {
+      "en-US": "Click any SKU row or card to inspect affected orders, SLA deadlines, and blocker chips, then trigger Quick Transfer.",
+      "id-ID": "Klik baris atau kartu SKU untuk melihat pesanan terdampak, batas SLA, dan penghalang, lalu jalankan Transfer Cepat."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.replenishment.tour.list.title",
+    "translations": {
+      "en-US": "Expand orders & execute transfers",
+      "id-ID": "Buka pesanan & jalankan transfer"
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.replenishment.tour.tabs.body",
+    "translations": {
+      "en-US": "Ready has storage stock to move. Shortage lacks storage stock. Anomaly holds mismatched states ready to reconcile. Blocked waits on another SKU.",
+      "id-ID": "Siap memiliki stok gudang untuk dipindahkan. Kurang berarti stok gudang tidak cukup. Anomali perlu rekonsiliasi. Terblokir menunggu SKU lain."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.replenishment.tour.tabs.title",
+    "translations": {
+      "en-US": "Understand the 4 queue tabs",
+      "id-ID": "Pahami 4 tab antrean"
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.replenishment.tour.title",
+    "translations": {
+      "en-US": "Replenishment Queue Tour",
+      "id-ID": "Tur Antrean Replenishment"
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.sales_simulation.metric.pricing.formula",
+    "translations": {
+      "en-US": "Line = max(0, Price × Qty - Discount) | Grand Total = Sum × 1.11 (when PPN on)",
+      "id-ID": "Baris = max(0, Harga × Qty - Diskon) | Total Akhir = Jumlah × 1,11 (jika PPN aktif)"
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.sales_simulation.metric.pricing.reading_guide",
+    "translations": {
+      "en-US": "Weight converts automatically between Gram, Kilogram, and Ton, while CBM sums product volume × quantity. Closing this modal resets all simulated items.",
+      "id-ID": "Berat dikonversi otomatis antar Gram, Kilogram, dan Ton, sedangkan CBM menjumlahkan volume produk × qty. Menutup modal akan mereset seluruh item simulasi."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.sales_simulation.metric.pricing.summary",
+    "translations": {
+      "en-US": "Computes per-line net subtotal after percentage or nominal discounts, then optionally adds 11% PPN on top of the combined total.",
+      "id-ID": "Menghitung subtotal bersih per baris setelah diskon persen atau nominal, lalu opsional menambahkan PPN 11% ke total keseluruhan."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.sales_simulation.metric.pricing.title",
+    "translations": {
+      "en-US": "Pricing, Discount & 11% PPN",
+      "id-ID": "Harga, Diskon & PPN 11%"
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.slotting.metric.coordinate.reading_guide",
+    "translations": {
+      "en-US": "Mark one coordinate as Primary for pick-list defaults; extra coordinates act as Buffer overflow slots.",
+      "id-ID": "Tandai satu koordinat sebagai Utama untuk default daftar ambil; koordinat lain berfungsi sebagai slot Buffer cadangan."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.slotting.metric.coordinate.summary",
+    "translations": {
+      "en-US": "Assigns a physical shelf address inside a location using Room (required), Rack (required), and Tier (optional).",
+      "id-ID": "Menetapkan alamat fisik rak di dalam suatu lokasi menggunakan Ruang (wajib), Rak (wajib), dan Tingkat (opsional)."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.slotting.metric.coordinate.title",
+    "translations": {
+      "en-US": "Slotting Coordinate (Ruang - Rak - Tingkat)",
+      "id-ID": "Koordinat Rak (Ruang - Rak - Tingkat)"
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.slotting.metric.status.reading_guide",
+    "translations": {
+      "en-US": "Use Unslotted to quickly find SKUs missing rack metadata so pickers do not waste time searching.",
+      "id-ID": "Gunakan filter Belum Punya Rak untuk menemukan SKU yang belum memiliki koordinat agar picker tidak kesulitan mencari barang."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.slotting.metric.status.summary",
+    "translations": {
+      "en-US": "Filters products by whether they have assigned Ruang - Rak - Tingkat shelf coordinates.",
+      "id-ID": "Menyaring produk berdasarkan apakah sudah memiliki koordinat rak Ruang - Rak - Tingkat."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.slotting.metric.status.title",
+    "translations": {
+      "en-US": "Slotting Status Filter",
+      "id-ID": "Filter Status Rak (Slotting)"
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.spreadsheet.how_to.1",
+    "translations": {
+      "en-US": "Pick Inbound, Transfer, or Outbound mode first so the grid enforces the matching source/destination columns.",
+      "id-ID": "Pilih mode Inbound, Transfer, atau Outbound terlebih dahulu agar kolom asal/tujuan yang wajib terisi sesuai."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.spreadsheet.how_to.2",
+    "translations": {
+      "en-US": "Type or paste SKU, location codes, quantities, and optional row notes directly into the cells.",
+      "id-ID": "Ketik atau tempel (paste) SKU, kode lokasi, kuantitas, dan catatan opsional langsung ke sel tabel."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.spreadsheet.how_to.3",
+    "translations": {
+      "en-US": "Press Alt+S (or click Save) to submit all valid rows at once, or Alt+R to confirm and reset the grid.",
+      "id-ID": "Tekan Alt+S (atau klik Simpan) untuk mengirim seluruh baris valid sekaligus, atau Alt+R untuk mengosongkan tabel dengan konfirmasi."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.spreadsheet.summary",
+    "translations": {
+      "en-US": "High-speed bulk Inbound, multi-location Transfer, and Outbound entry using an interactive spreadsheet grid.",
+      "id-ID": "Input massal berkecepatan tinggi untuk transaksi Inbound, Transfer multi-lokasi, dan Outbound melalui grid bergaya spreadsheet."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.spreadsheet.title",
+    "translations": {
+      "en-US": "Spreadsheet Transaction",
+      "id-ID": "Transaksi Spreadsheet"
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.spreadsheet.tour.actions.body",
+    "translations": {
+      "en-US": "Use Save (Alt+S) to submit all valid rows in one batch, or Reset (Alt+R) to clear the grid after confirmation.",
+      "id-ID": "Gunakan Simpan (Alt+S) untuk memproses semua baris valid sekaligus, atau Reset (Alt+R) untuk membersihkan tabel dengan konfirmasi."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.spreadsheet.tour.actions.title",
+    "translations": {
+      "en-US": "Submit or reset quickly",
+      "id-ID": "Simpan atau reset cepat"
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.spreadsheet.tour.grid.body",
+    "translations": {
+      "en-US": "Paste directly from Excel or edit cell by cell with valid SKUs, location codes, and positive quantities.",
+      "id-ID": "Tempel langsung dari Excel atau isi per sel menggunakan SKU valid, kode lokasi, dan jumlah positif."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.spreadsheet.tour.grid.title",
+    "translations": {
+      "en-US": "Enter or paste rows",
+      "id-ID": "Ketik atau tempel baris"
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.spreadsheet.tour.mode.body",
+    "translations": {
+      "en-US": "Switch between Inbound, Transfer, and Outbound—the inline hint below shows which location columns are required.",
+      "id-ID": "Pilih antara Inbound, Transfer, atau Outbound—petunjuk di bawah tab menampilkan kolom lokasi mana yang wajib diisi."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.spreadsheet.tour.mode.title",
+    "translations": {
+      "en-US": "Choose transaction mode",
+      "id-ID": "Pilih mode transaksi"
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.spreadsheet.tour.title",
+    "translations": {
+      "en-US": "Spreadsheet Entry Tour",
+      "id-ID": "Tur Input Spreadsheet"
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.stock_requests.how_to.1",
+    "translations": {
+      "en-US": "Filter by lifecycle chip (Pending, Approved, Shipped, Completed, Rejected) to see your queue.",
+      "id-ID": "Saring menggunakan tombol status (Pending, Approved, Shipped, Completed, Rejected) untuk fokus pada tugas Anda."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.stock_requests.how_to.2",
+    "translations": {
+      "en-US": "Check multiple eligible Pending rows to batch Approve or Reject using the floating bottom bar.",
+      "id-ID": "Centang beberapa baris Pending yang diizinkan untuk menyetujui atau menolak massal melalui bilah aksi bawah."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.stock_requests.how_to.3",
+    "translations": {
+      "en-US": "Click a request number to expand item details, print slips, or execute Send / Receive transitions.",
+      "id-ID": "Klik nomor permintaan untuk membuka rincian barang, mencetak slip, atau menjalankan aksi Kirim / Terima."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.stock_requests.metric.lifecycle.reading_guide",
+    "translations": {
+      "en-US": "PENDING awaits approval → APPROVED awaits dispatch → SHIPPED awaits receiver confirmation → COMPLETED. REJECTED ends the flow.",
+      "id-ID": "PENDING menunggu persetujuan → APPROVED menunggu pengiriman → SHIPPED menunggu konfirmasi penerima → COMPLETED. REJECTED menghentikan alur."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.stock_requests.metric.lifecycle.summary",
+    "translations": {
+      "en-US": "Tracks each request from creation to final receipt confirmation.",
+      "id-ID": "Melacak setiap permintaan mulai dari pengajuan hingga konfirmasi penerimaan akhir."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.stock_requests.metric.lifecycle.title",
+    "translations": {
+      "en-US": "Request Status Lifecycle",
+      "id-ID": "Siklus Status Permintaan"
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.stock_requests.summary",
+    "translations": {
+      "en-US": "Create, review, approve, ship, and confirm receipt of inter-location stock requests and stock opname requests.",
+      "id-ID": "Buat, tinjau, setujui, kirim, dan konfirmasi penerimaan permintaan stok antar lokasi maupun permintaan stock opname."
+    }
+  },
+  {
+    "module": "help",
+    "key": "wms.stock_requests.title",
+    "translations": {
+      "en-US": "Stock Requests",
+      "id-ID": "Permintaan Stok"
     }
   },
   {
@@ -8057,6 +10441,14 @@
   },
   {
     "module": "hris",
+    "key": "shift.schedule_inline_hint",
+    "translations": {
+      "en-US": "Click any day cell to assign or clear that employee’s shift; use Import Excel to update monthly schedules in bulk.",
+      "id-ID": "Klik sel tanggal mana pun untuk menetapkan atau menghapus shift karyawan; gunakan Impor Excel untuk memperbarui jadwal bulanan sekaligus."
+    }
+  },
+  {
+    "module": "hris",
     "key": "shift.select_employee_hint",
     "translations": {
       "en-US": "Please select an employee to view and manage shift schedules.",
@@ -8629,6 +11021,14 @@
     "translations": {
       "en-US": "Indonesian text...",
       "id-ID": "Teks Bahasa Indonesia..."
+    }
+  },
+  {
+    "module": "localization",
+    "key": "workflow_hint",
+    "translations": {
+      "en-US": "Press / to focus search, edit id-ID or en-US cells inline, use Status -> Unsaved to review staged edits, then click Save Changes to sync live.",
+      "id-ID": "Tekan / untuk fokus pencarian, edit sel id-ID atau en-US langsung, pilih Status -> Belum Disimpan untuk meninjau draf, lalu klik Simpan Perubahan untuk sinkronisasi langsung."
     }
   },
   {
@@ -9697,6 +12097,14 @@
   },
   {
     "module": "master_data",
+    "key": "location.slotting_hint",
+    "translations": {
+      "en-US": "Coordinate naming follows Ruang - Rak - Tingkat. Click any text cell to edit inline, and press Enter or blur to save.",
+      "id-ID": "Format koordinat mengikuti Ruang - Rak - Tingkat. Klik langsung sel teks untuk ubah cepat, lalu tekan Enter atau klik di luar untuk menyimpan."
+    }
+  },
+  {
+    "module": "master_data",
     "key": "location.update_error",
     "translations": {
       "en-US": "Failed to update location.",
@@ -10137,6 +12545,14 @@
   },
   {
     "module": "master_data",
+    "key": "media.primary_duplicate_hint",
+    "translations": {
+      "en-US": "Click the star action (or right-click / menu) to set the primary catalog photo. Uploads automatically detect duplicate files already stored in R2.",
+      "id-ID": "Klik tombol bintang (atau klik kanan / menu) untuk menetapkan foto utama katalog. Unggahan otomatis mendeteksi file duplikat yang sudah ada di R2."
+    }
+  },
+  {
+    "module": "master_data",
     "key": "media.product_count",
     "translations": {
       "en-US": "{count} Products",
@@ -10237,6 +12653,14 @@
     "translations": {
       "en-US": "View",
       "id-ID": "Tampilan"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "media.workflow_hint",
+    "translations": {
+      "en-US": "Use Select Media for bulk link, tagging, or download; use Excel Bulk Link for mass SKU mapping; tap any usage badge to inspect linked products.",
+      "id-ID": "Gunakan Pilih Media untuk penautan, tag, atau unduhan massal; gunakan Excel Bulk Link untuk pemetaan SKU massal; ketuk lencana jumlah produk untuk melihat produk tertaut."
     }
   },
   {
@@ -10345,6 +12769,14 @@
   },
   {
     "module": "master_data",
+    "key": "package.inline_hint",
+    "translations": {
+      "en-US": "Inline edits stay staged until you save. Bundle availability uses physical package stock first and falls back to virtual component stock when physical stock is 0.",
+      "id-ID": "Perubahan inline ditahan hingga Anda menekan simpan. Ketersediaan paket memprioritaskan stok fisik paket dan memakai stok virtual komponen jika stok fisik bernilai 0."
+    }
+  },
+  {
+    "module": "master_data",
     "key": "package.last_updated",
     "translations": {
       "en-US": "Last Updated",
@@ -10425,14 +12857,6 @@
   },
   {
     "module": "master_data",
-    "key": "paper.horizontal_pitch_tooltip",
-    "translations": {
-      "en-US": "Distance from the left edge of label 1 to the left edge of the next label",
-      "id-ID": "Jarak dari kiri label 1 ke kiri label di kanannya"
-    }
-  },
-  {
-    "module": "master_data",
     "key": "paper.label_height",
     "translations": {
       "en-US": "Label Height (mm)",
@@ -10481,6 +12905,14 @@
   },
   {
     "module": "master_data",
+    "key": "paper.layout_math_hint",
+    "translations": {
+      "en-US": "1×1 = thermal roll (one label per page). Set Across/Down > 1 for grid sheets; Pitch = label size + gap between labels (in mm).",
+      "id-ID": "1×1 = roll thermal (satu label per halaman). Isi Across/Down > 1 untuk lembar grid; Pitch = ukuran label + jarak celah antar label (mm)."
+    }
+  },
+  {
+    "module": "master_data",
     "key": "paper.layout_value",
     "translations": {
       "en-US": "{across} Across, {down} Down",
@@ -10521,26 +12953,10 @@
   },
   {
     "module": "master_data",
-    "key": "paper.number_across_tooltip",
-    "translations": {
-      "en-US": "Number of label columns",
-      "id-ID": "Jumlah kolom label"
-    }
-  },
-  {
-    "module": "master_data",
     "key": "paper.number_down",
     "translations": {
       "en-US": "Number Down",
       "id-ID": "Jumlah Baris"
-    }
-  },
-  {
-    "module": "master_data",
-    "key": "paper.number_down_tooltip",
-    "translations": {
-      "en-US": "Number of label rows",
-      "id-ID": "Jumlah baris label"
     }
   },
   {
@@ -10629,14 +13045,6 @@
     "translations": {
       "en-US": "Vertical Pitch (mm)",
       "id-ID": "Jarak Vertikal (mm)"
-    }
-  },
-  {
-    "module": "master_data",
-    "key": "paper.vertical_pitch_tooltip",
-    "translations": {
-      "en-US": "Distance from the top edge of label 1 to the top edge of the label below",
-      "id-ID": "Jarak dari atas label 1 ke atas label di bawahnya"
     }
   },
   {
@@ -11801,6 +14209,14 @@
   },
   {
     "module": "master_data",
+    "key": "sticker.open_guide",
+    "translations": {
+      "en-US": "Sticker Guide",
+      "id-ID": "Panduan Stiker"
+    }
+  },
+  {
+    "module": "master_data",
     "key": "sticker.orientation",
     "translations": {
       "en-US": "Orientation:",
@@ -11857,6 +14273,22 @@
   },
   {
     "module": "master_data",
+    "key": "sticker.paper_size_hint_default",
+    "translations": {
+      "en-US": "Default template lets you pick paper size and orientation manually. Multi-across sizes print as a grid sheet; 1×1 prints one label per thermal roll step.",
+      "id-ID": "Template bawaan memungkinkan Anda memilih ukuran kertas dan orientasi manual. Ukuran multi-kolom dicetak mode grid; 1×1 dicetak per label di printer thermal."
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.paper_size_hint_locked",
+    "translations": {
+      "en-US": "Paper size and orientation are locked to the selected template. Multi-across sizes print as a grid sheet; 1×1 prints one label per thermal roll step.",
+      "id-ID": "Ukuran kertas dan orientasi dikunci mengikuti template aktif. Ukuran multi-kolom dicetak dalam mode grid; 1×1 dicetak per label di printer thermal."
+    }
+  },
+  {
+    "module": "master_data",
     "key": "sticker.pos_x_label",
     "translations": {
       "en-US": "X (Pos)",
@@ -11883,8 +14315,8 @@
     "module": "master_data",
     "key": "sticker.rotation_label",
     "translations": {
-      "en-US": "Rotation (Â°)",
-      "id-ID": "Rotasi (Â°)"
+      "en-US": "Rotation (°)",
+      "id-ID": "Rotasi (°)"
     }
   },
   {
@@ -12085,6 +14517,14 @@
     "translations": {
       "en-US": "Product SKU",
       "id-ID": "SKU Produk"
+    }
+  },
+  {
+    "module": "master_data",
+    "key": "sticker.variables_strip_label",
+    "translations": {
+      "en-US": "Variables:",
+      "id-ID": "Variabel:"
     }
   },
   {
@@ -14377,6 +16817,14 @@
   },
   {
     "module": "wms",
+    "key": "batch_adj_view.manual_inline_hint",
+    "translations": {
+      "en-US": "Select the target location first, add SKUs with adjusted quantities, and press Alt+S to submit the batch adjustment. Switch to Excel Upload for large stock opname files.",
+      "id-ID": "Pilih lokasi terlebih dahulu, tambahkan SKU beserta kuantitas penyesuaian, lalu tekan Alt+S untuk mengirim batch penyesuaian. Gunakan tab Upload Excel untuk file opname besar."
+    }
+  },
+  {
+    "module": "wms",
     "key": "batch_adj_view.no_import_history",
     "translations": {
       "en-US": "No import history yet.",
@@ -14617,14 +17065,6 @@
   },
   {
     "module": "wms",
-    "key": "batch_logs.export_zip_hint",
-    "translations": {
-      "en-US": "Max export range is 366 days. Datasets over 250,000 rows are automatically split into multiple .xlsx files inside a single .zip archive.",
-      "id-ID": "Rentang ekspor maks. 366 hari. Data di atas 250.000 baris otomatis dipecah ke beberapa file .xlsx di dalam 1 arsip .zip."
-    }
-  },
-  {
-    "module": "wms",
     "key": "batch_logs.load_failed",
     "translations": {
       "en-US": "Failed to load log data: {error}",
@@ -14781,6 +17221,14 @@
     "translations": {
       "en-US": "Transfer list successfully copied to clipboard.",
       "id-ID": "Daftar transfer berhasil disalin ke clipboard."
+    }
+  },
+  {
+    "module": "wms",
+    "key": "batch_move_view.inline_hint",
+    "translations": {
+      "en-US": "Choose origin and destination locations before scanning or adding SKUs. All rows submit together as one batch transfer; add notes for audit tracking.",
+      "id-ID": "Pilih lokasi asal dan tujuan sebelum memindai atau menambahkan SKU. Seluruh baris dikirim bersamaan sebagai satu transfer batch; isi catatan untuk jejak audit."
     }
   },
   {
@@ -15325,6 +17773,14 @@
     "translations": {
       "en-US": "Review PDF Parsing Results",
       "id-ID": "Review Hasil Parsing PDF"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "inbound_modal.review_validation_hint",
+    "translations": {
+      "en-US": "Every row must match a product, have a destination location, and quantity > 0 before saving.",
+      "id-ID": "Setiap baris wajib cocok dengan produk, memiliki lokasi tujuan, dan jumlah > 0 sebelum disimpan."
     }
   },
   {
@@ -15969,6 +18425,14 @@
   },
   {
     "module": "wms",
+    "key": "manual_return.inline_hint",
+    "translations": {
+      "en-US": "Enter the invoice reference, then set condition, destination location, and quantity for each returned item before submitting.",
+      "id-ID": "Masukkan referensi invoice, lalu tentukan kondisi, lokasi tujuan, dan kuantitas untuk setiap barang retur sebelum menyimpan."
+    }
+  },
+  {
+    "module": "wms",
     "key": "manual_return.invoice_placeholder",
     "translations": {
       "en-US": "Invoice Number / Customer...",
@@ -16481,6 +18945,14 @@
   },
   {
     "module": "wms",
+    "key": "product_form.components_analysis_hint",
+    "translations": {
+      "en-US": "Component quantities drive both Package Analysis deficit alerts and virtual package stock whenever physical bundle stock is 0.",
+      "id-ID": "Jumlah komponen menentukan peringatan defisit pada Analisis Paket sekaligus stok virtual paket saat stok fisik paket bernilai 0."
+    }
+  },
+  {
+    "module": "wms",
     "key": "product_form.components_empty_desc",
     "translations": {
       "en-US": "Search products above to add.",
@@ -16811,8 +19283,8 @@
     "module": "wms",
     "key": "replenishment.blocker_chip_tooltip",
     "translations": {
-      "en-US": "{sku} â€¢ Short {deficit} pcs â€¢ Storage {storage} pcs â€” Click to jump",
-      "id-ID": "{sku} â€¢ Kurang {deficit} pcs â€¢ Storage {storage} pcs â€” Klik untuk menuju SKU"
+      "en-US": "{sku} • Short {deficit} pcs • Storage {storage} pcs — Click to jump",
+      "id-ID": "{sku} • Kurang {deficit} pcs • Storage {storage} pcs — Klik untuk menuju SKU"
     }
   },
   {
@@ -17265,6 +19737,14 @@
   },
   {
     "module": "wms",
+    "key": "replenishment.quick_transfer_hint",
+    "translations": {
+      "en-US": "Pick a WAREHOUSE source with available stock and transfer at least the Deficit to the recommended DISPLAY slot to release held orders.",
+      "id-ID": "Pilih lokasi asal WAREHOUSE yang memiliki stok lalu pindahkan minimal sejumlah Defisit ke slot DISPLAY rekomendasi untuk merilis pesanan tertahan."
+    }
+  },
+  {
+    "module": "wms",
     "key": "replenishment.ready_to_reconcile_label",
     "translations": {
       "en-US": "Display Stock Sufficient",
@@ -17653,6 +20133,14 @@
     "translations": {
       "en-US": "To Destination Location (DISPLAY)",
       "id-ID": "Ke Lokasi Tujuan (DISPLAY)"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "replenishment.tour_prompt",
+    "translations": {
+      "en-US": "New here? Take a 4-step replenishment tour",
+      "id-ID": "Baru pertama kali? Ikuti tur replenishment 4 langkah"
     }
   },
   {
@@ -18069,6 +20557,14 @@
     "translations": {
       "en-US": "No items in simulation yet.",
       "id-ID": "Belum ada item dalam simulasi."
+    }
+  },
+  {
+    "module": "wms",
+    "key": "simulation.formula_hint",
+    "translations": {
+      "en-US": "Discounts apply per item line before optional 11% PPN; total weight and CBM aggregate automatically and reset when closing this calculator.",
+      "id-ID": "Diskon diterapkan per baris item sebelum PPN 11% opsional; total berat dan CBM dijumlahkan otomatis serta direset saat kalkulator ditutup."
     }
   },
   {
@@ -18625,6 +21121,30 @@
   },
   {
     "module": "wms",
+    "key": "spreadsheet_view.hint_inbound",
+    "translations": {
+      "en-US": "Inbound mode: fill SKU, Destination location, and Quantity (Source is left blank).",
+      "id-ID": "Mode Inbound: isi SKU, Lokasi Tujuan, dan Jumlah (Lokasi Asal dikosongkan)."
+    }
+  },
+  {
+    "module": "wms",
+    "key": "spreadsheet_view.hint_outbound",
+    "translations": {
+      "en-US": "Outbound mode: fill SKU, Source location, and Quantity (Destination is left blank).",
+      "id-ID": "Mode Outbound: isi SKU, Lokasi Asal, dan Jumlah (Lokasi Tujuan dikosongkan)."
+    }
+  },
+  {
+    "module": "wms",
+    "key": "spreadsheet_view.hint_transfer",
+    "translations": {
+      "en-US": "Transfer mode: fill SKU, Source location, Destination location, and Quantity.",
+      "id-ID": "Mode Transfer: isi SKU, Lokasi Asal, Lokasi Tujuan, dan Jumlah."
+    }
+  },
+  {
+    "module": "wms",
     "key": "spreadsheet_view.load_locations_failed",
     "translations": {
       "en-US": "Failed to load location list",
@@ -18645,6 +21165,14 @@
     "translations": {
       "en-US": "Outbound",
       "id-ID": "Outbound"
+    }
+  },
+  {
+    "module": "wms",
+    "key": "spreadsheet_view.tour_prompt",
+    "translations": {
+      "en-US": "New here? Take a 3-step spreadsheet tour",
+      "id-ID": "Baru pertama kali? Ikuti tur spreadsheet 3 langkah"
     }
   },
   {
@@ -19553,6 +22081,14 @@
   },
   {
     "module": "wms",
+    "key": "stock_requests.lifecycle_hint",
+    "translations": {
+      "en-US": "Workflow: PENDING → APPROVED → SHIPPED → COMPLETED (or REJECTED). Requests you cannot process show a ban icon.",
+      "id-ID": "Alur: PENDING → APPROVED → SHIPPED → COMPLETED (atau REJECTED). Permintaan yang tidak dapat Anda proses menampilkan ikon larangan."
+    }
+  },
+  {
+    "module": "wms",
     "key": "stock_requests.load_failed",
     "translations": {
       "en-US": "Failed to load stock requests",
@@ -19805,14 +22341,6 @@
     "translations": {
       "en-US": "Virtual: {count}",
       "id-ID": "Virtual: {count}"
-    }
-  },
-  {
-    "module": "wms",
-    "key": "table.virtual_stock_hint",
-    "translations": {
-      "en-US": "Virtual Stock (Calculated from Components)",
-      "id-ID": "Stok Virtual (Kalkulasi dari Komponen)"
     }
   },
   {

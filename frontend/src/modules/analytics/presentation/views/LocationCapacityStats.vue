@@ -10,8 +10,12 @@ import ProductSearchSelector from '@/modules/wms/presentation/components/transfe
 import ExportDropdown from '@/core/presentation/components/ui/ExportDropdown.vue'
 import { useDownloadStore } from '@/core/presentation/stores/downloadStore'
 import { useLocationHierarchyFilter } from '../composables/useLocationHierarchyFilter'
+import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
+import { useContextualHelp } from '@/core/presentation/composables/useContextualHelp'
 
 const { t } = useI18n()
+const { activeTourId, shouldShowTourPrompt, dismissPrompt, startTour } = useContextualHelp()
+const showTourPrompt = computed(() => shouldShowTourPrompt('location_capacity') && !activeTourId.value)
 const masterDataStore = useMasterDataStore()
 const downloadStore = useDownloadStore()
 const { toast } = useToast()
@@ -319,8 +323,32 @@ onMounted(async () => {
       </div>
     </div>
 
+    <!-- Dismissible First-Visit Tour Prompt -->
+    <div
+      v-if="showTourPrompt"
+      data-testid="capacity-tour-prompt"
+      class="flex items-center justify-between gap-3 rounded-xl border border-primary/25 bg-primary/5 px-4 py-2.5 text-xs text-text/80"
+    >
+      <button
+        type="button"
+        class="inline-flex items-center gap-2 font-semibold text-primary hover:underline text-left"
+        @click="startTour('location_capacity')"
+      >
+        <font-awesome-icon icon="fa-solid fa-play-circle" class="text-sm shrink-0" aria-hidden="true" />
+        <span>{{ t('analytics.capacity.tour_prompt') }}</span>
+      </button>
+      <button
+        type="button"
+        class="shrink-0 rounded-lg p-1 text-text/45 hover:bg-secondary/20 hover:text-text transition-colors"
+        :aria-label="t('common.btn.close')"
+        @click="dismissPrompt('location_capacity')"
+      >
+        <font-awesome-icon icon="fa-solid fa-xmark" class="text-xs" aria-hidden="true" />
+      </button>
+    </div>
+
     <!-- Filters -->
-    <div class="bg-background p-4 rounded-lg shadow-sm border border-secondary/20">
+    <div data-help-tour="capacity-filters" class="bg-background p-4 rounded-lg shadow-sm border border-secondary/20">
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <div>
           <label class="block text-sm font-medium leading-6 text-text mb-1">{{ t('common.label.purpose') }}</label>
@@ -412,14 +440,32 @@ onMounted(async () => {
       <!-- Data Table: Beban Lokasi -->
       <div class="bg-background rounded-lg shadow-sm border border-secondary/20 overflow-hidden flex flex-col">
         <div
-          class="px-4 py-5 sm:px-6 border-b border-secondary/20 flex flex-col sm:flex-row sm:justify-between sm:items-center"
+          class="px-4 py-5 sm:px-6 border-b border-secondary/20 flex flex-col lg:flex-row lg:justify-between lg:items-center gap-3"
         >
           <div>
             <h3 class="text-base font-semibold leading-6 text-text">{{ t('analytics.capacity.table_title') }}</h3>
             <p class="mt-1 text-sm text-text/60">{{ t('analytics.capacity.table_sub') }}</p>
           </div>
+          <div
+            data-help-tour="capacity-heatmap"
+            class="flex flex-wrap items-center gap-3 rounded-lg border border-secondary/25 bg-secondary/10 px-3 py-1.5 text-[11px] text-text/75"
+          >
+            <span class="font-bold text-text/60 uppercase tracking-wider">{{ t('analytics.capacity.heatmap_legend_label') }}</span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="h-2.5 w-2.5 rounded-sm bg-danger/40 border border-danger/40" aria-hidden="true"></span>
+              {{ t('analytics.capacity.heatmap_high') }}
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="h-2.5 w-2.5 rounded-sm bg-warning/40 border border-warning/40" aria-hidden="true"></span>
+              {{ t('analytics.capacity.heatmap_medium') }}
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="h-2.5 w-2.5 rounded-sm bg-success/40 border border-success/40" aria-hidden="true"></span>
+              {{ t('analytics.capacity.heatmap_low') }}
+            </span>
+          </div>
         </div>
-        <div class="overflow-x-auto flex-1 max-h-[800px] custom-scrollbar">
+        <div data-help-tour="capacity-table" class="overflow-x-auto flex-1 max-h-[800px] custom-scrollbar">
           <table class="min-w-full divide-y divide-secondary/20">
             <thead class="bg-background divide-y-2 divide-secondary sticky top-0 z-20">
               <tr>
@@ -427,7 +473,6 @@ onMounted(async () => {
                 <th
                   scope="col"
                   class="py-3.5 px-3 text-left text-sm font-semibold text-text cursor-pointer hover:bg-secondary/10 transition-colors group select-none"
-                  :title="t('analytics.capacity.col_code_tooltip')"
                   @click="handleSort('code')"
                 >
                   {{ t('analytics.capacity.col_location_code') }}
@@ -445,7 +490,6 @@ onMounted(async () => {
                 <th
                   scope="col"
                   class="px-3 py-3.5 text-left text-sm font-semibold text-text cursor-pointer hover:bg-secondary/10 transition-colors group select-none"
-                  :title="t('analytics.capacity.col_building_floor_tooltip')"
                   @click="handleSort('building')"
                 >
                   {{ t('analytics.capacity.col_building_floor') }}
@@ -463,25 +507,26 @@ onMounted(async () => {
                 <th
                   scope="col"
                   class="px-3 py-3.5 text-left text-sm font-semibold text-text cursor-pointer hover:bg-secondary/10 transition-colors group select-none"
-                  :title="t('analytics.capacity.col_purpose_tooltip')"
                   @click="handleSort('purpose')"
                 >
-                  {{ t('common.label.purpose') }}
-                  <font-awesome-icon
-                    v-if="sortState.field === 'purpose'"
-                    :icon="sortState.direction === 'asc' ? 'fa-solid fa-sort-up' : 'fa-solid fa-sort-down'"
-                    class="ml-1 text-primary"
-                  />
-                  <font-awesome-icon
-                    v-else
-                    icon="fa-solid fa-sort"
-                    class="ml-1 text-text/30 group-hover:text-text/50"
-                  />
+                  <div class="inline-flex items-center gap-1.5">
+                    <span>{{ t('common.label.purpose') }}</span>
+                    <ContextualHelpTip metric-id="capacity_purpose" />
+                    <font-awesome-icon
+                      v-if="sortState.field === 'purpose'"
+                      :icon="sortState.direction === 'asc' ? 'fa-solid fa-sort-up' : 'fa-solid fa-sort-down'"
+                      class="text-primary"
+                    />
+                    <font-awesome-icon
+                      v-else
+                      icon="fa-solid fa-sort"
+                      class="text-text/30 group-hover:text-text/50"
+                    />
+                  </div>
                 </th>
                 <th
                   scope="col"
                   class="px-3 py-3.5 text-right text-sm font-semibold text-text cursor-pointer hover:bg-secondary/10 transition-colors group select-none"
-                  :title="t('analytics.capacity.col_sku_count_tooltip')"
                   @click="handleSort('total_products')"
                 >
                   <font-awesome-icon
@@ -499,7 +544,6 @@ onMounted(async () => {
                 <th
                   scope="col"
                   class="px-3 py-3.5 text-right text-sm font-semibold text-text cursor-pointer hover:bg-secondary/10 transition-colors group select-none"
-                  :title="t('analytics.capacity.col_quantity_tooltip')"
                   @click="handleSort('total_quantity')"
                 >
                   <font-awesome-icon
@@ -517,38 +561,42 @@ onMounted(async () => {
                 <th
                   scope="col"
                   class="px-3 py-3.5 text-right text-sm font-semibold text-text cursor-pointer hover:bg-secondary/10 transition-colors group select-none"
-                  :title="t('analytics.capacity.col_weight_tooltip')"
                   @click="handleSort('total_weight')"
                 >
-                  <font-awesome-icon
-                    v-if="sortState.field === 'total_weight'"
-                    :icon="sortState.direction === 'asc' ? 'fa-solid fa-sort-up' : 'fa-solid fa-sort-down'"
-                    class="mr-1 text-primary"
-                  />
-                  <font-awesome-icon
-                    v-else
-                    icon="fa-solid fa-sort"
-                    class="mr-1 text-text/30 group-hover:text-text/50"
-                  />
-                  {{ t('analytics.capacity.col_weight') }}
+                  <div class="inline-flex items-center justify-end gap-1.5">
+                    <font-awesome-icon
+                      v-if="sortState.field === 'total_weight'"
+                      :icon="sortState.direction === 'asc' ? 'fa-solid fa-sort-up' : 'fa-solid fa-sort-down'"
+                      class="text-primary"
+                    />
+                    <font-awesome-icon
+                      v-else
+                      icon="fa-solid fa-sort"
+                      class="text-text/30 group-hover:text-text/50"
+                    />
+                    <span>{{ t('analytics.capacity.col_weight') }}</span>
+                    <ContextualHelpTip metric-id="capacity_weight" />
+                  </div>
                 </th>
                 <th
                   scope="col"
                   class="px-3 py-3.5 text-right text-sm font-semibold text-text cursor-pointer hover:bg-secondary/10 transition-colors group select-none"
-                  :title="t('analytics.capacity.col_cbm_tooltip')"
                   @click="handleSort('total_cbm')"
                 >
-                  <font-awesome-icon
-                    v-if="sortState.field === 'total_cbm'"
-                    :icon="sortState.direction === 'asc' ? 'fa-solid fa-sort-up' : 'fa-solid fa-sort-down'"
-                    class="mr-1 text-primary"
-                  />
-                  <font-awesome-icon
-                    v-else
-                    icon="fa-solid fa-sort"
-                    class="mr-1 text-text/30 group-hover:text-text/50"
-                  />
-                  {{ t('analytics.capacity.col_cbm') }}
+                  <div class="inline-flex items-center justify-end gap-1.5">
+                    <font-awesome-icon
+                      v-if="sortState.field === 'total_cbm'"
+                      :icon="sortState.direction === 'asc' ? 'fa-solid fa-sort-up' : 'fa-solid fa-sort-down'"
+                      class="text-primary"
+                    />
+                    <font-awesome-icon
+                      v-else
+                      icon="fa-solid fa-sort"
+                      class="text-text/30 group-hover:text-text/50"
+                    />
+                    <span>{{ t('analytics.capacity.col_cbm') }}</span>
+                    <ContextualHelpTip metric-id="capacity_cbm" placement="left" />
+                  </div>
                 </th>
               </tr>
             </thead>

@@ -759,6 +759,14 @@ watch(Alt_S, pressed => {
               <p class="text-[10px] font-bold text-text/50 uppercase">{{ t('core.media.wait_compression') }}</p>
             </div>
 
+            <p
+              v-if="mediaData.products && mediaData.products.length > 0"
+              data-testid="media-info-unlink-hint"
+              class="text-[11px] text-text/65 mb-1.5 flex items-center gap-1.5"
+            >
+              <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
+              <span>{{ t('core.media.unlink_safe_hint') }}</span>
+            </p>
             <div
               v-if="mediaData.products && mediaData.products.length > 0"
               class="flex rounded-lg flex-col gap-2 max-h-48 overflow-y-auto custom-scrollbar pr-2"

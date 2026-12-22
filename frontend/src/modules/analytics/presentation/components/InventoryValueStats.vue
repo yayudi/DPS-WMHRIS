@@ -13,6 +13,7 @@ import { formatCurrency, formatNumber } from '@/core/utils/formatters'
 import { useStatsTable } from '@/modules/analytics/presentation/composables/useStatsTable'
 import { useMasterDataStore } from '@/modules/master_data/application/masterData.store'
 import StatsChartCard from './shared/StatsChartCard.vue'
+import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
 import FilterBar from '@/core/presentation/components/ui/FilterBar.vue'
 import FilterToggle from '@/core/presentation/components/ui/FilterToggle.vue'
 import BasePagination from '@/core/presentation/components/ui/BasePagination.vue'
@@ -91,6 +92,62 @@ const fetchStatistics = async () => {
 const applyFilters = () => {
   fetchStatistics()
 }
+
+const resetFilters = (): void => {
+  filterValues.value = {
+    searchQuery: '',
+    stockStatus: { include: [], exclude: [] },
+    building: { include: [], exclude: [] },
+    purpose: { include: [], exclude: [] },
+    isPackage: '',
+    categoryId: { include: [], exclude: [] }
+  }
+  applyFilters()
+}
+
+const hasActiveFilters = computed(() => {
+  const f = filterValues.value
+  return (
+    f.searchQuery.trim() !== '' ||
+    f.isPackage !== '' ||
+    f.stockStatus.include.length > 0 ||
+    f.stockStatus.exclude.length > 0 ||
+    f.building.include.length > 0 ||
+    f.building.exclude.length > 0 ||
+    f.purpose.include.length > 0 ||
+    f.purpose.exclude.length > 0 ||
+    f.categoryId.include.length > 0 ||
+    f.categoryId.exclude.length > 0
+  )
+})
+
+const totalInventoryGrossValue = computed(() =>
+  statisticsList.value.reduce((acc, curr) => acc + (Number(curr.total_value) || 0), 0)
+)
+
+const top5AssetTakeaway = computed(() => {
+  const total = totalInventoryGrossValue.value
+  if (total <= 0 || statisticsList.value.length === 0) {
+    return t('analytics.inventory.insight_top5_zero')
+  }
+  const top5 = [...statisticsList.value]
+    .sort((a, b) => (Number(b.total_value) || 0) - (Number(a.total_value) || 0))
+    .slice(0, 5)
+  const topSum = top5.reduce((acc, curr) => acc + (Number(curr.total_value) || 0), 0)
+  const pct = ((topSum / total) * 100).toFixed(1)
+  return t('analytics.inventory.insight_top5_share', {
+    count: top5.length,
+    pct,
+    value: formatCurrency(topSum)
+  })
+})
+
+const topAssetsCountTakeaway = computed(() =>
+  t('analytics.inventory.insight_top_assets_count', {
+    shown: Math.min(chartMaxCap.value, statisticsList.value.length),
+    total: formatNumber(statisticsList.value.length)
+  })
+)
 
 const filterValues = ref({
   searchQuery: '',
@@ -315,19 +372,7 @@ const chartTopAssetProportionOptions = computed(() => {
         v-model="filterValues"
         :filters="mainFilters"
         @change="applyFilters"
-        @clear="
-          () => {
-            filterValues = {
-              searchQuery: '',
-              stockStatus: { include: [], exclude: [] },
-              building: { include: [], exclude: [] },
-              purpose: { include: [], exclude: [] },
-              isPackage: '',
-              categoryId: { include: [], exclude: [] }
-            }
-            applyFilters()
-          }
-        "
+        @clear="resetFilters"
       />
     </div>
 
@@ -374,7 +419,6 @@ const chartTopAssetProportionOptions = computed(() => {
                 <th
                   @click="sortBy('sku')"
                   class="px-4 py-4 font-semibold text-text/80 cursor-pointer hover:bg-secondary/40 relative"
-                  :title="t('analytics.inventory.col_sku_tooltip')"
                 >
                   <div class="flex items-center gap-2">
                     SKU <font-awesome-icon :icon="getSortIcon('sku')" class="text-xs opacity-50" />
@@ -383,7 +427,6 @@ const chartTopAssetProportionOptions = computed(() => {
                 <th
                   @click="sortBy('name')"
                   class="px-4 py-4 font-semibold text-text/80 cursor-pointer hover:bg-secondary/40 w-full min-w-[250px]"
-                  :title="t('analytics.inventory.col_name_tooltip')"
                 >
                   <div class="flex items-center gap-2">
                     {{ t('common.label.product_name') }}
@@ -393,40 +436,40 @@ const chartTopAssetProportionOptions = computed(() => {
                 <th
                   @click="sortBy('price')"
                   class="px-4 py-4 font-semibold text-text/80 cursor-pointer hover:bg-secondary/40 text-right"
-                  :title="t('analytics.inventory.col_hpp_tooltip')"
                 >
-                  <div class="flex items-center justify-end gap-2">
-                    {{ t('analytics.inventory.col_price_hpp') }}
+                  <div class="flex items-center justify-end gap-1.5">
+                    <span>{{ t('analytics.inventory.col_price_hpp') }}</span>
+                    <ContextualHelpTip metric-id="inventory_value_hpp" />
                     <font-awesome-icon :icon="getSortIcon('price')" class="text-xs opacity-50" />
                   </div>
                 </th>
                 <th
                   @click="sortBy('total_quantity')"
                   class="px-4 py-4 font-semibold text-text/80 cursor-pointer hover:bg-secondary/40 text-center"
-                  :title="t('analytics.inventory.col_stock_tooltip')"
                 >
-                  <div class="flex items-center justify-center gap-2">
-                    {{ t('analytics.inventory.col_total_stock') }}
+                  <div class="flex items-center justify-center gap-1.5">
+                    <span>{{ t('analytics.inventory.col_total_stock') }}</span>
+                    <ContextualHelpTip metric-id="inventory_value_total_stock" />
                     <font-awesome-icon :icon="getSortIcon('total_quantity')" class="text-xs opacity-50" />
                   </div>
                 </th>
                 <th
                   @click="sortBy('total_value')"
                   class="px-4 py-4 font-semibold text-text/80 cursor-pointer hover:bg-secondary/40 text-right"
-                  :title="t('analytics.inventory.col_value_tooltip')"
                 >
-                  <div class="flex items-center justify-end gap-2">
-                    {{ t('analytics.inventory.col_gross_value') }}
+                  <div class="flex items-center justify-end gap-1.5">
+                    <span>{{ t('analytics.inventory.col_gross_value') }}</span>
+                    <ContextualHelpTip metric-id="inventory_value_gross_value" />
                     <font-awesome-icon :icon="getSortIcon('total_value')" class="text-xs opacity-50" />
                   </div>
                 </th>
                 <th
                   @click="sortBy('percentage')"
                   class="px-4 py-4 font-semibold text-text/80 cursor-pointer hover:bg-secondary/40 text-center"
-                  :title="t('analytics.inventory.col_share_tooltip')"
                 >
-                  <div class="flex justify-center items-center gap-2">
-                    {{ t('analytics.inventory.col_share') }}
+                  <div class="flex justify-center items-center gap-1.5">
+                    <span>{{ t('analytics.inventory.col_share') }}</span>
+                    <ContextualHelpTip metric-id="inventory_value_share" placement="left" />
                     <font-awesome-icon :icon="getSortIcon('percentage')" class="text-xs opacity-50" />
                   </div>
                 </th>
@@ -446,6 +489,16 @@ const chartTopAssetProportionOptions = computed(() => {
                   <td colspan="6" class="text-center py-16 text-text/60">
                     <font-awesome-icon icon="fa-solid fa-folder-open" class="text-3xl mb-4 opacity-50" />
                     <p class="font-medium">{{ t('common.empty.no_filter_data') }}</p>
+                    <button
+                      v-if="hasActiveFilters"
+                      type="button"
+                      data-testid="inventory-reset-filters"
+                      class="mt-4 inline-flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/10 px-4 py-2 text-xs font-bold text-primary hover:bg-primary/20 transition-colors"
+                      @click="resetFilters"
+                    >
+                      <font-awesome-icon icon="fa-solid fa-rotate-left" aria-hidden="true" />
+                      {{ t('analytics.movement.reset_filters') }}
+                    </button>
                   </td>
                 </tr>
               </template>
@@ -619,7 +672,11 @@ const chartTopAssetProportionOptions = computed(() => {
         <!-- Chart Dashboard -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6 animate-fade-in md:pb-12" v-if="statisticsList.length > 0">
           <!-- Card: Top Assets Proportion -->
-          <StatsChartCard :title="t('analytics.inventory.chart_top5_proportion')">
+          <StatsChartCard
+            :title="t('analytics.inventory.chart_top5_proportion')"
+            help-metric-id="inventory_value_share"
+          >
+            <template #insight>{{ top5AssetTakeaway }}</template>
             <div class="flex-1 flex items-center justify-center -ml-4">
               <VueApexCharts
                 v-if="!isThemeChanging"
@@ -635,8 +692,10 @@ const chartTopAssetProportionOptions = computed(() => {
           <!-- Card: Top Assets -->
           <StatsChartCard
             :title="t('analytics.inventory.chart_top_assets', { count: chartMaxCap })"
+            help-metric-id="inventory_value_gross_value"
             class="md:col-span-2"
           >
+            <template #insight>{{ topAssetsCountTakeaway }}</template>
             <VueApexCharts
               v-if="!isThemeChanging"
               width="100%"
@@ -655,6 +714,15 @@ const chartTopAssetProportionOptions = computed(() => {
           <font-awesome-icon icon="fa-solid fa-chart-pie" class="text-4xl mb-4 text-text/30" />
           <h4 class="font-bold text-text text-lg">{{ t('analytics.inventory.no_visualization') }}</h4>
           <p class="text-text/60 mt-2 text-sm max-w-sm">{{ t('analytics.inventory.no_visualization_desc') }}</p>
+          <button
+            v-if="hasActiveFilters"
+            type="button"
+            class="mt-4 inline-flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/10 px-4 py-2 text-xs font-bold text-primary hover:bg-primary/20 transition-colors"
+            @click="resetFilters"
+          >
+            <font-awesome-icon icon="fa-solid fa-rotate-left" aria-hidden="true" />
+            {{ t('analytics.movement.reset_filters') }}
+          </button>
         </div>
       </main>
     </div>

@@ -17,7 +17,7 @@ import SegmentedControl from '@/core/presentation/components/ui/SegmentedControl
 import BasePagination from '@/core/presentation/components/ui/BasePagination.vue'
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
 import { autoCropCenter } from '@/modules/master_data/application/utils/imageCropper'
-import FloatingTooltip from '@/core/presentation/components/ui/FloatingTooltip.vue'
+import DetailPopover from '@/core/presentation/components/ui/DetailPopover.vue'
 import { resolveUrl } from '@/modules/master_data/presentation/composables/useImageUrl'
 import MediaCard from '@/core/presentation/components/common/MediaCard.vue'
 import MediaActionBar from '@/core/presentation/components/common/MediaActionBar.vue'
@@ -98,6 +98,17 @@ const handleTooltipOpen = async (event, item) => {
 
 const handleTooltipClose = () => {
   isUsageTooltipVisible.value = false
+}
+
+const handleTooltipToggle = (event, item) => {
+  if (item.usage_count <= 0) return
+  if (isUsageTooltipVisible.value && hoveredMediaItem.value?.id === item.id) {
+    isUsageTooltipVisible.value = false
+    return
+  }
+  usageTooltipTarget.value = event.currentTarget
+  hoveredMediaItem.value = item
+  isUsageTooltipVisible.value = true
 }
 
 // Debounce: auto-fetch 400ms setelah user berhenti mengetik
@@ -696,6 +707,7 @@ onUnmounted(() => {
           @click="fetchMedia(pagination.page)"
           class="flex items-center justify-center w-10 h-10 rounded-lg bg-background border border-secondary text-text hover:border-primary transition-colors"
           :title="t('common.btn.refresh')"
+          :aria-label="t('common.btn.refresh')"
         >
           <font-awesome-icon icon="fa-solid fa-sync" :spin="isLoading" />
         </button>
@@ -716,6 +728,7 @@ onUnmounted(() => {
           class="px-4 py-1.5 w-10 h-10 rounded-lg bg-accent text-background font-medium hover:brightness-110 transition-colors flex items-center justify-center whitespace-nowrap"
           :disabled="isUploading || isLoading"
           :title="t('master_data.media.bulk_link_excel')"
+          :aria-label="t('master_data.media.bulk_link_excel')"
         >
           <font-awesome-icon icon="fa-solid fa-file-excel" :class="isMobile ? 'mr-2' : ''" />
           <span v-if="isMobile">{{ t('master_data.media.bulk_link_excel') }}</span>
@@ -735,6 +748,14 @@ onUnmounted(() => {
           }}</span>
         </button>
       </div>
+    </div>
+
+    <div
+      data-testid="media-management-hint"
+      class="mb-4 flex items-center gap-2 rounded-xl border border-secondary/25 bg-secondary/5 px-3.5 py-2 text-xs text-text/75"
+    >
+      <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
+      <span>{{ t('master_data.media.workflow_hint') }}</span>
     </div>
 
     <div
@@ -869,18 +890,21 @@ onUnmounted(() => {
 
               <template #badges>
                 <div class="absolute bottom-2 left-2 z-50">
-                  <span
-                    @mouseenter="e => handleTooltipOpen(e, item)"
-                    @mouseleave="handleTooltipClose"
-                    class="badge text-xs shadow-sm bg-background/80 px-2 py-1 rounded-lg border border-secondary cursor-help text-secondary font-bold transition-colors"
-                    :class="
+                  <button
+                    type="button"
+                    data-testid="media-usage-badge"
+                    @mouseenter="!isMobile && handleTooltipOpen($event, item)"
+                    @mouseleave="!isMobile && handleTooltipClose()"
+                    @click.stop="handleTooltipToggle($event, item)"
+                    class="badge text-xs shadow-sm bg-background/80 px-2 py-1 rounded-lg border border-secondary font-bold transition-colors"
+                    :class="[
                       item.usage_count > 0
-                        ? 'bg-primary/80 text-secondary hover:bg-primary'
-                        : 'text-text hover:bg-secondary'
-                    "
-                    v-text="item.usage_count + ' Produk'"
+                        ? 'bg-primary/80 text-secondary hover:bg-primary cursor-pointer'
+                        : 'text-text hover:bg-secondary cursor-default'
+                    ]"
                   >
-                  </span>
+                    {{ item.usage_count }} Produk
+                  </button>
                 </div>
               </template>
             </MediaCard>
@@ -889,12 +913,15 @@ onUnmounted(() => {
       </div>
     </div>
 
-    <!-- Usage Tooltip -->
-    <FloatingTooltip
+    <!-- Usage Popover (Desktop Hover + Mobile Tap) -->
+    <DetailPopover
+      data-testid="media-usage-popover"
       :show="isUsageTooltipVisible"
       :reference-el="usageTooltipTarget"
       placement="top"
       :show-arrow="true"
+      :interactive="isMobile"
+      @close="handleTooltipClose"
     >
       <template v-if="hoveredMediaItem?.linked_products">
         <ul class="list-disc list-inside text-xs space-y-1">
@@ -914,7 +941,7 @@ onUnmounted(() => {
         </div>
       </template>
       <p v-else class="text-xs">{{ t('common.status.loading') }}</p>
-    </FloatingTooltip>
+    </DetailPopover>
 
     <!-- Loading State -->
     <div v-if="isLoading" class="flex justify-center py-10">

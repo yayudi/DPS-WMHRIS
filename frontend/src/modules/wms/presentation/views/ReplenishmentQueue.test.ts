@@ -1966,4 +1966,11 @@ describe('ReplenishmentQueue.vue (SKU-Centric Anti-Slop)', () => {
     expect(wrapper.get('[data-testid="sku-row-SKU-RDY-A20"]').classes()).toContain('ring-primary/50')
     expect(wrapper.get('[data-testid="blocker-jump-banner"]').text()).toContain('SKU-RDY-A20')
   })
+
+  it('mounts replenishment_display_confidence ContextualHelpTip in the Target column header', async () => {
+    const wrapper = mountReplenishment()
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="th-target"] button[aria-haspopup="dialog"]').exists()).toBe(true)
+  })
 })

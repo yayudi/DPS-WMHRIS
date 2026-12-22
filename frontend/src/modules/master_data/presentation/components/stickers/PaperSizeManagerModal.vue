@@ -6,6 +6,7 @@ import { useToast } from '@/core/presentation/composables/useToast'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 import { cue } from '@/core/presentation/composables/useCue'
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
+import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
 
 const props = defineProps({
   show: { type: Boolean, required: true }
@@ -150,7 +151,18 @@ const previewScale = computed(() => {
 
     <div class="pt-2 relative">
           <!-- Form Mode -->
-          <div v-if="showForm" class="flex flex-col lg:flex-row gap-6">
+          <div v-if="showForm" class="space-y-4">
+            <div
+              data-testid="paper-layout-hint"
+              class="flex items-center justify-between gap-2 rounded-xl border border-secondary/25 bg-secondary/10 px-3.5 py-2 text-xs text-text/75"
+            >
+              <div class="flex items-center gap-2 min-w-0">
+                <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
+                <span>{{ t('master_data.paper.layout_math_hint') }}</span>
+              </div>
+              <ContextualHelpTip metric-id="sticker_paper_layout_math" placement="bottom" />
+            </div>
+            <div class="flex flex-col lg:flex-row gap-6">
             <!-- Left: Inputs -->
             <div class="flex-1 space-y-4">
               <div class="space-y-1">
@@ -190,7 +202,6 @@ const previewScale = computed(() => {
                     type="number"
                     step="0.1"
                     class="w-full bg-background border border-primary/20 rounded-lg px-3 py-1.5 text-text focus:outline-none focus:border-primary"
-                    :title="t('master_data.paper.horizontal_pitch_tooltip')"
                   />
                 </div>
                 <div class="space-y-1">
@@ -200,7 +211,6 @@ const previewScale = computed(() => {
                     type="number"
                     step="0.1"
                     class="w-full bg-background border border-primary/20 rounded-lg px-3 py-1.5 text-text focus:outline-none focus:border-primary"
-                    :title="t('master_data.paper.vertical_pitch_tooltip')"
                   />
                 </div>
 
@@ -230,7 +240,6 @@ const previewScale = computed(() => {
                     type="number"
                     step="1"
                     class="w-full bg-background border border-primary/20 rounded-lg px-3 py-1.5 text-text focus:outline-none focus:border-primary"
-                    :title="t('master_data.paper.number_across_tooltip')"
                   />
                 </div>
                 <div class="space-y-1">
@@ -240,7 +249,6 @@ const previewScale = computed(() => {
                     type="number"
                     step="1"
                     class="w-full bg-background border border-primary/20 rounded-lg px-3 py-1.5 text-text focus:outline-none focus:border-primary"
-                    :title="t('master_data.paper.number_down_tooltip')"
                   />
                 </div>
 
@@ -323,6 +331,7 @@ const previewScale = computed(() => {
                   {{ t('common.btn.save') }}
                 </button>
               </div>
+            </div>
             </div>
           </div>
 

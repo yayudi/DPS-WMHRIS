@@ -13,6 +13,8 @@ import BasePagination from '@/core/presentation/components/ui/BasePagination.vue
 import BaseTabs, { type BaseTabItem } from '@/core/presentation/components/ui/BaseTabs.vue'
 import SearchInput from '@/core/presentation/components/ui/SearchInput.vue'
 import BaseSelect from '@/core/presentation/components/ui/BaseSelect.vue'
+import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
+import { useContextualHelp } from '@/core/presentation/composables/useContextualHelp'
 import type {
   BlockingSKUDetail,
   ReplenishmentLocationOption,
@@ -21,6 +23,8 @@ import type {
 } from '../../domain/replenishment.entity'
 
 const { t, tp, d, n } = useI18n()
+const { activeTourId, shouldShowTourPrompt, dismissPrompt, startTour } = useContextualHelp()
+const showTourPrompt = computed(() => shouldShowTourPrompt('replenishment_queue') && !activeTourId.value)
 const { copyToClipboard } = useClipboard()
 const { isMobile } = useMobile(1024)
 
@@ -601,7 +605,10 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
 <template>
   <div class="p-3 md:p-4 space-y-3">
     <!-- Compact Header Bar -->
-    <header class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-secondary/20">
+    <header
+      data-help-tour="replenishment-header"
+      class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-secondary/20"
+    >
       <div class="flex items-center gap-3 min-w-0">
         <h1 class="text-lg font-bold text-text tracking-tight truncate">
           {{ t('wms.replenishment.title') }}
@@ -639,6 +646,9 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
           :title="
             soundEnabled ? t('wms.replenishment.sound_active_title') : t('wms.replenishment.sound_inactive_title')
           "
+          :aria-label="
+            soundEnabled ? t('wms.replenishment.sound_active_title') : t('wms.replenishment.sound_inactive_title')
+          "
           @click="soundEnabled = !soundEnabled"
         >
           <font-awesome-icon :icon="soundEnabled ? 'fa-solid fa-volume-high' : 'fa-solid fa-volume-xmark'" />
@@ -660,14 +670,41 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
       </div>
     </header>
 
+    <!-- Dismissible First-Visit Tour Prompt -->
+    <div
+      v-if="showTourPrompt"
+      data-testid="replenishment-tour-prompt"
+      class="flex items-center justify-between gap-3 rounded-xl border border-primary/25 bg-primary/5 px-3.5 py-2 text-xs text-text/80"
+    >
+      <button
+        type="button"
+        class="inline-flex items-center gap-2 font-semibold text-primary hover:underline text-left"
+        @click="startTour('replenishment_queue')"
+      >
+        <font-awesome-icon icon="fa-solid fa-play-circle" class="text-sm shrink-0" aria-hidden="true" />
+        <span>{{ t('wms.replenishment.tour_prompt') }}</span>
+      </button>
+      <button
+        type="button"
+        class="shrink-0 rounded-lg p-1 text-text/45 hover:bg-secondary/20 hover:text-text transition-colors"
+        :aria-label="t('common.btn.close')"
+        @click="dismissPrompt('replenishment_queue')"
+      >
+        <font-awesome-icon icon="fa-solid fa-xmark" class="text-xs" aria-hidden="true" />
+      </button>
+    </div>
+
     <!-- Operational Tabs + Filter Toolbar -->
     <div class="space-y-2.5">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <BaseTabs
-          :tabs="tabsConfig"
-          :model-value="activeTab"
-          @update:model-value="val => handleSelectTab(val as ReplenishmentTab)"
-        />
+        <div data-help-tour="replenishment-tabs" class="inline-flex items-center gap-1.5 min-w-0">
+          <BaseTabs
+            :tabs="tabsConfig"
+            :model-value="activeTab"
+            @update:model-value="val => handleSelectTab(val as ReplenishmentTab)"
+          />
+          <ContextualHelpTip metric-id="replenishment_tabs" />
+        </div>
 
         <button
           v-if="activeTab === 'anomaly' && queueCounts.anomaly > 0"
@@ -683,7 +720,7 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
       </div>
 
       <!-- Filter Controls -->
-      <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+      <div data-help-tour="replenishment-filters" class="flex flex-col sm:flex-row sm:items-center gap-2">
         <div class="w-full sm:flex-1 sm:min-w-[240px] min-w-0">
           <SearchInput
             v-model="searchQuery"
@@ -692,19 +729,29 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
           />
         </div>
 
-        <div class="w-full sm:w-[210px] shrink-0" data-testid="target-building-filter">
-          <BaseSelect
-            v-model="selectedTargetBuilding"
-            :options="targetBuildingOptions"
-            label="label"
-            track-by="value"
-            :label-prefix="t('wms.replenishment.th_target')"
-            :placeholder="t('wms.replenishment.filter_all_targets')"
-            :placeholder-values="[null, '']"
-            :searchable="false"
-            clearable
-            clear-value=""
-            emit-value
+        <div
+          class="w-full sm:w-[210px] shrink-0 flex items-center gap-1.5"
+          data-testid="target-building-filter"
+        >
+          <div class="flex-1 min-w-0">
+            <BaseSelect
+              v-model="selectedTargetBuilding"
+              :options="targetBuildingOptions"
+              label="label"
+              track-by="value"
+              :label-prefix="t('wms.replenishment.th_target')"
+              :placeholder="t('wms.replenishment.filter_all_targets')"
+              :placeholder-values="[null, '']"
+              :searchable="false"
+              clearable
+              clear-value=""
+              emit-value
+            />
+          </div>
+          <ContextualHelpTip
+            v-if="isMobile"
+            metric-id="replenishment_display_confidence"
+            placement="bottom"
           />
         </div>
 
@@ -799,7 +846,7 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
     </div>
 
     <!-- Mobile Operational Cards (< 1024px) -->
-    <div v-if="isMobile" data-testid="mobile-sku-list" class="space-y-2.5">
+    <div v-if="isMobile" data-help-tour="replenishment-list" data-testid="mobile-sku-list" class="space-y-2.5">
       <!-- Mobile Utility Bar (Select All + Summary + Sort) -->
       <div
         v-if="queueItems.length > 0"
@@ -1141,7 +1188,7 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
     </div>
 
     <!-- High-Density SKU Table (>= 1024px) -->
-    <div v-else class="border border-secondary/25 rounded-lg bg-background overflow-x-auto [container-type:inline-size]">
+    <div v-else data-help-tour="replenishment-list" class="border border-secondary/25 rounded-lg bg-background overflow-x-auto [container-type:inline-size]">
       <table class="w-full text-left border-collapse">
         <thead>
           <tr
@@ -1164,20 +1211,27 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
               :aria-sort="getAriaSort(col.key)"
               :class="col.thClass"
             >
-              <button
-                type="button"
-                :data-testid="`sort-${col.key}`"
-                class="group inline-flex items-center gap-1 uppercase tracking-wide hover:text-text transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 rounded"
-                :class="{ 'text-primary': sortKey === col.key }"
-                @click="toggleSort(col.key)"
-              >
-                <span>{{ col.label }}</span>
-                <font-awesome-icon
-                  :icon="getSortIcon(col.key)"
-                  class="text-[10px] transition-colors"
-                  :class="sortKey === col.key ? 'text-primary opacity-100' : 'text-text/30 group-hover:text-text/60'"
+              <div class="inline-flex items-center gap-1">
+                <button
+                  type="button"
+                  :data-testid="`sort-${col.key}`"
+                  class="group inline-flex items-center gap-1 uppercase tracking-wide hover:text-text transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 rounded"
+                  :class="{ 'text-primary': sortKey === col.key }"
+                  @click="toggleSort(col.key)"
+                >
+                  <span>{{ col.label }}</span>
+                  <font-awesome-icon
+                    :icon="getSortIcon(col.key)"
+                    class="text-[10px] transition-colors"
+                    :class="sortKey === col.key ? 'text-primary opacity-100' : 'text-text/30 group-hover:text-text/60'"
+                  />
+                </button>
+                <ContextualHelpTip
+                  v-if="col.key === 'target'"
+                  metric-id="replenishment_display_confidence"
+                  placement="bottom"
                 />
-              </button>
+              </div>
             </th>
             <th v-if="showActionsColumn" data-testid="th-actions" class="py-2 px-3 text-right w-32">
               {{ t('common.label.actions') }}

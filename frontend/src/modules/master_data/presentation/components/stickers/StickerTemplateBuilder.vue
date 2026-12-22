@@ -8,6 +8,7 @@ import { MODAL_CONTEXT } from '@/core/presentation/components/ui/modalContext'
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
 import { stickerApi } from '@/modules/master_data/infrastructure/sticker.api'
 import MediaPickerModal from '@/core/presentation/components/shared/MediaPickerModal.vue'
+import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { useStickerFabric } from '@/modules/master_data/presentation/composables/sticker-builder/useStickerFabric'
 import { useStickerSelection } from '@/modules/master_data/presentation/composables/sticker-builder/useStickerSelection'
@@ -322,8 +323,23 @@ const saveTemplate = async () => {
                 <font-awesome-icon icon="fa-solid fa-object-group" class="text-xl" />
               </div>
               <div>
-                <h3 class="text-xl font-black text-text tracking-tight">{{ t('master_data.sticker.builder_title') }}</h3>
+                <div class="flex items-center gap-1.5">
+                  <h3 class="text-xl font-black text-text tracking-tight">{{ t('master_data.sticker.builder_title') }}</h3>
+                  <ContextualHelpTip metric-id="sticker_template_variables" placement="bottom" />
+                </div>
                 <p class="text-sm text-text/60">{{ t('master_data.sticker.builder_subtitle') }}</p>
+              </div>
+              <div
+                data-testid="sticker-variable-cheat-strip"
+                class="hidden xl:flex items-center gap-1.5 ml-4 rounded-lg border border-secondary/30 bg-secondary/10 px-2.5 py-1.5 text-[11px] font-mono text-text/75"
+              >
+                <span class="font-sans text-[10px] font-bold uppercase tracking-wider text-text/50 mr-1">{{
+                  t('master_data.sticker.variables_strip_label')
+                }}</span>
+                <code class="px-1.5 py-0.5 rounded bg-background border border-secondary/20 text-primary">&#123;&#123;produk&#125;&#125;</code>
+                <code class="px-1.5 py-0.5 rounded bg-background border border-secondary/20 text-primary">&#123;&#123;sku&#125;&#125;</code>
+                <code class="px-1.5 py-0.5 rounded bg-background border border-secondary/20 text-primary">&#123;&#123;harga_rp&#125;&#125;</code>
+                <code class="px-1.5 py-0.5 rounded bg-background border border-secondary/20 text-primary">&#123;&#123;tanggal&#125;&#125;</code>
               </div>
             </div>
             <button
@@ -747,6 +763,7 @@ const saveTemplate = async () => {
                   @click="addText"
                   class="p-3 bg-background border border-secondary rounded-xl hover:border-primary/40 hover:text-primary hover:bg-primary/5 transition-all shadow-sm group w-12 h-12 flex items-center justify-center"
                   :title="t('master_data.sticker.tool_static_text')"
+                  :aria-label="t('master_data.sticker.tool_static_text')"
                 >
                   <font-awesome-icon icon="fa-solid fa-font" class="text-lg text-text/50 group-hover:text-primary" />
                 </button>
@@ -756,6 +773,7 @@ const saveTemplate = async () => {
                     @click="toggleDynamicMenu"
                     class="p-3 bg-background border border-secondary rounded-xl hover:border-primary/40 hover:text-primary hover:bg-primary/5 transition-all shadow-sm group w-12 h-12 flex items-center justify-center"
                     :title="t('master_data.sticker.tool_dynamic_data')"
+                    :aria-label="t('master_data.sticker.tool_dynamic_data')"
                   >
                     <font-awesome-icon icon="fa-solid fa-tags" class="text-lg text-text/50 group-hover:text-primary" />
                   </button>

@@ -135,6 +135,10 @@ describe('OverviewDashboard.vue', () => {
     expect(text).toContain('SKU-DUP-02')
     expect(text).toContain('A19-R1-T1')
     expect(text).not.toContain('Detail Valuasi')
+    expect(wrapper.find('[data-testid="overview-health-insight"]').text()).toContain('9')
+    expect(wrapper.findAll('button[aria-haspopup="dialog"]')).toHaveLength(2)
+    expect(wrapper.find('[role="img"]').attributes('aria-label')).toContain('3')
+    expect(wrapper.findAll('[role="img"] [title]')).toHaveLength(0)
   })
 
   it('menampilkan kartu valuasi inventaris untuk pemegang statistic.finance.view dan emit refresh saat tombol diklik', async () => {

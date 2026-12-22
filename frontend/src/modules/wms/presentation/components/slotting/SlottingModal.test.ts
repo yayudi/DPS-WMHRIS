@@ -116,6 +116,11 @@ describe('SlottingModal.vue context menus', () => {
     return wrapper
   }
 
+  it('renders ContextualHelpTip for Ruang-Rak-Tingkat coordinate rules inside modal', async () => {
+    const wrapper = await mountModal()
+    expect(wrapper.find('button[aria-haspopup="dialog"]').exists()).toBe(true)
+  })
+
   beforeEach(() => {
     vi.clearAllMocks()
     clearCues()

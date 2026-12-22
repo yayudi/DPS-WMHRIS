@@ -66,11 +66,17 @@
         <dd class="mt-1 text-3xl font-semibold tracking-tight text-text">{{ locationLoads.length }}</dd>
       </div>
       <div class="overflow-hidden rounded-lg bg-background px-4 py-5 shadow-sm border border-secondary/20 sm:p-6">
-        <dt class="truncate text-sm font-medium text-text/60">{{ t('analytics.distribution.kpi_avg_products_per_loc') }}</dt>
+        <dt class="flex items-center gap-1.5 truncate text-sm font-medium text-text/60">
+          <span>{{ t('analytics.distribution.kpi_avg_products_per_loc') }}</span>
+          <ContextualHelpTip metric-id="distribution_avg_products" />
+        </dt>
         <dd class="mt-1 text-3xl font-semibold tracking-tight text-text">{{ avgProductsPerLocation }}</dd>
       </div>
       <div class="overflow-hidden rounded-lg bg-background px-4 py-5 shadow-sm border border-secondary/20 sm:p-6">
-        <dt class="truncate text-sm font-medium text-text/60">{{ t('analytics.distribution.kpi_scattered_products') }}</dt>
+        <dt class="flex items-center gap-1.5 truncate text-sm font-medium text-text/60">
+          <span>{{ t('analytics.distribution.kpi_scattered_products') }}</span>
+          <ContextualHelpTip metric-id="distribution_scattered" />
+        </dt>
         <dd class="mt-1 text-3xl font-semibold tracking-tight text-text">{{ duplicateProducts.length }}</dd>
       </div>
       <div class="overflow-hidden rounded-lg bg-background px-4 py-5 shadow-sm border border-secondary/20 sm:p-6">
@@ -93,35 +99,33 @@
                 <th
                   scope="col"
                   class="py-3.5 pl-4 pr-3 text-left text-sm font-semibold text-text sm:pl-6"
-                  :title="t('analytics.distribution.col_code_tooltip')"
                 >
                   {{ t('master_data.location.code') }}
                 </th>
                 <th
                   scope="col"
                   class="px-3 py-3.5 text-left text-sm font-semibold text-text"
-                  :title="t('analytics.distribution.col_building_floor_tooltip')"
                 >
                   {{ t('analytics.capacity.col_building_floor') }}
                 </th>
                 <th
                   scope="col"
                   class="px-3 py-3.5 text-left text-sm font-semibold text-text"
-                  :title="t('analytics.distribution.col_purpose_tooltip')"
                 >
-                  {{ t('common.label.purpose') }}
+                  <div class="inline-flex items-center gap-1.5">
+                    <span>{{ t('common.label.purpose') }}</span>
+                    <ContextualHelpTip metric-id="capacity_purpose" />
+                  </div>
                 </th>
                 <th
                   scope="col"
                   class="px-3 py-3.5 text-right text-sm font-semibold text-text"
-                  :title="t('analytics.distribution.col_product_count_tooltip')"
                 >
                   {{ t('analytics.distribution.col_product_count') }}
                 </th>
                 <th
                   scope="col"
                   class="px-3 py-3.5 text-right text-sm font-semibold text-text"
-                  :title="t('analytics.distribution.col_quantity_tooltip')"
                 >
                   {{ t('analytics.capacity.col_quantity') }}
                 </th>
@@ -175,28 +179,24 @@
                 <th
                   scope="col"
                   class="py-3.5 pl-4 pr-3 text-left text-sm font-semibold text-text sm:pl-6"
-                  :title="t('analytics.distribution.col_product_tooltip')"
                 >
                   {{ t('common.label.product') }}
                 </th>
                 <th
                   scope="col"
                   class="px-3 py-3.5 text-left text-sm font-semibold text-text"
-                  :title="t('analytics.distribution.col_purpose_tooltip')"
                 >
                   {{ t('common.label.purpose') }}
                 </th>
                 <th
                   scope="col"
                   class="px-3 py-3.5 text-center text-sm font-semibold text-text"
-                  :title="t('analytics.distribution.col_location_count_tooltip')"
                 >
                   {{ t('analytics.distribution.col_location_count') }}
                 </th>
                 <th
                   scope="col"
                   class="px-3 py-3.5 text-left text-sm font-semibold text-text"
-                  :title="t('analytics.distribution.col_locations_list_tooltip')"
                 >
                   {{ t('analytics.distribution.col_locations_list') }}
                 </th>
@@ -246,6 +246,7 @@ import { useI18n } from '@/core/infrastructure/localization'
 import { useToast } from '@/core/presentation/composables/useToast'
 import { analyticsApi } from '../../infrastructure/analytics.api'
 import TriStateSelect from '@/core/presentation/components/ui/TriStateSelect.vue'
+import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
 import { formatNumber, getLocationPurposeColorClass, getLocationBuildingColorClass } from '@/core/utils/formatters'
 import { useLocationHierarchyFilter } from '../composables/useLocationHierarchyFilter'
 

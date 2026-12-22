@@ -12,6 +12,7 @@ import PwaUpdatePrompt from '@/core/presentation/components/ui/PwaUpdatePrompt.v
 import PwaInstallBanner from '@/core/presentation/components/ui/PwaInstallBanner.vue'
 import ToastContainer from '@/core/presentation/components/ui/ToastContainer.vue'
 import DialogContainer from '@/core/presentation/components/ui/DialogContainer.vue'
+import HelpWalkthroughOverlay from '@/core/presentation/components/ui/HelpWalkthroughOverlay.vue'
 import JobManager from '@/core/presentation/components/shared/JobManager.vue'
 import { useMobile } from '@/core/presentation/composables/useMobile'
 
@@ -52,6 +53,7 @@ function handleLogout() {
     <PwaInstallBanner />
     <ToastContainer />
     <DialogContainer />
+    <HelpWalkthroughOverlay v-if="showHeader" />
 
     <template v-if="showLayout">
       <GlobalSidebar :is-collapsed="isSidebarCollapsed" @toggle="isSidebarCollapsed = !isSidebarCollapsed" />

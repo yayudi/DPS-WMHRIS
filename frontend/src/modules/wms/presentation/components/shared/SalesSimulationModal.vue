@@ -5,6 +5,7 @@ import { useI18n } from '@/core/presentation/composables/useI18n'
 import { productApi } from '@/modules/master_data/infrastructure/product.api'
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
 import BaseSelect from '@/core/presentation/components/ui/BaseSelect.vue'
+import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
 import debounce from 'lodash/debounce'
 import { formatCurrency } from '@/core/utils/formatters'
 import { useMobile } from '@/core/presentation/composables/useMobile'
@@ -145,6 +146,15 @@ const close = () => {
 <template>
   <BaseModal :show="show" :title="t('wms.simulation.title')" @close="close">
     <div class="p-6 space-y-6">
+      <!-- Inline Formula Hint -->
+      <div
+        data-testid="sales-simulation-hint"
+        class="flex items-center gap-2 rounded-xl border border-secondary/25 bg-secondary/10 px-3.5 py-2 text-xs text-text/75"
+      >
+        <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
+        <span>{{ t('wms.simulation.formula_hint') }}</span>
+      </div>
+
       <!-- Search Bar -->
       <div class="relative">
         <label class="block text-sm font-bold text-text mb-2">{{ t('common.filter.search_product') }}</label>
@@ -207,7 +217,7 @@ const close = () => {
         </div>
 
         <!-- PPN Toggle -->
-        <div class="flex items-center">
+        <div class="flex items-center gap-1.5">
           <label class="flex items-center gap-3 cursor-pointer group select-none">
             <div class="relative">
               <input type="checkbox" v-model="includePpn" class="peer sr-only" />
@@ -219,6 +229,7 @@ const close = () => {
               {{ t('wms.simulation.include_ppn') }}
             </span>
           </label>
+          <ContextualHelpTip metric-id="sales_simulation_pricing" placement="bottom" />
         </div>
       </div>
 

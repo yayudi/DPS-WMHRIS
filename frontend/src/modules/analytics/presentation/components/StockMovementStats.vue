@@ -13,6 +13,7 @@ import BaseSelect from '@/core/presentation/components/ui/BaseSelect.vue'
 const VueApexCharts = defineAsyncComponent(() => import('vue3-apexcharts'))
 import { useStatsTable } from '@/modules/analytics/presentation/composables/useStatsTable'
 import StatsChartCard from './shared/StatsChartCard.vue'
+import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
 import FilterBar from '@/core/presentation/components/ui/FilterBar.vue'
 import StockTimelineModal from '@/modules/analytics/presentation/components/StockTimelineModal.vue'
 import BasePagination from '@/core/presentation/components/ui/BasePagination.vue'
@@ -308,24 +309,87 @@ const getStatusLabel = status => {
   }
 }
 
-const chartStatusSeries = computed(() => {
-  let safe = 0,
-    warning = 0,
-    critical = 0,
-    overstock = 0,
-    empty = 0,
-    negative = 0
-  statisticsList.value.forEach(item => {
-    if (item.status === 'SAFE') safe++
-    else if (item.status === 'WARNING') warning++
+const statusCounts = computed(() => {
+  let safe = 0
+  let warning = 0
+  let critical = 0
+  let overstock = 0
+  let empty = 0
+  let negative = 0
+  for (const item of statisticsList.value) {
+    if (item.status === 'WARNING') warning++
     else if (item.status === 'CRITICAL') critical++
     else if (item.status === 'OVERSTOCK') overstock++
     else if (item.status === 'EMPTY') empty++
     else if (item.status === 'NEGATIVE') negative++
     else safe++ // fallback to safe if status is not recognized
-  })
-  return [safe, warning, critical, overstock, empty, negative]
+  }
+  return { safe, warning, critical, overstock, empty, negative, total: statisticsList.value.length }
 })
+
+const chartStatusSeries = computed(() => {
+  const counts = statusCounts.value
+  return [counts.safe, counts.warning, counts.critical, counts.overstock, counts.empty, counts.negative]
+})
+
+const topSalesTakeaway = computed(() => {
+  const totalOut = totalOutAll.value
+  if (totalOut <= 0 || statisticsList.value.length === 0) {
+    return t('analytics.movement.insight_top_sales_zero')
+  }
+  const sorted = [...statisticsList.value].sort((a, b) => Number(b.total_sold) - Number(a.total_sold))
+  const topSlice = sorted.slice(0, chartMaxCap.value)
+  const topSum = topSlice.reduce((acc, item) => acc + Number(item.total_sold), 0)
+  const pct = ((topSum / totalOut) * 100).toFixed(1)
+  return t('analytics.movement.insight_top_sales', {
+    count: topSlice.length,
+    pct,
+    totalOut: formatNumber(totalOut)
+  })
+})
+
+const flowBalanceTakeaway = computed(() => {
+  const [totalIn, totalOut] = chartFlowBalanceSeries.value
+  const net = totalIn - totalOut
+  if (net > 0) {
+    return t('analytics.movement.insight_flow_surplus', { net: formatNumber(net) })
+  }
+  if (net < 0) {
+    return t('analytics.movement.insight_flow_deficit', { net: formatNumber(Math.abs(net)) })
+  }
+  return t('analytics.movement.insight_flow_balanced')
+})
+
+const hasActiveFilters = computed(() => {
+  const f = filterValues.value
+  const defaultStart = dayjs().startOf('month').format('YYYY-MM-DD')
+  const defaultEnd = dayjs().endOf('month').format('YYYY-MM-DD')
+  return (
+    f.searchQuery.trim() !== '' ||
+    f.movement !== 'all' ||
+    f.status.include.length > 0 ||
+    f.status.exclude.length > 0 ||
+    f.building.include.length > 0 ||
+    f.building.exclude.length > 0 ||
+    f.categoryId.include.length > 0 ||
+    f.categoryId.exclude.length > 0 ||
+    f.startDate !== defaultStart ||
+    f.endDate !== defaultEnd
+  )
+})
+
+const resetFilters = (): void => {
+  filterValues.value = {
+    startDate: dayjs().startOf('month').format('YYYY-MM-DD'),
+    endDate: dayjs().endOf('month').format('YYYY-MM-DD'),
+    searchQuery: '',
+    status: { include: [], exclude: [] },
+    movement: 'all',
+    building: { include: [], exclude: [] },
+    categoryId: { include: [], exclude: [] }
+  }
+  applyFilters()
+}
 
 const applyFilters = () => {
   fetchStatistics()
@@ -679,20 +743,7 @@ const chartScatterOptions = computed(() => ({
         v-model="filterValues"
         :filters="mainFilters"
         @change="applyFilters"
-        @clear="
-          () => {
-            filterValues = {
-              startDate: dayjs().startOf('month').format('YYYY-MM-DD'),
-              endDate: dayjs().endOf('month').format('YYYY-MM-DD'),
-              searchQuery: '',
-              status: { include: [], exclude: [] },
-              movement: 'all',
-              building: { include: [], exclude: [] },
-              categoryId: { include: [], exclude: [] }
-            }
-            applyFilters()
-          }
-        "
+        @clear="resetFilters"
       />
     </div>
 
@@ -728,7 +779,6 @@ const chartScatterOptions = computed(() => ({
                 <th
                   @click="sortBy('sku')"
                   class="px-4 py-4 font-semibold text-text/80 cursor-pointer hover:bg-secondary/40 relative"
-                  :title="t('analytics.movement.col_sku_tooltip')"
                 >
                   <div class="flex items-center gap-2">
                     {{ t('common.label.sku') }}
@@ -738,7 +788,6 @@ const chartScatterOptions = computed(() => ({
                 <th
                   @click="sortBy('name')"
                   class="px-4 py-4 font-semibold text-text/80 cursor-pointer hover:bg-secondary/40 w-full min-w-[250px]"
-                  :title="t('analytics.movement.col_name_tooltip')"
                 >
                   <div class="flex items-center gap-2">
                     {{ t('common.label.product_name') }}
@@ -748,60 +797,60 @@ const chartScatterOptions = computed(() => ({
                 <th
                   @click="sortBy('total_sold')"
                   class="px-4 py-4 font-semibold text-text/80 cursor-pointer hover:bg-secondary/40"
-                  :title="t('analytics.movement.col_out_tooltip')"
                 >
-                  <div class="flex items-center gap-2">
-                    {{ t('analytics.movement.col_out') }}
+                  <div class="flex items-center gap-1.5">
+                    <span>{{ t('analytics.movement.col_out') }}</span>
+                    <ContextualHelpTip metric-id="stock_movement_out" />
                     <font-awesome-icon :icon="getSortIcon('total_sold')" class="text-xs opacity-50" />
                   </div>
                 </th>
                 <th
                   @click="sortBy('total_inbound')"
                   class="px-4 py-4 font-semibold text-text/80 cursor-pointer hover:bg-secondary/40"
-                  :title="t('analytics.movement.col_inbound_tooltip')"
                 >
-                  <div class="flex items-center gap-2">
-                    {{ t('common.label.inbound') }}
+                  <div class="flex items-center gap-1.5">
+                    <span>{{ t('common.label.inbound') }}</span>
+                    <ContextualHelpTip metric-id="stock_movement_inbound" />
                     <font-awesome-icon :icon="getSortIcon('total_inbound')" class="text-xs opacity-50" />
                   </div>
                 </th>
                 <th
                   @click="sortBy('current_stock')"
                   class="px-4 py-4 font-semibold text-text/80 cursor-pointer hover:bg-secondary/40"
-                  :title="t('analytics.movement.col_stock_tooltip')"
                 >
-                  <div class="flex items-center gap-2">
-                    {{ t('analytics.movement.col_current_stock') }}
+                  <div class="flex items-center gap-1.5">
+                    <span>{{ t('analytics.movement.col_current_stock') }}</span>
+                    <ContextualHelpTip metric-id="stock_movement_current_stock" />
                     <font-awesome-icon :icon="getSortIcon('current_stock')" class="text-xs opacity-50" />
                   </div>
                 </th>
                 <th
                   @click="sortBy('avg_daily_sales')"
                   class="px-4 py-4 font-semibold text-text/80 cursor-pointer hover:bg-secondary/40"
-                  :title="t('analytics.movement.col_avg_out_tooltip')"
                 >
-                  <div class="flex items-center gap-2">
-                    {{ t('analytics.movement.col_avg_out') }}
+                  <div class="flex items-center gap-1.5">
+                    <span>{{ t('analytics.movement.col_avg_out') }}</span>
+                    <ContextualHelpTip metric-id="stock_movement_avg_daily_out" />
                     <font-awesome-icon :icon="getSortIcon('avg_daily_sales')" class="text-xs opacity-50" />
                   </div>
                 </th>
                 <th
                   @click="sortBy('days_of_inventory')"
                   class="px-4 py-4 font-semibold text-text/80 cursor-pointer hover:bg-secondary/40"
-                  :title="t('analytics.movement.col_days_tooltip')"
                 >
-                  <div class="flex items-center gap-2">
-                    {{ t('analytics.movement.col_days_of_inventory') }}
+                  <div class="flex items-center gap-1.5">
+                    <span>{{ t('analytics.movement.col_days_of_inventory') }}</span>
+                    <ContextualHelpTip metric-id="stock_movement_days_of_inventory" />
                     <font-awesome-icon :icon="getSortIcon('days_of_inventory')" class="text-xs opacity-50" />
                   </div>
                 </th>
                 <th
                   @click="sortBy('status')"
                   class="px-4 py-4 font-semibold text-text/80 cursor-pointer hover:bg-secondary/40 text-center"
-                  :title="t('analytics.movement.col_status_tooltip')"
                 >
-                  <div class="flex justify-center items-center gap-2">
-                    {{ t('analytics.movement.col_stat') }}
+                  <div class="flex justify-center items-center gap-1.5">
+                    <span>{{ t('analytics.movement.col_stat') }}</span>
+                    <ContextualHelpTip metric-id="stock_movement_status" placement="left" />
                     <font-awesome-icon :icon="getSortIcon('status')" class="text-xs opacity-50" />
                   </div>
                 </th>
@@ -821,6 +870,16 @@ const chartScatterOptions = computed(() => ({
                   <td colspan="8" class="text-center py-16 text-text/60">
                     <font-awesome-icon icon="fa-solid fa-folder-open" class="text-3xl mb-4 opacity-50" />
                     <p class="font-medium">{{ t('common.empty.no_filter_data') }}</p>
+                    <button
+                      v-if="hasActiveFilters"
+                      type="button"
+                      data-testid="movement-reset-filters"
+                      class="mt-4 inline-flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/10 px-4 py-2 text-xs font-bold text-primary hover:bg-primary/20 transition-colors"
+                      @click="resetFilters"
+                    >
+                      <font-awesome-icon icon="fa-solid fa-rotate-left" aria-hidden="true" />
+                      {{ t('analytics.movement.reset_filters') }}
+                    </button>
                   </td>
                 </tr>
               </template>
@@ -829,6 +888,16 @@ const chartScatterOptions = computed(() => ({
                   <td colspan="8" class="text-center py-16 text-text/60">
                     <font-awesome-icon icon="fa-solid fa-search" class="text-3xl mb-4 opacity-50" />
                     <p class="font-medium">{{ t('analytics.movement.empty_search') }}</p>
+                    <button
+                      v-if="hasActiveFilters"
+                      type="button"
+                      data-testid="movement-reset-filters"
+                      class="mt-4 inline-flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/10 px-4 py-2 text-xs font-bold text-primary hover:bg-primary/20 transition-colors"
+                      @click="resetFilters"
+                    >
+                      <font-awesome-icon icon="fa-solid fa-rotate-left" aria-hidden="true" />
+                      {{ t('analytics.movement.reset_filters') }}
+                    </button>
                   </td>
                 </tr>
               </template>
@@ -1050,7 +1119,18 @@ const chartScatterOptions = computed(() => ({
         <!-- Chart Dashboard -->
         <div class="grid grid-cols-1 gap-6 animate-fade-in md:pb-12" v-if="statisticsList.length > 0">
           <!-- Card: Status Distribusi -->
-          <StatsChartCard :title="t('analytics.movement.chart_status_dist')">
+          <StatsChartCard :title="t('analytics.movement.chart_status_dist')" help-metric-id="stock_movement_status">
+            <template #insight>
+              {{
+                t('analytics.movement.insight_status', {
+                  critical: statusCounts.critical,
+                  warning: statusCounts.warning,
+                  negative: statusCounts.negative,
+                  overstock: statusCounts.overstock,
+                  total: statusCounts.total
+                })
+              }}
+            </template>
             <VueApexCharts
               v-if="!isThemeChanging"
               width="100%"
@@ -1062,7 +1142,11 @@ const chartScatterOptions = computed(() => ({
           </StatsChartCard>
 
           <!-- Card: Top Sales -->
-          <StatsChartCard :title="t('analytics.movement.chart_top_sales', { count: chartMaxCap })">
+          <StatsChartCard
+            :title="t('analytics.movement.chart_top_sales', { count: chartMaxCap })"
+            help-metric-id="stock_movement_out"
+          >
+            <template #insight>{{ topSalesTakeaway }}</template>
             <VueApexCharts
               v-if="!isThemeChanging"
               width="100%"
@@ -1086,7 +1170,13 @@ const chartScatterOptions = computed(() => ({
           </StatsChartCard>
 
           <!-- Card: Dead / Slow Stock -->
-          <StatsChartCard :title="t('analytics.movement.chart_slow_stock', { count: chartMaxCap })">
+          <StatsChartCard
+            :title="t('analytics.movement.chart_slow_stock', { count: chartMaxCap })"
+            help-metric-id="stock_movement_current_stock"
+          >
+            <template #insight>
+              {{ t('analytics.movement.insight_overstock', { overstock: statusCounts.overstock }) }}
+            </template>
             <VueApexCharts
               v-if="!isThemeChanging"
               width="100%"
@@ -1101,6 +1191,7 @@ const chartScatterOptions = computed(() => ({
           <StatsChartCard
             :title="t('analytics.movement.chart_fast_moving', { count: chartMaxCap })"
             :subtitle="t('analytics.movement.chart_fast_moving_sub')"
+            help-metric-id="stock_movement_avg_daily_out"
           >
             <VueApexCharts
               v-if="!isThemeChanging"
@@ -1116,7 +1207,16 @@ const chartScatterOptions = computed(() => ({
           <StatsChartCard
             :title="t('analytics.movement.chart_urgent_restock', { count: chartMaxCap })"
             :subtitle="t('analytics.movement.chart_urgent_restock_sub')"
+            help-metric-id="stock_movement_days_of_inventory"
           >
+            <template #insight>
+              {{
+                t('analytics.movement.insight_urgent_restock', {
+                  critical: statusCounts.critical,
+                  warning: statusCounts.warning
+                })
+              }}
+            </template>
             <VueApexCharts
               v-if="!isThemeChanging"
               width="100%"
@@ -1131,7 +1231,9 @@ const chartScatterOptions = computed(() => ({
           <StatsChartCard
             :title="t('analytics.movement.chart_flow_balance_title')"
             :subtitle="t('analytics.movement.chart_flow_balance_sub')"
+            help-metric-id="stock_movement_inbound"
           >
+            <template #insight>{{ flowBalanceTakeaway }}</template>
             <VueApexCharts
               v-if="!isThemeChanging"
               width="100%"
@@ -1148,6 +1250,7 @@ const chartScatterOptions = computed(() => ({
             :subtitle="t('analytics.movement.chart_scatter_sub')"
             minHeight="500px"
           >
+            <template #insight>{{ t('analytics.movement.insight_scatter_guide') }}</template>
             <VueApexCharts
               v-if="!isThemeChanging"
               width="100%"
@@ -1168,6 +1271,15 @@ const chartScatterOptions = computed(() => ({
           <p class="text-text/60 mt-2 text-sm max-w-sm">
             {{ t('analytics.inventory.no_visualization_desc') }}
           </p>
+          <button
+            v-if="hasActiveFilters"
+            type="button"
+            class="mt-4 inline-flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/10 px-4 py-2 text-xs font-bold text-primary hover:bg-primary/20 transition-colors"
+            @click="resetFilters"
+          >
+            <font-awesome-icon icon="fa-solid fa-rotate-left" aria-hidden="true" />
+            {{ t('analytics.movement.reset_filters') }}
+          </button>
         </div>
       </main>
     </div>

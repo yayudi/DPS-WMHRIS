@@ -5,6 +5,7 @@ import { useI18n } from '@/core/presentation/composables/useI18n'
 import { useAuthStore } from '@/modules/auth/application/auth.store'
 import { useReplenishment } from '@/modules/wms/application/useReplenishment'
 import { formatNumber, formatCurrency } from '@/core/utils/formatters'
+import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
 import type { KpiSummary, OperationalPulse, StockHealthSummary } from '../../domain/analytics.entity'
 
 const VueApexCharts = defineAsyncComponent(() => import('vue3-apexcharts'))
@@ -58,6 +59,10 @@ const stockHealth = computed<StockHealthSummary>(() => ({
   emptyCount: props.kpiData.stockHealth?.emptyCount ?? 0,
   negativeCount: props.kpiData.stockHealth?.negativeCount ?? 0
 }))
+
+const urgentHealthCount = computed(
+  () => stockHealth.value.criticalCount + stockHealth.value.warningCount + stockHealth.value.negativeCount
+)
 
 const criticalSkus = computed(() => props.kpiData.watchlist?.criticalSkus ?? [])
 const duplicateLocations = computed(() => props.kpiData.watchlist?.duplicateLocations ?? [])
@@ -394,21 +399,44 @@ const trendChartOptions = computed(() => ({
       <!-- Right 1/3: 30-Day Stock Health & Building Distribution -->
       <div class="bg-background border border-secondary/20 rounded-2xl p-5 shadow-sm flex flex-col justify-between gap-5">
         <div>
-          <div class="flex items-center justify-between gap-2 mb-3">
-            <h3 class="font-bold text-base text-text">{{ t('analytics.overview.health_title') }}</h3>
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <div class="flex items-center gap-1.5">
+              <h3 class="font-bold text-base text-text">{{ t('analytics.overview.health_title') }}</h3>
+              <ContextualHelpTip metric-id="overview_stock_health" />
+            </div>
             <router-link to="/analytics/stock-movement" class="text-xs font-semibold text-primary hover:underline">
               {{ t('analytics.overview.view_all') }} →
             </router-link>
           </div>
 
+          <p
+            data-testid="overview-health-insight"
+            class="mb-3 rounded-lg border border-secondary/30 bg-secondary/10 px-2.5 py-1.5 text-[11px] text-text/80 flex items-start gap-1.5 leading-relaxed"
+          >
+            <font-awesome-icon icon="fa-solid fa-lightbulb" class="text-warning mt-0.5 shrink-0" aria-hidden="true" />
+            <span>
+              {{
+                t('analytics.overview.insight_health', {
+                  urgent: formatNumber(urgentHealthCount),
+                  critical: formatNumber(stockHealth.criticalCount),
+                  negative: formatNumber(stockHealth.negativeCount)
+                })
+              }}
+            </span>
+          </p>
+
           <!-- Stacked Bar -->
-          <div class="w-full h-3 rounded-full overflow-hidden flex bg-secondary/20 mb-4">
+          <div
+            role="img"
+            :aria-label="healthSegments.map(seg => `${seg.label}: ${formatNumber(seg.count)}`).join(', ')"
+            class="w-full h-3 rounded-full overflow-hidden flex bg-secondary/20 mb-4"
+          >
             <div
               v-for="seg in healthSegments"
               :key="seg.key"
               :style="{ width: `${seg.pct}%` }"
               :class="seg.barClass"
-              :title="`${seg.label}: ${seg.count}`"
+              aria-hidden="true"
             ></div>
           </div>
 
@@ -488,6 +516,7 @@ const trendChartOptions = computed(() => ({
           <h3 class="font-bold text-sm text-text flex items-center gap-2">
             <font-awesome-icon icon="fa-solid fa-clone" class="text-warning" />
             <span>{{ t('analytics.overview.watchlist_duplicate_title') }}</span>
+            <ContextualHelpTip metric-id="overview_duplicate_locations" />
           </h3>
           <router-link to="/analytics/location-capacity" class="text-xs font-semibold text-primary hover:underline shrink-0">
             {{ t('analytics.overview.view_all') }} →

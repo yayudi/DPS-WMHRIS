@@ -1,6 +1,7 @@
 <script setup>
 import { cue } from '@/core/presentation/composables/useCue'
-import { ref, computed, watch, provide, defineAsyncComponent } from 'vue'
+import { ref, computed, watch, provide, inject, defineAsyncComponent } from 'vue'
+import { routerKey } from 'vue-router'
 import { useToast } from '@/core/presentation/composables/useToast'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 import { useDownload } from '@/core/presentation/composables/useDownload'
@@ -75,6 +76,12 @@ const printRenderers = ref([])
 const searchSelectors = ref([])
 const enableScanner = ref(false)
 const authStore = useAuthStore()
+const router = inject(routerKey, null)
+
+const openStickerGuide = () => {
+  closeModal()
+  void router?.push({ name: 'Guide', query: { topic: 'sticker' } })
+}
 
 const fetchTemplates = async () => {
   try {
@@ -463,14 +470,26 @@ const printStickerHeight = computed(() => {
               <p class="text-sm text-text/60">{{ t('master_data.sticker.modal_subtitle') }}</p>
             </div>
           </div>
-          <button
-            type="button"
-            @click="closeModal"
-            :aria-label="t('common.btn.close')"
-            class="text-text/50 hover:text-accent transition-colors w-8 h-8 rounded-full hover:bg-accent/10 flex items-center justify-center"
-          >
-            <font-awesome-icon icon="fa-solid fa-times" />
-          </button>
+          <div class="flex items-center gap-2">
+            <button
+              v-if="authStore.hasPermission('product.manage') && router"
+              type="button"
+              data-testid="sticker-guide-link"
+              @click="openStickerGuide"
+              class="inline-flex items-center gap-1.5 rounded-lg border border-primary/25 bg-primary/5 px-2.5 py-1.5 text-xs font-semibold text-primary hover:bg-primary/15 transition-colors"
+            >
+              <font-awesome-icon icon="fa-solid fa-book-open" class="text-[11px]" aria-hidden="true" />
+              <span class="hidden sm:inline">{{ t('master_data.sticker.open_guide') }}</span>
+            </button>
+            <button
+              type="button"
+              @click="closeModal"
+              :aria-label="t('common.btn.close')"
+              class="text-text/50 hover:text-accent transition-colors w-8 h-8 rounded-full hover:bg-accent/10 flex items-center justify-center"
+            >
+              <font-awesome-icon icon="fa-solid fa-times" />
+            </button>
+          </div>
         </div>
 
         <!-- Body -->
@@ -639,9 +658,21 @@ const printStickerHeight = computed(() => {
         </div>
 
         <!-- Footer -->
-        <div
-          class="p-4 sm:p-6 border-t border-primary/10 bg-background/50 rounded-b-2xl flex flex-col lg:flex-row justify-between items-center gap-4"
-        >
+        <div class="p-4 sm:p-6 border-t border-primary/10 bg-background/50 rounded-b-2xl space-y-3">
+          <p
+            data-testid="sticker-paper-hint"
+            class="flex items-center gap-2 text-[11px] text-text/65"
+          >
+            <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
+            <span>
+              {{
+                selectedTemplate
+                  ? t('master_data.sticker.paper_size_hint_locked')
+                  : t('master_data.sticker.paper_size_hint_default')
+              }}
+            </span>
+          </p>
+          <div class="flex flex-col lg:flex-row justify-between items-center gap-4">
           <div class="flex flex-wrap items-center justify-center lg:justify-start gap-4 w-full lg:w-auto">
             <div class="flex items-center gap-2 border-r border-primary/20 pr-4">
               <label class="text-sm font-bold text-text/70">{{ t('master_data.sticker.paper_size') }}</label>
@@ -709,6 +740,7 @@ const printStickerHeight = computed(() => {
               <font-awesome-icon icon="fa-solid fa-print" />
               {{ t('common.btn.print') }}
             </button>
+          </div>
           </div>
         </div>
       </div>

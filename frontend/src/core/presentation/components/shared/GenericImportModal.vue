@@ -80,8 +80,9 @@
 
       <!-- Jobs History -->
       <div v-if="jobType" class="pt-4 border-t border-secondary/20">
-        <h4 class="font-bold text-text mb-3 flex items-center justify-between">
+        <h4 class="font-bold text-text mb-3 flex items-center gap-1.5">
           <span>{{ t('core.import.process_history') }}</span>
+          <ContextualHelpTip metric-id="generic_import_recovery" />
         </h4>
 
         <div v-if="isLoadingJobs && jobs.length === 0" class="flex justify-center py-4">
@@ -157,7 +158,10 @@
             </div>
 
             <!-- Jika error, download log -->
-            <div v-if="['ERROR', 'FAILED', 'COMPLETED_WITH_ERRORS'].includes(job.status) && getErrorUrl(job)" class="mt-1">
+            <div v-if="['ERROR', 'FAILED', 'COMPLETED_WITH_ERRORS'].includes(job.status) && getErrorUrl(job)" class="mt-1 space-y-1">
+              <p class="text-[11px] text-text/65 leading-relaxed">
+                {{ t('core.import.error_recovery_hint') }}
+              </p>
               <a
                 :href="getErrorUrl(job)"
                 target="_blank"
@@ -198,6 +202,7 @@
 <script setup>
 import { ref, watch, computed } from 'vue'
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
+import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
 import { useUploadStore } from '@/core/presentation/stores/uploadStore'
 import { useToast } from '@/core/presentation/composables/useToast'
 import { useDownload } from '@/core/presentation/composables/useDownload'

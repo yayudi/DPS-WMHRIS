@@ -7,7 +7,10 @@ import NotificationQuickView from './NotificationQuickView.vue'
 import { useAuthStore } from '@/modules/auth/application/auth.store'
 import { usePwaInstall } from '@/core/presentation/composables/usePwaInstall'
 import { useAppHotkeys, isCheatSheetOpen } from '@/core/presentation/composables/useAppHotkeys'
+import { useContextualHelp } from '@/core/presentation/composables/useContextualHelp'
+import { getPageHelpByRoute } from '@/core/application/helpRegistry'
 import HotkeyCheatSheet from '@/core/presentation/components/ui/HotkeyCheatSheet.vue'
+import ContextualHelpDrawer from '@/core/presentation/components/ui/ContextualHelpDrawer.vue'
 import { defineAsyncComponent } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from '@/core/presentation/composables/useI18n'
@@ -50,6 +53,9 @@ const isSimulationModalOpen = ref(false)
 const emit = defineEmits(['logout'])
 const auth = useAuthStore()
 const { isInstallable, installPwa } = usePwaInstall()
+const { isDrawerOpen, toggleDrawer } = useContextualHelp()
+
+const hasPageHelp = computed(() => Boolean(getPageHelpByRoute(route.name)))
 
 useAppHotkeys(handleLogout)
 
@@ -134,6 +140,25 @@ onUnmounted(() => {
         >
           <font-awesome-icon icon="fa-solid fa-keyboard" class="text-xl" />
         </button>
+
+        <button
+          type="button"
+          data-testid="header-help-button"
+          @click="toggleDrawer"
+          class="relative w-10 h-9 inline-flex items-center justify-center text-text/80 hover:text-primary transition-colors rounded-lg"
+          :class="isDrawerOpen ? 'text-primary bg-primary/10' : ''"
+          :title="t('help.drawer.title')"
+          :aria-label="t('help.drawer.title')"
+          :aria-expanded="isDrawerOpen"
+        >
+          <font-awesome-icon icon="fa-solid fa-circle-question" class="text-xl" aria-hidden="true" />
+          <span
+            v-if="hasPageHelp"
+            data-testid="header-help-dot"
+            class="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-primary ring-2 ring-background"
+            aria-hidden="true"
+          />
+        </button>
         <LanguageSwitcher />
         <NotificationQuickView />
         <div class="relative" ref="dropdownContainer">
@@ -199,8 +224,9 @@ onUnmounted(() => {
       </div>
     </nav>
 
-    <!-- Hotkey Cheat Sheet Modal -->
+    <!-- Hotkey Cheat Sheet Modal & Contextual Help Drawer -->
     <HotkeyCheatSheet />
+    <ContextualHelpDrawer />
 
     <SalesSimulationModal :show="isSimulationModalOpen" @close="isSimulationModalOpen = false" />
     <StickerGeneratorModal :show="isStickerModalOpen" :initialProduct="null" @close="isStickerModalOpen = false" />

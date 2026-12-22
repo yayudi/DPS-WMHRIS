@@ -1,8 +1,12 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, ref, shallowRef, watch } from 'vue'
+import { computed, defineAsyncComponent, inject, ref, shallowRef, watch } from 'vue'
+import { routeLocationKey } from 'vue-router'
+import { getRegistryGuideTopicById, getRegistryGuideTopics } from '@/core/application/helpRegistry'
+import type { HelpModuleGroup } from '@/core/domain/contextualHelp.types'
 import BaseTabs, { type BaseTabItem } from '@/core/presentation/components/ui/BaseTabs.vue'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 import { useAuthStore } from '@/modules/auth/application/auth.store'
+import GuideRegistryArticle from '../content/guide/GuideRegistryArticle.vue'
 import type {
   GuidePermissions,
   GuideStructuredContent,
@@ -27,6 +31,7 @@ const GuideArticlesEn = defineAsyncComponent(() => import('../content/guide/Guid
 
 const auth = useAuthStore()
 const { t, activeLocale } = useI18n()
+const route = inject(routeLocationKey, null)
 
 const activeTab = ref<'panduan' | 'faq'>('panduan')
 const activeGuide = ref<GuideTopicId>('pwa')
@@ -64,8 +69,21 @@ const permissions = computed<GuidePermissions>(() => ({
   canManageAdjustment: auth.hasPermission('stock_adjustment.manage'),
   canManageProduct: auth.hasPermission('product.manage'),
   canViewProductImage: auth.hasPermission('product_image.view'),
-  canManageUser: auth.hasPermission('user.manage')
+  canManageUser: auth.hasPermission('user.manage'),
+  canViewReports: auth.hasPermission('report.view')
 }))
+
+const getRegistrySidebarItems = (moduleGroup: HelpModuleGroup): SidebarTopicItem[] =>
+  getRegistryGuideTopics()
+    .filter(topic => topic.moduleGroup === moduleGroup)
+    .map(topic => ({
+      id: topic.id,
+      labelKey: topic.titleKey,
+      icon: topic.icon,
+      visible: topic.requiredPermission ? auth.hasPermission(topic.requiredPermission) : true
+    }))
+
+const activeRegistryTopic = computed(() => getRegistryGuideTopicById(activeGuide.value))
 
 const visibleTopicGroups = computed<SidebarTopicGroup[]>(() => {
   const perms = permissions.value
@@ -79,6 +97,11 @@ const visibleTopicGroups = computed<SidebarTopicGroup[]>(() => {
         { id: 'search', labelKey: 'settings.guide.topic_search', icon: 'fa-solid fa-search', visible: true },
         { id: 'theme', labelKey: 'common.hotkey.toggle_theme', icon: 'fa-solid fa-palette', visible: true }
       ]
+    },
+    {
+      id: 'analytics',
+      labelKey: 'help.guide.group_analytics',
+      items: getRegistrySidebarItems('analytics')
     },
     {
       id: 'wms',
@@ -99,9 +122,10 @@ const visibleTopicGroups = computed<SidebarTopicGroup[]>(() => {
         {
           id: 'return',
           labelKey: 'wms.return.manual_return',
-          icon: 'fa-solid fa-arrow-rotate-left',
+          icon: 'fa-solid fa-rotate-left',
           visible: perms.canManageAdjustment
-        }
+        },
+        ...getRegistrySidebarItems('wms')
       ]
     },
     {
@@ -125,7 +149,8 @@ const visibleTopicGroups = computed<SidebarTopicGroup[]>(() => {
           labelKey: 'settings.guide.topic_media',
           icon: 'fa-solid fa-image',
           visible: perms.canViewProductImage
-        }
+        },
+        ...getRegistrySidebarItems('catalog')
       ]
     },
     {
@@ -145,6 +170,11 @@ const visibleTopicGroups = computed<SidebarTopicGroup[]>(() => {
           visible: perms.canManageUser
         }
       ]
+    },
+    {
+      id: 'settings',
+      labelKey: 'help.guide.group_settings',
+      items: getRegistrySidebarItems('settings')
     }
   ]
 
@@ -155,6 +185,32 @@ const visibleTopicGroups = computed<SidebarTopicGroup[]>(() => {
     }))
     .filter(group => group.items.length > 0)
 })
+
+const visibleTopicIds = computed<Set<GuideTopicId>>(() => {
+  const ids = new Set<GuideTopicId>()
+  for (const group of visibleTopicGroups.value) {
+    for (const item of group.items) {
+      ids.add(item.id)
+    }
+  }
+  return ids
+})
+
+watch(
+  [() => route?.query?.topic, visibleTopicIds],
+  ([rawTopic, validIds]) => {
+    const requested = typeof rawTopic === 'string' ? rawTopic : null
+    if (requested && validIds.has(requested as GuideTopicId)) {
+      activeTab.value = 'panduan'
+      activeGuide.value = requested as GuideTopicId
+      return
+    }
+    if (!validIds.has(activeGuide.value)) {
+      activeGuide.value = 'pwa'
+    }
+  },
+  { immediate: true }
+)
 
 const toggleFaq = (index: string): void => {
   openFaqIndex.value = openFaqIndex.value === index ? null : index
@@ -221,8 +277,9 @@ const toggleFaq = (index: string): void => {
 
           <!-- Main Content Area -->
           <div class="flex-grow min-w-0">
+            <GuideRegistryArticle v-if="activeRegistryTopic" :topic="activeRegistryTopic" />
             <component
-              v-if="guideData"
+              v-else-if="guideData"
               :is="activeArticlesComponent"
               :active-guide="activeGuide"
               :pwa-steps="guideData.pwaSteps"

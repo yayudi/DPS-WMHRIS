@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onUnmounted } from 'vue'
 import BaseSelect from '@/core/presentation/components/ui/BaseSelect.vue'
+import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 import { isCueOpen } from '@/core/presentation/composables/useCue'
 import { calculateDeadlineSla } from '../../../application/useReplenishment'
@@ -426,10 +427,21 @@ function handleConfirm(): void {
               <div class="text-sm font-bold text-text">{{ n(item.total_held_qty) }} pcs</div>
             </div>
             <div class="px-2 py-1">
-              <div class="text-[11px] text-danger font-medium">{{ t('common.label.deficit') }}</div>
+              <div class="flex items-center gap-1 text-[11px] text-danger font-medium">
+                <span>{{ t('common.label.deficit') }}</span>
+                <ContextualHelpTip metric-id="replenishment_allocation" placement="left" />
+              </div>
               <div class="text-sm font-bold text-danger">{{ n(item.deficit_qty) }} pcs</div>
             </div>
           </div>
+
+          <p
+            data-testid="quick-transfer-allocation-hint"
+            class="rounded-lg border border-secondary/25 bg-secondary/10 px-3 py-1.5 text-[11px] text-text/75 leading-relaxed flex items-start gap-1.5"
+          >
+            <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary mt-0.5 shrink-0" aria-hidden="true" />
+            <span>{{ t('wms.replenishment.quick_transfer_hint') }}</span>
+          </p>
 
           <div
             class="flex items-center justify-between text-xs px-3 py-2 rounded-lg border border-secondary/20 bg-secondary/5"

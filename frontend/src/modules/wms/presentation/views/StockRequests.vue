@@ -9,6 +9,7 @@ import BasePagination from '@/core/presentation/components/ui/BasePagination.vue
 import { useAuthStore } from '@/modules/auth/application/auth.store'
 import { usePagination } from '@/core/presentation/composables/usePagination'
 import { useFirebaseSync } from '@/core/presentation/composables/useFirebaseSync'
+import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
 
 const authStore = useAuthStore()
 const currentUser = computed(() => authStore.user)
@@ -450,6 +451,16 @@ function printRequest(req) {
         </div>
       </transition>
     </Teleport>
+
+    <!-- Inline Lifecycle Hint -->
+    <div
+      data-testid="stock-request-lifecycle-hint"
+      class="mt-3 rounded-lg border border-secondary/30 bg-secondary/10 px-3 py-1.5 text-xs text-text/75 flex items-center gap-2"
+    >
+      <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
+      <span class="flex-1">{{ t('wms.stock_requests.lifecycle_hint') }}</span>
+      <ContextualHelpTip metric-id="stock_request_lifecycle" placement="left" />
+    </div>
 
     <!-- Table -->
     <div class="overflow-x-auto relative">

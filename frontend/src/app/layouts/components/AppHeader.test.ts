@@ -2,8 +2,9 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import { defineComponent } from 'vue'
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import AppHeader from '@/app/layouts/components/AppHeader.vue'
+import { resetContextualHelpState, useContextualHelp } from '@/core/presentation/composables/useContextualHelp'
 
 vi.mock('@/core/presentation/composables/useAppHotkeys', async () => {
   const { ref } = await import('vue')
@@ -44,6 +45,11 @@ const DummyView = defineComponent({ template: '<div />' })
 describe('AppHeader.vue', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
+    resetContextualHelpState()
+  })
+
+  afterEach(() => {
+    resetContextualHelpState()
   })
 
   it('renders WMS breadcrumb in uppercase instead of Wms for /wms/replenishment', async () => {
@@ -66,7 +72,8 @@ describe('AppHeader.vue', () => {
           ThemeSwitcher: true,
           LanguageSwitcher: true,
           NotificationQuickView: true,
-          HotkeyCheatSheet: true
+          HotkeyCheatSheet: true,
+          ContextualHelpDrawer: true
         }
       }
     })
@@ -78,5 +85,43 @@ describe('AppHeader.vue', () => {
     expect(breadcrumbNav.text()).toContain('WMS')
     expect(breadcrumbNav.text()).toContain('Replenishment')
     expect(breadcrumbNav.text()).not.toContain('Wms')
+  })
+
+  it('shows help dot indicator on mapped routes and toggles ContextualHelpDrawer on click', async () => {
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/wms', name: 'WMS', component: DummyView },
+        { path: '/settings/users', name: 'UserManagement', component: DummyView }
+      ]
+    })
+    await router.push('/wms')
+    await router.isReady()
+
+    const wrapper = mount(AppHeader, {
+      global: {
+        plugins: [router],
+        stubs: {
+          FontAwesomeIcon: true,
+          ThemeSwitcher: true,
+          LanguageSwitcher: true,
+          NotificationQuickView: true,
+          HotkeyCheatSheet: true,
+          ContextualHelpDrawer: true
+        }
+      }
+    })
+
+    await flushPromises()
+    expect(wrapper.find('[data-testid="header-help-dot"]').exists()).toBe(true)
+
+    const { isDrawerOpen } = useContextualHelp()
+    expect(isDrawerOpen.value).toBe(false)
+    await wrapper.get('[data-testid="header-help-button"]').trigger('click')
+    expect(isDrawerOpen.value).toBe(true)
+
+    await router.push('/settings/users')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="header-help-dot"]').exists()).toBe(false)
   })
 })

@@ -96,6 +96,8 @@ describe('LocalizationManagement.vue', () => {
     expect(wrapper.text()).toContain('4 / 4')
     expect(wrapper.text()).toContain('Lengkap')
     expect(wrapper.text()).toContain('Belum Lengkap')
+    expect(wrapper.find('[data-testid="localization-workflow-hint"]').exists()).toBe(true)
+    expect(wrapper.find('button[aria-haspopup="dialog"]').exists()).toBe(true)
   })
 
   it('menyaring baris secara client-side dengan searchBy, modul TriState, status (termasuk dirty), dan resetFilters tanpa fetch ulang', async () => {

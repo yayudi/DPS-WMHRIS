@@ -15,7 +15,7 @@ import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { usePagination } from '@/core/presentation/composables/usePagination'
 import { generateDynamicExportName } from '@/core/utils/formatters'
 import ExportDropdown from '@/core/presentation/components/ui/ExportDropdown.vue'
-import FloatingTooltip from '@/core/presentation/components/ui/FloatingTooltip.vue'
+import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
 
 const masterData = useMasterDataStore()
 const downloadStore = useDownloadStore()
@@ -39,8 +39,6 @@ const locations = ref([])
 const loading = ref(false)
 const exportLoading = ref(false)
 const hasSearched = ref(false)
-const showExportHint = ref(false)
-const exportHintRef = ref(null)
 
 const totalLogs = ref(0)
 
@@ -328,21 +326,18 @@ async function handleExport() {
 
           <!-- Date Filter -->
           <div class="space-y-1.5">
-            <label class="text-xs font-bold text-text/60 uppercase tracking-wide">{{
-              t('analytics.reports.date_range')
-            }}</label>
+            <div class="flex items-center gap-1.5">
+              <label class="text-xs font-bold text-text/60 uppercase tracking-wide">{{
+                t('analytics.reports.date_range')
+              }}</label>
+              <ContextualHelpTip metric-id="batch_log_export_limit" placement="top" />
+            </div>
             <DateRangeFilter v-model:startDate="startDate" v-model:endDate="endDate" class="w-full" />
           </div>
 
           <!-- Actions -->
           <div class="flex gap-1 mt-4 lg:mt-0">
-            <div
-              ref="exportHintRef"
-              class="flex-1 xl:flex-none"
-              :title="t('common.btn.export')"
-              @mouseenter="showExportHint = true"
-              @mouseleave="showExportHint = false"
-            >
+            <div class="flex-1 xl:flex-none">
               <ExportDropdown
                 @select="handleExport"
                 :loading="exportLoading"
@@ -350,16 +345,13 @@ async function handleExport() {
                 class="w-full"
                 buttonClass="w-full h-[42px] inline-flex items-center justify-center rounded-md bg-success/5 px-4 py-2 text-sm font-semibold text-success shadow-sm ring-1 ring-inset ring-success/30 hover:bg-success/10 transition-color"
               />
-              <FloatingTooltip :show="showExportHint" :referenceEl="exportHintRef" placement="top" variant="compact">
-                {{ t('wms.batch_logs.export_zip_hint') }}
-              </FloatingTooltip>
             </div>
             <button
               @click="handleReset"
-              :title="t('common.btn.reset')"
+              :aria-label="t('common.btn.reset')"
               class="h-[42px] px-4 flex items-center justify-center gap-2 border border-danger/30 rounded-lg text-sm font-semibold text-danger hover:bg-danger/10 transition-all bg-danger/5 active:scale-[0.98] flex-1 xl:flex-none"
             >
-              <font-awesome-icon icon="fa-solid fa-rotate-right" />
+              <font-awesome-icon icon="fa-solid fa-rotate-right" aria-hidden="true" />
               <span class="hidden xl:inline">{{ t('common.btn.reset') }}</span>
             </button>
             <button
@@ -370,7 +362,7 @@ async function handleExport() {
                 }
               "
               :disabled="loading"
-              :title="t('common.btn.search')"
+              :aria-label="t('common.btn.search')"
               class="h-[42px] px-6 bg-primary text-secondary rounded-lg text-sm font-bold shadow-lg shadow-primary/20 hover:bg-primary/90 hover:scale-[1.02] disabled:opacity-50 disabled:hover:scale-100 transition-all flex items-center justify-center gap-2 flex-[2] xl:flex-1"
             >
               <font-awesome-icon v-if="loading" icon="fa-solid fa-spinner" spin />
@@ -407,7 +399,12 @@ async function handleExport() {
               <th class="p-3 text-left font-bold border-b border-secondary/20">{{ t('common.label.product') }}</th>
               <th class="p-3 text-center font-bold border-b border-secondary/20">{{ t('common.label.qty') }}</th>
               <th class="p-3 text-left font-bold border-b border-secondary/20">{{ t('common.label.type') }}</th>
-              <th class="p-3 text-left font-bold border-b border-secondary/20">{{ t('wms.batch_logs.th_route') }}</th>
+              <th class="p-3 text-left font-bold border-b border-secondary/20">
+                <span class="inline-flex items-center gap-1">
+                  <span>{{ t('wms.batch_logs.th_route') }}</span>
+                  <ContextualHelpTip metric-id="batch_log_route_flow" placement="bottom" />
+                </span>
+              </th>
               <th class="p-3 text-left font-bold border-b border-secondary/20">{{ t('common.label.user') }}</th>
               <th class="p-3 text-left font-bold border-b border-secondary/20">{{ t('wms.batch_logs.notes_label') }}</th>
             </tr>

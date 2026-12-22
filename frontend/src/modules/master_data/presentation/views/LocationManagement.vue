@@ -19,6 +19,7 @@ import { getLocationBuildingColorClass, getLocationPurposeColorClass } from '@/c
 import { useLocations } from '../../application/useLocations'
 import type { Location, CreateLocationPayload, UpdateLocationPayload } from '../../domain/location.entity'
 import { useI18n } from '@/core/presentation/composables/useI18n'
+import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
 
 const { isMobile } = useMobile()
 const { toast } = useToast()
@@ -290,6 +291,13 @@ watch(Slash, pressed => {
   </div>
 
   <div class="flex flex-col gap-4">
+    <p
+      data-testid="location-slotting-hint"
+      class="rounded-lg border border-secondary/30 bg-secondary/10 px-3 py-1.5 text-xs text-text/75 flex items-center gap-2"
+    >
+      <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
+      <span>{{ t('master_data.location.slotting_hint') }}</span>
+    </p>
 
     <div
       class="bg-background shadow-md rounded-xl border border-secondary/20 overflow-x-auto overflow-y-auto relative custom-scrollbar h-[calc(100vh-220px)] table-container"
@@ -308,9 +316,17 @@ watch(Slash, pressed => {
             <th class="px-6 py-3 border-b border-secondary/10">{{ t('common.label.building') }}</th>
             <th class="px-6 py-3 border-b border-secondary/10">{{ t('common.label.floor') }}</th>
             <th class="px-6 py-3 border-b border-secondary/10">{{ t('master_data.location.name') }}</th>
-            <th class="px-6 py-3 border-b border-secondary/10">{{ t('common.label.purpose') }}</th>
+            <th class="px-6 py-3 border-b border-secondary/10">
+              <div class="inline-flex items-center gap-1.5">
+                <span>{{ t('common.label.purpose') }}</span>
+                <ContextualHelpTip metric-id="capacity_purpose" />
+              </div>
+            </th>
             <th class="px-6 py-3 border-b border-secondary/10 text-center">
-              {{ t('master_data.location.fulfillment_source') }}
+              <div class="inline-flex items-center justify-center gap-1.5">
+                <span>{{ t('master_data.location.fulfillment_source') }}</span>
+                <ContextualHelpTip metric-id="location_fulfillment_source" placement="left" />
+              </div>
             </th>
             <th
               class="px-6 py-3 sticky right-0 z-30 bg-background/95 backdrop-blur-md border-b border-secondary/10 text-center shadow-[-4px_0_8px_-4px_rgba(0,0,0,0.05)]"

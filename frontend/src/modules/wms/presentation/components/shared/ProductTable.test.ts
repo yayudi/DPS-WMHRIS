@@ -221,4 +221,66 @@ describe('ProductTable.vue', () => {
     expect(wrapper.find('.tooltip-teleported').exists()).toBe(false)
     expect(wrapper.find('[role="menu"]').exists()).toBe(true)
   })
+
+  it('opens mobile-safe DetailPopover for location and VAT price on touch viewports and mounts virtual stock tip', async () => {
+    stubMatchMedia(true)
+    const packageProduct: WmsProductRow = {
+      ...sampleProducts[0],
+      id: 202,
+      sku: 'PKG-01',
+      is_package: true,
+      totalStock: 0,
+      components: [{ component_product_id: 101, name: 'Item A', sku: 'ITM-A', quantity: 2, stock_available: 10 }]
+    }
+
+    const wrapper = trackWrapper(
+      mount(ProductTable, {
+        props: {
+          products: [packageProduct],
+          activeView: 'all',
+          visibleColumns: defaultVisibleColumns,
+          mobileLayout: 'card'
+        },
+        attachTo: document.body,
+        global: {
+          plugins: [
+            createTestingPinia({
+              createSpy: vi.fn,
+              stubActions: false,
+              initialState: {
+                auth: {
+                  user: { id: 1, role_id: 2, permissions: ['product_price.view'] }
+                }
+              }
+            })
+          ],
+          stubs: {
+            Teleport: true,
+            ProductThumbnail: true,
+            'font-awesome-icon': true
+          }
+        }
+      })
+    )
+    await flushPromises()
+
+    // Virtual stock badge uses mobile-safe ContextualHelpTip instead of hover-only [V] span
+    expect(wrapper.find('span[title="Stok virtual"]').exists()).toBe(false)
+    expect(wrapper.findAll('button[aria-haspopup="dialog"]').length).toBeGreaterThanOrEqual(1)
+
+    // Location DetailPopover renders on mobile
+    await wrapper.find('.location-cell').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('.tooltip-teleported').exists()).toBe(true)
+
+    // Price info button opens VAT DetailPopover on mobile and closes on Escape
+    await wrapper.find('[data-testid="wms-price-detail-trigger"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('.tooltip-teleported').exists()).toBe(false)
+    expect(wrapper.find('.price-tooltip-teleported').exists()).toBe(true)
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }))
+    await flushPromises()
+    expect(wrapper.find('.price-tooltip-teleported').exists()).toBe(false)
+  })
 })

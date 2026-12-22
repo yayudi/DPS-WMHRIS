@@ -159,8 +159,11 @@ describe('ProductFormModal.vue', () => {
     await vi.advanceTimersByTimeAsync(350)
     await flushPromises()
 
-    await wrapper.find('.cursor-pointer').trigger('click')
+    await wrapper.find('div.cursor-pointer').trigger('click')
     await flushPromises()
+
+    expect(wrapper.find('[data-testid="product-form-components-hint"]').exists()).toBe(true)
+    expect(wrapper.find('button[aria-haspopup="dialog"]').exists()).toBe(true)
 
     const saveBtn = wrapper.findAll('button').at(-1)!
     await saveBtn.trigger('click')

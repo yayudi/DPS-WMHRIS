@@ -10,6 +10,7 @@ import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
 import BaseSelect from '@/core/presentation/components/ui/BaseSelect.vue'
 import ProductHistoryList from '@/modules/master_data/presentation/components/products/ProductHistoryList.vue'
 import SegmentedControl from '@/core/presentation/components/ui/SegmentedControl.vue'
+import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
 import { useMasterDataStore } from '@/modules/master_data/application/masterData.store'
 import { createProductSchema } from '@/modules/master_data/domain/product.validator'
 
@@ -551,7 +552,10 @@ watch(Alt_S, pressed => {
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
           <!-- Berat -->
           <div>
-            <label class="block text-xs font-bold text-text/60 mb-1">{{ t('wms.product_form.weight_label') }}</label>
+            <div class="flex items-center gap-1 mb-1">
+              <label class="block text-xs font-bold text-text/60">{{ t('wms.product_form.weight_label') }}</label>
+              <ContextualHelpTip metric-id="catalog_product_dimensions" placement="top" icon-class="text-[11px]" />
+            </div>
             <div class="relative">
               <input
                 v-model.number="form.weight"
@@ -618,10 +622,13 @@ watch(Alt_S, pressed => {
           v-if="form.is_package"
           class="mt-2 p-4 bg-secondary/5 rounded-lg border border-secondary/20 animate-fade-in"
         >
-          <h4 class="font-bold text-sm text-text mb-3 flex items-center gap-2">
+          <h4 class="font-bold text-sm text-text mb-1 flex items-center gap-2">
             <font-awesome-icon icon="fa-solid fa-layer-group" class="text-primary" />
             {{ t('wms.product_form.components_title') }}
           </h4>
+          <p data-testid="product-form-components-hint" class="text-[11px] text-text/65 mb-3">
+            {{ t('wms.product_form.components_analysis_hint') }}
+          </p>
 
           <!-- Search Component -->
           <div class="relative mb-4">

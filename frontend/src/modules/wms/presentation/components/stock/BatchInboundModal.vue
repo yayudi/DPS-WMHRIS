@@ -13,7 +13,10 @@
         <div class="px-6 py-4 border-b border-secondary/20 flex flex-col gap-4 bg-secondary/5">
           <div class="flex justify-between items-center">
             <div>
-              <h3 class="font-bold text-lg text-text">{{ t('wms.inbound_modal.modal_title') }}</h3>
+              <div class="flex items-center gap-1.5">
+                <h3 class="font-bold text-lg text-text">{{ t('wms.inbound_modal.modal_title') }}</h3>
+                <ContextualHelpTip metric-id="batch_inbound_validation" />
+              </div>
               <p class="text-xs text-text/60 mt-0.5">{{ t('wms.inbound_modal.modal_subtitle') }}</p>
             </div>
             <button
@@ -418,8 +421,18 @@
           class="px-6 py-4 border-t border-secondary/20 bg-secondary/5 flex justify-between items-center"
           v-if="activeTab === 'review'"
         >
-          <div class="text-xs text-text/60">
-            {{ t('wms.inbound_modal.total_detected', { count: reviewRows.length }) }}
+          <div class="space-y-0.5">
+            <div class="text-xs text-text/60">
+              {{ t('wms.inbound_modal.total_detected', { count: reviewRows.length }) }}
+            </div>
+            <p
+              v-if="reviewRows.length > 0 && !isReviewValid"
+              data-testid="batch-inbound-validation-hint"
+              class="text-[11px] text-warning font-medium"
+            >
+              <font-awesome-icon icon="fa-solid fa-circle-exclamation" class="mr-1" aria-hidden="true" />
+              {{ t('wms.inbound_modal.review_validation_hint') }}
+            </p>
           </div>
           <div class="flex gap-3">
             <button
@@ -479,6 +492,7 @@ import { useUploadStore } from '@/core/presentation/stores/uploadStore'
 import ImportJobHistory from '@/core/presentation/components/shared/ImportJobHistory.vue'
 import BaseSelect from '@/core/presentation/components/ui/BaseSelect.vue'
 import ProductFormModal from '@/modules/wms/presentation/components/shared/ProductFormModal.vue'
+import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
 import { useMasterDataStore } from '@/modules/master_data/application/masterData.store'
 
 // Dynamic worker import for client side PDF parsing

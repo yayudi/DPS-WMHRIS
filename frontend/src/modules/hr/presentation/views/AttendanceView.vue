@@ -256,6 +256,7 @@ async function handleExportExcel() {
                 v-if="canViewAll"
                 @click="handleExportExcel"
                 :title="t('common.btn.export')"
+                :aria-label="t('common.btn.export')"
                 class="h-[42px] px-4 flex items-center justify-center gap-2 border border-primary/30 rounded-lg text-sm font-semibold text-primary hover:bg-primary/10 transition-all bg-primary/5 active:scale-[0.98] whitespace-nowrap flex-1 md:flex-none shadow-sm"
               >
                 <font-awesome-icon icon="fa-solid fa-file-export" />
@@ -266,6 +267,7 @@ async function handleExportExcel() {
                 v-if="canViewAll"
                 @click="isExclusionsModalOpen = true"
                 :title="t('hris.attendance.exclusion_title')"
+                :aria-label="t('hris.attendance.exclusion_title')"
                 class="bg-accent/10 border border-accent/30 text-accent hover:bg-accent/30 text-sm font-semibold px-4 py-2 rounded-lg transition-colors flex items-center justify-center gap-2 whitespace-nowrap flex-1 md:flex-none shadow-sm"
               >
                 <font-awesome-icon icon="fa-solid fa-user-shield" />
@@ -313,6 +315,7 @@ async function handleExportExcel() {
                         : 'text-text/60 hover:text-primary'
                     "
                     :title="t('hris.attendance.card_view')"
+                    :aria-label="t('hris.attendance.card_view')"
                   >
                     <font-awesome-icon icon="fa-solid fa-grip" />
                   </button>
@@ -325,6 +328,7 @@ async function handleExportExcel() {
                         : 'text-text/60 hover:text-primary'
                     "
                     :title="t('hris.attendance.compact_view')"
+                    :aria-label="t('hris.attendance.compact_view')"
                   >
                     <font-awesome-icon icon="fa-solid fa-list" />
                   </button>
@@ -337,13 +341,16 @@ async function handleExportExcel() {
     </transition>
 
     <!-- Toggle Handle -->
-    <div
+    <button
+      type="button"
       @click="isHeaderExpanded = !isHeaderExpanded"
-      class="lg:hidden flex justify-center items-center py-1 cursor-pointer hover:bg-secondary/10 text-text/40 hover:text-primary transition-colors border-t border-secondary/10"
+      class="w-full lg:hidden flex justify-center items-center py-1 cursor-pointer hover:bg-secondary/10 text-text/40 hover:text-primary transition-colors border-t border-secondary/10"
       :title="t('hris.attendance.toggle_header')"
+      :aria-label="t('hris.attendance.toggle_header')"
+      :aria-expanded="isHeaderExpanded"
     >
       <font-awesome-icon :icon="isHeaderExpanded ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'" />
-    </div>
+    </button>
   </header>
 
   <main class="mt-4">

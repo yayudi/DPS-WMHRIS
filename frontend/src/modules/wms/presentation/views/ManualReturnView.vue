@@ -183,7 +183,15 @@ watch(Alt_S, pressed => {
     </div>
 
     <div class="flex-1 px-6 py-6">
-      <div class="max-w-7xl mx-auto">
+      <div class="max-w-7xl mx-auto space-y-3">
+        <p
+          data-testid="manual-return-inline-hint"
+          class="flex items-center gap-2 rounded-xl border border-secondary/25 bg-secondary/5 px-3.5 py-2 text-xs text-text/75"
+        >
+          <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
+          <span>{{ t('wms.manual_return.inline_hint') }}</span>
+        </p>
+
         <div class="bg-secondary/30 rounded-xl shadow-sm overflow-hidden border border-secondary/50">
           <div
             class="hidden md:flex bg-secondary border-b border-primary px-6 py-3 items-center gap-4 text-xs font-bold text-text uppercase tracking-wider"

@@ -10,6 +10,7 @@ import TriStateSelect from '@/core/presentation/components/ui/TriStateSelect.vue
 import SegmentedControl from '@/core/presentation/components/ui/SegmentedControl.vue'
 import BaseFilterPanel from '@/core/presentation/components/ui/BaseFilterPanel.vue'
 import BaseSkeleton from '@/core/presentation/components/ui/BaseSkeleton.vue'
+import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
 import { useDownloadStore } from '@/core/presentation/stores/downloadStore'
 import { useDownload } from '@/core/presentation/composables/useDownload'
 import { useAnalyticsFilterOptions } from '../composables/useAnalyticsFilterOptions'
@@ -138,9 +139,18 @@ async function handleRequestExport() {
   <div
     class="bg-background rounded-xl shadow-md border border-secondary/20 p-6 relative overflow-visible animate-fade-in"
   >
-    <div class="mb-6 border-b border-secondary pb-4">
-      <h3 class="text-lg font-bold text-text">{{ t('analytics.export.title') }}</h3>
-      <p class="text-sm text-text/50 mt-1">{{ t('analytics.export.subtitle') }}</p>
+    <div class="mb-6 border-b border-secondary pb-4 space-y-2">
+      <div>
+        <h3 class="text-lg font-bold text-text">{{ t('analytics.export.title') }}</h3>
+        <p class="text-sm text-text/50 mt-1">{{ t('analytics.export.subtitle') }}</p>
+      </div>
+      <p
+        data-testid="export-stock-async-hint"
+        class="inline-flex items-center gap-2 rounded-lg border border-secondary/25 bg-secondary/10 px-3 py-1.5 text-xs text-text/75"
+      >
+        <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
+        <span>{{ t('analytics.export.async_hint') }}</span>
+      </p>
     </div>
 
     <div class="grid lg:grid-cols-3 gap-8">
@@ -219,7 +229,10 @@ async function handleRequestExport() {
 
       <div class="lg:col-span-2">
         <div class="flex justify-between items-center mb-4">
-          <h4 class="text-sm font-bold text-text/70 uppercase tracking-wide">{{ t('analytics.export.history_title') }}</h4>
+          <div class="flex items-center gap-1.5">
+            <h4 class="text-sm font-bold text-text/70 uppercase tracking-wide">{{ t('analytics.export.history_title') }}</h4>
+            <ContextualHelpTip metric-id="export_async_jobs" placement="bottom" />
+          </div>
           <button
             @click="refreshHistory"
             class="text-xs text-text/60 hover:text-primary transition-colors flex items-center gap-1.5"
@@ -310,31 +323,31 @@ async function handleRequestExport() {
                 <td class="px-2 py-1">
                   <span
                     v-if="job.status === 'PENDING'"
-                    class="inline-flex items-center gap-1.5 justify-center align-center w-full py-1 rounded-full text-[10px] font-bold bg-warning/10 text-warning border border-warning/20"
-                    :title="t('analytics.reports.status_pending')"
+                    class="inline-flex items-center gap-1.5 justify-center px-2.5 py-1 rounded-full text-[10px] font-bold bg-warning/10 text-warning border border-warning/20 whitespace-nowrap"
                   >
-                    <font-awesome-icon icon="fa-solid fa-clock" class="animate-ping" />
+                    <font-awesome-icon icon="fa-solid fa-clock" class="animate-pulse" aria-hidden="true" />
+                    <span>{{ t('analytics.reports.status_pending') }}</span>
                   </span>
                   <span
-                    v-if="job.status === 'COMPLETED'"
-                    class="inline-flex items-center gap-1.5 justify-center align-center w-full py-1 rounded-full text-[10px] font-bold bg-success/10 text-success border border-success/20"
-                    :title="t('common.status.completed')"
+                    v-else-if="job.status === 'COMPLETED'"
+                    class="inline-flex items-center gap-1.5 justify-center px-2.5 py-1 rounded-full text-[10px] font-bold bg-success/10 text-success border border-success/20 whitespace-nowrap"
                   >
-                    <font-awesome-icon icon="fa-solid fa-check" />
+                    <font-awesome-icon icon="fa-solid fa-check" aria-hidden="true" />
+                    <span>{{ t('common.status.completed') }}</span>
                   </span>
                   <span
                     v-else-if="job.status === 'FAILED'"
-                    class="inline-flex items-center gap-1.5 justify-center align-center w-full py-1 rounded-full text-[10px] font-bold bg-danger/10 text-danger border border-danger/20"
-                    :title="job.error_message || t('common.status.failed')"
+                    class="inline-flex items-center gap-1.5 justify-center px-2.5 py-1 rounded-full text-[10px] font-bold bg-danger/10 text-danger border border-danger/20 whitespace-nowrap"
                   >
-                    <font-awesome-icon icon="fa-solid fa-xmark" />
+                    <font-awesome-icon icon="fa-solid fa-xmark" aria-hidden="true" />
+                    <span>{{ t('common.status.failed') }}</span>
                   </span>
                   <span
                     v-else-if="job.status === 'PROCESSING'"
-                    class="inline-flex items-center gap-1.5 justify-center align-center w-full py-1 rounded-full text-[10px] font-bold bg-warning/10 text-warning border border-warning/20"
-                    :title="t('analytics.reports.status_processing')"
+                    class="inline-flex items-center gap-1.5 justify-center px-2.5 py-1 rounded-full text-[10px] font-bold bg-warning/10 text-warning border border-warning/20 whitespace-nowrap"
                   >
-                    <span class="w-1.5 h-1.5 rounded-full bg-current animate-ping"></span>
+                    <span class="w-1.5 h-1.5 rounded-full bg-current animate-ping" aria-hidden="true"></span>
+                    <span>{{ t('analytics.reports.status_processing') }}</span>
                   </span>
                 </td>
                 <td
@@ -344,17 +357,17 @@ async function handleRequestExport() {
                     v-if="job.status === 'COMPLETED'"
                     href="#"
                     @click.prevent="openDownloadUrl(job.download_url)"
+                    :aria-label="t('analytics.reports.btn_download')"
                     class="inline-flex items-center align-center justify-center gap-1.5 px-3 py-1.5 bg-primary/10 text-primary rounded-lg text-xs font-bold w-full hover:bg-primary hover:text-secondary transition-all shadow-sm"
                   >
-                    <font-awesome-icon icon="fa-solid fa-download" />
+                    <font-awesome-icon icon="fa-solid fa-download" aria-hidden="true" />
                   </a>
-                  <span
-                    v-else-if="job.status === 'FAILED'"
-                    class="text-xs text-danger/60 bg-re align-center justify-center italic cursor-help underline decoration-dotted"
-                    :title="job.error_message"
-                  >
-                    {{ t('common.status.failed') }}
-                  </span>
+                  <div v-else-if="job.status === 'FAILED'" class="flex flex-col items-end gap-0.5 max-w-[180px] ml-auto">
+                    <span class="text-xs text-danger font-semibold">{{ t('common.status.failed') }}</span>
+                    <span v-if="job.error_message" class="text-[10px] text-danger/75 line-clamp-2 text-right">
+                      {{ job.error_message }}
+                    </span>
+                  </div>
                   <span v-else class="text-xs text-text/30 align-center justify-center italic"> {{ t('analytics.reports.status_pending') }}... </span>
                 </td>
               </tr>

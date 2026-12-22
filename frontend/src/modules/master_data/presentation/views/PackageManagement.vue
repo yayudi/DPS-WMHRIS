@@ -250,6 +250,13 @@ watch(Slash, pressed => {
     <div class="w-full mx-auto flex flex-col h-full relative">
       <!-- HEADER -->
       <div class="shrink-0">
+        <p
+          data-testid="package-management-inline-hint"
+          class="mb-3 flex items-center gap-2 rounded-xl border border-secondary/25 bg-secondary/5 px-3.5 py-2 text-xs text-text/75"
+        >
+          <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
+          <span>{{ t('master_data.package.inline_hint') }}</span>
+        </p>
         <div class="flex flex-col sm:flex-row items-center justify-between gap-4 w-full mb-4">
           <BaseFilterPanel>
             <template #search>

@@ -1,16 +1,6 @@
-export type GuideTopicId =
-  | 'pwa'
-  | 'hotkeys'
-  | 'search'
-  | 'theme'
-  | 'movement'
-  | 'opname'
-  | 'return'
-  | 'sticker'
-  | 'package'
-  | 'media'
-  | 'attendance'
-  | 'shift'
+import type { GuideTopicId } from '@/core/domain/contextualHelp.types'
+
+export type { GuideTopicId }
 
 export interface GuidePermissions {
   canMoveStock: boolean
@@ -18,6 +8,7 @@ export interface GuidePermissions {
   canManageProduct: boolean
   canViewProductImage: boolean
   canManageUser: boolean
+  canViewReports: boolean
 }
 
 export interface PwaStep {

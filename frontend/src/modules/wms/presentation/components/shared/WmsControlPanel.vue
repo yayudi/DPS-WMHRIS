@@ -9,6 +9,7 @@ import TriStateSelect from '@/core/presentation/components/ui/TriStateSelect.vue
 import SegmentedControl from '@/core/presentation/components/ui/SegmentedControl.vue'
 import { useMobile } from '@/core/presentation/composables/useMobile'
 import { useI18n } from '@/core/presentation/composables/useI18n'
+import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
 
 const { t } = useI18n()
 
@@ -267,7 +268,10 @@ onClickOutside(
 
           <!-- Status Rak / Slotting Filter -->
           <div v-if="isMobile" class="flex flex-col gap-1 shrink-0 mt-auto mb-0.5 w-full">
-            <label class="block text-xs font-semibold text-text/60 text-center mb-1">{{ t('wms.control.slotting_status') }}</label>
+            <label class="flex items-center justify-center gap-1 text-xs font-semibold text-text/60 mb-1">
+              <span>{{ t('wms.control.slotting_status') }}</span>
+              <ContextualHelpTip metric-id="wms_slotting_status" />
+            </label>
             <SegmentedControl
               :model-value="slottingStatusFilter"
               @update:modelValue="emit('update:slottingStatusFilter', $event)"
@@ -326,7 +330,10 @@ onClickOutside(
 
               <!-- Status Rak / Slotting (Desktop: BaseSelect) -->
               <div v-if="!isMobile" class="flex flex-col gap-1 mb-4">
-                <span class="text-[10px] font-bold text-text/50 uppercase tracking-wide px-1 mb-1">{{ t('wms.control.slotting_status') }}</span>
+                <span class="flex items-center gap-1 text-[10px] font-bold text-text/50 uppercase tracking-wide px-1 mb-1">
+                  <span>{{ t('wms.control.slotting_status') }}</span>
+                  <ContextualHelpTip metric-id="wms_slotting_status" />
+                </span>
                 <BaseSelect
                   :model-value="slottingStatusFilter"
                   @update:modelValue="emit('update:slottingStatusFilter', $event)"

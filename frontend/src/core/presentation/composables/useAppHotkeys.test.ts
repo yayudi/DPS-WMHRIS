@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { effectScope, nextTick, ref, type EffectScope } from 'vue'
 import { isCheatSheetOpen, isLanguageToggleShortcut, useAppHotkeys, useLanguageHotkey } from './useAppHotkeys'
 import { resetOverlayStack, useOverlayLayer } from './useOverlayStack'
+import { resetContextualHelpState, useContextualHelp } from './useContextualHelp'
 
 const listeners: Array<(e: KeyboardEvent) => void | Promise<void>> = []
 const cycleLocaleMock = vi.fn()
@@ -152,15 +153,18 @@ describe('useAppHotkeys dialog integration', () => {
     vi.clearAllMocks()
     magicKeys.Escape.value = false
     magicKeys.Alt_1.value = false
+    magicKeys.Alt_H.value = false
     magicKeys.Alt_Q.value = false
     magicKeys.Alt_Shift_L.value = false
     isCheatSheetOpen.value = false
+    resetContextualHelpState()
     isCueOpenMock.mockReturnValue(false)
     document.body.innerHTML = ''
   })
 
   afterEach(() => {
     resetOverlayStack()
+    resetContextualHelpState()
     scope?.stop()
     scope = null
   })
@@ -233,5 +237,33 @@ describe('useAppHotkeys dialog integration', () => {
     expect(routerPushMock).toHaveBeenCalledWith('/wms')
     expect(isCheatSheetOpen.value).toBe(true)
     expect(emitLogout).toHaveBeenCalledOnce()
+  })
+
+  it('toggles ContextualHelpDrawer on Alt_H instead of navigating to /guide', async () => {
+    runHotkeysInScope()
+    const { isDrawerOpen } = useContextualHelp()
+    expect(isDrawerOpen.value).toBe(false)
+
+    // Ignored while Cue dialog is open
+    isCueOpenMock.mockReturnValue(true)
+    magicKeys.Alt_H.value = true
+    await nextTick()
+    expect(isDrawerOpen.value).toBe(false)
+    expect(routerPushMock).not.toHaveBeenCalled()
+
+    magicKeys.Alt_H.value = false
+    await nextTick()
+    isCueOpenMock.mockReturnValue(false)
+
+    magicKeys.Alt_H.value = true
+    await nextTick()
+    expect(isDrawerOpen.value).toBe(true)
+    expect(routerPushMock).not.toHaveBeenCalled()
+
+    magicKeys.Alt_H.value = false
+    await nextTick()
+    magicKeys.Alt_H.value = true
+    await nextTick()
+    expect(isDrawerOpen.value).toBe(false)
   })
 })
