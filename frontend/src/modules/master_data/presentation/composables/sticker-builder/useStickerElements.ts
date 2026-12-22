@@ -2,7 +2,7 @@ import { ref } from 'vue'
 import * as fabric from 'fabric'
 import JsBarcode from 'jsbarcode'
 import QRCode from 'qrcode'
-import { resolveUrl } from '@/modules/master_data/presentation/composables/useImageUrl'
+import { resolveUrl } from '@/modules/media/presentation/composables/useImageUrl'
 import { cue } from '@/core/presentation/composables/useCue'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 

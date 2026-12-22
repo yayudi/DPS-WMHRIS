@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import {
   MAX_MEDIA_FILE_SIZE_BYTES,
   MAX_RAW_MEDIA_FILE_SIZE_BYTES,
+  isGenericTitle,
   isValidImageType,
   validateMediaImageFiles,
   formatMediaValidationWarning,
@@ -81,5 +82,23 @@ describe('mediaUtils', () => {
 
     expect(revokeSpy).toHaveBeenCalledTimes(1)
     expect(revokeSpy).toHaveBeenCalledWith('blob:http://localhost/abc-123')
+  })
+
+  it('detects generic filenames with token boundaries without false-positiving valid product words', () => {
+    expect(isGenericTitle('')).toBe(true)
+    expect(isGenericTitle('   ')).toBe(true)
+    expect(isGenericTitle('12345')).toBe(true)
+    expect(isGenericTitle('image')).toBe(true)
+    expect(isGenericTitle('pasted-image-1797924-1')).toBe(true)
+    expect(isGenericTitle('IMG_20260101')).toBe(true)
+    expect(isGenericTitle('IMG0042')).toBe(true)
+    expect(isGenericTitle('WhatsApp Image 2026-12-22')).toBe(true)
+    expect(isGenericTitle('Screenshot (12)')).toBe(true)
+    expect(isGenericTitle('photo2')).toBe(true)
+
+    expect(isGenericTitle('Optical Sensor 24V')).toBe(false)
+    expect(isGenericTitle('Tropical Valve 3H210')).toBe(false)
+    expect(isGenericTitle('Wire Snipper Heavy Duty')).toBe(false)
+    expect(isGenericTitle('3H210-08-dimensi')).toBe(false)
   })
 })

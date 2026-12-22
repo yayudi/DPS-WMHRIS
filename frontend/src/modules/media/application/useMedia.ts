@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import { useI18n } from '@/core/presentation/composables/useI18n'
-import { mediaApi } from '../infrastructure/media.api'
+import { isRequestCanceled } from '@/core/infrastructure/http.client'
+import { mediaApi, type MediaRequestConfig } from '../infrastructure/media.api'
 import type { Media } from '../domain/media.entity'
 
 export function useMedia() {
@@ -9,11 +10,11 @@ export function useMedia() {
   const isLoading = ref(false)
   const error = ref<string | null>(null)
 
-  const fetchMedia = async (params?: Record<string, any>) => {
+  const fetchMedia = async (params?: Record<string, any> | URLSearchParams, config?: MediaRequestConfig) => {
     isLoading.value = true
     error.value = null
     try {
-      const response = await mediaApi.getMedia(params)
+      const response = await mediaApi.getMedia(params, config)
       if (Array.isArray(response)) {
         mediaList.value = response
       } else if (response && Array.isArray(response.data)) {
@@ -23,7 +24,10 @@ export function useMedia() {
       }
       return response
     } catch (err: any) {
-      error.value = err.message || t('master_data.media.fetch_error')
+      if (isRequestCanceled(err)) {
+        throw err
+      }
+      error.value = err.message || t('media.fetch_error')
       mediaList.value = []
       throw err
     } finally {
@@ -38,7 +42,7 @@ export function useMedia() {
       await mediaApi.deleteMedia(id)
       mediaList.value = mediaList.value.filter(m => m.id !== id)
     } catch (err: any) {
-      error.value = err.message || t('master_data.media.delete_error')
+      error.value = err.message || t('media.delete_error')
       throw err
     } finally {
       isLoading.value = false

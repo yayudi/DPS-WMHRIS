@@ -3,19 +3,19 @@ import { computed, ref, watch } from 'vue'
 import { onClickOutside, useMagicKeys } from '@vueuse/core'
 import { autoUpdate, flip, offset, shift, size, useFloating } from '@floating-ui/vue'
 import { cue, isCueOpen } from '@/core/presentation/composables/useCue'
-import { mediaApi } from '@/modules/master_data/infrastructure/media.api'
+import { mediaApi } from '@/modules/media/infrastructure/media.api'
 import { productApi } from '@/modules/master_data/infrastructure/product.api'
 import { useProductSearch } from '@/modules/wms/application/useProductSearch'
 import { useToast } from '@/core/presentation/composables/useToast'
 import { useAuthStore } from '@/modules/auth/application/auth.store'
 import { formatBytes } from '@/core/utils/formatBytes'
-import { resolveUrl } from '@/modules/master_data/presentation/composables/useImageUrl'
+import { resolveUrl } from '@/modules/media/presentation/composables/useImageUrl'
 import { useMobile } from '@/core/presentation/composables/useMobile'
 import { formatTags } from '@/core/utils/formatters'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 import { useScopedPopover } from '@/core/presentation/composables/useScopedPopover'
 import { useClipboard } from '@/core/presentation/composables/useClipboard'
-import { useImageActions } from '@/modules/master_data/presentation/composables/useImageActions'
+import { useImageActions } from '@/modules/media/presentation/composables/useImageActions'
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
 import BaseContextMenu, { type ContextMenuOption } from '@/core/presentation/components/ui/BaseContextMenu.vue'
 import MediaLightbox, { type MediaLightboxItem } from '@/core/presentation/components/common/MediaLightbox.vue'
@@ -173,9 +173,20 @@ const {
   excludeMediaId: computed(() => props.mediaId ?? null)
 })
 
+const attachedProductFilter = ref('')
+
 const attachedProductIds = computed<Set<number>>(() => {
   const products = mediaData.value?.products || []
   return new Set(products.map(p => Number(p.id)))
+})
+
+const filteredAttachedProducts = computed<AttachedProductItem[]>(() => {
+  const products = mediaData.value?.products || []
+  const keyword = attachedProductFilter.value.trim().toLowerCase()
+  if (!keyword) return products
+  return products.filter(
+    prod => prod.sku.toLowerCase().includes(keyword) || prod.name.toLowerCase().includes(keyword)
+  )
 })
 
 const availableSearchResults = computed<ProductSearchOption[]>(() =>
@@ -312,6 +323,7 @@ watch(
     closeContextMenu()
     isLightboxOpen.value = false
     clearSearch()
+    attachedProductFilter.value = ''
     isSearchDropdownDismissed.value = false
     isEditingTitle.value = false
     editTitle.value = ''
@@ -350,7 +362,7 @@ const buildPreviewOptions = (): ContextMenuOption[] => {
   if (canUpload.value) {
     if (options.length > 0) options.push({ divider: true })
     options.push({
-      label: t('master_data.media.edit_title'),
+      label: t('media.edit_title'),
       action: 'edit_title',
       icon: 'fa-solid fa-pen',
       disabled: loadingTitle.value
@@ -537,8 +549,8 @@ watch(Alt_S, pressed => {
               type="button"
               @click="startEditTitle"
               class="text-primary/50 hover:text-primary shrink-0"
-              :title="t('master_data.media.edit_title')"
-              :aria-label="t('master_data.media.edit_title')"
+              :title="t('media.edit_title')"
+              :aria-label="t('media.edit_title')"
             >
               <font-awesome-icon icon="fa-solid fa-pen" class="text-xs" />
             </button>
@@ -759,6 +771,30 @@ watch(Alt_S, pressed => {
               <p class="text-[10px] font-bold text-text/50 uppercase">{{ t('core.media.wait_compression') }}</p>
             </div>
 
+            <div v-if="mediaData.products && mediaData.products.length > 0" class="mb-2 relative">
+              <font-awesome-icon
+                icon="fa-solid fa-filter"
+                class="absolute left-3 top-1/2 -translate-y-1/2 text-text/40 text-xs pointer-events-none"
+              />
+              <input
+                type="text"
+                v-model="attachedProductFilter"
+                data-testid="media-info-attached-filter"
+                :placeholder="t('core.media.filter_attached_placeholder')"
+                class="w-full bg-background border border-secondary rounded-lg py-1.5 pl-8 pr-8 text-xs focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary placeholder:text-text/30 text-text transition-colors"
+              />
+              <button
+                v-if="attachedProductFilter"
+                type="button"
+                data-testid="media-info-attached-filter-clear"
+                @click="attachedProductFilter = ''"
+                class="absolute right-2.5 top-1/2 -translate-y-1/2 text-text/40 hover:text-danger transition-colors"
+                :title="t('common.btn.clear_search')"
+                :aria-label="t('common.btn.clear_search')"
+              >
+                <font-awesome-icon icon="fa-solid fa-times-circle" class="text-xs" />
+              </button>
+            </div>
             <p
               v-if="mediaData.products && mediaData.products.length > 0"
               data-testid="media-info-unlink-hint"
@@ -768,11 +804,11 @@ watch(Alt_S, pressed => {
               <span>{{ t('core.media.unlink_safe_hint') }}</span>
             </p>
             <div
-              v-if="mediaData.products && mediaData.products.length > 0"
+              v-if="mediaData.products && mediaData.products.length > 0 && filteredAttachedProducts.length > 0"
               class="flex rounded-lg flex-col gap-2 max-h-48 overflow-y-auto custom-scrollbar pr-2"
             >
               <div
-                v-for="prod in mediaData.products"
+                v-for="prod in filteredAttachedProducts"
                 :key="prod.id"
                 data-testid="media-info-product-row"
                 @contextmenu.prevent.stop="openProductContextMenu($event, prod)"
@@ -812,6 +848,13 @@ watch(Alt_S, pressed => {
                   </button>
                 </div>
               </div>
+            </div>
+            <div
+              v-else-if="mediaData.products && mediaData.products.length > 0"
+              data-testid="media-info-attached-empty"
+              class="text-center p-3 border border-dashed border-secondary/30 rounded-xl bg-secondary/5 mt-1"
+            >
+              <p class="text-xs text-text/50 font-semibold">{{ t('core.media.no_matching_attached_products') }}</p>
             </div>
             <div
               v-else

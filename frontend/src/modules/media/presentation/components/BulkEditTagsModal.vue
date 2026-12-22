@@ -1,7 +1,7 @@
 <script setup>
 import { cue } from '@/core/presentation/composables/useCue'
 import { ref, watch } from 'vue'
-import { mediaApi } from '@/modules/master_data/infrastructure/media.api'
+import { mediaApi } from '@/modules/media/infrastructure/media.api'
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
 import { useToast } from '@/core/presentation/composables/useToast'
 import { useI18n } from '@/core/presentation/composables/useI18n'

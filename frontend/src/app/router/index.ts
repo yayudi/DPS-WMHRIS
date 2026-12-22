@@ -8,6 +8,7 @@ import 'nprogress/nprogress.css'
 import { authRoutes } from '@/modules/auth/presentation/auth.routes'
 import { hrRoutes } from '@/modules/hr/presentation/hr.routes'
 import { masterDataRoutes } from '@/modules/master_data/presentation/master_data.routes'
+import { mediaRoutes } from '@/modules/media/presentation/media.routes'
 import { wmsRoutes } from '@/modules/wms/presentation/wms.routes'
 import { analyticsRoutes } from '@/modules/analytics/presentation/analytics.routes'
 import { settingsRoutes } from '@/modules/settings/presentation/settings.routes'
@@ -22,6 +23,7 @@ const routes: RouteRecordRaw[] = [
   ...authRoutes,
   ...hrRoutes,
   ...masterDataRoutes,
+  ...mediaRoutes,
   ...wmsRoutes,
   ...analyticsRoutes,
   ...settingsRoutes,

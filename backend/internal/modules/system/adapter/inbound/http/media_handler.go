@@ -39,6 +39,7 @@ func (h *MediaHandler) ListMedia(c *gin.Context) {
 	if s := c.Query("search"); s != "" {
 		filter.Search = strings.TrimSpace(s)
 	}
+	filter.SearchBy = system_dto.NormalizeMediaSearchBy(c.Query("searchBy"))
 	if ls := c.Query("linkStatus"); ls != "" {
 		var statusMap map[string][]string
 		if err := json.Unmarshal([]byte(ls), &statusMap); err == nil {

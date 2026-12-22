@@ -1,6 +1,6 @@
 <script setup>
 import { useI18n } from '@/core/presentation/composables/useI18n'
-import { useImageActions } from '@/modules/master_data/presentation/composables/useImageActions'
+import { useImageActions } from '@/modules/media/presentation/composables/useImageActions'
 
 defineProps({
   imageUrl: { type: String, default: null },

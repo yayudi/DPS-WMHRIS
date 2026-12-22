@@ -2,7 +2,7 @@
 import { computed, ref, toRef } from 'vue'
 import { FlexRender, stockFeatures } from '@tanstack/vue-table'
 import { useSortIcon } from '@/core/presentation/composables/useSortIcon'
-import { resolveProductImageUrl } from '@/modules/master_data/presentation/composables/useImageUrl'
+import { resolveProductImageUrl } from '@/modules/media/presentation/composables/useImageUrl'
 import ProductThumbnail from '@/core/presentation/components/common/ProductThumbnail.vue'
 import BaseSkeleton from '@/core/presentation/components/ui/BaseSkeleton.vue'
 import BaseSelect from '@/core/presentation/components/ui/BaseSelect.vue'

@@ -17,34 +17,21 @@ export interface MediaFileValidationResult {
   oversizedFiles: File[]
 }
 
+const GENERIC_TITLE_TOKEN_REGEX =
+  /(?:^|[\s_\-.()[\]/])(?:images?|gambar|img|photos?|pic|untitled|whatsapp|telegram|screenshot|capture|dcim|picture|snip|blob)\d*(?=$|[\s_\-.()[\]/])/i
+
 /**
- * Checks if a title is generic (e.g. 'image', 'photo', 'whatsapp').
+ * Checks if a title is generic (e.g. 'image', 'IMG_001', 'WhatsApp Image', 'photo2')
+ * using token boundaries so valid product words like 'Optical' or 'Snipper' are not flagged.
  */
 export const isGenericTitle = (title: string | null | undefined): boolean => {
   if (!title || !title.trim()) return true
-  const lower = title.trim().toLowerCase()
+  const trimmed = title.trim()
 
   // Numeric-only titles (e.g., "1", "1234", "01") are treated as generic
-  if (/^\d+$/.test(lower)) return true
+  if (/^\d+$/.test(trimmed)) return true
 
-  const genericKeywords = [
-    'image',
-    'images',
-    'gambar',
-    'img',
-    'photo',
-    'pic',
-    'untitled',
-    'whatsapp',
-    'telegram',
-    'screenshot',
-    'capture',
-    'dcim',
-    'picture',
-    'snip',
-    'blob'
-  ]
-  return genericKeywords.some(kw => lower.includes(kw))
+  return GENERIC_TITLE_TOKEN_REGEX.test(trimmed)
 }
 
 /**

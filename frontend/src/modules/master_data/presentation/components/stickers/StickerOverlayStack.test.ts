@@ -7,7 +7,7 @@ import { Z_LAYER } from '@/core/presentation/constants/zLayers'
 import { clearCues } from '@/core/presentation/composables/useCue'
 import { resetOverlayStack } from '@/core/presentation/composables/useOverlayStack'
 import { stickerApi } from '@/modules/master_data/infrastructure/sticker.api'
-import { mediaApi } from '@/modules/master_data/infrastructure/media.api'
+import { mediaApi } from '@/modules/media/infrastructure/media.api'
 
 interface FakeFabricObject {
   id: string
@@ -84,7 +84,7 @@ vi.mock('@/modules/master_data/infrastructure/sticker.api', () => ({
   }
 }))
 
-vi.mock('@/modules/master_data/infrastructure/media.api', () => ({
+vi.mock('@/modules/media/infrastructure/media.api', () => ({
   mediaApi: {
     getMedia: vi.fn()
   }

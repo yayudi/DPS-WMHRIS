@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { formatBytes } from '@/core/utils/formatBytes'
-import { resolveUrl } from '@/modules/master_data/presentation/composables/useImageUrl'
+import { resolveUrl } from '@/modules/media/presentation/composables/useImageUrl'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 import { isCueOpen } from '@/core/presentation/composables/useCue'
 import { useBackdropDismiss } from '@/core/presentation/composables/useBackdropDismiss'

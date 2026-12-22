@@ -11,7 +11,7 @@ import {
 } from './mediaUploader'
 import { getBaselineDictionary } from '@/core/domain/defaultDictionaries'
 import { MAX_MEDIA_FILE_SIZE_BYTES } from './mediaUtils'
-import { mediaApi } from '@/modules/master_data/infrastructure/media.api'
+import { mediaApi } from '@/modules/media/infrastructure/media.api'
 
 const { mockAxiosPut, mockImageCompression } = vi.hoisted(() => ({
   mockAxiosPut: vi.fn(),
@@ -33,7 +33,7 @@ vi.mock('browser-image-compression', () => ({
   default: mockImageCompression
 }))
 
-vi.mock('@/modules/master_data/infrastructure/media.api', () => ({
+vi.mock('@/modules/media/infrastructure/media.api', () => ({
   mediaApi: {
     checkHashes: vi.fn(),
     getPresignedUrl: vi.fn(),

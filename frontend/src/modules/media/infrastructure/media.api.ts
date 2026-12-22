@@ -43,12 +43,20 @@ export interface ConfirmUploadItem {
   status: string
 }
 
+export interface MediaRequestConfig {
+  signal?: AbortSignal
+  silentErrorToast?: boolean
+}
+
 export const mediaApi = {
   /**
    * Mengambil daftar media (dengan pagination & filter)
    */
-  async getMedia(params?: Record<string, unknown>): Promise<ApiResponse<Media[]>> {
-    return http.get<Media[]>('/media', { params })
+  async getMedia(
+    params?: Record<string, unknown> | URLSearchParams,
+    config?: MediaRequestConfig
+  ): Promise<ApiResponse<Media[]>> {
+    return http.get<Media[]>('/media', { ...config, params })
   },
 
   /**

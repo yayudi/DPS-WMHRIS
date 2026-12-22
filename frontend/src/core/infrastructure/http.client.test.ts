@@ -122,6 +122,18 @@ describe('Axios Interceptors & HTTP Helpers', () => {
     expect(result.data).toBe(fakeBlob)
   })
 
+  it('Should suppress toast when request is canceled', async () => {
+    const error = {
+      code: 'ERR_CANCELED',
+      name: 'CanceledError',
+      config: { url: '/api/media' }
+    } as any
+
+    const rejectedHandler = (_rawInstanceForTestingOnly.interceptors.response as any).handlers[0].rejected
+    await expect(rejectedHandler(error)).rejects.toBe(error)
+    expect(mockToast).not.toHaveBeenCalled()
+  })
+
   it('Should suppress toast when silentErrorToast is true', async () => {
     const error = {
       response: {

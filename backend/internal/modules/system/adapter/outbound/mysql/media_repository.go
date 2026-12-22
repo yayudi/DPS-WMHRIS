@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 
 	system_dto "github.com/dps-wmhris/backend/internal/modules/system/application/dto"
@@ -35,22 +36,31 @@ func NewMediaRepository(db *sqlx.DB) port.MediaRepository {
 	}
 }
 
+func escapeLikePattern(raw string) string {
+	return strings.NewReplacer(
+		"!", "!!",
+		"%", "!%",
+		"_", "!_",
+	).Replace(raw)
+}
+
 func buildFilterClause(filter MediaFilter) (string, []any) {
 	var conditions []string
 	var params []any
 
-	if filter.Search != "" {
-		keyword := "%" + filter.Search + "%"
-		conditions = append(conditions, `(
-			m.title LIKE ?
-			OR m.tags LIKE ?
-			OR EXISTS (
+	if search := strings.TrimSpace(filter.Search); search != "" {
+		keyword := "%" + escapeLikePattern(search) + "%"
+		if system_dto.NormalizeMediaSearchBy(filter.SearchBy) == system_dto.MediaSearchByProduct {
+			conditions = append(conditions, `EXISTS (
 				SELECT 1 FROM product_images pi
 				JOIN products prod ON pi.product_id = prod.id
-				WHERE pi.media_id = m.id AND (prod.name LIKE ? OR prod.sku LIKE ?)
-			)
-		)`)
-		params = append(params, keyword, keyword, keyword, keyword)
+				WHERE pi.media_id = m.id AND prod.deleted_at IS NULL AND (prod.name LIKE ? ESCAPE '!' OR prod.sku LIKE ? ESCAPE '!')
+			)`)
+			params = append(params, keyword, keyword)
+		} else {
+			conditions = append(conditions, `(m.title LIKE ? ESCAPE '!' OR m.tags LIKE ? ESCAPE '!')`)
+			params = append(params, keyword, keyword)
+		}
 	}
 
 	if filter.RawStatus != "" {
@@ -95,20 +105,66 @@ func buildFilterClause(filter MediaFilter) (string, []any) {
 }
 
 func (r *mediaRepositoryImpl) GetMediaAssets(ctx context.Context, page, limit int, filter MediaFilter) (utils.PaginatedResult[system_dto.MediaAssetResponse], error) {
-	clause, params := buildFilterClause(filter)
+	if page < 1 {
+		page = 1
+	}
+	if limit < 1 {
+		limit = 20
+	}
 
-	query := `
+	clause, params := buildFilterClause(filter)
+	ext := database.GetExt(ctx, r.db)
+
+	// Lightweight count avoids evaluating usage_count and GROUP_CONCAT across all matching rows.
+	countQuery := `SELECT COUNT(*) FROM media_assets m` + clause
+	var total int
+	if err := ext.GetContext(ctx, &total, countQuery, params...); err != nil {
+		return utils.PaginatedResult[system_dto.MediaAssetResponse]{}, fmt.Errorf("failed to count media assets: %w", err)
+	}
+
+	if total == 0 {
+		return utils.PaginatedResult[system_dto.MediaAssetResponse]{
+			Data:       []system_dto.MediaAssetResponse{},
+			Total:      0,
+			Page:       page,
+			Limit:      limit,
+			TotalPages: 0,
+		}, nil
+	}
+
+	offset := (page - 1) * limit
+	dataQuery := `
 		SELECT m.id, COALESCE(m.title, '') AS title, COALESCE(m.main_path, '') AS main_path, m.thumbnail_path,
 			COALESCE(m.status, 'PENDING') AS status, m.uploader_id, m.tags, COALESCE(m.hash, '') AS hash,
 			m.duplicate_of, m.size_bytes, m.width, m.height, m.created_at, m.updated_at,
 			(SELECT COUNT(p.id) FROM product_images p WHERE p.media_id = m.id) AS usage_count,
-			(SELECT GROUP_CONCAT(prod.name SEPARATOR '||') FROM product_images p JOIN products prod ON p.product_id = prod.id WHERE p.media_id = m.id) AS linked_products
+			(SELECT GROUP_CONCAT(CONCAT('[', prod.sku, '] ', prod.name) SEPARATOR '||') FROM product_images p JOIN products prod ON p.product_id = prod.id WHERE p.media_id = m.id AND prod.deleted_at IS NULL) AS linked_products
 		FROM media_assets m
 		` + clause + `
 		ORDER BY m.created_at DESC
+		LIMIT ? OFFSET ?
 	`
 
-	return database.FetchPaginated[system_dto.MediaAssetResponse](ctx, r.db, query, page, limit, params...)
+	fetchArgs := make([]any, 0, len(params)+2)
+	fetchArgs = append(fetchArgs, params...)
+	fetchArgs = append(fetchArgs, limit, offset)
+
+	var data []system_dto.MediaAssetResponse
+	if err := ext.SelectContext(ctx, &data, dataQuery, fetchArgs...); err != nil {
+		return utils.PaginatedResult[system_dto.MediaAssetResponse]{}, fmt.Errorf("failed to fetch media assets: %w", err)
+	}
+	if data == nil {
+		data = []system_dto.MediaAssetResponse{}
+	}
+
+	totalPages := (total + limit - 1) / limit
+	return utils.PaginatedResult[system_dto.MediaAssetResponse]{
+		Data:       data,
+		Total:      total,
+		Page:       page,
+		Limit:      limit,
+		TotalPages: totalPages,
+	}, nil
 }
 
 func (r *mediaRepositoryImpl) GetMediaDetailsWithProducts(ctx context.Context, mediaID int) (*system_dto.MediaAssetResponse, error) {

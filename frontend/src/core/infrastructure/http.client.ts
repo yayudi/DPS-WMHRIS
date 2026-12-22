@@ -123,6 +123,9 @@ instance.interceptors.response.use(
         // ignore
       }
     }
+    if (axios.isCancel(error) || error.code === 'ERR_CANCELED') {
+      return Promise.reject(error)
+    }
     const { toast } = await import('@/core/presentation/composables/useToast').then(m => m.useToast())
 
     if (error.response) {
@@ -166,6 +169,18 @@ instance.interceptors.response.use(
     return Promise.reject(error)
   }
 )
+
+/**
+ * Returns true when an error originates from an intentionally aborted Axios/Fetch request.
+ */
+export function isRequestCanceled(error: unknown): boolean {
+  if (axios.isCancel(error)) return true
+  if (typeof error === 'object' && error !== null) {
+    const err = error as { code?: string; name?: string }
+    return err.code === 'ERR_CANCELED' || err.name === 'AbortError' || err.name === 'CanceledError'
+  }
+  return false
+}
 
 export const http = {
   get: <T = any>(url: string, config?: AxiosRequestConfig): Promise<ApiResponse<T>> =>

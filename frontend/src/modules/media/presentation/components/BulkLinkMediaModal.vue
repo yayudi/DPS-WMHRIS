@@ -1,15 +1,15 @@
 <template>
   <GenericImportModal
     :isOpen="show"
-    :title="t('master_data.media.bulk_link_title')"
+    :title="t('media.bulk_link_title')"
     templateUrl="/media/bulk-link-template"
     templateFilename="Template_Tautkan_Media.xlsx"
     uploadUrl="/media/bulk-link-excel"
     jobType="IMPORT_MEDIA_BULK_LINK"
     :instructions="[
-      t('master_data.media.bulk_link_instr_1'),
-      t('master_data.media.bulk_link_instr_2'),
-      t('master_data.media.bulk_link_instr_3')
+      t('media.bulk_link_instr_1'),
+      t('media.bulk_link_instr_2'),
+      t('media.bulk_link_instr_3')
     ]"
     @close="$emit('close')"
     @success="$emit('uploaded')"

@@ -5,7 +5,7 @@ import debounce from 'lodash/debounce'
 import { useAuthStore } from '@/modules/auth/application/auth.store'
 import { useToast } from '@/core/presentation/composables/useToast'
 import { useI18n } from '@/core/presentation/composables/useI18n'
-import { useImageActions } from '@/modules/master_data/presentation/composables/useImageActions'
+import { useImageActions } from '@/modules/media/presentation/composables/useImageActions'
 import { useMedia } from '../../application/useMedia'
 import MediaInfoModal from '../components/MediaInfoModal.vue'
 import MediaLightbox from '@/core/presentation/components/common/MediaLightbox.vue'
@@ -14,16 +14,17 @@ import BulkLinkMediaModal from '../components/BulkLinkMediaModal.vue'
 const ImageCropperModal = defineAsyncComponent(() => import('../components/ImageCropperModal.vue'))
 import BulkEditTagsModal from '../components/BulkEditTagsModal.vue'
 import SegmentedControl from '@/core/presentation/components/ui/SegmentedControl.vue'
+import SearchInput from '@/core/presentation/components/ui/SearchInput.vue'
 import BasePagination from '@/core/presentation/components/ui/BasePagination.vue'
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
-import { autoCropCenter } from '@/modules/master_data/application/utils/imageCropper'
+import { autoCropCenter } from '@/modules/media/application/utils/imageCropper'
 import DetailPopover from '@/core/presentation/components/ui/DetailPopover.vue'
-import { resolveUrl } from '@/modules/master_data/presentation/composables/useImageUrl'
+import { resolveUrl } from '@/modules/media/presentation/composables/useImageUrl'
 import MediaCard from '@/core/presentation/components/common/MediaCard.vue'
 import MediaActionBar from '@/core/presentation/components/common/MediaActionBar.vue'
 import { useMobile } from '@/core/presentation/composables/useMobile'
 import { formatBytes } from '@/core/utils/formatBytes'
-import { uploadMediaToR2, formatSkippedDuplicatesMessage } from '@/modules/master_data/application/utils/mediaUploader'
+import { uploadMediaToR2, formatSkippedDuplicatesMessage } from '@/modules/media/application/utils/mediaUploader'
 import {
   isGenericTitle,
   stripExtension,
@@ -32,11 +33,12 @@ import {
   validateMediaImageFiles,
   formatMediaValidationWarning,
   formatAutoCompressNotice
-} from '@/modules/master_data/application/utils/mediaUtils'
+} from '@/modules/media/application/utils/mediaUtils'
 import { formatTags } from '@/core/utils/formatters'
 import { useProductSearch } from '@/modules/wms/application/useProductSearch'
 import { usePagination } from '@/core/presentation/composables/usePagination'
 import { useFirebaseSync } from '@/core/presentation/composables/useFirebaseSync'
+import { isRequestCanceled } from '@/core/infrastructure/http.client'
 
 const { isMobile } = useMobile()
 const { toast } = useToast()
@@ -44,8 +46,8 @@ const { t } = useI18n()
 
 const linkStatusOptions = computed(() => [
   { value: 'all', label: t('common.filter.all'), icon: 'fa-solid fa-layer-group' },
-  { value: 'linked', label: t('master_data.media.filter_linked'), icon: 'fa-solid fa-link' },
-  { value: 'orphaned', label: t('master_data.media.filter_orphaned'), icon: 'fa-solid fa-link-slash' }
+  { value: 'linked', label: t('media.filter_linked'), icon: 'fa-solid fa-link' },
+  { value: 'orphaned', label: t('media.filter_orphaned'), icon: 'fa-solid fa-link-slash' }
 ])
 const authStore = useAuthStore()
 const canDelete = computed(() => authStore.hasPermission('product_image.delete'))
@@ -82,7 +84,18 @@ const isLoading = ref(false)
 const uploaderInput = ref(null)
 const isUploading = ref(false)
 const globalSearchStr = ref('')
+const searchBy = ref<'media' | 'product'>('media')
+const searchByOptions = computed(() => [
+  { value: 'media', label: t('core.media.search_by_media') },
+  { value: 'product', label: t('core.media.search_by_product') }
+])
+const searchPlaceholder = computed(() =>
+  searchBy.value === 'product'
+    ? t('core.media.search_placeholder_product')
+    : t('core.media.search_placeholder')
+)
 const linkStatusFilter = ref('all')
+let fetchAbortController: AbortController | null = null
 const isBulkLinkMediaModalOpen = ref(false)
 const isUsageTooltipVisible = ref(false)
 const usageTooltipTarget = ref(null)
@@ -115,8 +128,24 @@ const handleTooltipToggle = (event, item) => {
 const debouncedFetchMedia = debounce(() => fetchMedia(1), 400)
 watch(globalSearchStr, () => debouncedFetchMedia())
 
+// Switch scope: auto-switch orphaned -> linked on product scope to avoid guaranteed-empty results
+watch(searchBy, newScope => {
+  if (newScope === 'product' && linkStatusFilter.value === 'orphaned') {
+    debouncedFetchMedia.cancel()
+    linkStatusFilter.value = 'linked'
+    return
+  }
+  if (globalSearchStr.value.trim()) {
+    debouncedFetchMedia.cancel()
+    fetchMedia(1)
+  }
+})
+
 // Instant fetch saat dropdown filter berubah
-watch(linkStatusFilter, () => fetchMedia(1))
+watch(linkStatusFilter, () => {
+  debouncedFetchMedia.cancel()
+  fetchMedia(1)
+})
 
 // Bulk Upload State
 const isBulkModalOpen = ref(false)
@@ -201,7 +230,7 @@ const confirmBulkDelete = async () => {
   if (selectedMediaIds.value.size === 0) return
   if (
     !(await cue.confirm({
-      title: t('master_data.media.confirm_bulk_delete', { count: selectedMediaIds.value.size }),
+      title: t('media.confirm_bulk_delete', { count: selectedMediaIds.value.size }),
       variant: 'danger'
     }))
   )
@@ -236,10 +265,10 @@ const confirmBulkDelete = async () => {
       }
     }
 
-    let msg = t('master_data.media.bulk_delete_done', { success: successCount })
+    let msg = t('media.bulk_delete_done', { success: successCount })
     if (usageConflictCount > 0)
-      msg += `\n${t('master_data.media.bulk_delete_skipped_linked', { count: usageConflictCount })}`
-    if (failCount > 0) msg += `\n${t('master_data.media.bulk_delete_failed_system', { count: failCount })}`
+      msg += `\n${t('media.bulk_delete_skipped_linked', { count: usageConflictCount })}`
+    if (failCount > 0) msg += `\n${t('media.bulk_delete_failed_system', { count: failCount })}`
     await cue.alert(msg)
   } finally {
     fetchMedia(pagination.value.page, true)
@@ -251,16 +280,26 @@ const confirmBulkDelete = async () => {
 }
 
 const fetchMedia = async (page = 1, silent = false) => {
+  if (fetchAbortController) {
+    fetchAbortController.abort()
+  }
+  const controller = new AbortController()
+  fetchAbortController = controller
+
   if (!silent) isLoading.value = true
   try {
-    const params = new URLSearchParams({ page, limit: currentLimit.value })
+    const params = new URLSearchParams({
+      page: String(page),
+      limit: String(currentLimit.value),
+      searchBy: searchBy.value
+    })
     if (globalSearchStr.value.trim()) params.append('search', globalSearchStr.value.trim())
     if (linkStatusFilter.value && linkStatusFilter.value !== 'all') {
       params.append('linkStatus', JSON.stringify({ include: [linkStatusFilter.value], exclude: [] }))
     }
 
-    // res replaced
-    const res = await useMedia().fetchMedia(params)
+    const res = await useMedia().fetchMedia(params, { signal: controller.signal })
+    if (controller.signal.aborted) return
     if (res?.success || res?.data) {
       mediaList.value = res.data || (Array.isArray(res) ? res : [])
       const pag = res.pagination || res.data?.pagination
@@ -270,10 +309,14 @@ const fetchMedia = async (page = 1, silent = false) => {
       }
     }
   } catch (error) {
+    if (isRequestCanceled(error) || controller.signal.aborted) return
     console.error('Failed to load media:', error)
-    await cue.alert(error.response?.data?.message || t('master_data.media.load_gallery_failed'))
+    await cue.alert(error.response?.data?.message || t('media.load_gallery_failed'))
   } finally {
-    isLoading.value = false
+    if (fetchAbortController === controller) {
+      fetchAbortController = null
+      isLoading.value = false
+    }
   }
 }
 
@@ -390,7 +433,7 @@ const autoCropAll = async () => {
     selectedFiles.value = newFiles
   } catch (error) {
     console.error('Auto crop failed:', error)
-    await cue.alert(t('master_data.media.auto_crop_failed'))
+    await cue.alert(t('media.auto_crop_failed'))
   } finally {
     autoCropAllProcessing.value = false
   }
@@ -423,7 +466,7 @@ const executeBulkUpload = async () => {
   if (isUploading.value || selectedFiles.value.length === 0) return
   const invalidIndex = fileTitles.value.findIndex(t => isGenericTitle(t))
   if (invalidIndex !== -1) {
-    toast(t('master_data.media.rename_warning', { filename: fileTitles.value[invalidIndex] }), 'warning')
+    toast(t('media.rename_warning', { filename: fileTitles.value[invalidIndex] }), 'warning')
     return
   }
 
@@ -439,7 +482,7 @@ const executeBulkUpload = async () => {
 
   isUploading.value = true
   uploadPercent.value = 0
-  uploadProgress.value = t('master_data.media.upload_progress_status', { total: totalFiles, progress: 0 })
+  uploadProgress.value = t('media.upload_progress_status', { total: totalFiles, progress: 0 })
 
   let committedFileCount = 0
   let committedAssetCount = 0
@@ -451,7 +494,7 @@ const executeBulkUpload = async () => {
       t,
       onProgress: progress => {
         uploadPercent.value = progress
-        uploadProgress.value = t('master_data.media.upload_progress_status', { total: totalFiles, progress })
+        uploadProgress.value = t('media.upload_progress_status', { total: totalFiles, progress })
       },
       onDuplicatesSkipped: dups => {
         toast(formatSkippedDuplicatesMessage(dups, t), 'warning')
@@ -463,10 +506,10 @@ const executeBulkUpload = async () => {
     })
 
     if (!Array.isArray(result) || result.length === 0) {
-      throw new Error(t('master_data.media.upload_partial_failed'))
+      throw new Error(t('media.upload_partial_failed'))
     }
 
-    toast(t('master_data.media.upload_success_count', { count: result.length }), 'success')
+    toast(t('media.upload_success_count', { count: result.length }), 'success')
     selectedFiles.value = []
     fileTitles.value = []
     isBulkModalOpen.value = false
@@ -480,19 +523,19 @@ const executeBulkUpload = async () => {
       selectedFiles.value = selectedFiles.value.slice(committedFileCount)
       fileTitles.value = fileTitles.value.slice(committedFileCount)
       fetchMedia(1)
-      const reason = errData?.message || t('master_data.media.upload_partial_failed')
+      const reason = errData?.message || t('media.upload_partial_failed')
       await cue.alert(
-        t('master_data.media.upload_partial_summary', {
+        t('media.upload_partial_summary', {
           uploaded: committedAssetCount,
           remaining: selectedFiles.value.length,
           reason
         })
       )
     } else if (errData?.error_code === 'DUPLICATE_MEDIA') {
-      await cue.alert(t('master_data.media.duplicate_detected', { message: errData.message }))
+      await cue.alert(t('media.duplicate_detected', { message: errData.message }))
     } else {
       console.error('Upload Error:', err)
-      await cue.alert(errData?.message || t('master_data.media.upload_partial_failed'))
+      await cue.alert(errData?.message || t('media.upload_partial_failed'))
     }
   } finally {
     isUploading.value = false
@@ -503,17 +546,17 @@ const executeBulkUpload = async () => {
 
 const deleteMedia = async (id, usageCount) => {
   if (usageCount > 0) {
-    await cue.alert(t('master_data.media.media_in_use_error', { count: usageCount }))
+    await cue.alert(t('media.media_in_use_error', { count: usageCount }))
     return
   }
-  if (!(await cue.confirm({ title: t('master_data.media.confirm_delete_asset'), variant: 'danger' }))) return
+  if (!(await cue.confirm({ title: t('media.confirm_delete_asset'), variant: 'danger' }))) return
 
   try {
     await useMedia().deleteMedia(id)
     fetchMedia(pagination.value.page)
   } catch (error: any) {
     console.error('Delete Error:', error)
-    await cue.alert(error.response?.data?.message || error.message || t('master_data.media.delete_image_failed'))
+    await cue.alert(error.response?.data?.message || error.message || t('media.delete_image_failed'))
   }
 }
 
@@ -526,7 +569,7 @@ const bulkCopyLinks = async () => {
   const links = items.map(i => resolveUrl(i.main_path)).join('\n')
   try {
     await navigator.clipboard.writeText(links)
-    toast(t('master_data.media.links_copied', { count: items.length }), 'success')
+    toast(t('media.links_copied', { count: items.length }), 'success')
   } catch (e) {
     console.error(e)
   }
@@ -538,7 +581,7 @@ const bulkDownloadImages = async () => {
   for (const item of items) {
     await downloadImage(resolveUrl(item.main_path), item.title || t('common.label.image'))
   }
-  toast(t('master_data.media.images_downloading', { count: items.length }), 'success')
+  toast(t('media.images_downloading', { count: items.length }), 'success')
 }
 
 // Global Drag and Drop State
@@ -577,6 +620,10 @@ onMounted(() => {
 onUnmounted(() => {
   window.removeEventListener('paste', handlePaste)
   if (debouncedFetchMedia) debouncedFetchMedia.cancel()
+  if (fetchAbortController) {
+    fetchAbortController.abort()
+    fetchAbortController = null
+  }
   filePreviews.value.forEach(url => revokeImagePreview(url))
   filePreviews.value = []
 })
@@ -597,8 +644,8 @@ onUnmounted(() => {
     >
       <div class="bg-background px-10 py-8 rounded-2xl shadow-2xl flex flex-col items-center">
         <font-awesome-icon icon="fa-solid fa-cloud-arrow-up" class="text-6xl text-primary mb-4 animate-bounce" />
-        <h2 class="text-2xl font-bold text-text">{{ t('master_data.media.drop_title') }}</h2>
-        <p class="text-text/70 mt-2">{{ t('master_data.media.drop_subtitle') }}</p>
+        <h2 class="text-2xl font-bold text-text">{{ t('media.drop_title') }}</h2>
+        <p class="text-text/70 mt-2">{{ t('media.drop_subtitle') }}</p>
       </div>
     </div>
 
@@ -632,14 +679,14 @@ onUnmounted(() => {
           <button
             @click="bulkCopyLinks"
             class="px-3 py-1.5 rounded-lg hover:bg-primary/10 hover:text-primary text-text text-sm font-semibold transition-colors flex items-center whitespace-nowrap"
-            :title="t('master_data.media.copy_all_links_tooltip')"
+            :title="t('media.copy_all_links_tooltip')"
           >
             <font-awesome-icon icon="fa-solid fa-link" class="mr-2" /> {{ t('core.media.copy_link') }}
           </button>
           <button
             @click="bulkDownloadImages"
             class="px-3 py-1.5 rounded-lg hover:bg-primary/10 hover:text-primary text-text text-sm font-semibold transition-colors flex items-center whitespace-nowrap"
-            :title="t('master_data.media.download_selected_tooltip')"
+            :title="t('media.download_selected_tooltip')"
           >
             <font-awesome-icon icon="fa-solid fa-download" class="mr-2" /> {{ t('common.btn.download') }}
           </button>
@@ -665,88 +712,90 @@ onUnmounted(() => {
           </button>
         </div>
       </div>
-      <div class="flex gap-2 flex-wrap justify-end items-end">
-        <div class="relative w-full md:w-[300px] border border-secondary/20 rounded-lg bg-secondary">
-          <input
-            type="text"
+      <input type="file" ref="uploaderInput" class="hidden" multiple accept="image/*" @change="handleMultipleFiles" />
+      <div class="flex flex-wrap items-end gap-2">
+        <!-- Cluster 1: Search -->
+        <div class="order-1 w-full md:flex-1 md:min-w-[260px]">
+          <SearchInput
             v-model="globalSearchStr"
-            :placeholder="t('core.media.search_placeholder')"
-            class="input input-sm input-bordered w-full p-2 pr-8 text-text rounded-lg bg-background h-[42px]"
-          />
-          <font-awesome-icon
-            icon="fa-solid fa-search"
-            class="absolute right-3 top-1/2 -translate-y-1/2 text-text/40 pointer-events-none"
-          />
-        </div>
-        <div class="w-full sm:w-auto shrink-0 min-w-[200px]">
-          <SegmentedControl
-            :label="t('master_data.media.link_status_label')"
-            label-variant="compact"
-            v-model="linkStatusFilter"
-            :options="linkStatusOptions"
-          />
-        </div>
-        <input type="file" ref="uploaderInput" class="hidden" multiple accept="image/*" @change="handleMultipleFiles" />
-        <!-- Actions -->
-
-        <!-- View Pattern Switcher -->
-        <div class="w-full sm:w-auto sm:min-w-[240px] shrink-0">
-          <SegmentedControl
-            :label="t('master_data.media.view_mode_label')"
-            label-variant="compact"
-            v-model="viewMode"
-            :options="[
-              { value: 'grid', label: 'Grid', icon: 'fa-solid fa-border-all' },
-              { value: 'list', label: 'List', icon: 'fa-solid fa-list-ul' },
-              { value: 'compact', label: 'Compact', icon: 'fa-solid fa-table-cells' }
-            ]"
+            v-model:search-by="searchBy"
+            :search-by-options="searchByOptions"
+            :placeholder="searchPlaceholder"
           />
         </div>
 
-        <button
-          @click="fetchMedia(pagination.page)"
-          class="flex items-center justify-center w-10 h-10 rounded-lg bg-background border border-secondary text-text hover:border-primary transition-colors"
-          :title="t('common.btn.refresh')"
-          :aria-label="t('common.btn.refresh')"
+        <!-- Cluster 2: Filters (Status Taut & View Mode) -->
+        <div
+          class="order-2 md:order-3 xl:order-2 w-full xl:w-auto flex flex-col sm:flex-row items-stretch sm:items-end gap-2 shrink-0"
         >
-          <font-awesome-icon icon="fa-solid fa-sync" :spin="isLoading" />
-        </button>
-        <button
-          @click="toggleSelectionMode"
-          class="px-4 py-1.5 h-10 rounded-lg font-medium transition-colors flex items-center justify-center whitespace-nowrap"
-          :class="
-            isSelectionMode
-              ? 'bg-secondary text-text border border-secondary hover:brightness-95'
-              : 'bg-background border border-secondary text-text hover:border-primary'
-          "
-        >
-          <font-awesome-icon icon="fa-solid fa-check-double" class="mr-2" />
-          <span>{{ isSelectionMode ? t('common.btn.cancel') : t('core.media.select_media') }}</span>
-        </button>
-        <button
-          @click="triggerExcelUpload"
-          class="px-4 py-1.5 w-10 h-10 rounded-lg bg-accent text-background font-medium hover:brightness-110 transition-colors flex items-center justify-center whitespace-nowrap"
-          :disabled="isUploading || isLoading"
-          :title="t('master_data.media.bulk_link_excel')"
-          :aria-label="t('master_data.media.bulk_link_excel')"
-        >
-          <font-awesome-icon icon="fa-solid fa-file-excel" :class="isMobile ? 'mr-2' : ''" />
-          <span v-if="isMobile">{{ t('master_data.media.bulk_link_excel') }}</span>
-        </button>
-        <button
-          @click="triggerUpload"
-          class="px-4 py-1.5 w-10 h-10 rounded-lg bg-primary text-background font-medium hover:bg-accent transition-colors flex items-center justify-center whitespace-nowrap"
-          :disabled="isUploading"
-        >
-          <font-awesome-icon
-            :icon="isUploading ? 'fa-solid fa-spinner' : 'fa-solid fa-upload'"
-            :spin="isUploading"
-            :class="isMobile ? 'mr-2' : ''"
-          />
-          <span v-if="isMobile">{{
-            isUploading ? t('common.status.uploading') : t('master_data.media.upload_new')
-          }}</span>
-        </button>
+          <div class="w-full sm:flex-1 xl:flex-none xl:w-auto shrink-0">
+            <SegmentedControl
+              :label="t('media.link_status_label')"
+              label-variant="compact"
+              full-width
+              v-model="linkStatusFilter"
+              :options="linkStatusOptions"
+            />
+          </div>
+          <div class="w-full sm:flex-1 xl:flex-none xl:w-auto shrink-0">
+            <SegmentedControl
+              :label="t('media.view_mode_label')"
+              label-variant="compact"
+              full-width
+              v-model="viewMode"
+              :options="[
+                { value: 'grid', label: 'Grid', icon: 'fa-solid fa-border-all' },
+                { value: 'list', label: 'List', icon: 'fa-solid fa-list-ul' },
+                { value: 'compact', label: 'Compact', icon: 'fa-solid fa-table-cells' }
+              ]"
+            />
+          </div>
+        </div>
+
+        <!-- Cluster 3: Actions -->
+        <div class="order-3 md:order-2 xl:order-3 w-full md:w-auto flex items-center gap-2 shrink-0">
+          <button
+            @click="fetchMedia(pagination.page)"
+            class="flex items-center justify-center w-[42px] h-[42px] shrink-0 rounded-lg bg-background border border-secondary text-text hover:border-primary transition-colors"
+            :title="t('common.btn.refresh')"
+            :aria-label="t('common.btn.refresh')"
+          >
+            <font-awesome-icon icon="fa-solid fa-sync" :spin="isLoading" />
+          </button>
+          <button
+            @click="toggleSelectionMode"
+            class="flex-1 md:flex-none px-4 h-[42px] rounded-lg font-medium transition-colors flex items-center justify-center whitespace-nowrap"
+            :class="
+              isSelectionMode
+                ? 'bg-secondary text-text border border-secondary hover:brightness-95'
+                : 'bg-background border border-secondary text-text hover:border-primary'
+            "
+          >
+            <font-awesome-icon icon="fa-solid fa-check-double" class="mr-2" />
+            <span>{{ isSelectionMode ? t('common.btn.cancel') : t('core.media.select_media') }}</span>
+          </button>
+          <button
+            @click="triggerExcelUpload"
+            class="w-[42px] h-[42px] shrink-0 rounded-lg bg-accent text-background font-medium hover:brightness-110 transition-colors flex items-center justify-center"
+            :disabled="isUploading || isLoading"
+            :title="t('media.bulk_link_excel')"
+            :aria-label="t('media.bulk_link_excel')"
+          >
+            <font-awesome-icon icon="fa-solid fa-file-excel" />
+          </button>
+          <button
+            @click="triggerUpload"
+            class="w-[42px] h-[42px] shrink-0 rounded-lg bg-primary text-background font-medium hover:bg-accent transition-colors flex items-center justify-center"
+            :disabled="isUploading"
+            :title="isUploading ? t('common.status.uploading') : t('media.upload_new')"
+            :aria-label="isUploading ? t('common.status.uploading') : t('media.upload_new')"
+          >
+            <font-awesome-icon
+              :icon="isUploading ? 'fa-solid fa-spinner' : 'fa-solid fa-upload'"
+              :spin="isUploading"
+            />
+          </button>
+        </div>
       </div>
     </div>
 
@@ -755,7 +804,7 @@ onUnmounted(() => {
       class="mb-4 flex items-center gap-2 rounded-xl border border-secondary/25 bg-secondary/5 px-3.5 py-2 text-xs text-text/75"
     >
       <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
-      <span>{{ t('master_data.media.workflow_hint') }}</span>
+      <span>{{ t('media.workflow_hint') }}</span>
     </div>
 
     <div
@@ -816,7 +865,7 @@ onUnmounted(() => {
                 class="badge text-xs bg-primary/20 text-primary border border-primary/20 hidden sm:inline-flex cursor-help px-2 py-0.5 rounded-md"
                 @mouseenter="e => handleTooltipOpen(e, item)"
                 @mouseleave="handleTooltipClose"
-                >{{ t('master_data.media.product_count', { count: item.usage_count }) }}</span
+                >{{ t('media.product_count', { count: item.usage_count }) }}</span
               >
             </div>
           </div>
@@ -937,7 +986,7 @@ onUnmounted(() => {
           v-if="hoveredMediaItem.linked_products.split('||').length > 7"
           class="text-[10px] text-text/60 italic mt-2 pt-1 border-t border-secondary/30 text-center"
         >
-          {{ t('master_data.media.more_products', { count: hoveredMediaItem.linked_products.split('||').length - 7 }) }}
+          {{ t('media.more_products', { count: hoveredMediaItem.linked_products.split('||').length - 7 }) }}
         </div>
       </template>
       <p v-else class="text-xs">{{ t('common.status.loading') }}</p>
@@ -956,9 +1005,9 @@ onUnmounted(() => {
       <div class="w-16 h-16 bg-secondary/50 shadow-inner rounded-full flex items-center justify-center mx-auto mb-4">
         <font-awesome-icon icon="fa-solid fa-images" class="text-2xl text-text/50" />
       </div>
-      <h3 class="text-lg font-bold text-text">{{ t('master_data.media.empty_assets') }}</h3>
+      <h3 class="text-lg font-bold text-text">{{ t('media.empty_assets') }}</h3>
       <p class="text-text/60 text-sm mt-1 max-w-sm mx-auto">
-        {{ t('master_data.media.empty_assets_hint') }}
+        {{ t('media.empty_assets_hint') }}
       </p>
     </div>
     <ImageCropperModal
@@ -996,17 +1045,17 @@ onUnmounted(() => {
       <template #title>
         <div class="flex items-center justify-between w-full pr-4">
           <span class="font-bold text-xl font-display text-text">{{
-            t('master_data.media.upload_assets_title', { count: selectedFiles.length })
+            t('media.upload_assets_title', { count: selectedFiles.length })
           }}</span>
           <button
             @click="autoCropAll"
             :disabled="autoCropAllProcessing || isUploading"
-            :title="t('master_data.media.auto_crop_all_tooltip')"
+            :title="t('media.auto_crop_all_tooltip')"
             class="px-3 py-1 ml-4 text-sm rounded-lg bg-primary/10 text-primary hover:bg-primary/20 transition-colors flex items-center gap-2 font-medium disabled:opacity-50"
           >
             <font-awesome-icon v-if="autoCropAllProcessing" icon="fa-solid fa-spinner" spin />
             <font-awesome-icon v-else icon="fa-solid fa-crop-simple" />
-            <span class="hidden sm:inline">{{ t('master_data.media.auto_crop_all') }}</span>
+            <span class="hidden sm:inline">{{ t('media.auto_crop_all') }}</span>
           </button>
         </div>
       </template>
@@ -1055,7 +1104,7 @@ onUnmounted(() => {
       <div class="mb-4">
         <label class="block text-xs font-bold text-text/70 mb-2">
           <font-awesome-icon icon="fa-solid fa-pen" class="mr-1" />
-          {{ t('master_data.media.file_names_label') }} ({{ selectedFiles.length }})
+          {{ t('media.file_names_label') }} ({{ selectedFiles.length }})
         </label>
         <div class="max-h-40 overflow-y-auto space-y-2 custom-scrollbar">
           <div
@@ -1167,7 +1216,7 @@ onUnmounted(() => {
           :placeholder="t('core.media.tag_input_placeholder')"
         />
         <label class="label">
-          <span class="label-text-alt text-text/60">{{ t('master_data.media.global_tags_hint') }}</span>
+          <span class="label-text-alt text-text/60">{{ t('media.global_tags_hint') }}</span>
         </label>
       </div>
 

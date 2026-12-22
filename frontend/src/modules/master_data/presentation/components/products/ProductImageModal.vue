@@ -3,15 +3,16 @@ import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, watch } fr
 import { cue, isCueOpen } from '@/core/presentation/composables/useCue'
 import { useToast } from '@/core/presentation/composables/useToast'
 import { useI18n } from '@/core/presentation/composables/useI18n'
+import { useClipboard } from '@/core/presentation/composables/useClipboard'
 import { useAuthStore } from '@/modules/auth/application/auth.store'
-import { uploadMediaToR2, formatSkippedDuplicatesMessage } from '@/modules/master_data/application/utils/mediaUploader'
+import { uploadMediaToR2, formatSkippedDuplicatesMessage } from '@/modules/media/application/utils/mediaUploader'
 import { productApi } from '@/modules/master_data/infrastructure/product.api'
-import { resolveUrl } from '@/modules/master_data/presentation/composables/useImageUrl'
-import { useImageActions } from '@/modules/master_data/presentation/composables/useImageActions'
+import { resolveUrl } from '@/modules/media/presentation/composables/useImageUrl'
+import { useImageActions } from '@/modules/media/presentation/composables/useImageActions'
 import MediaCard from '@/core/presentation/components/common/MediaCard.vue'
 import MediaActionBar from '@/core/presentation/components/common/MediaActionBar.vue'
 import MediaLightbox, { type MediaLightboxItem } from '@/core/presentation/components/common/MediaLightbox.vue'
-import { autoCropCenter } from '@/modules/master_data/application/utils/imageCropper'
+import { autoCropCenter } from '@/modules/media/application/utils/imageCropper'
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
 import BaseContextMenu, { type ContextMenuOption } from '@/core/presentation/components/ui/BaseContextMenu.vue'
 import { useContextMenu } from '@/core/presentation/composables/useContextMenu'
@@ -23,12 +24,12 @@ import {
   validateMediaImageFiles,
   formatMediaValidationWarning,
   formatAutoCompressNotice
-} from '@/modules/master_data/application/utils/mediaUtils'
+} from '@/modules/media/application/utils/mediaUtils'
 import { useFirebaseSync } from '@/core/presentation/composables/useFirebaseSync'
 import MediaPickerModal from '@/core/presentation/components/shared/MediaPickerModal.vue'
 
 const ImageCropperModal = defineAsyncComponent(
-  () => import('@/modules/master_data/presentation/components/ImageCropperModal.vue')
+  () => import('@/modules/media/presentation/components/ImageCropperModal.vue')
 )
 
 interface ProductSummary {
@@ -53,6 +54,7 @@ interface QueuedImageFile extends File {
 type ProductImageMenuTarget =
   | { kind: 'saved'; image: ProductImageRecord; index: number }
   | { kind: 'queued'; file: QueuedImageFile; index: number }
+  | { kind: 'surface' }
 
 const props = withDefaults(
   defineProps<{
@@ -72,8 +74,9 @@ const emit = defineEmits<{
 
 const { toast } = useToast()
 const { t } = useI18n()
+const { copyToClipboard } = useClipboard()
 const authStore = useAuthStore()
-const { copyLinkToClipboard, copyImageToClipboard, downloadImage } = useImageActions()
+const { copyLinkToClipboard, copyImageToClipboard, readImagesFromClipboard, downloadImage } = useImageActions()
 
 const loading = ref(false)
 const uploadPercent = ref(0)
@@ -90,6 +93,7 @@ const autoCropAllProcessing = ref(false)
 const isCropperOpen = ref(false)
 const currentEditIndex = ref(-1)
 const currentEditFile = ref<File | null>(null)
+const fileInputRef = ref<HTMLInputElement | null>(null)
 const queuedTitleInputs = new Map<number, HTMLInputElement>()
 
 const { contextMenu, openContextMenu, closeContextMenu } = useContextMenu<ProductImageMenuTarget>()
@@ -117,7 +121,7 @@ const handleMediaSelect = async (media: { id: number }): Promise<void> => {
   } catch (error) {
     console.error(error)
     const err = error as { response?: { data?: { message?: string } } }
-    const msg = err.response?.data?.message || t('master_data.media.link_error')
+    const msg = err.response?.data?.message || t('media.link_error')
     toast(msg, 'error')
   } finally {
     loading.value = false
@@ -129,12 +133,52 @@ const lightboxImages = computed<MediaLightboxItem[]>(() =>
   existingImages.value.map(img => ({
     main_path: img.image_path || img.main_path,
     thumbnail_path: img.thumbnail_path || img.image_path || img.main_path,
-    title: img.title || t('master_data.media.default_product_title')
+    title: img.title || t('media.default_product_title')
   }))
 )
 
 const canUpload = computed<boolean>(() => authStore.isAuthenticated)
 const canDelete = computed<boolean>(() => authStore.hasPermission('product_image.delete'))
+
+const productTitleBase = computed<string>(() => {
+  const name = props.productData?.name?.trim()
+  if (name) return name
+  return props.productData?.sku?.trim() || ''
+})
+
+const allocateUniqueProductTitle = (usedTitles: ReadonlySet<string>): string => {
+  const base = productTitleBase.value
+  if (!base) return ''
+  if (!usedTitles.has(base.toLowerCase())) return base
+  let suffix = 2
+  while (usedTitles.has(`${base} (${suffix})`.toLowerCase())) {
+    suffix++
+  }
+  return `${base} (${suffix})`
+}
+
+const applyProductTitleToRow = (index: number): void => {
+  if (!productTitleBase.value || index < 0 || index >= fileTitles.value.length) return
+  const usedTitles = new Set<string>()
+  for (let i = 0; i < fileTitles.value.length; i++) {
+    if (i === index) continue
+    const normalized = fileTitles.value[i]?.trim().toLowerCase()
+    if (normalized) usedTitles.add(normalized)
+  }
+  fileTitles.value[index] = allocateUniqueProductTitle(usedTitles)
+}
+
+const applyProductTitleToAll = (): void => {
+  if (!productTitleBase.value || selectedImages.value.length === 0) return
+  const usedTitles = new Set<string>()
+  fileTitles.value = selectedImages.value.map(() => {
+    const nextTitle = allocateUniqueProductTitle(usedTitles)
+    if (nextTitle.trim()) {
+      usedTitles.add(nextTitle.trim().toLowerCase())
+    }
+    return nextTitle
+  })
+}
 
 async function fetchImages(): Promise<void> {
   if (!props.productData?.id) return
@@ -186,16 +230,39 @@ const queueSelectedFiles = (rawFiles: Iterable<File> | ArrayLike<File>): void =>
   }
   if (validation.validFiles.length === 0) return
 
+  const usedTitles = new Set<string>(fileTitles.value.map(title => title.trim().toLowerCase()).filter(Boolean))
+
   validation.validFiles.forEach(rawFile => {
     const file: QueuedImageFile = rawFile
     file.preview = createImagePreview(file)
     selectedImages.value.push(file)
-    fileTitles.value.push(stripExtension(file.name))
+    const rawTitle = stripExtension(file.name)
+    const resolvedTitle =
+      isGenericTitle(rawTitle) && productTitleBase.value ? allocateUniqueProductTitle(usedTitles) : rawTitle
+    if (resolvedTitle.trim()) {
+      usedTitles.add(resolvedTitle.trim().toLowerCase())
+    }
+    fileTitles.value.push(resolvedTitle)
   })
 }
 
+const pasteFromClipboardAction = async (): Promise<void> => {
+  if (!canUpload.value || loading.value) return
+  const pastedFiles = await readImagesFromClipboard()
+  if (pastedFiles.length > 0) {
+    queueSelectedFiles(pastedFiles)
+  }
+}
+
 const handlePaste = (event: ClipboardEvent): void => {
-  if (!props.show || loading.value || isMediaPickerOpen.value || isCropperOpen.value || isLightboxOpen.value || isCueOpen()) {
+  if (
+    !props.show ||
+    loading.value ||
+    isMediaPickerOpen.value ||
+    isCropperOpen.value ||
+    isLightboxOpen.value ||
+    isCueOpen()
+  ) {
     return
   }
   const target = event.target as HTMLElement | null
@@ -298,7 +365,7 @@ async function saveNewImages(): Promise<void> {
 
   const invalidIndex = fileTitles.value.findIndex(title => isGenericTitle(title))
   if (invalidIndex !== -1) {
-    toast(t('master_data.media.rename_warning', { filename: fileTitles.value[invalidIndex] }), 'warning')
+    toast(t('media.rename_warning', { filename: fileTitles.value[invalidIndex] }), 'warning')
     return
   }
 
@@ -325,7 +392,7 @@ async function saveNewImages(): Promise<void> {
     })
 
     if (Array.isArray(data) && data.length > 0) {
-      toast(t('master_data.media.upload_success_count', { count: data.length }), 'success')
+      toast(t('media.upload_success_count', { count: data.length }), 'success')
       clearSelectedImages()
       uploadTagsStr.value = ''
 
@@ -343,14 +410,14 @@ async function saveNewImages(): Promise<void> {
     const errData = err.response?.data
     if (errData?.error_code === 'DUPLICATE_MEDIA') {
       toast(
-        t('master_data.media.duplicate_warning', {
+        t('media.duplicate_warning', {
           message: errData.message ?? '',
           id: errData.duplicate ?? errData.duplicateOf ?? ''
         }),
         'warning'
       )
     } else if (!errData || typeof errData !== 'object') {
-      toast(err.message || t('master_data.media.upload_partial_failed'), 'error')
+      toast(err.message || t('media.upload_partial_failed'), 'error')
     }
   } finally {
     loading.value = false
@@ -360,7 +427,7 @@ async function saveNewImages(): Promise<void> {
 
 async function deleteImage(imageId: number): Promise<void> {
   if (!props.productData?.id) return
-  if (!(await cue.confirm({ title: t('master_data.media.confirm_delete'), variant: 'danger' }))) return
+  if (!(await cue.confirm({ title: t('media.confirm_delete'), variant: 'danger' }))) return
 
   loading.value = true
   try {
@@ -394,8 +461,26 @@ const openSavedContextMenu = (event: MouseEvent, image: ProductImageRecord, inde
   openContextMenu(event, { kind: 'saved', image, index })
 }
 
+const isTextInputTarget = (target: EventTarget | null): boolean =>
+  target instanceof HTMLElement && Boolean(target.closest('input, textarea, select, [contenteditable="true"]'))
+
 const openQueuedContextMenu = (event: MouseEvent, file: QueuedImageFile, index: number): void => {
+  if (isTextInputTarget(event.target)) return
+  event.preventDefault()
+  event.stopPropagation()
   openContextMenu(event, { kind: 'queued', file, index })
+}
+
+const openSurfaceContextMenu = (event: MouseEvent): void => {
+  if (fetching.value || isTextInputTarget(event.target)) return
+  event.preventDefault()
+  event.stopPropagation()
+  openContextMenu(event, { kind: 'surface' })
+}
+
+const openSurfaceMenuFromButton = (event: MouseEvent): void => {
+  if (fetching.value) return
+  openContextMenu(event, { kind: 'surface' })
 }
 
 const buildSavedImageOptions = (image: ProductImageRecord): ContextMenuOption[] => {
@@ -406,7 +491,7 @@ const buildSavedImageOptions = (image: ProductImageRecord): ContextMenuOption[] 
   if (canUpload.value) {
     options.push({ divider: true })
     options.push({
-      label: t('master_data.media.set_primary_title'),
+      label: t('media.set_primary_title'),
       action: 'set_primary',
       icon: 'fa-solid fa-star',
       disabled: Boolean(image.is_primary) || loading.value
@@ -424,7 +509,7 @@ const buildSavedImageOptions = (image: ProductImageRecord): ContextMenuOption[] 
   if (canDelete.value) {
     options.push({ divider: true })
     options.push({
-      label: t('master_data.media.delete_image_title'),
+      label: t('media.delete_image_title'),
       action: 'delete',
       icon: 'fa-solid fa-trash',
       danger: true,
@@ -435,56 +520,170 @@ const buildSavedImageOptions = (image: ProductImageRecord): ContextMenuOption[] 
   return options
 }
 
-const buildQueuedImageOptions = (): ContextMenuOption[] => [
-  {
-    label: t('master_data.media.crop_image'),
-    action: 'crop',
-    icon: 'fa-solid fa-crop-simple',
-    disabled: loading.value
-  },
-  {
-    label: t('master_data.media.edit_title'),
-    action: 'rename',
-    icon: 'fa-solid fa-pen',
-    disabled: loading.value
-  },
-  { divider: true },
-  {
-    label: t('core.media.cancel_upload'),
-    action: 'remove',
-    icon: 'fa-solid fa-times',
-    danger: true,
-    disabled: loading.value
+const buildQueuedImageOptions = (): ContextMenuOption[] => {
+  const options: ContextMenuOption[] = [
+    {
+      label: t('media.crop_image'),
+      action: 'crop',
+      icon: 'fa-solid fa-crop-simple',
+      disabled: loading.value
+    },
+    {
+      label: t('media.edit_title'),
+      action: 'rename',
+      icon: 'fa-solid fa-pen',
+      disabled: loading.value
+    }
+  ]
+
+  if (productTitleBase.value) {
+    options.push({
+      label: t('media.use_product_title'),
+      action: 'use_product_title',
+      icon: 'fa-solid fa-tag',
+      disabled: loading.value
+    })
   }
-]
+
+  options.push(
+    { divider: true },
+    {
+      label: t('core.media.cancel_upload'),
+      action: 'remove',
+      icon: 'fa-solid fa-times',
+      danger: true,
+      disabled: loading.value
+    }
+  )
+
+  return options
+}
+
+const buildSurfaceOptions = (): ContextMenuOption[] => {
+  const options: ContextMenuOption[] = []
+
+  if (canUpload.value) {
+    options.push(
+      {
+        label: t('core.media.paste_image'),
+        action: 'paste_image',
+        icon: 'fa-solid fa-paste',
+        disabled: loading.value
+      },
+      {
+        label: t('media.upload_new'),
+        action: 'upload_device',
+        icon: 'fa-solid fa-cloud-arrow-up',
+        disabled: loading.value
+      },
+      {
+        label: t('core.media.select_from_gallery'),
+        action: 'pick_gallery',
+        icon: 'fa-solid fa-images',
+        disabled: loading.value
+      }
+    )
+
+    if (selectedImages.value.length > 0) {
+      options.push(
+        { divider: true },
+        {
+          label: t('media.auto_crop_all'),
+          action: 'auto_crop_all',
+          icon: 'fa-solid fa-crop-simple',
+          disabled: loading.value || autoCropAllProcessing.value
+        }
+      )
+
+      if (selectedImages.value.length > 1 && productTitleBase.value) {
+        options.push({
+          label: t('media.apply_product_title_all'),
+          action: 'apply_product_title_all',
+          icon: 'fa-solid fa-tags',
+          disabled: loading.value
+        })
+      }
+
+      options.push(
+        {
+          label: t('core.media.save_with_count', { count: selectedImages.value.length }),
+          action: 'save_queue',
+          icon: 'fa-solid fa-save',
+          disabled: loading.value
+        },
+        {
+          label: t('core.media.clear_upload_queue'),
+          action: 'clear_queue',
+          icon: 'fa-solid fa-eraser',
+          danger: true,
+          disabled: loading.value
+        }
+      )
+    }
+  }
+
+  if (options.length > 0) {
+    options.push({ divider: true })
+  }
+
+  options.push({
+    label: t('common.btn.refresh'),
+    action: 'refresh_gallery',
+    icon: 'fa-solid fa-rotate',
+    disabled: fetching.value || loading.value
+  })
+
+  if (props.productData?.sku) {
+    options.push({
+      label: t('common.a11y.copy_value', { value: t('common.label.sku') }),
+      action: 'copy_sku',
+      icon: 'fa-solid fa-barcode'
+    })
+  }
+
+  return options
+}
 
 const contextMenuOptions = computed<ContextMenuOption[]>(() => {
   const target = contextMenu.value.row
   if (!target) return []
-  return target.kind === 'saved' ? buildSavedImageOptions(target.image) : buildQueuedImageOptions()
+  if (target.kind === 'saved') return buildSavedImageOptions(target.image)
+  if (target.kind === 'queued') return buildQueuedImageOptions()
+  return buildSurfaceOptions()
 })
 
 const contextMenuTitle = computed<string>(() => {
   const target = contextMenu.value.row
   if (!target) return ''
   if (target.kind === 'saved') {
-    return target.image.title || t('master_data.media.default_product_title')
+    return target.image.title || t('media.default_product_title')
   }
-  return fileTitles.value[target.index]?.trim() || target.file.name
+  if (target.kind === 'queued') {
+    return fileTitles.value[target.index]?.trim() || target.file.name
+  }
+  return props.productData?.name || t('media.gallery_title')
 })
 
 const contextMenuSubtitle = computed<string>(() => {
   const target = contextMenu.value.row
   if (!target) return ''
   if (target.kind === 'saved') {
-    return target.image.is_primary ? t('common.label.primary') : t('master_data.media.saved_photos')
+    return target.image.is_primary ? t('common.label.primary') : t('media.saved_photos')
   }
-  return `${(target.file.size / 1024).toFixed(1)} KB`
+  if (target.kind === 'queued') {
+    return `${(target.file.size / 1024).toFixed(1)} KB`
+  }
+  const countLabel = `${existingImages.value.length} ${t('media.images_count')}`
+  return props.productData?.sku ? `${props.productData.sku} • ${countLabel}` : countLabel
 })
 
 const contextMenuHeaderThumb = computed<string | undefined>(() => {
   const target = contextMenu.value.row
   if (!target) return undefined
+  if (target.kind === 'surface') {
+    const cover = existingImages.value.find(img => img.is_primary) ?? existingImages.value[0]
+    return cover ? (getImageUrl(cover.thumbnail_path || cover.image_path || cover.main_path) ?? undefined) : undefined
+  }
   if (target.kind === 'saved') {
     return getImageUrl(target.image.thumbnail_path || target.image.image_path || target.image.main_path) ?? undefined
   }
@@ -494,6 +693,41 @@ const contextMenuHeaderThumb = computed<string | undefined>(() => {
 const handleContextMenuAction = (action: string | undefined): void => {
   const target = contextMenu.value.row
   if (!target || !action) return
+
+  if (target.kind === 'surface') {
+    switch (action) {
+      case 'paste_image':
+        void pasteFromClipboardAction()
+        break
+      case 'upload_device':
+        fileInputRef.value?.click()
+        break
+      case 'pick_gallery':
+        isMediaPickerOpen.value = true
+        break
+      case 'auto_crop_all':
+        void autoCropAll()
+        break
+      case 'apply_product_title_all':
+        applyProductTitleToAll()
+        break
+      case 'save_queue':
+        void saveNewImages()
+        break
+      case 'clear_queue':
+        clearSelectedImages()
+        break
+      case 'refresh_gallery':
+        void fetchImages()
+        break
+      case 'copy_sku':
+        if (props.productData?.sku) {
+          copyToClipboard(props.productData.sku, t('common.label.sku'))
+        }
+        break
+    }
+    return
+  }
 
   if (target.kind === 'saved') {
     const savedUrl = getImageUrl(target.image.image_path || target.image.main_path)
@@ -533,6 +767,9 @@ const handleContextMenuAction = (action: string | undefined): void => {
       input?.select()
       break
     }
+    case 'use_product_title':
+      applyProductTitleToRow(target.index)
+      break
     case 'remove':
       removeSelectedImage(target.index)
       break
@@ -544,12 +781,12 @@ const handleContextMenuAction = (action: string | undefined): void => {
   <BaseModal :show="show" @close="$emit('close')" maxWidth="max-w-4xl">
     <template #title>
       <div class="-mt-1">
-        <h3 class="font-bold text-lg text-text">{{ t('master_data.media.gallery_title') }}</h3>
+        <h3 class="font-bold text-lg text-text">{{ t('media.gallery_title') }}</h3>
         <p class="text-xs text-text/60 font-mono font-normal mt-1">{{ productData?.sku }} - {{ productData?.name }}</p>
       </div>
     </template>
 
-    <div class="flex flex-col gap-6 pb-2">
+    <div data-testid="product-image-surface" class="flex flex-col gap-6 pb-2" @contextmenu="openSurfaceContextMenu">
       <div v-if="fetching" class="flex flex-col items-center justify-center py-12 text-text/40">
         <font-awesome-icon icon="fa-solid fa-spinner" class="animate-spin text-3xl mb-3" />
         <span class="text-sm">{{ t('core.media.loading_gallery') }}</span>
@@ -558,12 +795,28 @@ const handleContextMenuAction = (action: string | undefined): void => {
       <div v-else class="flex flex-col gap-8">
         <div>
           <div class="flex items-center justify-between mb-1.5">
-            <h4 class="font-bold text-text/80 text-sm uppercase tracking-wide">{{ t('master_data.media.saved_photos') }}</h4>
-            <span class="text-xs text-text/50">{{ existingImages.length }} {{ t('master_data.media.images_count') }}</span>
+            <h4 class="font-bold text-text/80 text-sm uppercase tracking-wide">
+              {{ t('media.saved_photos') }}
+            </h4>
+            <div class="flex items-center gap-2">
+              <span class="text-xs text-text/50"
+                >{{ existingImages.length }} {{ t('media.images_count') }}</span
+              >
+              <button
+                type="button"
+                data-testid="surface-menu-trigger"
+                @click.stop="openSurfaceMenuFromButton"
+                class="w-7 h-7 rounded-full border border-secondary/30 bg-background/80 text-text/60 hover:text-primary hover:border-primary/40 flex items-center justify-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                :title="t('common.table.advanced_options')"
+                :aria-label="t('common.table.advanced_options')"
+              >
+                <font-awesome-icon icon="fa-solid fa-ellipsis-vertical" class="text-xs" />
+              </button>
+            </div>
           </div>
           <p data-testid="product-image-hint" class="text-[11px] text-text/65 mb-3 flex items-center gap-1.5">
             <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
-            <span>{{ t('master_data.media.primary_duplicate_hint') }}</span>
+            <span>{{ t('media.primary_duplicate_hint') }}</span>
           </p>
 
           <div
@@ -571,7 +824,7 @@ const handleContextMenuAction = (action: string | undefined): void => {
             class="p-8 border-2 border-dashed border-secondary/20 rounded-xl flex flex-col items-center text-text/30 bg-secondary/5"
           >
             <font-awesome-icon icon="fa-solid fa-images" class="text-4xl mb-2" />
-            <span class="text-sm font-medium">{{ t('master_data.media.no_photos') }}</span>
+            <span class="text-sm font-medium">{{ t('media.no_photos') }}</span>
           </div>
 
           <div v-else class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
@@ -580,7 +833,7 @@ const handleContextMenuAction = (action: string | undefined): void => {
               :key="img.id"
               :image-url="getImageUrl(img.thumbnail_path || img.image_path || img.main_path)"
               :image-id="img.id"
-              :display-name="img.title || t('master_data.media.default_product_title')"
+              :display-name="img.title || t('media.default_product_title')"
               @click="((isLightboxOpen = true), (lightboxIndex = index))"
               @contextmenu.prevent.stop="openSavedContextMenu($event, img, index)"
             >
@@ -611,7 +864,7 @@ const handleContextMenuAction = (action: string | undefined): void => {
                     @click.stop="setPrimary(img.id)"
                     :disabled="loading"
                     class="px-2 py-1 md:py-3 align-center items-center justify-center rounded-md bg-accent text-background hover:backdrop-brightness-75 transition-transform hover:scale-110 shadow-md"
-                    :title="t('master_data.media.set_primary_title')"
+                    :title="t('media.set_primary_title')"
                   >
                     <font-awesome-icon icon="fa-solid fa-star" />
                   </button>
@@ -621,7 +874,7 @@ const handleContextMenuAction = (action: string | undefined): void => {
                     @click.stop="deleteImage(img.id)"
                     :disabled="loading"
                     class="px-2 py-1 md:py-3 align-center items-center justify-center rounded-md bg-danger text-background hover:backdrop-brightness-75 transition-transform hover:scale-110 shadow-md"
-                    :title="t('master_data.media.delete_image_title')"
+                    :title="t('media.delete_image_title')"
                   >
                     <font-awesome-icon icon="fa-solid fa-trash" />
                   </button>
@@ -632,7 +885,9 @@ const handleContextMenuAction = (action: string | undefined): void => {
         </div>
         <div v-if="canUpload" class="border-t border-secondary/10 pt-6">
           <div class="flex justify-between items-center mb-3">
-            <h4 class="font-bold text-text/80 text-sm uppercase tracking-wide">{{ t('master_data.media.upload_new') }}</h4>
+            <h4 class="font-bold text-text/80 text-sm uppercase tracking-wide">
+              {{ t('media.upload_new') }}
+            </h4>
             <button
               v-if="selectedImages.length > 0"
               type="button"
@@ -642,7 +897,7 @@ const handleContextMenuAction = (action: string | undefined): void => {
             >
               <font-awesome-icon v-if="autoCropAllProcessing" icon="fa-solid fa-spinner" spin />
               <font-awesome-icon v-else icon="fa-solid fa-crop-simple" />
-              {{ t('master_data.media.auto_crop_all') }}
+              {{ t('media.auto_crop_all') }}
             </button>
           </div>
           <div class="flex flex-col sm:flex-row gap-4">
@@ -653,13 +908,14 @@ const handleContextMenuAction = (action: string | undefined): void => {
                 class="flex flex-col items-center justify-center pt-5 pb-6 text-primary group-hover:scale-105 transition-transform text-center px-4"
               >
                 <font-awesome-icon icon="fa-solid fa-cloud-arrow-up" class="text-3xl mb-2" />
-                <p class="text-sm font-bold">{{ t('master_data.media.upload_new') }}</p>
+                <p class="text-sm font-bold">{{ t('media.upload_new') }}</p>
                 <p class="text-[10px] opacity-70">
-                  {{ t('master_data.media.upload_drop_hint') }}
+                  {{ t('media.upload_drop_hint') }}
                 </p>
               </div>
               <!-- Input Multiple -->
               <input
+                ref="fileInputRef"
                 type="file"
                 @change="handleImageUpload"
                 accept="image/*"
@@ -676,9 +932,9 @@ const handleContextMenuAction = (action: string | undefined): void => {
                 class="flex flex-col items-center justify-center pt-5 pb-6 text-primary group-hover:scale-105 transition-transform text-center px-4"
               >
                 <font-awesome-icon icon="fa-solid fa-images" class="text-3xl mb-2" />
-                <p class="text-sm font-bold">{{ t('master_data.media.from_gallery') }}</p>
+                <p class="text-sm font-bold">{{ t('media.from_gallery') }}</p>
                 <p class="text-[10px] opacity-70">
-                  {{ t('master_data.media.pick_existing_hint') }}
+                  {{ t('media.pick_existing_hint') }}
                 </p>
               </div>
             </div>
@@ -689,7 +945,7 @@ const handleContextMenuAction = (action: string | undefined): void => {
                   v-for="(file, idx) in selectedImages"
                   :key="idx"
                   data-testid="queued-image-row"
-                  @contextmenu.prevent.stop="openQueuedContextMenu($event, file, idx)"
+                  @contextmenu="openQueuedContextMenu($event, file, idx)"
                   class="flex flex-col md:flex-row gap-3 items-start md:items-center p-3 bg-secondary/5 rounded-lg border border-secondary/20 hover:border-primary/30 transition-colors"
                 >
                   <!-- Thumbnail & Base actions -->
@@ -705,7 +961,7 @@ const handleContextMenuAction = (action: string | undefined): void => {
                           type="button"
                           @click.prevent="openCropper(idx)"
                           class="w-6 h-6 rounded-full bg-primary text-background flex items-center justify-center hover:scale-110 transition-transform shadow-lg"
-                          :title="t('master_data.media.crop_image')"
+                          :title="t('media.crop_image')"
                         >
                           <font-awesome-icon icon="fa-solid fa-crop-simple" class="text-[10px]" />
                         </button>
@@ -729,7 +985,7 @@ const handleContextMenuAction = (action: string | undefined): void => {
                         :ref="el => setQueuedTitleInputRef(idx, el)"
                         v-model="fileTitles[idx]"
                         class="w-full bg-background border border-secondary/20 rounded pl-8 pr-3 py-1.5 text-xs text-text focus:border-primary focus:ring-1 focus:ring-primary outline-none"
-                        :placeholder="t('master_data.media.edit_title_placeholder')"
+                        :placeholder="t('media.edit_title_placeholder')"
                       />
                     </div>
                     <button
@@ -761,7 +1017,7 @@ const handleContextMenuAction = (action: string | undefined): void => {
                   type="text"
                   v-model="uploadTagsStr"
                   class="flex-1 bg-background border border-secondary/20 rounded px-3 py-1.5 text-xs text-text focus:border-primary focus:ring-1 focus:ring-primary outline-none"
-                  :placeholder="t('master_data.media.tags_placeholder')"
+                  :placeholder="t('media.tags_placeholder')"
                 />
               </div>
 
@@ -815,7 +1071,10 @@ const handleContextMenuAction = (action: string | undefined): void => {
             v-else
             class="w-9 h-9 rounded-md border border-secondary/20 bg-secondary/10 flex items-center justify-center text-text/40 shrink-0"
           >
-            <font-awesome-icon icon="fa-solid fa-image" class="text-sm" />
+            <font-awesome-icon
+              :icon="contextMenu.row?.kind === 'surface' ? 'fa-solid fa-images' : 'fa-solid fa-image'"
+              class="text-sm"
+            />
           </div>
           <div class="flex flex-col min-w-0 flex-1">
             <span class="text-xs font-bold text-text truncate">{{ contextMenuTitle }}</span>
@@ -851,11 +1110,7 @@ const handleContextMenuAction = (action: string | undefined): void => {
     @save="handleCroppedSave"
   />
 
-  <MediaPickerModal
-    :show="isMediaPickerOpen"
-    @close="isMediaPickerOpen = false"
-    @select="handleMediaSelect"
-  />
+  <MediaPickerModal :show="isMediaPickerOpen" @close="isMediaPickerOpen = false" @select="handleMediaSelect" />
 </template>
 
 <style scoped>

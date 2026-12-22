@@ -5,13 +5,15 @@ import { isCueOpen } from '@/core/presentation/composables/useCue'
 import { useToast } from '@/core/presentation/composables/useToast'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 import { useAuthStore } from '@/modules/auth/application/auth.store'
-import { mediaApi } from '@/modules/master_data/infrastructure/media.api'
-import { uploadMediaToR2, formatSkippedDuplicatesMessage } from '@/modules/master_data/application/utils/mediaUploader'
-import { resolveUrl } from '@/modules/master_data/presentation/composables/useImageUrl'
-import { useImageActions } from '@/modules/master_data/presentation/composables/useImageActions'
+import { mediaApi } from '@/modules/media/infrastructure/media.api'
+import { isRequestCanceled } from '@/core/infrastructure/http.client'
+import { uploadMediaToR2, formatSkippedDuplicatesMessage } from '@/modules/media/application/utils/mediaUploader'
+import { resolveUrl } from '@/modules/media/presentation/composables/useImageUrl'
+import { useImageActions } from '@/modules/media/presentation/composables/useImageActions'
 import MediaCard from '@/core/presentation/components/common/MediaCard.vue'
 import MediaLightbox, { type MediaLightboxItem } from '@/core/presentation/components/common/MediaLightbox.vue'
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
+import SearchInput from '@/core/presentation/components/ui/SearchInput.vue'
 import BaseContextMenu, { type ContextMenuOption } from '@/core/presentation/components/ui/BaseContextMenu.vue'
 import { useContextMenu } from '@/core/presentation/composables/useContextMenu'
 import {
@@ -22,7 +24,7 @@ import {
   validateMediaImageFiles,
   formatMediaValidationWarning,
   formatAutoCompressNotice
-} from '@/modules/master_data/application/utils/mediaUtils'
+} from '@/modules/media/application/utils/mediaUtils'
 
 interface PickerMediaRecord {
   id: number
@@ -70,6 +72,17 @@ const fetching = ref(false)
 const selectedImages = ref<QueuedPickerFile[]>([])
 const existingImages = ref<PickerMediaRecord[]>([])
 const searchQuery = ref('')
+const searchBy = ref<'media' | 'product'>('media')
+const searchByOptions = computed(() => [
+  { value: 'media', label: t('core.media.search_by_media') },
+  { value: 'product', label: t('core.media.search_by_product') }
+])
+const searchPlaceholder = computed(() =>
+  searchBy.value === 'product'
+    ? t('core.media.search_placeholder_product')
+    : t('core.media.search_placeholder')
+)
+let fetchAbortController: AbortController | null = null
 const fileTitles = ref<string[]>([])
 const isLightboxOpen = ref(false)
 const lightboxIndex = ref(0)
@@ -100,13 +113,24 @@ const lightboxImages = computed<MediaLightboxItem[]>(() =>
 )
 
 const fetchImages = async (): Promise<void> => {
+  if (fetchAbortController) {
+    fetchAbortController.abort()
+  }
+  const controller = new AbortController()
+  fetchAbortController = controller
+
   fetching.value = true
   try {
-    const data = await mediaApi.getMedia({
-      page: 1,
-      limit: 100, // Fetch up to 100 recent assets for the picker
-      search: searchQuery.value
-    })
+    const data = await mediaApi.getMedia(
+      {
+        page: 1,
+        limit: 100, // Fetch up to 100 recent assets for the picker
+        search: searchQuery.value,
+        searchBy: searchBy.value
+      },
+      { signal: controller.signal }
+    )
+    if (controller.signal.aborted) return
     const list = (Array.isArray(data) ? data : data?.data || []) as PickerMediaRecord[]
     existingImages.value = list
     if (contextMenu.value.visible && contextMenu.value.row?.kind === 'gallery') {
@@ -116,9 +140,13 @@ const fetchImages = async (): Promise<void> => {
       }
     }
   } catch (error) {
+    if (isRequestCanceled(error) || controller.signal.aborted) return
     console.error('Fetch Media Error:', error)
   } finally {
-    fetching.value = false
+    if (fetchAbortController === controller) {
+      fetchAbortController = null
+      fetching.value = false
+    }
   }
 }
 
@@ -127,6 +155,12 @@ const debouncedFetch = debounce(fetchImages, 500)
 watch(searchQuery, () => {
   if (!props.show) return
   void debouncedFetch()
+})
+
+watch(searchBy, () => {
+  if (!props.show || !searchQuery.value.trim()) return
+  debouncedFetch.cancel()
+  void fetchImages()
 })
 
 const clearSelectedImages = (): void => {
@@ -163,6 +197,10 @@ watch(
   () => props.show,
   val => {
     debouncedFetch.cancel()
+    if (fetchAbortController) {
+      fetchAbortController.abort()
+      fetchAbortController = null
+    }
     closeContextMenu()
     isLightboxOpen.value = false
     clearSelectedImages()
@@ -170,6 +208,7 @@ watch(
       loading.value = false
       existingImages.value = []
       searchQuery.value = ''
+      searchBy.value = 'media'
       void fetchImages()
     }
   }
@@ -221,6 +260,10 @@ onMounted(() => {
 onUnmounted(() => {
   window.removeEventListener('paste', handlePaste)
   debouncedFetch.cancel()
+  if (fetchAbortController) {
+    fetchAbortController.abort()
+    fetchAbortController = null
+  }
   clearSelectedImages()
 })
 
@@ -253,7 +296,7 @@ async function saveNewImages(): Promise<void> {
     )
 
     if (Array.isArray(data) && data.length > 0) {
-      toast(t('master_data.media.upload_success_count', { count: data.length }), 'success')
+      toast(t('media.upload_success_count', { count: data.length }), 'success')
       clearSelectedImages()
 
       // Refresh list immediately (no need for worker delay)
@@ -266,7 +309,7 @@ async function saveNewImages(): Promise<void> {
     if (errData?.error_code === 'DUPLICATE_MEDIA') {
       toast(t('core.media.duplicate_warning', { message: errData.message ?? '' }), 'warning')
     } else if (!errData || typeof errData !== 'object') {
-      toast(err.message || t('master_data.media.upload_partial_failed'), 'error')
+      toast(err.message || t('media.upload_partial_failed'), 'error')
     }
   } finally {
     loading.value = false
@@ -316,7 +359,7 @@ const buildGalleryOptions = (image: PickerMediaRecord): ContextMenuOption[] => {
 
 const buildQueuedOptions = (): ContextMenuOption[] => [
   {
-    label: t('master_data.media.edit_title'),
+    label: t('media.edit_title'),
     action: 'rename',
     icon: 'fa-solid fa-pen',
     disabled: loading.value
@@ -419,16 +462,15 @@ const handleContextMenuAction = (action: string | undefined): void => {
     <div class="flex flex-col gap-6 min-h-[65vh] pb-2">
       <!-- Search Bar -->
       <div class="sticky top-0 bg-background/90 backdrop-blur-sm z-10 border-b border-secondary/20 pb-2">
-        <div class="flex items-center gap-2 py-1">
-          <font-awesome-icon icon="fa-solid fa-search" class="text-text/50" />
-          <input
-            type="text"
+        <div class="py-1">
+          <SearchInput
             v-model="searchQuery"
-            :placeholder="t('core.media.search_placeholder')"
-            class="flex-1 bg-transparent border-none focus:ring-0 text-sm p-2 outline-none"
+            v-model:search-by="searchBy"
+            :search-by-options="searchByOptions"
+            :placeholder="searchPlaceholder"
           />
         </div>
-        <p data-testid="media-picker-hint" class="px-1 text-[11px] text-text/60 flex items-center gap-1.5">
+        <p data-testid="media-picker-hint" class="px-1 pt-1 text-[11px] text-text/60 flex items-center gap-1.5">
           <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
           <span>{{ t('core.media.picker_reuse_hint') }}</span>
         </p>

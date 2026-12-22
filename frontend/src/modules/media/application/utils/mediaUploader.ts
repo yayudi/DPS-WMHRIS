@@ -8,7 +8,7 @@ import {
   type MediaUploadRequestConfig,
   type PresignedUrlEntry,
   type PresignedUrlFileRequest
-} from '@/modules/master_data/infrastructure/media.api'
+} from '@/modules/media/infrastructure/media.api'
 import { MAX_MEDIA_FILE_SIZE_BYTES } from './mediaUtils'
 import { selectPluralForm } from '@/core/presentation/composables/useI18n'
 import { useLocaleStore } from '@/core/presentation/stores/localeStore'
@@ -132,15 +132,15 @@ export const formatSkippedDuplicatesMessage = (
     .map(d =>
       d.duplicateOf
         ? `${d.title} (ID #${d.duplicateOf})`
-        : t('master_data.media.dup_in_batch', { title: d.title }, `${d.title} (duplikat dalam batch)`)
+        : t('media.dup_in_batch', { title: d.title }, `${d.title} (duplikat dalam batch)`)
     )
     .join(', ')
   const extra =
     duplicates.length > 3
-      ? t('master_data.media.dup_extra_more', { count: duplicates.length - 3 }, ` +${duplicates.length - 3} lainnya`)
+      ? t('media.dup_extra_more', { count: duplicates.length - 3 }, ` +${duplicates.length - 3} lainnya`)
       : ''
   const summaryTemplate = t(
-    'master_data.media.dup_skipped_summary',
+    'media.dup_skipped_summary',
     undefined,
     '{count} gambar duplikat dilewati: {preview}{extra}'
   )
@@ -209,7 +209,7 @@ export const processMediaClientSide = async (
   if (mainBlob.size > MAX_MEDIA_FILE_SIZE_BYTES) {
     throw new Error(
       t(
-        'master_data.media.err_exceeds_5mb_after_compress',
+        'media.err_exceeds_5mb_after_compress',
         { name: file.name },
         `Gambar "${file.name}" tetap melebihi batas 5MB setelah kompresi otomatis.`
       )
@@ -224,7 +224,7 @@ export const processMediaClientSide = async (
   const ctx = canvas.getContext('2d')
   if (!ctx) {
     imageBitmap.close()
-    throw new Error(t('master_data.media.err_canvas_2d_unavailable', undefined, 'Canvas 2D context tidak tersedia'))
+    throw new Error(t('media.err_canvas_2d_unavailable', undefined, 'Canvas 2D context tidak tersedia'))
   }
 
   // Kalkulasi Crop Tengah 1:1
@@ -243,7 +243,7 @@ export const processMediaClientSide = async (
         if (!blob) {
           reject(
             new Error(
-              t('master_data.media.err_thumbnail_failed', { name: file.name }, `Gagal membuat thumbnail untuk ${file.name}`)
+              t('media.err_thumbnail_failed', { name: file.name }, `Gagal membuat thumbnail untuk ${file.name}`)
             )
           )
           return
@@ -282,7 +282,7 @@ const resolvePresignedEntry = (
   if (!entry || !entry.main || !entry.thumb || !entry.mainKey || !entry.thumbKey) {
     throw new Error(
       t(
-        'master_data.media.err_presigned_url_invalid',
+        'media.err_presigned_url_invalid',
         { name: fileName },
         `URL presigned tidak ditemukan atau tidak valid untuk ${fileName}`
       )

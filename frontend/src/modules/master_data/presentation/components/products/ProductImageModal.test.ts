@@ -4,16 +4,25 @@ import { createTestingPinia } from '@pinia/testing'
 import ProductImageModal from './ProductImageModal.vue'
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
 import MediaCard from '@/core/presentation/components/common/MediaCard.vue'
-import { uploadMediaToR2 } from '@/modules/master_data/application/utils/mediaUploader'
+import { uploadMediaToR2 } from '@/modules/media/application/utils/mediaUploader'
 import { productApi } from '@/modules/master_data/infrastructure/product.api'
 import { Z_LAYER } from '@/core/presentation/constants/zLayers'
 import { clearCues, cue } from '@/core/presentation/composables/useCue'
 import { resetOverlayStack } from '@/core/presentation/composables/useOverlayStack'
 
-const { mockToast, mockCopyLink, mockCopyImage, mockDownload } = vi.hoisted(() => ({
+const {
+  mockToast,
+  mockCopyToClipboard,
+  mockCopyLink,
+  mockCopyImage,
+  mockReadImagesFromClipboard,
+  mockDownload
+} = vi.hoisted(() => ({
   mockToast: vi.fn(),
+  mockCopyToClipboard: vi.fn(),
   mockCopyLink: vi.fn(),
   mockCopyImage: vi.fn(),
+  mockReadImagesFromClipboard: vi.fn(),
   mockDownload: vi.fn()
 }))
 
@@ -21,10 +30,15 @@ vi.mock('@/core/presentation/composables/useToast', () => ({
   useToast: () => ({ toast: mockToast })
 }))
 
-vi.mock('@/modules/master_data/presentation/composables/useImageActions', () => ({
+vi.mock('@/core/presentation/composables/useClipboard', () => ({
+  useClipboard: () => ({ copyToClipboard: mockCopyToClipboard })
+}))
+
+vi.mock('@/modules/media/presentation/composables/useImageActions', () => ({
   useImageActions: () => ({
     copyLinkToClipboard: mockCopyLink,
     copyImageToClipboard: mockCopyImage,
+    readImagesFromClipboard: mockReadImagesFromClipboard,
     downloadImage: mockDownload
   })
 }))
@@ -33,8 +47,8 @@ vi.mock('@/core/presentation/composables/useFirebaseSync', () => ({
   useFirebaseSync: vi.fn()
 }))
 
-vi.mock('@/modules/master_data/application/utils/mediaUploader', async importOriginal => {
-  const actual = await importOriginal<typeof import('@/modules/master_data/application/utils/mediaUploader')>()
+vi.mock('@/modules/media/application/utils/mediaUploader', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/modules/media/application/utils/mediaUploader')>()
   return {
     ...actual,
     uploadMediaToR2: vi.fn()
@@ -65,6 +79,7 @@ describe('ProductImageModal.vue', () => {
     resetOverlayStack()
     previewSeq = 0
     vi.mocked(productApi.fetchProductById).mockResolvedValue({ id: 55, images: [] })
+    mockReadImagesFromClipboard.mockResolvedValue([])
     globalThis.URL.createObjectURL = vi.fn(() => `blob:preview-${++previewSeq}`)
     globalThis.URL.revokeObjectURL = vi.fn()
   })
@@ -399,13 +414,26 @@ describe('ProductImageModal.vue', () => {
     expect(wrapper.find('[data-testid="product-image-menu-header"]').text()).toContain('stiker-baru')
     expect(wrapper.find('[data-testid="product-image-menu-header"]').text()).toContain('2.0 KB')
     const queuedItems = wrapper.findAll('[role="menuitem"]')
-    expect(queuedItems.map(i => i.text())).toEqual(['Crop Gambar', 'Edit Judul', 'Batal Unggah'])
+    expect(queuedItems.map(i => i.text())).toEqual([
+      'Crop Gambar',
+      'Edit Judul',
+      'Gunakan Nama Produk sebagai Judul',
+      'Batal Unggah'
+    ])
 
-    // Rename focuses the corresponding title input without focus jumping back to menu trigger
-    const renameBtn = queuedItems.find(item => item.text().includes('Edit Judul'))
-    await renameBtn!.trigger('click')
+    // Use Product Name as Title replaces row title with product name
+    const useProductTitleBtn = queuedItems.find(item => item.text().includes('Gunakan Nama Produk sebagai Judul'))
+    await useProductTitleBtn!.trigger('click')
     await flushPromises()
     const titleInput = wrapper.find('[data-testid="queued-image-row"] input[type="text"]').element as HTMLInputElement
+    expect(titleInput.value).toBe('Produk Test')
+
+    // Rename focuses the corresponding title input without focus jumping back to menu trigger
+    await wrapper.find('[data-testid="queued-image-menu-trigger"]').trigger('click', { clientX: 220, clientY: 320 })
+    await flushPromises()
+    const renameBtn = wrapper.findAll('[role="menuitem"]').find(item => item.text().includes('Edit Judul'))
+    await renameBtn!.trigger('click')
+    await flushPromises()
     expect(document.activeElement).toBe(titleInput)
 
     // Cancel Upload via queued context menu removes file and revokes preview URL
@@ -416,5 +444,108 @@ describe('ProductImageModal.vue', () => {
     await flushPromises()
     expect(wrapper.find('[data-testid="queued-image-row"]').exists()).toBe(false)
     expect(globalThis.URL.revokeObjectURL).toHaveBeenCalledWith('blob:preview-1')
+  })
+
+  it('opens surface context menu on empty modal canvas (not inside inputs), supports Paste Image with Smart Fallback naming, batch unify, and gallery actions', async () => {
+    vi.mocked(productApi.fetchProductById).mockResolvedValue({
+      id: 55,
+      images: [{ id: 10, title: 'Foto Utama', image_path: 'main/utama.webp', is_primary: true }]
+    })
+
+    const pastedGeneric1 = new File(['p1'], 'pasted-image-1.png', { type: 'image/png' })
+    const pastedGeneric2 = new File(['p2'], 'WhatsApp Image 2026.jpg', { type: 'image/jpeg' })
+    const pastedDescriptive = new File(['p3'], '3H210-dimensi.webp', { type: 'image/webp' })
+    mockReadImagesFromClipboard.mockResolvedValueOnce([pastedGeneric1, pastedGeneric2, pastedDescriptive])
+
+    const wrapper = await mountFullOverlayModal(['product_image.delete'])
+
+    // Right-click empty surface -> opens modal-scoped surface context menu at z-index 7010
+    await wrapper.find('[data-testid="product-image-surface"]').trigger('contextmenu', { clientX: 300, clientY: 220 })
+    await flushPromises()
+
+    const menu = wrapper.find('[role="menu"]')
+    expect(menu.exists()).toBe(true)
+    expect(menu.attributes('style')).toContain(`z-index: ${Z_LAYER.modal + Z_LAYER.modalChildOffset}`)
+    const headerText = wrapper.find('[data-testid="product-image-menu-header"]').text()
+    expect(headerText).toContain('Produk Test')
+    expect(headerText).toContain('SKU-55')
+
+    // Click Paste Image -> queues all 3 files with Smart Fallback naming (generic -> Produk Test / (2), descriptive kept)
+    const pasteBtn = wrapper.findAll('[role="menuitem"]').find(item => item.text().includes('Tempel Gambar'))
+    expect(pasteBtn).toBeDefined()
+    await pasteBtn!.trigger('click')
+    await flushPromises()
+
+    expect(mockReadImagesFromClipboard).toHaveBeenCalledTimes(1)
+    const queuedTitleInputs = wrapper.findAll('[data-testid="queued-image-row"] input[type="text"]')
+    expect(queuedTitleInputs).toHaveLength(3)
+    expect(queuedTitleInputs.map(input => (input.element as HTMLInputElement).value)).toEqual([
+      'Produk Test',
+      'Produk Test (2)',
+      '3H210-dimensi'
+    ])
+
+    // Right-clicking inside a queued <input> preserves native menu (does NOT open BaseContextMenu)
+    await queuedTitleInputs[0].trigger('contextmenu', { clientX: 250, clientY: 360 })
+    await flushPromises()
+    expect(wrapper.find('[role="menu"]').exists()).toBe(false)
+
+    // Open surface menu via ellipsis button -> queue batch actions (including Apply Product Name to All) appear
+    await wrapper.find('[data-testid="surface-menu-trigger"]').trigger('click', { clientX: 400, clientY: 120 })
+    await flushPromises()
+
+    const applyAllBtn = wrapper.findAll('[role="menuitem"]').find(item => item.text().includes('Terapkan Nama Produk ke Semua'))
+    expect(applyAllBtn).toBeDefined()
+    await applyAllBtn!.trigger('click')
+    await flushPromises()
+
+    expect(
+      wrapper
+        .findAll('[data-testid="queued-image-row"] input[type="text"]')
+        .map(input => (input.element as HTMLInputElement).value)
+    ).toEqual(['Produk Test', 'Produk Test (2)', 'Produk Test (3)'])
+
+    // Copy SKU & Refresh Gallery via surface menu
+    await wrapper.find('[data-testid="surface-menu-trigger"]').trigger('click', { clientX: 400, clientY: 120 })
+    await flushPromises()
+    const copySkuBtn = wrapper.findAll('[role="menuitem"]').find(item => item.text().includes('SKU'))
+    await copySkuBtn!.trigger('click')
+    await flushPromises()
+    expect(mockCopyToClipboard).toHaveBeenCalledWith('SKU-55', expect.any(String))
+
+    const fetchCallsBeforeRefresh = vi.mocked(productApi.fetchProductById).mock.calls.length
+    await wrapper.find('[data-testid="surface-menu-trigger"]').trigger('click', { clientX: 400, clientY: 120 })
+    await flushPromises()
+    const refreshBtn = wrapper.findAll('[role="menuitem"]').find(item => item.text().includes('Segarkan'))
+    await refreshBtn!.trigger('click')
+    await flushPromises()
+    expect(productApi.fetchProductById).toHaveBeenCalledTimes(fetchCallsBeforeRefresh + 1)
+
+    // Upload New triggers hidden file input click
+    const fileInputEl = wrapper.find('input[type="file"]').element as HTMLInputElement
+    const clickSpy = vi.spyOn(fileInputEl, 'click').mockImplementation(() => {})
+    await wrapper.find('[data-testid="surface-menu-trigger"]').trigger('click', { clientX: 400, clientY: 120 })
+    await flushPromises()
+    const uploadBtn = wrapper.findAll('[role="menuitem"]').find(item => item.text().includes('Upload Baru'))
+    await uploadBtn!.trigger('click')
+    await flushPromises()
+    expect(clickSpy).toHaveBeenCalledTimes(1)
+
+    // Clear Upload Queue via surface menu removes all queued rows and revokes previews
+    await wrapper.find('[data-testid="surface-menu-trigger"]').trigger('click', { clientX: 400, clientY: 120 })
+    await flushPromises()
+    const clearQueueBtn = wrapper.findAll('[role="menuitem"]').find(item => item.text().includes('Bersihkan Antrean Unggah'))
+    await clearQueueBtn!.trigger('click')
+    await flushPromises()
+    expect(wrapper.findAll('[data-testid="queued-image-row"]')).toHaveLength(0)
+
+    // LIFO Escape: opening surface menu then pressing Escape closes only menu, keeping modal open
+    await wrapper.find('[data-testid="surface-menu-trigger"]').trigger('click', { clientX: 400, clientY: 120 })
+    await flushPromises()
+    expect(wrapper.find('[role="menu"]').exists()).toBe(true)
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }))
+    await flushPromises()
+    expect(wrapper.find('[role="menu"]').exists()).toBe(false)
+    expect(wrapper.emitted('close')).toBeUndefined()
   })
 })

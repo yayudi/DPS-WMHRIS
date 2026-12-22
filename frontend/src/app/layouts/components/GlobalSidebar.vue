@@ -58,6 +58,17 @@ const toggleAccordion = id => {
   }
 }
 
+const handleDirectLinkClick = () => {
+  if (!props.isCollapsed && isMobile.value) {
+    emit('toggle')
+  }
+}
+
+const isDirectLinkActive = to => {
+  if (!to) return false
+  return route.path === to || route.path.startsWith(`${to}/`)
+}
+
 // The master configuration of all navigation items
 const menuConfig = computed(() => {
   const menus = []
@@ -82,6 +93,16 @@ const menuConfig = computed(() => {
     ]
   })
 
+  // Media (Top-level direct route for frequent 1-click access & independent RBAC)
+  if (auth.hasPermission('product_image.view')) {
+    menus.push({
+      id: 'media',
+      to: '/media',
+      label: t('nav.media'),
+      icon: 'fa-images'
+    })
+  }
+
   // HR
   menus.push({
     id: 'hr',
@@ -94,24 +115,30 @@ const menuConfig = computed(() => {
     ]
   })
 
-  // Master Data
-  if (
-    auth.hasPermission('product.manage') ||
-    auth.hasPermission('location.manage') ||
-    auth.hasPermission('product_image.view')
-  ) {
+  // Master Data (Per-item RBAC aligned with master_data.routes.ts)
+  const masterDataItems = []
+  if (auth.hasPermission('product.manage')) {
+    masterDataItems.push(
+      { to: '/master-data/products', label: t('nav.products'), icon: 'fa-tags' },
+      { to: '/master-data/packages', label: t('nav.packages'), icon: 'fa-boxes-stacked' }
+    )
+  }
+  if (auth.hasPermission('manage-categories')) {
+    masterDataItems.push({ to: '/master-data/categories', label: t('nav.categories'), icon: 'fa-layer-group' })
+  }
+  if (auth.hasPermission('location.manage')) {
+    masterDataItems.push({ to: '/master-data/locations', label: t('nav.locations'), icon: 'fa-map-marker-alt' })
+  }
+  if (auth.hasPermission('sales_channel.manage')) {
+    masterDataItems.push({ to: '/master-data/sales-channels', label: t('nav.sales_channels'), icon: 'fa-store' })
+  }
+
+  if (masterDataItems.length > 0) {
     menus.push({
       id: 'master-data',
       label: t('nav.master_data'),
       icon: 'fa-database',
-      items: [
-        { to: '/master-data/products', label: t('nav.products'), icon: 'fa-tags' },
-        { to: '/master-data/packages', label: t('nav.packages'), icon: 'fa-boxes-stacked' },
-        { to: '/master-data/categories', label: t('nav.categories'), icon: 'fa-layer-group' },
-        { to: '/master-data/media', label: t('nav.media'), icon: 'fa-images' },
-        { to: '/master-data/locations', label: t('nav.locations'), icon: 'fa-map-marker-alt' },
-        { to: '/master-data/sales-channels', label: t('nav.sales_channels'), icon: 'fa-store' }
-      ]
+      items: masterDataItems
     })
   }
 
@@ -191,8 +218,35 @@ const menuConfig = computed(() => {
     <!-- Navigation Area -->
     <nav class="flex-1 overflow-y-auto custom-scrollbar py-4 flex flex-col gap-1">
       <div v-for="menu in menuConfig" :key="menu.id" class="px-1 md:px-2">
+        <!-- Standalone Direct Top-Level Link (no accordion) -->
+        <router-link
+          v-if="menu.to && !menu.items"
+          :to="menu.to"
+          @click="handleDirectLinkClick"
+          class="group flex items-center w-full justify-between p-3 rounded-xl transition-all duration-200 border gap-2"
+          :class="[
+            isDirectLinkActive(menu.to)
+              ? 'border-primary text-primary bg-primary/10'
+              : 'border-transparent hover:bg-primary/5 hover:text-primary',
+            props.isCollapsed ? 'justify-center' : ''
+          ]"
+          :title="props.isCollapsed ? menu.label : ''"
+        >
+          <div class="flex items-center gap-2">
+            <div class="relative inline-flex items-center justify-center">
+              <font-awesome-icon
+                :icon="`fa-solid ${menu.icon}`"
+                class="w-5 transition-colors"
+                :class="isDirectLinkActive(menu.to) ? 'text-primary' : 'text-text/60 group-hover:text-primary'"
+              />
+            </div>
+            <span v-if="!props.isCollapsed" class="font-bold text-sm tracking-wide">{{ menu.label }}</span>
+          </div>
+        </router-link>
+
         <!-- Accordion Header -->
         <button
+          v-else
           @click="toggleAccordion(menu.id)"
           class="group flex items-center w-full justify-between p-3 rounded-xl transition-all duration-200 border gap-2"
           :class="[
@@ -236,7 +290,7 @@ const menuConfig = computed(() => {
 
         <!-- Accordion Body (Submenus) -->
         <div
-          v-if="activeAccordion === menu.id && !props.isCollapsed"
+          v-if="menu.items && activeAccordion === menu.id && !props.isCollapsed"
           class="mt-1 mb-2 ml-5 border-l border-secondary/30 flex flex-col overflow-hidden transition-all duration-300"
         >
           <router-link

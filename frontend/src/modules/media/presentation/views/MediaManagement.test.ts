@@ -1,10 +1,10 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { ref } from 'vue'
 import { createTestingPinia } from '@pinia/testing'
 import MediaManagement from './MediaManagement.vue'
-import { uploadMediaToR2, type UploadMediaOptions } from '@/modules/master_data/application/utils/mediaUploader'
-import type { ConfirmUploadItem } from '@/modules/master_data/infrastructure/media.api'
+import { uploadMediaToR2, type UploadMediaOptions } from '@/modules/media/application/utils/mediaUploader'
+import type { ConfirmUploadItem } from '@/modules/media/infrastructure/media.api'
 
 const { mockToast, mockCueAlert, mockCueConfirm, mockFetchMedia, mockDeleteMedia } = vi.hoisted(() => ({
   mockToast: vi.fn(),
@@ -12,6 +12,16 @@ const { mockToast, mockCueAlert, mockCueConfirm, mockFetchMedia, mockDeleteMedia
   mockCueConfirm: vi.fn(),
   mockFetchMedia: vi.fn(),
   mockDeleteMedia: vi.fn()
+}))
+
+vi.mock('@floating-ui/vue', () => ({
+  useFloating: () => ({ floatingStyles: ref({}), isPositioned: ref(true), middlewareData: ref({}), placement: ref('bottom-start') }),
+  autoUpdate: vi.fn(),
+  offset: vi.fn(),
+  flip: vi.fn(),
+  shift: vi.fn(),
+  size: vi.fn(),
+  arrow: vi.fn()
 }))
 
 vi.mock('@/core/presentation/composables/useToast', () => ({
@@ -33,11 +43,11 @@ vi.mock('@/core/presentation/composables/useMobile', () => ({
   useMobile: () => ({ isMobile: ref(false) })
 }))
 
-vi.mock('@/modules/master_data/presentation/composables/useImageActions', () => ({
+vi.mock('@/modules/media/presentation/composables/useImageActions', () => ({
   useImageActions: () => ({ downloadImage: vi.fn() })
 }))
 
-vi.mock('@/modules/master_data/application/useMedia', () => ({
+vi.mock('@/modules/media/application/useMedia', () => ({
   useMedia: () => ({
     fetchMedia: mockFetchMedia,
     deleteMedia: mockDeleteMedia
@@ -53,8 +63,8 @@ vi.mock('@/modules/wms/application/useProductSearch', () => ({
   })
 }))
 
-vi.mock('@/modules/master_data/application/utils/mediaUploader', async importOriginal => {
-  const actual = await importOriginal<typeof import('@/modules/master_data/application/utils/mediaUploader')>()
+vi.mock('@/modules/media/application/utils/mediaUploader', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/modules/media/application/utils/mediaUploader')>()
   return {
     ...actual,
     uploadMediaToR2: vi.fn()
@@ -299,5 +309,103 @@ describe('MediaManagement.vue bulk upload UX', () => {
 
     expect(mockCueAlert).toHaveBeenCalledWith(expect.stringContaining('25MB'))
     expect(wrapper.find('[data-testid="bulk-modal"]').exists()).toBe(false)
+  })
+})
+
+describe('MediaManagement.vue scoped search', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.useFakeTimers()
+    mockFetchMedia.mockResolvedValue({
+      success: true,
+      data: [],
+      pagination: { total: 0, page: 1, limit: 20, totalPages: 1 }
+    })
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  const mountScopedView = async () => {
+    const wrapper = mount(MediaManagement, {
+      global: {
+        plugins: [
+          createTestingPinia({
+            createSpy: vi.fn,
+            stubActions: false,
+            initialState: {
+              auth: {
+                user: {
+                  id: 1,
+                  role_id: 1,
+                  permissions: ['product_image.delete']
+                }
+              }
+            }
+          })
+        ],
+        stubs: {
+          Teleport: true,
+          BaseModal: BaseModalStub,
+          MediaCard: true,
+          MediaActionBar: true,
+          MediaInfoModal: true,
+          MediaLightbox: true,
+          LinkProductModal: true,
+          BulkLinkMediaModal: true,
+          BulkEditTagsModal: true,
+          ImageCropperModal: true,
+          SegmentedControl: true,
+          BasePagination: true,
+          FloatingTooltip: true,
+          'font-awesome-icon': true
+        }
+      }
+    })
+    await flushPromises()
+    return wrapper
+  }
+
+  it('sends searchBy=media by default and switches to searchBy=product with orphaned -> linked auto-switch', async () => {
+    const wrapper = await mountScopedView()
+    const initialParams = mockFetchMedia.mock.calls[0][0] as URLSearchParams
+    expect(initialParams.get('searchBy')).toBe('media')
+    expect(mockFetchMedia.mock.calls[0][1]).toEqual(expect.objectContaining({ signal: expect.any(AbortSignal) }))
+
+    // Put linkStatusFilter into orphaned via SegmentedControl stub
+    const segControls = wrapper.findAllComponents({ name: 'SegmentedControl' })
+    expect(segControls.length).toBeGreaterThan(0)
+    await segControls[0].vm.$emit('update:modelValue', 'orphaned')
+    await flushPromises()
+
+    // Type search query and flush debounce
+    const searchInput = wrapper.find('input[type="text"]')
+    await searchInput.setValue('KMJ-01')
+    vi.advanceTimersByTime(450)
+    await flushPromises()
+
+    const beforeSwitchParams = mockFetchMedia.mock.calls.at(-1)?.[0] as URLSearchParams
+    expect(beforeSwitchParams.get('search')).toBe('KMJ-01')
+    expect(beforeSwitchParams.get('searchBy')).toBe('media')
+    expect(JSON.parse(beforeSwitchParams.get('linkStatus') || '{}')).toEqual({ include: ['orphaned'], exclude: [] })
+
+    // Switch SearchInput scope to 'product' -> auto-switches linkStatus to 'linked' and refetches once
+    mockFetchMedia.mockClear()
+    const scopeBtn = wrapper.find('button[aria-haspopup="listbox"]')
+    await scopeBtn.trigger('click')
+    await flushPromises()
+    const productOpt = wrapper.findAll('[role="option"]').find(o => o.text().includes('Produk'))
+    expect(productOpt).toBeDefined()
+    await productOpt!.trigger('click')
+    await flushPromises()
+
+    expect(mockFetchMedia).toHaveBeenCalledTimes(1)
+    const afterSwitchParams = mockFetchMedia.mock.calls[0][0] as URLSearchParams
+    expect(afterSwitchParams.get('searchBy')).toBe('product')
+    expect(afterSwitchParams.get('search')).toBe('KMJ-01')
+    expect(JSON.parse(afterSwitchParams.get('linkStatus') || '{}')).toEqual({ include: ['linked'], exclude: [] })
+
+    wrapper.unmount()
   })
 })

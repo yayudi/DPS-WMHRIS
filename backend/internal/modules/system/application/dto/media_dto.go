@@ -1,10 +1,29 @@
 package system_dto
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"strings"
+)
+
+const (
+	// MediaSearchByMedia searches media title and tags only (default).
+	MediaSearchByMedia = "media"
+	// MediaSearchByProduct searches linked product names and SKUs only.
+	MediaSearchByProduct = "product"
+)
+
+// NormalizeMediaSearchBy normalizes and whitelists the media searchBy filter value.
+func NormalizeMediaSearchBy(raw string) string {
+	if strings.EqualFold(strings.TrimSpace(raw), MediaSearchByProduct) {
+		return MediaSearchByProduct
+	}
+	return MediaSearchByMedia
+}
 
 // MediaFilter defines search and product-link status filters for querying media assets.
 type MediaFilter struct {
 	Search     string
+	SearchBy   string              // "media" (default) or "product"
 	LinkStatus map[string][]string // e.g. {"include": ["linked"], "exclude": ["orphaned"]}
 	RawStatus  string              // fallback: "linked" or "orphaned"
 }

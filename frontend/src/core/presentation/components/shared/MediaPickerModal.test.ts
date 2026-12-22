@@ -5,7 +5,7 @@ import { defineComponent, ref } from 'vue'
 import MediaPickerModal from './MediaPickerModal.vue'
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
 import MediaCard from '@/core/presentation/components/common/MediaCard.vue'
-import { mediaApi } from '@/modules/master_data/infrastructure/media.api'
+import { mediaApi } from '@/modules/media/infrastructure/media.api'
 import { Z_LAYER } from '@/core/presentation/constants/zLayers'
 import { clearCues } from '@/core/presentation/composables/useCue'
 import { resetOverlayStack } from '@/core/presentation/composables/useOverlayStack'
@@ -21,7 +21,7 @@ vi.mock('@/core/presentation/composables/useToast', () => ({
   useToast: () => ({ toast: mockToast })
 }))
 
-vi.mock('@/modules/master_data/presentation/composables/useImageActions', () => ({
+vi.mock('@/modules/media/presentation/composables/useImageActions', () => ({
   useImageActions: () => ({
     copyLinkToClipboard: mockCopyLink,
     copyImageToClipboard: mockCopyImage,
@@ -29,7 +29,7 @@ vi.mock('@/modules/master_data/presentation/composables/useImageActions', () => 
   })
 }))
 
-vi.mock('@/modules/master_data/infrastructure/media.api', () => ({
+vi.mock('@/modules/media/infrastructure/media.api', () => ({
   mediaApi: {
     getMedia: vi.fn()
   }
@@ -369,5 +369,51 @@ describe('MediaPickerModal.vue', () => {
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }))
     await flushPromises()
     expect(wrapper.vm.hostOpen).toBe(false)
+  })
+
+  it('forwards searchBy scope and AbortSignal to mediaApi.getMedia and resets scope on reopen', async () => {
+    vi.useFakeTimers()
+    try {
+      const wrapper = await mountPicker()
+      expect(mediaApi.getMedia).toHaveBeenCalledWith(
+        expect.objectContaining({ searchBy: 'media', search: '' }),
+        expect.objectContaining({ signal: expect.any(AbortSignal) })
+      )
+
+      const searchInput = wrapper.find('input[type="text"]')
+      await searchInput.setValue('KMJ-99')
+      vi.advanceTimersByTime(550)
+      await flushPromises()
+
+      vi.mocked(mediaApi.getMedia).mockClear()
+      const scopeBtn = wrapper.find('button[aria-haspopup="listbox"]')
+      await scopeBtn.trigger('click')
+      await flushPromises()
+      const productOpt = Array.from(document.body.querySelectorAll<HTMLElement>('[role="option"]')).find(o =>
+        o.textContent?.includes('Produk')
+      )
+      expect(productOpt).toBeDefined()
+      productOpt!.click()
+      await flushPromises()
+
+      expect(mediaApi.getMedia).toHaveBeenCalledWith(
+        expect.objectContaining({ searchBy: 'product', search: 'KMJ-99' }),
+        expect.objectContaining({ signal: expect.any(AbortSignal) })
+      )
+
+      // Close & reopen resets searchBy back to 'media'
+      vi.mocked(mediaApi.getMedia).mockClear()
+      await wrapper.setProps({ show: false })
+      await flushPromises()
+      await wrapper.setProps({ show: true })
+      await flushPromises()
+
+      expect(mediaApi.getMedia).toHaveBeenCalledWith(
+        expect.objectContaining({ searchBy: 'media', search: '' }),
+        expect.objectContaining({ signal: expect.any(AbortSignal) })
+      )
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

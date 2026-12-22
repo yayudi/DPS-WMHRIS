@@ -4,7 +4,7 @@ import { createTestingPinia } from '@pinia/testing'
 import { VueQueryPlugin, QueryClient } from '@tanstack/vue-query'
 import { ref } from 'vue'
 import MediaInfoModal from './MediaInfoModal.vue'
-import { mediaApi } from '@/modules/master_data/infrastructure/media.api'
+import { mediaApi } from '@/modules/media/infrastructure/media.api'
 import { productApi } from '@/modules/master_data/infrastructure/product.api'
 import { Z_LAYER } from '@/core/presentation/constants/zLayers'
 import { clearCues } from '@/core/presentation/composables/useCue'
@@ -29,7 +29,7 @@ vi.mock('@/core/presentation/composables/useClipboard', () => ({
   useClipboard: () => ({ copyToClipboard: mockCopyToClipboard })
 }))
 
-vi.mock('@/modules/master_data/presentation/composables/useImageActions', () => ({
+vi.mock('@/modules/media/presentation/composables/useImageActions', () => ({
   useImageActions: () => ({
     copyLinkToClipboard: mockCopyLink,
     copyImageToClipboard: mockCopyImage,
@@ -66,7 +66,7 @@ vi.mock('@vueuse/core', async importOriginal => {
   }
 })
 
-vi.mock('@/modules/master_data/infrastructure/media.api', () => ({
+vi.mock('@/modules/media/infrastructure/media.api', () => ({
   mediaApi: {
     getMediaById: vi.fn(),
     updateMediaTags: vi.fn(),
@@ -362,5 +362,54 @@ describe('MediaInfoModal.vue', () => {
     await unlinkMenuItem!.trigger('click')
     await flushPromises()
     expect(productApi.deleteProductImage).toHaveBeenCalledWith(101, 11)
+  })
+
+  it('filters attached products client-side by SKU or name and resets filter on reopen', async () => {
+    vi.mocked(mediaApi.getMediaById).mockResolvedValue({
+      id: 42,
+      file_name: 'kemeja.webp',
+      url: 'main/kemeja.webp',
+      main_path: 'main/kemeja.webp',
+      title: 'Foto Kemeja',
+      status: 'COMPLETED',
+      products: [
+        { id: 101, sku: 'KMJ-01', name: 'Kemeja Hitam M', pivot_id: 11 },
+        { id: 102, sku: 'CLN-02', name: 'Celana Chino Cream', pivot_id: 12 }
+      ]
+    })
+
+    const wrapper = await mountModal()
+    expect(wrapper.findAll('[data-testid="media-info-product-row"]')).toHaveLength(2)
+
+    const filterInput = wrapper.find('[data-testid="media-info-attached-filter"]')
+    await filterInput.setValue('cln-02')
+    await flushPromises()
+    const skuMatches = wrapper.findAll('[data-testid="media-info-product-row"]')
+    expect(skuMatches).toHaveLength(1)
+    expect(skuMatches[0].text()).toContain('Celana Chino Cream')
+
+    await filterInput.setValue('hitam')
+    await flushPromises()
+    const nameMatches = wrapper.findAll('[data-testid="media-info-product-row"]')
+    expect(nameMatches).toHaveLength(1)
+    expect(nameMatches[0].text()).toContain('KMJ-01')
+
+    await filterInput.setValue('tidak-ada')
+    await flushPromises()
+    expect(wrapper.findAll('[data-testid="media-info-product-row"]')).toHaveLength(0)
+    expect(wrapper.find('[data-testid="media-info-attached-empty"]').exists()).toBe(true)
+
+    await wrapper.find('[data-testid="media-info-attached-filter-clear"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.findAll('[data-testid="media-info-product-row"]')).toHaveLength(2)
+
+    // Filter resets when modal closes and reopens
+    await filterInput.setValue('cln-02')
+    await wrapper.setProps({ show: false })
+    await flushPromises()
+    await wrapper.setProps({ show: true })
+    await flushPromises()
+    expect((wrapper.find('[data-testid="media-info-attached-filter"]').element as HTMLInputElement).value).toBe('')
+    expect(wrapper.findAll('[data-testid="media-info-product-row"]')).toHaveLength(2)
   })
 })

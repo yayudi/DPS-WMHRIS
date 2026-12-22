@@ -1,5 +1,5 @@
 <script setup>
-import { useBrokenImages } from '@/modules/master_data/presentation/composables/useImageUrl'
+import { useBrokenImages } from '@/modules/media/presentation/composables/useImageUrl'
 import { useMobile } from '@/core/presentation/composables/useMobile'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 

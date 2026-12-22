@@ -24,6 +24,10 @@ defineProps({
   hideLabelOnMobile: {
     type: Boolean,
     default: false
+  },
+  fullWidth: {
+    type: Boolean,
+    default: false
   }
 })
 
@@ -38,7 +42,7 @@ const setRef = (el, val) => {
 </script>
 
 <template>
-  <div class="flex flex-col w-fit">
+  <div class="flex flex-col" :class="fullWidth ? 'w-full' : 'w-fit'">
     <label
       v-if="label"
       class="block mb-1"

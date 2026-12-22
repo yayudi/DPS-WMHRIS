@@ -4,6 +4,7 @@ import { createRouter, createMemoryHistory } from 'vue-router'
 import { defineComponent, ref } from 'vue'
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import GlobalSidebar from '@/app/layouts/components/GlobalSidebar.vue'
+import { useAuthStore } from '@/modules/auth/application/auth.store'
 
 const mockOnHoldCount = ref(0)
 
@@ -28,6 +29,23 @@ function createTestRouter() {
           { path: '', name: 'WMS', component: DummyView },
           { path: 'batch-adjustment', name: 'WMSBatchAdjustment', component: DummyView },
           { path: 'replenishment', name: 'WMSReplenishmentQueue', component: DummyView }
+        ]
+      },
+      {
+        path: '/media',
+        name: 'MediaManagement',
+        component: DummyView
+      },
+      {
+        path: '/master-data',
+        component: DummyWrapper,
+        children: [
+          { path: 'products', name: 'ProductManagement', component: DummyView },
+          { path: 'packages', name: 'PackageManagement', component: DummyView },
+          { path: 'categories', name: 'CategoryManagement', component: DummyView },
+          { path: 'locations', name: 'LocationManagement', component: DummyView },
+          { path: 'sales-channels', name: 'SalesChannelManagement', component: DummyView },
+          { path: 'media', redirect: '/media' }
         ]
       }
     ]
@@ -132,5 +150,65 @@ describe('GlobalSidebar.vue', () => {
     mockOnHoldCount.value = 0
     await flushPromises()
     expect(wrapper.find('[data-testid="collapsed-menu-badge"]').exists()).toBe(false)
+  })
+
+  it('renders /media as a standalone top-level link right below WMS without exposing Master Data for product_image.view-only users', async () => {
+    const auth = useAuthStore()
+    auth.setUser({ id: 10, username: 'media_viewer', role_id: 2, permissions: ['product_image.view'] })
+
+    const router = createTestRouter()
+    await router.push('/media')
+    await router.isReady()
+
+    const wrapper = mount(GlobalSidebar, {
+      props: { isCollapsed: false },
+      global: {
+        plugins: [router],
+        stubs: {
+          FontAwesomeIcon: true
+        }
+      }
+    })
+
+    await flushPromises()
+
+    const topLevelGroups = wrapper.findAll('nav > div')
+    // Index 0 = WMS accordion, Index 1 = Media direct link, Index 2 = HR accordion (no Master Data)
+    expect(topLevelGroups.length).toBe(3)
+
+    const mediaLink = topLevelGroups[1].find('a[href="/media"]')
+    expect(mediaLink.exists()).toBe(true)
+    expect(mediaLink.classes()).toContain('border-primary')
+    expect(mediaLink.classes()).toContain('text-primary')
+    expect(wrapper.find('a[href="/master-data/media"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('Master Data')
+  })
+
+  it('filters Master Data submenu items strictly by per-route permissions', async () => {
+    const auth = useAuthStore()
+    auth.setUser({ id: 11, username: 'loc_admin', role_id: 2, permissions: ['location.manage'] })
+
+    const router = createTestRouter()
+    await router.push('/master-data/locations')
+    await router.isReady()
+
+    const wrapper = mount(GlobalSidebar, {
+      props: { isCollapsed: false },
+      global: {
+        plugins: [router],
+        stubs: {
+          FontAwesomeIcon: true
+        }
+      }
+    })
+
+    await flushPromises()
+
+    expect(wrapper.find('a[href="/media"]').exists()).toBe(false)
+    expect(wrapper.find('a[href="/master-data/locations"]').exists()).toBe(true)
+    expect(wrapper.find('a[href="/master-data/products"]').exists()).toBe(false)
+    expect(wrapper.find('a[href="/master-data/packages"]').exists()).toBe(false)
+    expect(wrapper.find('a[href="/master-data/categories"]').exists()).toBe(false)
+    expect(wrapper.find('a[href="/master-data/sales-channels"]').exists()).toBe(false)
   })
 })
