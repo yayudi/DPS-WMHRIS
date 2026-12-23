@@ -1,6 +1,8 @@
 package middleware
 
 import (
+	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -191,6 +193,141 @@ func TestAuthMiddleware_TokenAndClaimValidation(t *testing.T) {
 		r.ServeHTTP(w, req)
 		if w.Code != http.StatusOK {
 			t.Fatalf("expected 200, got %d", w.Code)
+		}
+	})
+}
+
+type mockTokenSessionValidator struct {
+	revoked       map[string]bool
+	validSessions map[int]int
+	revokedErr    error
+	sessionErr    error
+}
+
+func (m *mockTokenSessionValidator) IsTokenRevoked(_ context.Context, jti string) (bool, error) {
+	if m.revokedErr != nil {
+		return false, m.revokedErr
+	}
+	return m.revoked[jti], nil
+}
+
+func (m *mockTokenSessionValidator) ValidateUserSession(_ context.Context, userID int, tokenVersion int) (bool, error) {
+	if m.sessionErr != nil {
+		return false, m.sessionErr
+	}
+	current, ok := m.validSessions[userID]
+	return ok && current == tokenVersion, nil
+}
+
+func TestAuthMiddleware_SessionRevocationValidation(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	origSecret := config.AppConfig.JWTSecret
+	config.AppConfig.JWTSecret = "unit-test-revocation-secret"
+	t.Cleanup(func() { config.AppConfig.JWTSecret = origSecret })
+
+	signToken := func(claims jwt.MapClaims) string {
+		tok := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
+		s, err := tok.SignedString([]byte(config.AppConfig.JWTSecret))
+		if err != nil {
+			t.Fatalf("failed to sign test token: %v", err)
+		}
+		return s
+	}
+
+	validator := &mockTokenSessionValidator{
+		revoked:       map[string]bool{"revoked-jti": true},
+		validSessions: map[int]int{42: 2},
+	}
+
+	r := gin.New()
+	r.Use(AuthMiddleware(validator))
+	r.GET("/protected", func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{"user_id": GetUserID(c)})
+	})
+
+	t.Run("accepts valid cookie JWT with active jti and matching token_version", func(t *testing.T) {
+		tok := signToken(jwt.MapClaims{
+			"jti":     "active-jti",
+			"tv":      2,
+			"user_id": 42,
+			"role_id": 3,
+			"exp":     time.Now().Add(time.Hour).Unix(),
+		})
+		req := httptest.NewRequest(http.MethodGet, "/protected", nil)
+		req.AddCookie(&http.Cookie{Name: "token", Value: tok})
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, req)
+		if w.Code != http.StatusOK {
+			t.Fatalf("expected 200, got %d", w.Code)
+		}
+	})
+
+	t.Run("rejects legacy token missing jti or tv claims", func(t *testing.T) {
+		tok := signToken(jwt.MapClaims{
+			"user_id": 42,
+			"role_id": 3,
+			"exp":     time.Now().Add(time.Hour).Unix(),
+		})
+		req := httptest.NewRequest(http.MethodGet, "/protected", nil)
+		req.AddCookie(&http.Cookie{Name: "token", Value: tok})
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, req)
+		if w.Code != http.StatusUnauthorized {
+			t.Fatalf("expected 401 for legacy token missing jti/tv, got %d", w.Code)
+		}
+	})
+
+	t.Run("rejects revoked jti", func(t *testing.T) {
+		tok := signToken(jwt.MapClaims{
+			"jti":     "revoked-jti",
+			"tv":      2,
+			"user_id": 42,
+			"role_id": 3,
+			"exp":     time.Now().Add(time.Hour).Unix(),
+		})
+		req := httptest.NewRequest(http.MethodGet, "/protected", nil)
+		req.AddCookie(&http.Cookie{Name: "token", Value: tok})
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, req)
+		if w.Code != http.StatusUnauthorized {
+			t.Fatalf("expected 401 for revoked jti, got %d", w.Code)
+		}
+	})
+
+	t.Run("rejects stale token_version", func(t *testing.T) {
+		tok := signToken(jwt.MapClaims{
+			"jti":     "active-jti",
+			"tv":      1,
+			"user_id": 42,
+			"role_id": 3,
+			"exp":     time.Now().Add(time.Hour).Unix(),
+		})
+		req := httptest.NewRequest(http.MethodGet, "/protected", nil)
+		req.AddCookie(&http.Cookie{Name: "token", Value: tok})
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, req)
+		if w.Code != http.StatusUnauthorized {
+			t.Fatalf("expected 401 for stale token_version, got %d", w.Code)
+		}
+	})
+
+	t.Run("fails closed with 401 on revocation store errors", func(t *testing.T) {
+		validator.revokedErr = errors.New("db outage")
+		t.Cleanup(func() { validator.revokedErr = nil })
+
+		tok := signToken(jwt.MapClaims{
+			"jti":     "active-jti",
+			"tv":      2,
+			"user_id": 42,
+			"role_id": 3,
+			"exp":     time.Now().Add(time.Hour).Unix(),
+		})
+		req := httptest.NewRequest(http.MethodGet, "/protected", nil)
+		req.AddCookie(&http.Cookie{Name: "token", Value: tok})
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, req)
+		if w.Code != http.StatusUnauthorized {
+			t.Fatalf("expected fail-closed 401 on DB error, got %d", w.Code)
 		}
 	})
 }

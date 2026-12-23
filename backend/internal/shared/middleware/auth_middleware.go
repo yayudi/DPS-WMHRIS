@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"context"
 	"log"
 	"net/http"
 	"strings"
@@ -10,6 +11,13 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
 )
+
+// TokenSessionValidator verifies per-token revocation (jti denylist) and user session state
+// (is_active and token_version) for incoming JWTs.
+type TokenSessionValidator interface {
+	IsTokenRevoked(ctx context.Context, jti string) (bool, error)
+	ValidateUserSession(ctx context.Context, userID int, tokenVersion int) (bool, error)
+}
 
 // Gin context key constants for authenticated user data.
 const (
@@ -63,8 +71,18 @@ func GetUsername(c *gin.Context) string {
 }
 
 // AuthMiddleware validates the caller's JWT from the Authorization Bearer header or token cookie,
-// populates user identity claims into gin.Context, and rejects unauthenticated requests with 401.
-func AuthMiddleware() gin.HandlerFunc {
+// optionally verifies per-token revocation (jti) and user session state (is_active, token_version)
+// via TokenSessionValidator, populates user identity claims into gin.Context, and rejects
+// unauthenticated requests with 401.
+func AuthMiddleware(validators ...TokenSessionValidator) gin.HandlerFunc {
+	var validator TokenSessionValidator
+	for _, v := range validators {
+		if v != nil {
+			validator = v
+			break
+		}
+	}
+
 	return func(c *gin.Context) {
 		authHeader := c.GetHeader("Authorization")
 		var tokenString string
@@ -118,6 +136,58 @@ func AuthMiddleware() gin.HandlerFunc {
 			utils.LocalizedError(c, http.StatusUnauthorized, "errors.unauthorized", nil, "UNAUTHORIZED")
 			c.Abort()
 			return
+		}
+
+		if validator != nil {
+			jti, _ := claims["jti"].(string)
+			jti = strings.TrimSpace(jti)
+
+			var tokenVersion int
+			if v, ok := claims["tv"].(float64); ok {
+				tokenVersion = int(v)
+			} else if v, ok := claims["tv"].(int); ok {
+				tokenVersion = v
+			}
+
+			if jti == "" || tokenVersion <= 0 {
+				log.Printf("[AUTH] Rejecting token missing required jti or tv claim for user_id=%d", userID)
+				utils.LocalizedError(c, http.StatusUnauthorized, "errors.unauthorized", nil, "UNAUTHORIZED")
+				c.Abort()
+				return
+			}
+
+			reqCtx := context.Background()
+			if c.Request != nil {
+				reqCtx = c.Request.Context()
+			}
+
+			revoked, err := validator.IsTokenRevoked(reqCtx, jti)
+			if err != nil {
+				log.Printf("[AUTH] Token revocation check failed for user_id=%d: %v", userID, err)
+				utils.LocalizedError(c, http.StatusUnauthorized, "errors.unauthorized", nil, "UNAUTHORIZED")
+				c.Abort()
+				return
+			}
+			if revoked {
+				log.Printf("[AUTH] Rejecting revoked token jti=%s for user_id=%d", jti, userID)
+				utils.LocalizedError(c, http.StatusUnauthorized, "errors.unauthorized", nil, "UNAUTHORIZED")
+				c.Abort()
+				return
+			}
+
+			validSession, err := validator.ValidateUserSession(reqCtx, userID, tokenVersion)
+			if err != nil {
+				log.Printf("[AUTH] User session validation failed for user_id=%d: %v", userID, err)
+				utils.LocalizedError(c, http.StatusUnauthorized, "errors.unauthorized", nil, "UNAUTHORIZED")
+				c.Abort()
+				return
+			}
+			if !validSession {
+				log.Printf("[AUTH] Rejecting invalidated or inactive session for user_id=%d (tv=%d)", userID, tokenVersion)
+				utils.LocalizedError(c, http.StatusUnauthorized, "errors.unauthorized", nil, "UNAUTHORIZED")
+				c.Abort()
+				return
+			}
 		}
 
 		var roleID int

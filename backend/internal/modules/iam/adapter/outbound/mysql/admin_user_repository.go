@@ -51,7 +51,7 @@ func (r *adminUserRepositoryImpl) FindAllActiveUsers(ctx context.Context) ([]iam
 func (r *adminUserRepositoryImpl) FindUserByID(ctx context.Context, userID int) (*domain.User, error) {
 	var user domain.User
 	query := `
-		SELECT id, username, COALESCE(nickname, '') AS nickname, is_active, password_hash,
+		SELECT id, username, COALESCE(nickname, '') AS nickname, is_active, token_version, password_hash,
 		       role_id, shift_id, created_at, updated_at, exclude_from_attendance
 		FROM users
 		WHERE id = ? AND is_active = 1
@@ -106,6 +106,9 @@ func (r *adminUserRepositoryImpl) UpdateUserByID(ctx context.Context, userID int
 		fields = append(fields, "password_hash = ?")
 		values = append(values, *params.PasswordHash)
 	}
+	if params.IncrementTokenVersion {
+		fields = append(fields, "token_version = token_version + 1")
+	}
 
 	if len(fields) == 0 {
 		return 0, nil
@@ -131,7 +134,7 @@ func (r *adminUserRepositoryImpl) UpdateUserByID(ctx context.Context, userID int
 }
 
 func (r *adminUserRepositoryImpl) SoftDeleteUser(ctx context.Context, userID int) (int, error) {
-	query := "UPDATE users SET is_active = 0 WHERE id = ?"
+	query := "UPDATE users SET is_active = 0, token_version = token_version + 1 WHERE id = ?"
 	ext := database.GetExt(ctx, r.db)
 	res, err := ext.ExecContext(ctx, query, userID)
 	if err != nil {

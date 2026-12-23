@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { ref, onMounted, onUnmounted, computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import ThemeSwitcher from '@/core/presentation/components/ui/ThemeSwitcher.vue'
@@ -22,11 +22,11 @@ const SalesSimulationModal = defineAsyncComponent(() => import('@/modules/wms/pr
 
 const route = useRoute()
 
-const SEGMENT_ACRONYMS = {
+const SEGMENT_ACRONYMS: Record<string, string> = {
   wms: 'WMS'
 }
 
-const formatSegment = segment => {
+const formatSegment = (segment: string): string => {
   if (!segment) return ''
   return segment
     .split('-')
@@ -46,16 +46,16 @@ const breadcrumbs = computed(() => {
     }
   })
 })
-const dropdownContainer = ref(null)
+const dropdownContainer = ref<HTMLElement | null>(null)
 const isDropdownOpen = ref(false)
 const isStickerModalOpen = ref(false)
 const isSimulationModalOpen = ref(false)
-const emit = defineEmits(['logout'])
+const emit = defineEmits<{ logout: [] }>()
 const auth = useAuthStore()
 const { isInstallable, installPwa } = usePwaInstall()
-const { isDrawerOpen, toggleDrawer } = useContextualHelp()
+const { isDrawerOpen, toggleDrawer, closeDrawer, endTour } = useContextualHelp()
 
-const hasPageHelp = computed(() => Boolean(getPageHelpByRoute(route.name)))
+const hasPageHelp = computed(() => Boolean(getPageHelpByRoute(typeof route.name === 'string' ? route.name : undefined)))
 
 useAppHotkeys(handleLogout)
 
@@ -67,16 +67,21 @@ const displayName = computed(() => {
   return t('auth.profile.my_account')
 })
 
-function handleLogout() {
+function handleLogout(): void {
   isDropdownOpen.value = false
+  isCheatSheetOpen.value = false
+  closeDrawer()
+  endTour(false)
   emit('logout')
 }
 
-function handleClickOutside(event) {
-  const teleportedDropdown = event.target.closest('.z-\\[9999\\]')
+function handleClickOutside(event: MouseEvent): void {
+  const target = event.target instanceof Element ? event.target : null
+  if (!target) return
+  const teleportedDropdown = target.closest('.z-\\[9999\\]')
   if (teleportedDropdown) return
 
-  if (dropdownContainer.value && !dropdownContainer.value.contains(event.target)) {
+  if (dropdownContainer.value && !dropdownContainer.value.contains(target)) {
     isDropdownOpen.value = false
   }
 }
@@ -87,6 +92,9 @@ onMounted(() => {
 
 onUnmounted(() => {
   document.removeEventListener('mousedown', handleClickOutside)
+  isCheatSheetOpen.value = false
+  closeDrawer()
+  endTour(false)
 })
 </script>
 
@@ -163,6 +171,8 @@ onUnmounted(() => {
         <NotificationQuickView />
         <div class="relative" ref="dropdownContainer">
           <button
+            type="button"
+            data-testid="header-user-menu-button"
             @click="isDropdownOpen = !isDropdownOpen"
             class="flex items-center gap-2 px-3 text-text/80 hover:text-primary transition-colors"
           >
@@ -212,6 +222,8 @@ onUnmounted(() => {
 
             <div class="border-t border-secondary/20 mt-2 pt-2">
               <button
+                type="button"
+                data-testid="header-logout-button"
                 @click="handleLogout"
                 class="w-full text-left px-4 py-2 text-sm text-accent hover:bg-accent/10 flex items-center gap-3"
               >

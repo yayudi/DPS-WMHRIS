@@ -19,8 +19,11 @@ import (
 	"github.com/dps-wmhris/backend/internal/shared/eventbus"
 	"github.com/dps-wmhris/backend/internal/shared/i18n"
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
 )
+
+const authTokenTTL = 24 * time.Hour
 
 type userServiceImpl struct {
 	txManager             database.TransactionManager
@@ -28,6 +31,7 @@ type userServiceImpl struct {
 	userPrefRepo          port.UserPreferenceRepository
 	eventBus              eventbus.EventBus
 	firebaseTokenProvider port.FirebaseTokenProvider
+	sessionManager        port.TokenSessionManager
 }
 
 // NewUserUseCase constructs a UserUseCase implementation for authentication, profile, and preferences.
@@ -37,6 +41,7 @@ func NewUserUseCase(
 	userPrefRepo port.UserPreferenceRepository,
 	eventBus eventbus.EventBus,
 	firebaseTokenProvider port.FirebaseTokenProvider,
+	sessionManager port.TokenSessionManager,
 ) port.UserUseCase {
 	return &userServiceImpl{
 		txManager:             txManager,
@@ -44,6 +49,7 @@ func NewUserUseCase(
 		userPrefRepo:          userPrefRepo,
 		eventBus:              eventBus,
 		firebaseTokenProvider: firebaseTokenProvider,
+		sessionManager:        sessionManager,
 	}
 }
 
@@ -83,6 +89,31 @@ func (s *userServiceImpl) resolveUserPreferenceOrDefault(ctx context.Context, us
 	return pref
 }
 
+func effectiveTokenVersion(version int) int {
+	if version <= 0 {
+		return 1
+	}
+	return version
+}
+
+func (s *userServiceImpl) mintAuthToken(user *domain.User, role string, locale string) (string, error) {
+	now := time.Now()
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
+		"jti":      uuid.NewString(),
+		"tv":       effectiveTokenVersion(user.TokenVersion),
+		"iat":      now.Unix(),
+		"id":       user.ID,
+		"user_id":  user.ID,
+		"username": user.Username,
+		"role_id":  user.RoleID,
+		"role":     role,
+		"locale":   locale,
+		"exp":      now.Add(authTokenTTL).Unix(),
+	})
+
+	return token.SignedString([]byte(config.AppConfig.JWTSecret))
+}
+
 func (s *userServiceImpl) Login(ctx context.Context, req iam_dto.LoginRequest) (*iam_dto.LoginResponse, error) {
 	user, err := s.userRepo.FindByUsername(ctx, req.Username)
 	if err != nil || user == nil {
@@ -103,17 +134,7 @@ func (s *userServiceImpl) Login(ctx context.Context, req iam_dto.LoginRequest) (
 	prefDTO := toPreferenceDTO(pref)
 	locale := pref.Locale
 
-	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
-		"id":       user.ID,
-		"user_id":  user.ID,
-		"username": user.Username,
-		"role_id":  user.RoleID,
-		"role":     role,
-		"locale":   locale,
-		"exp":      time.Now().Add(24 * time.Hour).Unix(),
-	})
-
-	tokenString, err := token.SignedString([]byte(config.AppConfig.JWTSecret))
+	tokenString, err := s.mintAuthToken(user, role, locale)
 	if err != nil {
 		return nil, apperror.Internal("auth.login.auth_failed", "gagal memproses autentikasi", err)
 	}
@@ -129,6 +150,54 @@ func (s *userServiceImpl) Login(ctx context.Context, req iam_dto.LoginRequest) (
 			Preferences: prefDTO,
 		},
 	}, nil
+}
+
+// Logout verifies the caller's signed JWT and revokes its jti until expiration.
+// Missing, malformed, or already-expired tokens are treated as idempotent no-ops.
+func (s *userServiceImpl) Logout(ctx context.Context, rawToken string) error {
+	rawToken = strings.TrimSpace(rawToken)
+	if rawToken == "" || s.sessionManager == nil {
+		return nil
+	}
+
+	token, err := jwt.Parse(rawToken, func(token *jwt.Token) (any, error) {
+		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
+			return nil, jwt.ErrSignatureInvalid
+		}
+		return []byte(config.AppConfig.JWTSecret), nil
+	})
+	if err != nil || !token.Valid {
+		return nil
+	}
+
+	claims, ok := token.Claims.(jwt.MapClaims)
+	if !ok {
+		return nil
+	}
+
+	jti, _ := claims["jti"].(string)
+	jti = strings.TrimSpace(jti)
+	if jti == "" {
+		return nil
+	}
+
+	var userID int
+	switch v := claims["user_id"].(type) {
+	case float64:
+		userID = int(v)
+	case int:
+		userID = v
+	}
+	if userID <= 0 {
+		return nil
+	}
+
+	expTime, err := claims.GetExpirationTime()
+	if err != nil || expTime == nil || !expTime.Time.After(time.Now()) {
+		return nil
+	}
+
+	return s.sessionManager.RevokeToken(ctx, jti, userID, expTime.Time)
 }
 
 // IssueFirebaseToken mints a short-lived Firebase Custom Auth token scoped to the authenticated user's ID and role.
@@ -209,6 +278,9 @@ func (s *userServiceImpl) UpdateProfile(ctx context.Context, userID int, req iam
 	if err := s.userRepo.UpdateProfile(ctx, userID, req.Nickname, hashedNewPassword); err != nil {
 		return nil, apperror.Internal("auth.profile.update_failed", "gagal memperbarui profil", err)
 	}
+	if hashedNewPassword != nil && s.sessionManager != nil {
+		s.sessionManager.InvalidateUserSession(userID)
+	}
 
 	updatedUser, err := s.userRepo.FindByID(ctx, userID)
 	if err != nil || updatedUser == nil {
@@ -234,8 +306,17 @@ func (s *userServiceImpl) UpdateProfile(ctx context.Context, userID int, req iam
 		log.Printf("Failed to save system log: %v", errLog)
 	}
 
-	_, permissions, _ := s.userRepo.GetRoleAndPermissions(ctx, updatedUser.RoleID)
+	role, permissions, _ := s.userRepo.GetRoleAndPermissions(ctx, updatedUser.RoleID)
 	pref := s.resolveUserPreferenceOrDefault(ctx, userID)
+
+	var newToken string
+	if hashedNewPassword != nil {
+		tok, err := s.mintAuthToken(updatedUser, role, pref.Locale)
+		if err != nil {
+			return nil, apperror.Internal("auth.login.auth_failed", "gagal memproses autentikasi", err)
+		}
+		newToken = tok
+	}
 
 	return &iam_dto.UserProfile{
 		ID:          updatedUser.ID,
@@ -244,6 +325,7 @@ func (s *userServiceImpl) UpdateProfile(ctx context.Context, userID int, req iam
 		RoleID:      updatedUser.RoleID,
 		Permissions: permissions,
 		Preferences: toPreferenceDTO(pref),
+		NewToken:    newToken,
 	}, nil
 }
 

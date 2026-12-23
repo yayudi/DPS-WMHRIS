@@ -1,5 +1,4 @@
 import { ref } from 'vue'
-import { useAuthStore } from '@/modules/auth/application/auth.store'
 
 /**
  * Single source of truth for backend URL derivation and image path resolution.
@@ -39,18 +38,7 @@ export const resolveUrl = path => {
     base = root + 'uploads/'
   }
 
-  const url = `${base}${cleanPath}`
-
-  // Ambil token dari store (bypass reactivity jika dijalankan diluar setup, pinia sudah terinisialisasi)
-  try {
-    const auth = useAuthStore()
-    if (auth.token) {
-      return `${url}?token=${auth.token}`
-    }
-  } catch {
-    // Abaikan error jika dipanggil sebelum pinia siap (misal saat boot)
-  }
-  return url
+  return `${base}${cleanPath}`
 }
 
 /**

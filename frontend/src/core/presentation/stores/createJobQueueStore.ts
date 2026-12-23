@@ -15,6 +15,7 @@ export interface JobQueueStore<T extends JobQueueItem = JobQueueItem> {
   notifyNewJob: () => void
   toggleWidget: () => void
   stopPolling: () => void
+  reset: () => void
 }
 
 /**
@@ -97,6 +98,14 @@ export function createJobQueueStore<T extends JobQueueItem = JobQueueItem>(
       isExpanded.value = !isExpanded.value
     }
 
+    const reset = (): void => {
+      stopPolling()
+      pendingRefetch = false
+      jobs.value = []
+      pendingCount.value = 0
+      isExpanded.value = false
+    }
+
     return {
       jobs,
       pendingCount,
@@ -104,7 +113,8 @@ export function createJobQueueStore<T extends JobQueueItem = JobQueueItem>(
       fetchJobs,
       notifyNewJob,
       toggleWidget,
-      stopPolling
+      stopPolling,
+      reset
     }
   })
 }

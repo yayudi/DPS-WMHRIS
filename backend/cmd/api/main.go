@@ -80,6 +80,10 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
+	if container.TokenSessionManager != nil {
+		container.TokenSessionManager.StartCleanupLoop(ctx, 15*time.Minute)
+	}
+
 	errCh := make(chan error, 1)
 	go func() {
 		log.Printf("Server is running on port %s", config.AppConfig.Port)

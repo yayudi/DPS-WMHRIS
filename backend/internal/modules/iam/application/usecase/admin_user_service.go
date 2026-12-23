@@ -16,19 +16,27 @@ import (
 )
 
 type adminUserServiceImpl struct {
-	txManager     database.TransactionManager
-	adminUserRepo port.AdminUserRepository
-	roleRepo      port.RoleRepository
-	eventBus      eventbus.EventBus
+	txManager      database.TransactionManager
+	adminUserRepo  port.AdminUserRepository
+	roleRepo       port.RoleRepository
+	eventBus       eventbus.EventBus
+	sessionManager port.TokenSessionManager
 }
 
 // NewAdminUserUseCase constructs an AdminUserUseCase implementation.
-func NewAdminUserUseCase(txManager database.TransactionManager, adminUserRepo port.AdminUserRepository, roleRepo port.RoleRepository, eventBus eventbus.EventBus) port.AdminUserUseCase {
+func NewAdminUserUseCase(
+	txManager database.TransactionManager,
+	adminUserRepo port.AdminUserRepository,
+	roleRepo port.RoleRepository,
+	eventBus eventbus.EventBus,
+	sessionManager port.TokenSessionManager,
+) port.AdminUserUseCase {
 	return &adminUserServiceImpl{
-		txManager:     txManager,
-		adminUserRepo: adminUserRepo,
-		roleRepo:      roleRepo,
-		eventBus:      eventBus,
+		txManager:      txManager,
+		adminUserRepo:  adminUserRepo,
+		roleRepo:       roleRepo,
+		eventBus:       eventBus,
+		sessionManager: sessionManager,
 	}
 }
 
@@ -130,6 +138,10 @@ func (s *adminUserServiceImpl) UpdateUser(ctx context.Context, targetID int, req
 		changesRecord["password"] = map[string]any{"old": "***", "new": "*** (changed)"}
 	}
 
+	if updateParams.RoleID != nil || updateParams.PasswordHash != nil {
+		updateParams.IncrementTokenVersion = true
+	}
+
 	if updateParams.HasUpdates() {
 		_, err := s.adminUserRepo.UpdateUserByID(ctx, targetID, updateParams)
 		if err != nil {
@@ -137,6 +149,9 @@ func (s *adminUserServiceImpl) UpdateUser(ctx context.Context, targetID int, req
 				return apperror.Conflict("settings.user.username_in_use", "username sudah digunakan")
 			}
 			return err
+		}
+		if updateParams.IncrementTokenVersion && s.sessionManager != nil {
+			s.sessionManager.InvalidateUserSession(targetID)
 		}
 	}
 
@@ -169,6 +184,9 @@ func (s *adminUserServiceImpl) DeleteUser(ctx context.Context, targetID int, adm
 	}
 	if affected == 0 {
 		return apperror.NotFound("settings.user.user_not_found", "user tidak ditemukan")
+	}
+	if s.sessionManager != nil {
+		s.sessionManager.InvalidateUserSession(targetID)
 	}
 
 	if errLog := eventbus.PublishAuditLog(ctx, s.eventBus, eventbus.AuditLogInput{

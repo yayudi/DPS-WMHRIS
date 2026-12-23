@@ -22,11 +22,10 @@ describe('authApi', () => {
     vi.clearAllMocks()
   })
 
-  it('login sends payload and returns raw login response directly without double unwrapping', async () => {
+  it('login sends payload and returns cookie-authenticated user response without exposing plaintext token', async () => {
     const mockResponse: LoginRawResponse = {
       success: true,
       message: 'Login berhasil',
-      token: 'jwt-token-123',
       user: {
         id: 2147483652,
         username: 'firman',
@@ -43,8 +42,17 @@ describe('authApi', () => {
     expect(http.post).toHaveBeenCalledWith('/auth/login', payload)
     expect(res).toBeDefined()
     expect(res.success).toBe(true)
-    expect(res.token).toBe('jwt-token-123')
     expect(res.user?.username).toBe('firman')
+  })
+
+  it('logout delegates to http.post /auth/logout with silentErrorToast enabled', async () => {
+    const mockLogout = { success: true, message: 'Berhasil keluar.', data: null }
+    vi.mocked(http.post).mockResolvedValueOnce(mockLogout)
+
+    const res = await authApi.logout()
+
+    expect(http.post).toHaveBeenCalledWith('/auth/logout', undefined, { silentErrorToast: true })
+    expect(res).toEqual(mockLogout)
   })
 
   it('getProfile delegates to http.get /user/profile', async () => {

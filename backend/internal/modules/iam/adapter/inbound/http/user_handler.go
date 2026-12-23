@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"strings"
 
 	iam_dto "github.com/dps-wmhris/backend/internal/modules/iam/application/dto"
 	"github.com/dps-wmhris/backend/internal/modules/iam/domain"
@@ -25,7 +26,31 @@ func NewUserHandler(userUseCase port.UserUseCase) *UserHandler {
 	return &UserHandler{userUseCase: userUseCase}
 }
 
-// Login authenticates a user and issues an HttpOnly JWT cookie alongside the JSON login payload.
+func setAuthCookie(c *gin.Context, token string) {
+	secureCookie := config.AppConfig.Env == "production"
+	c.SetSameSite(http.SameSiteLaxMode)
+	c.SetCookie("token", token, 86400, "/", "", secureCookie, true)
+}
+
+func clearAuthCookie(c *gin.Context) {
+	secureCookie := config.AppConfig.Env == "production"
+	c.SetSameSite(http.SameSiteLaxMode)
+	c.SetCookie("token", "", -1, "/", "", secureCookie, true)
+}
+
+func extractRequestToken(c *gin.Context) string {
+	authHeader := c.GetHeader("Authorization")
+	if authHeader != "" && strings.HasPrefix(authHeader, "Bearer ") {
+		return strings.TrimSpace(strings.TrimPrefix(authHeader, "Bearer "))
+	}
+	cookieToken, err := c.Cookie("token")
+	if err == nil {
+		return strings.TrimSpace(cookieToken)
+	}
+	return ""
+}
+
+// Login authenticates a user and issues an HttpOnly JWT cookie alongside the JSON user profile.
 func (h *UserHandler) Login(c *gin.Context) {
 	reqPtr, ok := utils.BindAndValidate[iam_dto.LoginRequest](c)
 	if !ok {
@@ -44,24 +69,26 @@ func (h *UserHandler) Login(c *gin.Context) {
 
 	log.Printf("[LOGIN] Login success for user: %s (ID: %d)", res.UserInfo.Username, res.UserInfo.ID)
 
-	// Set JWT to HttpOnly Cookie with SameSite=Lax and 24-hour TTL matching JWT exp claim
-	secureCookie := config.AppConfig.Env == "production"
-	c.SetSameSite(http.SameSiteLaxMode)
-	c.SetCookie("token", res.Token, 86400, "/", "", secureCookie, true)
+	// Set JWT strictly in HttpOnly Cookie with SameSite=Lax and 24-hour TTL matching JWT exp claim
+	setAuthCookie(c, res.Token)
 
 	utils.RawResponse(c, http.StatusOK, gin.H{
 		"success": true,
 		"message": i18n.TranslateByLocale(c.Request.Context(), c.GetString(i18n.GinLocaleKey), "auth.login.success"),
-		"token":   res.Token,
 		"user":    res.UserInfo,
 	})
 }
 
-// Logout clears the authentication token cookie.
+// Logout revokes the caller's active JWT (jti) and clears the authentication token cookie.
 func (h *UserHandler) Logout(c *gin.Context) {
-	secureCookie := config.AppConfig.Env == "production"
-	c.SetSameSite(http.SameSiteLaxMode)
-	c.SetCookie("token", "", -1, "/", "", secureCookie, true)
+	rawToken := extractRequestToken(c)
+	if rawToken != "" {
+		if err := h.userUseCase.Logout(c.Request.Context(), rawToken); err != nil {
+			log.Printf("[LOGOUT] Failed to persist token revocation: %v", err)
+		}
+	}
+
+	clearAuthCookie(c)
 	utils.SuccessResponse(c, http.StatusOK, "auth.login.logout_success", nil)
 }
 
@@ -120,6 +147,11 @@ func (h *UserHandler) UpdateProfile(c *gin.Context) {
 	if err != nil {
 		utils.HandleDomainError(c, err)
 		return
+	}
+
+	// Refresh caller's HttpOnly cookie when password change rotated token_version.
+	if updatedUser != nil && updatedUser.NewToken != "" {
+		setAuthCookie(c, updatedUser.NewToken)
 	}
 
 	utils.SuccessResponse(c, http.StatusOK, "auth.profile.toast_account_updated", updatedUser)

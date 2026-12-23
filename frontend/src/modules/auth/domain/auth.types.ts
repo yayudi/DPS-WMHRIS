@@ -9,5 +9,4 @@ export interface LoginRawResponse {
   success: boolean;
   message: string;
   user?: AuthUser;
-  token?: string;
 }

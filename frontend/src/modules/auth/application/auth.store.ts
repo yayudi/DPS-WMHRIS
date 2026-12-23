@@ -4,7 +4,15 @@ import { authApi } from '../infrastructure/auth.api'
 import type { AuthUser } from '../domain/user.entity'
 import { triggerPwaUpdate, isPwaUpdateAvailable } from '@/core/presentation/composables/usePwaUpdate'
 import { useLocaleStore } from '@/core/presentation/stores/localeStore'
+import { useDownloadStore } from '@/core/presentation/stores/downloadStore'
+import { useUploadStore } from '@/core/presentation/stores/uploadStore'
+import { useMasterDataStore } from '@/modules/master_data/application/masterData.store'
+import { queryClient } from '@/plugins/vueQuery'
 import { signOutFirebase } from '@/core/infrastructure/firebase'
+
+export interface LogoutOptions {
+  skipServer?: boolean
+}
 
 export const useAuthStore = defineStore('auth', () => {
   // Coba muat user dari local storage saat inisialisasi
@@ -30,17 +38,28 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  function clearToken() {
+  function clearToken(): void {
     localStorage.removeItem('authUser')
     user.value = null
     useLocaleStore().resetPreferences()
+    useDownloadStore().reset()
+    useUploadStore().reset()
+    useMasterDataStore().clearCache()
+    queryClient.clear()
     void signOutFirebase()
   }
 
-  function logout() {
+  async function logout(options?: LogoutOptions): Promise<void> {
+    if (!options?.skipServer) {
+      try {
+        await authApi.logout()
+      } catch {
+        // Proceed with client-side session teardown even if server logout fails
+      }
+    }
     clearToken()
     if (isPwaUpdateAvailable && triggerPwaUpdate) {
-      triggerPwaUpdate(true)
+      void triggerPwaUpdate(true)
     }
   }
 

@@ -7,6 +7,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/dps-wmhris/backend/internal/modules/iam/application/dto"
 	"github.com/dps-wmhris/backend/internal/modules/iam/application/usecase"
@@ -15,8 +16,43 @@ import (
 	"github.com/dps-wmhris/backend/internal/shared/apperror"
 	"github.com/dps-wmhris/backend/internal/shared/config"
 	"github.com/go-sql-driver/mysql"
+	"github.com/golang-jwt/jwt/v5"
 	"golang.org/x/crypto/bcrypt"
 )
+
+type stubTokenSessionManager struct {
+	revokedJTIs       []string
+	revokedUserIDs    []int
+	invalidatedUsers  []int
+	revokeErr         error
+}
+
+func (s *stubTokenSessionManager) RevokeToken(_ context.Context, jti string, userID int, _ time.Time) error {
+	if s.revokeErr != nil {
+		return s.revokeErr
+	}
+	s.revokedJTIs = append(s.revokedJTIs, jti)
+	s.revokedUserIDs = append(s.revokedUserIDs, userID)
+	return nil
+}
+
+func (s *stubTokenSessionManager) InvalidateUserSession(userID int) {
+	s.invalidatedUsers = append(s.invalidatedUsers, userID)
+}
+
+func (s *stubTokenSessionManager) IsTokenRevoked(_ context.Context, _ string) (bool, error) {
+	return false, nil
+}
+
+func (s *stubTokenSessionManager) ValidateUserSession(_ context.Context, _ int, _ int) (bool, error) {
+	return true, nil
+}
+
+func (s *stubTokenSessionManager) CleanupExpired(_ context.Context) error {
+	return nil
+}
+
+func (s *stubTokenSessionManager) StartCleanupLoop(_ context.Context, _ time.Duration) {}
 
 type stubTxManager struct{}
 
@@ -66,6 +102,10 @@ func (m *fullMockUserRepo) UpdateProfile(ctx context.Context, userID int, nickna
 	}
 	if hashedPassword != nil {
 		m.user.PasswordHash = *hashedPassword
+		if m.user.TokenVersion <= 0 {
+			m.user.TokenVersion = 1
+		}
+		m.user.TokenVersion++
 	}
 	return nil
 }
@@ -100,16 +140,18 @@ func TestUserUseCase_LoginAndProfile_Resilience(t *testing.T) {
 		Username:     "budi",
 		Nickname:     "Budi Gudang",
 		IsActive:     true,
+		TokenVersion: 3,
 		PasswordHash: string(hash),
 		RoleID:       2,
 	}
 	activeUser.ID = 21
 
 	userRepo := &fullMockUserRepo{user: activeUser}
+	sessionMgr := &stubTokenSessionManager{}
 	// Inject a failing preference repository to verify Login does NOT nil-pointer panic on pref.Locale!
-	uc := usecase.NewUserUseCase(&stubTxManager{}, userRepo, &failingPrefRepo{}, nil, nil)
+	uc := usecase.NewUserUseCase(&stubTxManager{}, userRepo, &failingPrefRepo{}, nil, nil, sessionMgr)
 
-	t.Run("Login succeeds and falls back to default preferences when preference repo fails", func(t *testing.T) {
+	t.Run("Login succeeds, embeds jti and tv claims, and falls back to default preferences when preference repo fails", func(t *testing.T) {
 		res, err := uc.Login(context.Background(), iam_dto.LoginRequest{
 			Username: "budi",
 			Password: "Secret123!",
@@ -119,6 +161,47 @@ func TestUserUseCase_LoginAndProfile_Resilience(t *testing.T) {
 		}
 		if res.Token == "" || res.UserInfo.Preferences == nil || res.UserInfo.Preferences.Locale != domain.DefaultPreferenceLocale {
 			t.Errorf("unexpected LoginResponse: %+v", res)
+		}
+
+		parsed, err := jwt.Parse(res.Token, func(token *jwt.Token) (any, error) {
+			return []byte(config.AppConfig.JWTSecret), nil
+		})
+		if err != nil || !parsed.Valid {
+			t.Fatalf("failed to parse minted JWT: %v", err)
+		}
+		claims := parsed.Claims.(jwt.MapClaims)
+		if jti, _ := claims["jti"].(string); strings.TrimSpace(jti) == "" {
+			t.Errorf("expected non-empty jti claim, got %v", claims["jti"])
+		}
+		if tv, _ := claims["tv"].(float64); int(tv) != 3 {
+			t.Errorf("expected tv=3 claim, got %v", claims["tv"])
+		}
+	})
+
+	t.Run("Logout revokes signed non-expired JWT jti and ignores tampered or empty tokens", func(t *testing.T) {
+		loginRes, err := uc.Login(context.Background(), iam_dto.LoginRequest{
+			Username: "budi",
+			Password: "Secret123!",
+		})
+		if err != nil {
+			t.Fatalf("Login failed: %v", err)
+		}
+
+		if err := uc.Logout(context.Background(), ""); err != nil {
+			t.Fatalf("empty token logout should be no-op, got %v", err)
+		}
+		if err := uc.Logout(context.Background(), "not.a.valid.jwt"); err != nil {
+			t.Fatalf("malformed token logout should be no-op, got %v", err)
+		}
+		if len(sessionMgr.revokedJTIs) != 0 {
+			t.Fatalf("expected 0 revocations for invalid tokens, got %d", len(sessionMgr.revokedJTIs))
+		}
+
+		if err := uc.Logout(context.Background(), loginRes.Token); err != nil {
+			t.Fatalf("valid token logout failed: %v", err)
+		}
+		if len(sessionMgr.revokedJTIs) != 1 || sessionMgr.revokedUserIDs[0] != 21 {
+			t.Fatalf("expected 1 revoked jti for user 21, got jtis=%v users=%v", sessionMgr.revokedJTIs, sessionMgr.revokedUserIDs)
 		}
 	})
 
@@ -147,7 +230,7 @@ func TestUserUseCase_LoginAndProfile_Resilience(t *testing.T) {
 		}
 	})
 
-	t.Run("UpdateProfile updates nickname and returns full profile with permissions", func(t *testing.T) {
+	t.Run("UpdateProfile updates nickname without rotating token", func(t *testing.T) {
 		newNick := "Budi Lead"
 		prof, err := uc.UpdateProfile(context.Background(), 21, iam_dto.UpdateProfileRequest{
 			CurrentPassword: "Secret123!",
@@ -158,6 +241,37 @@ func TestUserUseCase_LoginAndProfile_Resilience(t *testing.T) {
 		}
 		if prof.Nickname != "Budi Lead" || len(prof.Permissions) != 1 || prof.Preferences == nil {
 			t.Errorf("expected full UserProfile after UpdateProfile, got %+v", prof)
+		}
+		if prof.NewToken != "" {
+			t.Errorf("expected no token rotation when password unchanged, got %q", prof.NewToken)
+		}
+	})
+
+	t.Run("UpdateProfile with newPassword invalidates old sessions and mints fresh token with incremented tv", func(t *testing.T) {
+		sessionMgr.invalidatedUsers = nil
+		newPass := "NewSecret456!"
+		prof, err := uc.UpdateProfile(context.Background(), 21, iam_dto.UpdateProfileRequest{
+			CurrentPassword: "Secret123!",
+			NewPassword:     &newPass,
+		}, "127.0.0.1", "UnitTest")
+		if err != nil {
+			t.Fatalf("UpdateProfile with newPassword failed: %v", err)
+		}
+		if len(sessionMgr.invalidatedUsers) != 1 || sessionMgr.invalidatedUsers[0] != 21 {
+			t.Fatalf("expected user 21 session invalidation, got %v", sessionMgr.invalidatedUsers)
+		}
+		if prof.NewToken == "" {
+			t.Fatal("expected refreshed JWT in prof.NewToken after password change")
+		}
+		parsed, err := jwt.Parse(prof.NewToken, func(token *jwt.Token) (any, error) {
+			return []byte(config.AppConfig.JWTSecret), nil
+		})
+		if err != nil || !parsed.Valid {
+			t.Fatalf("failed to parse rotated JWT: %v", err)
+		}
+		claims := parsed.Claims.(jwt.MapClaims)
+		if tv, _ := claims["tv"].(float64); int(tv) != 4 {
+			t.Errorf("expected rotated JWT tv=4, got %v", claims["tv"])
 		}
 	})
 }
@@ -174,7 +288,7 @@ func TestUserUseCase_IssueFirebaseToken(t *testing.T) {
 	t.Run("mints custom token with string uid and bounded role claims", func(t *testing.T) {
 		userRepo := &fullMockUserRepo{user: activeUser}
 		fbProvider := &mockFirebaseTokenProvider{token: "fb-custom-token"}
-		uc := usecase.NewUserUseCase(&stubTxManager{}, userRepo, &failingPrefRepo{}, nil, fbProvider)
+		uc := usecase.NewUserUseCase(&stubTxManager{}, userRepo, &failingPrefRepo{}, nil, fbProvider, nil)
 
 		res, err := uc.IssueFirebaseToken(context.Background(), 21)
 		if err != nil {
@@ -193,7 +307,7 @@ func TestUserUseCase_IssueFirebaseToken(t *testing.T) {
 
 	t.Run("rejects invalid or missing user with 401", func(t *testing.T) {
 		userRepo := &fullMockUserRepo{user: activeUser}
-		uc := usecase.NewUserUseCase(&stubTxManager{}, userRepo, &failingPrefRepo{}, nil, &mockFirebaseTokenProvider{token: "t"})
+		uc := usecase.NewUserUseCase(&stubTxManager{}, userRepo, &failingPrefRepo{}, nil, &mockFirebaseTokenProvider{token: "t"}, nil)
 
 		for _, id := range []int{0, 999} {
 			_, err := uc.IssueFirebaseToken(context.Background(), id)
@@ -208,7 +322,7 @@ func TestUserUseCase_IssueFirebaseToken(t *testing.T) {
 		inactiveUser := *activeUser
 		inactiveUser.IsActive = false
 		userRepo := &fullMockUserRepo{user: &inactiveUser}
-		uc := usecase.NewUserUseCase(&stubTxManager{}, userRepo, &failingPrefRepo{}, nil, &mockFirebaseTokenProvider{token: "t"})
+		uc := usecase.NewUserUseCase(&stubTxManager{}, userRepo, &failingPrefRepo{}, nil, &mockFirebaseTokenProvider{token: "t"}, nil)
 
 		_, err := uc.IssueFirebaseToken(context.Background(), 21)
 		var appErr *apperror.AppError
@@ -220,14 +334,14 @@ func TestUserUseCase_IssueFirebaseToken(t *testing.T) {
 	t.Run("returns 503 FIREBASE_UNAVAILABLE when provider is nil or uninitialized", func(t *testing.T) {
 		userRepo := &fullMockUserRepo{user: activeUser}
 
-		ucNil := usecase.NewUserUseCase(&stubTxManager{}, userRepo, &failingPrefRepo{}, nil, nil)
+		ucNil := usecase.NewUserUseCase(&stubTxManager{}, userRepo, &failingPrefRepo{}, nil, nil, nil)
 		_, err := ucNil.IssueFirebaseToken(context.Background(), 21)
 		var appErr *apperror.AppError
 		if !errors.As(err, &appErr) || appErr.HTTPStatus != http.StatusServiceUnavailable || appErr.Code != "FIREBASE_UNAVAILABLE" {
 			t.Fatalf("expected 503 FIREBASE_UNAVAILABLE for nil provider, got %v", err)
 		}
 
-		ucUninit := usecase.NewUserUseCase(&stubTxManager{}, userRepo, &failingPrefRepo{}, nil, &mockFirebaseTokenProvider{err: domain.ErrFirebaseAuthUnavailable})
+		ucUninit := usecase.NewUserUseCase(&stubTxManager{}, userRepo, &failingPrefRepo{}, nil, &mockFirebaseTokenProvider{err: domain.ErrFirebaseAuthUnavailable}, nil)
 		_, err = ucUninit.IssueFirebaseToken(context.Background(), 21)
 		if !errors.As(err, &appErr) || appErr.HTTPStatus != http.StatusServiceUnavailable || appErr.Code != "FIREBASE_UNAVAILABLE" {
 			t.Fatalf("expected 503 FIREBASE_UNAVAILABLE for uninitialized auth, got %v", err)
@@ -236,7 +350,7 @@ func TestUserUseCase_IssueFirebaseToken(t *testing.T) {
 
 	t.Run("returns 500 on unexpected signing failure", func(t *testing.T) {
 		userRepo := &fullMockUserRepo{user: activeUser}
-		uc := usecase.NewUserUseCase(&stubTxManager{}, userRepo, &failingPrefRepo{}, nil, &mockFirebaseTokenProvider{err: errors.New("signing error")})
+		uc := usecase.NewUserUseCase(&stubTxManager{}, userRepo, &failingPrefRepo{}, nil, &mockFirebaseTokenProvider{err: errors.New("signing error")}, nil)
 
 		_, err := uc.IssueFirebaseToken(context.Background(), 21)
 		var appErr *apperror.AppError
@@ -293,13 +407,56 @@ func TestAdminUserUseCase_GuardsAndDeduplication(t *testing.T) {
 	existing.ID = 10
 
 	repo := &mockAdminUserRepo{existingUser: existing, softDelRows: 1}
-	uc := usecase.NewAdminUserUseCase(&stubTxManager{}, repo, nil, nil)
+	sessionMgr := &stubTokenSessionManager{}
+	uc := usecase.NewAdminUserUseCase(&stubTxManager{}, repo, nil, nil, sessionMgr)
 
 	t.Run("DeleteUser blocks self-deletion", func(t *testing.T) {
 		err := uc.DeleteUser(context.Background(), 10, 10, "127.0.0.1", "Test")
 		var appErr *apperror.AppError
 		if !errors.As(err, &appErr) || appErr.HTTPStatus != http.StatusForbidden {
 			t.Fatalf("expected 403 when admin tries to delete self, got %v", err)
+		}
+	})
+
+	t.Run("DeleteUser invalidates target user sessions on soft delete", func(t *testing.T) {
+		sessionMgr.invalidatedUsers = nil
+		if err := uc.DeleteUser(context.Background(), 10, 1, "127.0.0.1", "Test"); err != nil {
+			t.Fatalf("DeleteUser failed: %v", err)
+		}
+		if len(sessionMgr.invalidatedUsers) != 1 || sessionMgr.invalidatedUsers[0] != 10 {
+			t.Fatalf("expected session invalidation for target user 10, got %v", sessionMgr.invalidatedUsers)
+		}
+	})
+
+	t.Run("UpdateUser increments token_version and invalidates session on role change", func(t *testing.T) {
+		sessionMgr.invalidatedUsers = nil
+		newRole := 3
+		if err := uc.UpdateUser(context.Background(), 10, iam_dto.AdminUpdateUserRequest{
+			RoleID: &newRole,
+		}, 1, "127.0.0.1", "Test"); err != nil {
+			t.Fatalf("UpdateUser failed: %v", err)
+		}
+		if !repo.lastParams.IncrementTokenVersion {
+			t.Fatal("expected IncrementTokenVersion=true on role change")
+		}
+		if len(sessionMgr.invalidatedUsers) != 1 || sessionMgr.invalidatedUsers[0] != 10 {
+			t.Fatalf("expected session invalidation for user 10, got %v", sessionMgr.invalidatedUsers)
+		}
+	})
+
+	t.Run("UpdateUser does not rotate token_version when only nickname changes", func(t *testing.T) {
+		sessionMgr.invalidatedUsers = nil
+		newNick := "Staff Renamed"
+		if err := uc.UpdateUser(context.Background(), 10, iam_dto.AdminUpdateUserRequest{
+			Nickname: &newNick,
+		}, 1, "127.0.0.1", "Test"); err != nil {
+			t.Fatalf("UpdateUser failed: %v", err)
+		}
+		if repo.lastParams.IncrementTokenVersion {
+			t.Fatal("expected IncrementTokenVersion=false for nickname-only update")
+		}
+		if len(sessionMgr.invalidatedUsers) != 0 {
+			t.Fatalf("expected no session invalidation, got %v", sessionMgr.invalidatedUsers)
 		}
 	})
 

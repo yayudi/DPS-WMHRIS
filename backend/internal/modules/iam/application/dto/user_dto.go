@@ -26,6 +26,7 @@ type UserProfile struct {
 	RoleID      int                `json:"role_id"`
 	Permissions []string           `json:"permissions"`
 	Preferences *UserPreferenceDTO `json:"preferences,omitempty"`
+	NewToken    string             `json:"-"`
 }
 
 // UpdateProfileRequest represents the payload for self-service profile updates.

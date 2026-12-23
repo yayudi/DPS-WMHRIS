@@ -2,6 +2,7 @@ package port
 
 import (
 	"context"
+	"time"
 
 	iam_dto "github.com/dps-wmhris/backend/internal/modules/iam/application/dto"
 	"github.com/dps-wmhris/backend/internal/modules/iam/domain"
@@ -53,4 +54,25 @@ type UserPreferenceRepository interface {
 // FirebaseTokenProvider mints short-lived Firebase Custom Auth tokens for authenticated users.
 type FirebaseTokenProvider interface {
 	CreateCustomToken(ctx context.Context, uid string, claims map[string]any) (string, error)
+}
+
+// TokenRevocationRepository defines persistence operations for per-token revocation (jti denylist)
+// and user session state lookups (is_active and token_version).
+type TokenRevocationRepository interface {
+	RevokeToken(ctx context.Context, jti string, userID int, expiresAt time.Time) error
+	IsTokenRevoked(ctx context.Context, jti string, now time.Time) (bool, error)
+	ListActiveRevokedTokens(ctx context.Context, now time.Time) ([]domain.RevokedTokenEntry, error)
+	GetUserAuthState(ctx context.Context, userID int) (*domain.UserAuthState, error)
+	DeleteExpiredTokens(ctx context.Context, now time.Time) (int64, error)
+}
+
+// TokenSessionManager coordinates cached JWT revocation (jti denylist) and user session
+// validation (is_active and token_version).
+type TokenSessionManager interface {
+	RevokeToken(ctx context.Context, jti string, userID int, expiresAt time.Time) error
+	InvalidateUserSession(userID int)
+	IsTokenRevoked(ctx context.Context, jti string) (bool, error)
+	ValidateUserSession(ctx context.Context, userID int, tokenVersion int) (bool, error)
+	CleanupExpired(ctx context.Context) error
+	StartCleanupLoop(ctx context.Context, interval time.Duration)
 }

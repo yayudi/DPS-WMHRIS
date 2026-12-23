@@ -19,6 +19,13 @@ export const authApi = {
   },
 
   /**
+   * Mengakhiri sesi aktif di server (revokasi jti & hapus cookie HttpOnly)
+   */
+  logout(): Promise<ApiResponse<null>> {
+    return http.post<null>('/auth/logout', undefined, { silentErrorToast: true })
+  },
+
+  /**
    * Mengambil profil data user yang sedang login saat ini (lewat session/cookie backend)
    */
   getProfile(): Promise<ApiResponse<AuthUser>> {

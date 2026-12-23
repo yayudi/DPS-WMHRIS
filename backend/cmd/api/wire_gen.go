@@ -19,8 +19,8 @@ import (
 	usecase7 "github.com/dps-wmhris/backend/internal/modules/hris/application/usecase"
 	http2 "github.com/dps-wmhris/backend/internal/modules/iam/adapter/inbound/http"
 	"github.com/dps-wmhris/backend/internal/modules/iam/adapter/outbound/firebase"
-	mysql2 "github.com/dps-wmhris/backend/internal/modules/iam/adapter/outbound/mysql"
-	usecase2 "github.com/dps-wmhris/backend/internal/modules/iam/application/usecase"
+	"github.com/dps-wmhris/backend/internal/modules/iam/adapter/outbound/mysql"
+	"github.com/dps-wmhris/backend/internal/modules/iam/application/usecase"
 	http3 "github.com/dps-wmhris/backend/internal/modules/inventory/adapter/inbound/http"
 	"github.com/dps-wmhris/backend/internal/modules/inventory/adapter/outbound/erp"
 	mysql3 "github.com/dps-wmhris/backend/internal/modules/inventory/adapter/outbound/mysql"
@@ -30,8 +30,8 @@ import (
 	usecase4 "github.com/dps-wmhris/backend/internal/modules/misc/application/usecase"
 	"github.com/dps-wmhris/backend/internal/modules/system"
 	"github.com/dps-wmhris/backend/internal/modules/system/adapter/inbound/http"
-	"github.com/dps-wmhris/backend/internal/modules/system/adapter/outbound/mysql"
-	"github.com/dps-wmhris/backend/internal/modules/system/application/usecase"
+	mysql2 "github.com/dps-wmhris/backend/internal/modules/system/adapter/outbound/mysql"
+	usecase2 "github.com/dps-wmhris/backend/internal/modules/system/application/usecase"
 	"github.com/dps-wmhris/backend/internal/shared/database"
 	"github.com/jmoiron/sqlx"
 )
@@ -43,20 +43,22 @@ func InitializeAPI(db *sqlx.DB) (*di.Container, error) {
 	if err != nil {
 		return nil, err
 	}
-	systemLogRepository := mysql.NewSystemLogRepository(db)
-	systemLogService := usecase.NewSystemLogService(systemLogRepository)
+	tokenRevocationRepository := mysql.NewTokenRevocationRepository(db)
+	tokenSessionManager := usecase.NewTokenSessionManager(tokenRevocationRepository)
+	systemLogRepository := mysql2.NewSystemLogRepository(db)
+	systemLogService := usecase2.NewSystemLogService(systemLogRepository)
 	systemLogHandler := http.NewSystemLogHandler(systemLogService)
 	transactionManager := database.NewTransactionManager(db)
-	roleRepository := mysql2.NewRoleRepository(db)
-	roleUseCase := usecase2.NewRoleUseCase(transactionManager, roleRepository, eventBus)
+	roleRepository := mysql.NewRoleRepository(db)
+	roleUseCase := usecase.NewRoleUseCase(transactionManager, roleRepository, eventBus)
 	roleHandler := http2.NewRoleHandler(roleUseCase)
-	userRepository := mysql2.NewUserRepository(db)
-	userPreferenceRepository := mysql2.NewUserPreferenceRepository(db)
+	userRepository := mysql.NewUserRepository(db)
+	userPreferenceRepository := mysql.NewUserPreferenceRepository(db)
 	firebaseTokenProvider := firebase.NewFirebaseTokenProvider()
-	userUseCase := usecase2.NewUserUseCase(transactionManager, userRepository, userPreferenceRepository, eventBus, firebaseTokenProvider)
+	userUseCase := usecase.NewUserUseCase(transactionManager, userRepository, userPreferenceRepository, eventBus, firebaseTokenProvider, tokenSessionManager)
 	userHandler := http2.NewUserHandler(userUseCase)
-	adminUserRepository := mysql2.NewAdminUserRepository(db)
-	adminUserUseCase := usecase2.NewAdminUserUseCase(transactionManager, adminUserRepository, roleRepository, eventBus)
+	adminUserRepository := mysql.NewAdminUserRepository(db)
+	adminUserUseCase := usecase.NewAdminUserUseCase(transactionManager, adminUserRepository, roleRepository, eventBus, tokenSessionManager)
 	adminUserHandler := http2.NewAdminUserHandler(adminUserUseCase)
 	salesChannelRepository := mysql3.NewSalesChannelRepository(db)
 	salesChannelUseCase := usecase3.NewSalesChannelService(transactionManager, salesChannelRepository, eventBus)
@@ -67,20 +69,20 @@ func InitializeAPI(db *sqlx.DB) (*di.Container, error) {
 	stickerTemplateRepository := mysql4.NewStickerTemplateRepository(db)
 	stickerTemplateUseCase := usecase4.NewStickerTemplateService(transactionManager, stickerTemplateRepository, eventBus)
 	stickerTemplateHandler := http4.NewStickerTemplateHandler(stickerTemplateUseCase)
-	notificationRepository := mysql.NewNotificationRepository(db)
-	firebaseSignalService := usecase.NewFirebaseSignalService()
-	notificationService := usecase.NewNotificationService(transactionManager, notificationRepository, firebaseSignalService)
+	notificationRepository := mysql2.NewNotificationRepository(db)
+	firebaseSignalService := usecase2.NewFirebaseSignalService()
+	notificationService := usecase2.NewNotificationService(transactionManager, notificationRepository, firebaseSignalService)
 	notificationHandler := http.NewNotificationHandler(notificationService)
-	jobRepository := mysql.NewJobRepository(db)
-	jobService := usecase.NewJobService(jobRepository)
+	jobRepository := mysql2.NewJobRepository(db)
+	jobService := usecase2.NewJobService(jobRepository)
 	jobHandler := http.NewJobHandler(jobService)
-	storageService := usecase.NewStorageService()
+	storageService := usecase2.NewStorageService()
 	uploadHandler := http.NewUploadHandler(storageService)
-	mediaRepository := mysql.NewMediaRepository(db)
+	mediaRepository := mysql2.NewMediaRepository(db)
 	productRepository := mysql5.NewProductRepository(db)
-	mediaService := usecase.NewMediaService(transactionManager, mediaRepository, productRepository, storageService)
+	mediaService := usecase2.NewMediaService(transactionManager, mediaRepository, productRepository, storageService)
 	mediaHandler := http.NewMediaHandler(mediaService, storageService, jobService)
-	localizationRepository := mysql.NewLocalizationRepository(db)
+	localizationRepository := mysql2.NewLocalizationRepository(db)
 	localizationUseCase := system.ProvideLocalizationUseCase(localizationRepository, transactionManager, eventBus)
 	localizationHandler := http.NewLocalizationHandler(localizationUseCase)
 	categoryRepository := mysql5.NewCategoryRepository(db)
@@ -134,11 +136,12 @@ func InitializeAPI(db *sqlx.DB) (*di.Container, error) {
 	scheduleUseCase := usecase7.NewScheduleUseCase(transactionManager, scheduleRepository, shiftRepository, userRepository)
 	scheduleHandler := http7.NewScheduleHandler(scheduleUseCase, jobService)
 	attendanceRepository := mysql7.NewAttendanceRepository(db)
-	settingRepository := mysql.NewSettingRepository(db)
+	settingRepository := mysql2.NewSettingRepository(db)
 	attendanceUseCase := usecase7.NewAttendanceUseCase(transactionManager, attendanceRepository, userRepository, shiftRepository, scheduleRepository, settingRepository)
 	attendanceHandler := http7.NewAttendanceHandler(attendanceUseCase, jobService)
 	container := &di.Container{
 		EventBus:                eventBus,
+		TokenSessionManager:     tokenSessionManager,
 		SystemLogHandler:        systemLogHandler,
 		RoleHandler:             roleHandler,
 		UserHandler:             userHandler,

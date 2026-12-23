@@ -21,6 +21,7 @@ import (
 
 type mockUserUseCase struct {
 	loginFunc              func(ctx context.Context, req iam_dto.LoginRequest) (*iam_dto.LoginResponse, error)
+	logoutFunc             func(ctx context.Context, rawToken string) error
 	issueFirebaseTokenFunc func(ctx context.Context, userID int) (*iam_dto.FirebaseTokenResponse, error)
 	getProfileFunc         func(ctx context.Context, userID int) (*iam_dto.UserProfile, error)
 	updateProfileFunc     func(ctx context.Context, userID int, req iam_dto.UpdateProfileRequest, ip, ua string) (*iam_dto.UserProfile, error)
@@ -34,6 +35,13 @@ func (m *mockUserUseCase) Login(ctx context.Context, req iam_dto.LoginRequest) (
 		return m.loginFunc(ctx, req)
 	}
 	return nil, nil
+}
+
+func (m *mockUserUseCase) Logout(ctx context.Context, rawToken string) error {
+	if m.logoutFunc != nil {
+		return m.logoutFunc(ctx, rawToken)
+	}
+	return nil
 }
 
 func (m *mockUserUseCase) IssueFirebaseToken(ctx context.Context, userID int) (*iam_dto.FirebaseTokenResponse, error) {

@@ -124,4 +124,42 @@ describe('AppHeader.vue', () => {
     await flushPromises()
     expect(wrapper.find('[data-testid="header-help-dot"]').exists()).toBe(false)
   })
+
+  it('closes dropdown and help drawer and emits logout when clicking Sign Out', async () => {
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/wms', name: 'WMS', component: DummyView }]
+    })
+    await router.push('/wms')
+    await router.isReady()
+
+    const wrapper = mount(AppHeader, {
+      global: {
+        plugins: [router],
+        stubs: {
+          FontAwesomeIcon: true,
+          ThemeSwitcher: true,
+          LanguageSwitcher: true,
+          NotificationQuickView: true,
+          HotkeyCheatSheet: true,
+          ContextualHelpDrawer: true
+        }
+      }
+    })
+
+    await flushPromises()
+
+    const { isDrawerOpen, openDrawer } = useContextualHelp()
+    openDrawer()
+    expect(isDrawerOpen.value).toBe(true)
+
+    await wrapper.get('[data-testid="header-user-menu-button"]').trigger('click')
+    expect(wrapper.find('[data-testid="header-logout-button"]').exists()).toBe(true)
+
+    await wrapper.get('[data-testid="header-logout-button"]').trigger('click')
+
+    expect(wrapper.emitted('logout')).toHaveLength(1)
+    expect(wrapper.find('[data-testid="header-logout-button"]').exists()).toBe(false)
+    expect(isDrawerOpen.value).toBe(false)
+  })
 })

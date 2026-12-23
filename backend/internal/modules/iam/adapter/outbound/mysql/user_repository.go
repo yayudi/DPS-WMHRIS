@@ -32,7 +32,7 @@ func (r *userRepositoryImpl) FindByID(ctx context.Context, id int) (*domain.User
 	var user domain.User
 	query := `
 		SELECT 
-			id, username, COALESCE(nickname, '') AS nickname, is_active, password_hash, role_id, 
+			id, username, COALESCE(nickname, '') AS nickname, is_active, token_version, password_hash, role_id, 
 			shift_id, created_at, updated_at, exclude_from_attendance 
 		FROM users 
 		WHERE id = ? AND is_active = 1
@@ -49,7 +49,7 @@ func (r *userRepositoryImpl) GetAll(ctx context.Context) ([]domain.User, error) 
 	var users []domain.User
 	query := `
 		SELECT 
-			id, username, COALESCE(nickname, '') AS nickname, is_active, password_hash, role_id, 
+			id, username, COALESCE(nickname, '') AS nickname, is_active, token_version, password_hash, role_id, 
 			shift_id, created_at, updated_at, exclude_from_attendance 
 		FROM users 
 		WHERE is_active = 1
@@ -64,7 +64,7 @@ func (r *userRepositoryImpl) FindByUsername(ctx context.Context, username string
 	var user domain.User
 	query := `
 		SELECT 
-			id, username, COALESCE(nickname, '') AS nickname, is_active, password_hash, role_id, 
+			id, username, COALESCE(nickname, '') AS nickname, is_active, token_version, password_hash, role_id, 
 			shift_id, created_at, updated_at, exclude_from_attendance 
 		FROM users 
 		WHERE username = ? LIMIT 1`
@@ -127,7 +127,7 @@ func (r *userRepositoryImpl) UpdateProfile(ctx context.Context, userID int, nick
 	}
 
 	if hashedPassword != nil {
-		updateFields = append(updateFields, "password_hash = ?")
+		updateFields = append(updateFields, "password_hash = ?", "token_version = token_version + 1")
 		args = append(args, *hashedPassword)
 	}
 

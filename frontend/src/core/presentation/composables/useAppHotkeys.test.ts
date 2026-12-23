@@ -266,4 +266,25 @@ describe('useAppHotkeys dialog integration', () => {
     await nextTick()
     expect(isDrawerOpen.value).toBe(false)
   })
+
+  it('ignores Alt_Shift_L logout while focus is inside an editable input or textarea', async () => {
+    const emitLogout = vi.fn()
+    runHotkeysInScope(emitLogout)
+
+    const input = document.createElement('input')
+    document.body.appendChild(input)
+    input.focus()
+
+    magicKeys.Alt_Shift_L.value = true
+    await nextTick()
+    expect(emitLogout).not.toHaveBeenCalled()
+
+    magicKeys.Alt_Shift_L.value = false
+    await nextTick()
+    input.blur()
+
+    magicKeys.Alt_Shift_L.value = true
+    await nextTick()
+    expect(emitLogout).toHaveBeenCalledOnce()
+  })
 })

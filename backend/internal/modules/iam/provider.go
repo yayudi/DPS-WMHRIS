@@ -14,6 +14,7 @@ var ProviderSet = wire.NewSet(
 	iam_firebase.NewFirebaseTokenProvider,
 	mysql.NewAdminUserRepository,
 	mysql.NewRoleRepository,
+	mysql.NewTokenRevocationRepository,
 	mysql.NewUserRepository,
 	mysql.NewUserPreferenceRepository,
 	http.NewAdminUserHandler,
@@ -21,5 +22,6 @@ var ProviderSet = wire.NewSet(
 	http.NewUserHandler,
 	usecase.NewAdminUserUseCase,
 	usecase.NewRoleUseCase,
+	usecase.NewTokenSessionManager,
 	usecase.NewUserUseCase,
 )

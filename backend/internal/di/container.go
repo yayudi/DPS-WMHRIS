@@ -9,6 +9,7 @@ import (
 	hris_handler "github.com/dps-wmhris/backend/internal/modules/hris/adapter/inbound/http"
 	hris_port "github.com/dps-wmhris/backend/internal/modules/hris/port"
 	iam_handler "github.com/dps-wmhris/backend/internal/modules/iam/adapter/inbound/http"
+	iam_port "github.com/dps-wmhris/backend/internal/modules/iam/port"
 	inventory_http "github.com/dps-wmhris/backend/internal/modules/inventory/adapter/inbound/http"
 	inventory_rabbitmq "github.com/dps-wmhris/backend/internal/modules/inventory/adapter/inbound/rabbitmq"
 	inventory_port "github.com/dps-wmhris/backend/internal/modules/inventory/port"
@@ -25,6 +26,7 @@ import (
 // Container aggregates all HTTP handlers and shared runtime dependencies required by cmd/api.
 type Container struct {
 	EventBus                eventbus.EventBus
+	TokenSessionManager     iam_port.TokenSessionManager
 	SystemLogHandler        *system_handler.SystemLogHandler
 	RoleHandler             *iam_handler.RoleHandler
 	UserHandler             *iam_handler.UserHandler

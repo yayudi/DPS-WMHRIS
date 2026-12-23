@@ -54,10 +54,10 @@ describe('Axios Interceptors & HTTP Helpers', () => {
     expect(resBlob.timeout).toBe(80000)
   })
 
-  it('Should handle 401 Unauthorized by logging out and redirecting after delay', async () => {
+  it('Should handle 401 Unauthorized by logging out locally and redirecting after delay', async () => {
     vi.useFakeTimers()
     const authStore = useAuthStore()
-    const logoutSpy = vi.spyOn(authStore, 'logout').mockImplementation(() => {})
+    const logoutSpy = vi.spyOn(authStore, 'logout').mockResolvedValue(undefined)
 
     const error = {
       response: { status: 401, data: {} },
@@ -67,7 +67,7 @@ describe('Axios Interceptors & HTTP Helpers', () => {
     const rejectedHandler = (_rawInstanceForTestingOnly.interceptors.response as any).handlers[0].rejected
     await expect(rejectedHandler(error)).rejects.toBe(error)
 
-    expect(logoutSpy).toHaveBeenCalled()
+    expect(logoutSpy).toHaveBeenCalledWith({ skipServer: true })
     expect(mockToast).toHaveBeenCalledWith('Sesi telah berakhir atau tidak memiliki izin', 'error')
 
     vi.advanceTimersByTime(2000)

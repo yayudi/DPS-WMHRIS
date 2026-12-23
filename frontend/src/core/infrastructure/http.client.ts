@@ -132,9 +132,9 @@ instance.interceptors.response.use(
       const { status, data } = error.response
       const url = error.config?.url || ''
 
-      if (status === 401 && !url.includes('/auth/login')) {
+      if (status === 401 && !url.includes('/auth/login') && !url.includes('/auth/logout')) {
         if (authStore) {
-          authStore.logout()
+          void authStore.logout({ skipServer: true })
         }
         if (!error.config?.silentErrorToast) {
           toast(getTranslation('errors.unauthorized', 'Sesi Anda telah habis, silakan login kembali.', localeStore), 'error')

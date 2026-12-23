@@ -1,6 +1,10 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 import { useAuthStore } from '@/modules/auth/application/auth.store'
+import { useDownloadStore } from '@/core/presentation/stores/downloadStore'
+import { useUploadStore } from '@/core/presentation/stores/uploadStore'
+import { useMasterDataStore } from '@/modules/master_data/application/masterData.store'
+import { queryClient } from '@/plugins/vueQuery'
 import { http } from '@/core/infrastructure/http.client'
 import type { AuthUser } from '../domain/user.entity'
 
@@ -49,17 +53,58 @@ describe('Auth Store', () => {
     expect(store.isAdmin).toBe(true)
   })
 
-  it('Should clear user on logout', () => {
+  it('Should revoke server session and clear user, stores, and query cache on logout', async () => {
     const store = useAuthStore()
+    const downloadStore = useDownloadStore()
+    const uploadStore = useUploadStore()
+    const masterDataStore = useMasterDataStore()
+
     const mockUser: AuthUser = { id: 1, username: 'tester', role_id: 1, permissions: [] }
     store.setUser(mockUser)
-    expect(store.isAuthenticated).toBe(true)
+    downloadStore.jobs = [{ id: 1, status: 'PROCESSING' }]
+    downloadStore.pendingCount = 1
+    uploadStore.jobs = [{ id: 2, status: 'PENDING' }]
+    uploadStore.pendingCount = 1
+    masterDataStore.users = [{ id: 1, username: 'tester' }]
+    queryClient.setQueryData(['sensitive-test'], { secret: true })
 
-    store.logout()
+    vi.mocked(http.post).mockResolvedValueOnce({ success: true, message: 'OK', data: null })
+    const clearQuerySpy = vi.spyOn(queryClient, 'clear')
 
+    await store.logout()
+
+    expect(http.post).toHaveBeenCalledWith('/auth/logout', undefined, { silentErrorToast: true })
     expect(store.user).toBeNull()
     expect(localStorage.getItem('authUser')).toBeNull()
     expect(store.isAuthenticated).toBe(false)
+    expect(downloadStore.jobs).toEqual([])
+    expect(downloadStore.pendingCount).toBe(0)
+    expect(uploadStore.jobs).toEqual([])
+    expect(uploadStore.pendingCount).toBe(0)
+    expect(masterDataStore.users).toEqual([])
+    expect(clearQuerySpy).toHaveBeenCalled()
+    expect(queryClient.getQueryData(['sensitive-test'])).toBeUndefined()
+  })
+
+  it('Should still clear client session if server logout fails', async () => {
+    const store = useAuthStore()
+    store.setUser({ id: 1, username: 'tester', role_id: 1, permissions: [] })
+    vi.mocked(http.post).mockRejectedValueOnce(new Error('Network down'))
+
+    await store.logout()
+
+    expect(store.user).toBeNull()
+    expect(localStorage.getItem('authUser')).toBeNull()
+  })
+
+  it('Should skip server logout request when skipServer is true', async () => {
+    const store = useAuthStore()
+    store.setUser({ id: 1, username: 'tester', role_id: 1, permissions: [] })
+
+    await store.logout({ skipServer: true })
+
+    expect(http.post).not.toHaveBeenCalled()
+    expect(store.user).toBeNull()
   })
 
   it('Should check permissions correctly', () => {

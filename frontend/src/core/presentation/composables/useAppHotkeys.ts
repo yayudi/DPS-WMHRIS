@@ -13,6 +13,16 @@ import { useContextualHelp } from './useContextualHelp'
 export const isCheatSheetOpen = ref(false)
 
 /**
+ * Returns true when the given element is an editable form control or contentEditable region.
+ */
+export function isEditableElement(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false
+  if (target.isContentEditable) return true
+  const tag = target.tagName
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT'
+}
+
+/**
  * Memeriksa apakah KeyboardEvent cocok dengan pintasan Alt + L (tanpa Shift/Ctrl/Meta).
  */
 export function isLanguageToggleShortcut(e: KeyboardEvent): boolean {
@@ -90,9 +100,10 @@ export function useAppHotkeys(emitLogout?: () => void) {
     }
   })
 
-  // Logout
+  // Logout (blocked while a dialog is open or user is typing in an editable input)
   watch(Alt_Shift_L, pressed => {
-    if (pressed && !isCueOpen()) {
+    const activeEl = typeof document !== 'undefined' ? document.activeElement : null
+    if (pressed && !isCueOpen() && !isEditableElement(activeEl)) {
       if (emitLogout) emitLogout()
     }
   })

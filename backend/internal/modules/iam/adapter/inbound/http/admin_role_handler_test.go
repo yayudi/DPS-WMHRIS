@@ -142,6 +142,7 @@ func TestUserHandler_LoginCookieAndProfileGuard(t *testing.T) {
 		config.AppConfig.Env = prevEnv
 	})
 
+	var revokedToken string
 	userUC := &mockUserUseCase{
 		loginFunc: func(ctx context.Context, req iam_dto.LoginRequest) (*iam_dto.LoginResponse, error) {
 			return &iam_dto.LoginResponse{
@@ -152,13 +153,31 @@ func TestUserHandler_LoginCookieAndProfileGuard(t *testing.T) {
 				},
 			}, nil
 		},
+		logoutFunc: func(ctx context.Context, rawToken string) error {
+			revokedToken = rawToken
+			return nil
+		},
+		updateProfileFunc: func(ctx context.Context, userID int, req iam_dto.UpdateProfileRequest, ip, ua string) (*iam_dto.UserProfile, error) {
+			return &iam_dto.UserProfile{
+				ID:       userID,
+				Username: "admin",
+				Nickname: "Admin",
+				NewToken: "rotated-jwt-token",
+			}, nil
+		},
 	}
 	handler := iam_http.NewUserHandler(userUC)
 	r := gin.New()
 	r.POST("/auth/login", handler.Login)
+	r.POST("/auth/logout", handler.Logout)
 	r.GET("/user/profile", handler.GetProfile)
+	r.PUT("/user/profile", func(c *gin.Context) {
+		c.Set(middleware.ContextUserIDKey, 7)
+		handler.UpdateProfile(c)
+	})
 
 	// 1. Login in production sets Secure, HttpOnly, SameSite=Lax, and Max-Age=86400 cookie
+	//    and omits plaintext token from the JSON body.
 	loginBody := bytes.NewBufferString(`{"username":"admin","password":"secret"}`)
 	reqLogin, _ := http.NewRequest(http.MethodPost, "/auth/login", loginBody)
 	reqLogin.Header.Set("Content-Type", "application/json")
@@ -167,6 +186,9 @@ func TestUserHandler_LoginCookieAndProfileGuard(t *testing.T) {
 
 	if wLogin.Code != http.StatusOK {
 		t.Fatalf("expected 200 OK on login, got %d", wLogin.Code)
+	}
+	if strings.Contains(wLogin.Body.String(), `"token"`) || strings.Contains(wLogin.Body.String(), "jwt-token-xyz") {
+		t.Fatalf("security violation: login JSON body must not expose plaintext token, got %s", wLogin.Body.String())
 	}
 	cookies := wLogin.Result().Cookies()
 	if len(cookies) != 1 {
@@ -177,7 +199,39 @@ func TestUserHandler_LoginCookieAndProfileGuard(t *testing.T) {
 		t.Fatalf("unexpected cookie attributes: %+v", tokenCookie)
 	}
 
-	// 2. GetProfile without authenticated userID in context returns 401
+	// 2. Logout extracts token cookie for server revocation and expires the cookie
+	reqLogout, _ := http.NewRequest(http.MethodPost, "/auth/logout", nil)
+	reqLogout.AddCookie(&http.Cookie{Name: "token", Value: "jwt-token-xyz"})
+	wLogout := httptest.NewRecorder()
+	r.ServeHTTP(wLogout, reqLogout)
+	if wLogout.Code != http.StatusOK {
+		t.Fatalf("expected 200 OK on logout, got %d", wLogout.Code)
+	}
+	if revokedToken != "jwt-token-xyz" {
+		t.Fatalf("expected Logout usecase to receive token cookie, got %q", revokedToken)
+	}
+	logoutCookies := wLogout.Result().Cookies()
+	if len(logoutCookies) != 1 || logoutCookies[0].Name != "token" || logoutCookies[0].MaxAge != -1 || !logoutCookies[0].HttpOnly {
+		t.Fatalf("expected expired HttpOnly token cookie on logout, got %+v", logoutCookies)
+	}
+
+	// 3. UpdateProfile refreshes HttpOnly cookie when password rotation returns NewToken without leaking it in JSON
+	reqUpdate, _ := http.NewRequest(http.MethodPut, "/user/profile", bytes.NewBufferString(`{"currentPassword":"secret","newPassword":"newsecret"}`))
+	reqUpdate.Header.Set("Content-Type", "application/json")
+	wUpdate := httptest.NewRecorder()
+	r.ServeHTTP(wUpdate, reqUpdate)
+	if wUpdate.Code != http.StatusOK {
+		t.Fatalf("expected 200 OK on update profile, got %d: %s", wUpdate.Code, wUpdate.Body.String())
+	}
+	if strings.Contains(wUpdate.Body.String(), "rotated-jwt-token") {
+		t.Fatalf("security violation: rotated token leaked in profile JSON body: %s", wUpdate.Body.String())
+	}
+	updateCookies := wUpdate.Result().Cookies()
+	if len(updateCookies) != 1 || updateCookies[0].Value != "rotated-jwt-token" || !updateCookies[0].HttpOnly {
+		t.Fatalf("expected refreshed HttpOnly token cookie, got %+v", updateCookies)
+	}
+
+	// 4. GetProfile without authenticated userID in context returns 401
 	reqProfile, _ := http.NewRequest(http.MethodGet, "/user/profile", nil)
 	wProfile := httptest.NewRecorder()
 	r.ServeHTTP(wProfile, reqProfile)
