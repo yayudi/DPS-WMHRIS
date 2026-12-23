@@ -1,9 +1,13 @@
-<script setup>
+<script setup lang="ts">
 import { usePwaUpdate } from '@/core/presentation/composables/usePwaUpdate'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 
 const { needRefresh, updateServiceWorker, dismissUpdate } = usePwaUpdate()
 const { t } = useI18n()
+
+const handleUpdateClick = () => {
+  void updateServiceWorker()
+}
 </script>
 
 <template>
@@ -28,7 +32,7 @@ const { t } = useI18n()
           {{ t('common.pwa.btn_later') }}
         </button>
         <button
-          @click="updateServiceWorker()"
+          @click="handleUpdateClick"
           class="px-3 py-1.5 text-xs font-semibold text-white bg-primary hover:bg-primary/80 rounded-lg transition-colors"
         >
           {{ t('common.pwa.btn_update') }}
