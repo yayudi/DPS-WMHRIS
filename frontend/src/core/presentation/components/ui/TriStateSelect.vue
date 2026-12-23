@@ -398,7 +398,7 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
               <div class="flex items-center gap-2">
                 <button
                   @click="includeFiltered"
-                  class="text-primary ring-1 ring-primary rounded-lg px-2 bg-background hover:bg-primary hover:text-background transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  class="text-primary ring-1 ring-primary rounded-lg px-2 bg-background hover:bg-primary hover:text-on-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   :disabled="excludeCount > 0"
                   :title="excludeCount > 0 ? t('common.select.cannot_include_active_exclude') : t('common.select.include_all')"
                 >
@@ -406,7 +406,7 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
                 </button>
                 <button
                   @click="excludeFiltered"
-                  class="text-danger ring-1 ring-danger rounded-lg px-2 bg-background hover:bg-danger hover:text-background transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  class="text-danger ring-1 ring-danger rounded-lg px-2 bg-background hover:bg-danger hover:text-on-danger transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   :disabled="includeCount > 0"
                   :title="includeCount > 0 ? t('common.select.cannot_exclude_active_include') : t('common.select.exclude_all')"
                 >
@@ -457,7 +457,7 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
                   class="w-6 h-6 flex items-center justify-center transition-all border outline-none hover:rounded-md"
                   :class="[
                     getItemState(getOptionValue(option)) === 'include'
-                      ? 'bg-primary text-secondary border-primary shadow-sm rounded-md'
+                      ? 'bg-primary text-on-primary border-primary shadow-sm rounded-md'
                       : 'bg-primary/10 text-primary border-secondary/30 rounded-s-md hover:border-primary hover:text-primary',
                     excludeCount > 0 ? 'opacity-30 cursor-not-allowed hover:border-secondary/30 hover:text-text/30' : ''
                   ]"
@@ -477,7 +477,7 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
                   class="w-6 h-6 hover:rounded-md flex items-center justify-center transition-all border outline-none"
                   :class="[
                     getItemState(getOptionValue(option)) === 'exclude'
-                      ? 'bg-danger text-secondary border-danger shadow-sm rounded-md'
+                      ? 'bg-danger text-on-danger border-danger shadow-sm rounded-md'
                       : 'bg-danger/10 text-danger border-secondary/30 rounded-e-md hover:border-danger hover:text-danger',
                     includeCount > 0 ? 'opacity-30 cursor-not-allowed hover:border-secondary/30 hover:text-text/30' : ''
                   ]"

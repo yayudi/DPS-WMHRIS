@@ -365,7 +365,7 @@ onClickOutside(
                     <font-awesome-icon
                       v-if="visibleColumns.has(col.id)"
                       icon="fa-solid fa-check"
-                      class="text-secondary text-[10px]"
+                      class="text-on-primary text-[10px]"
                     />
                   </div>
                   <span class="text-sm font-semibold text-text/80">{{ col.label }}</span>

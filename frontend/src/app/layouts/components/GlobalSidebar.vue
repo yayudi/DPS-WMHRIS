@@ -267,7 +267,7 @@ const menuConfig = computed(() => {
               <span
                 v-if="menu.badge && menu.badge > 0 && props.isCollapsed"
                 data-testid="collapsed-menu-badge"
-                class="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 flex items-center justify-center text-[9px] font-bold leading-none rounded-full bg-warning text-background shadow-sm"
+                class="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 flex items-center justify-center text-[9px] font-bold leading-none rounded-full bg-warning text-on-warning shadow-sm"
               >
                 {{ menu.badge > 99 ? '99+' : menu.badge }}
               </span>
@@ -275,7 +275,7 @@ const menuConfig = computed(() => {
             <span v-if="!props.isCollapsed" class="font-bold text-sm tracking-wide">{{ menu.label }}</span>
             <span
               v-if="menu.badge && menu.badge > 0 && !props.isCollapsed"
-              class="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-warning text-background"
+              class="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-warning text-on-warning"
             >
               {{ menu.badge }}
             </span>
@@ -318,7 +318,7 @@ const menuConfig = computed(() => {
     <!-- Bottom Action -->
     <button
       @click="emit('toggle')"
-      class="flex items-center justify-center bg-primary/5 w-full h-20 border-t border-secondary/20 text-primary hover:bg-primary/80 hover:text-background transition-colors"
+      class="flex items-center justify-center bg-primary/5 w-full h-20 border-t border-secondary/20 text-primary hover:bg-primary/90 hover:text-on-primary transition-colors"
     >
       <font-awesome-icon :icon="props.isCollapsed ? 'fa-solid fa-angle-right' : 'fa-solid fa-angle-left'" />
     </button>

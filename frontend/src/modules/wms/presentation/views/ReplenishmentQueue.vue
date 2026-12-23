@@ -1153,7 +1153,7 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
                   v-else-if="item.status !== 'blocked' && !item.is_blocked_only && item.total_storage_qty > 0"
                   type="button"
                   :data-testid="`move-stock-btn-${item.sku}`"
-                  class="px-3 py-1.5 rounded-md bg-primary hover:bg-primary/90 text-white font-semibold text-xs transition-colors"
+                  class="px-3 py-1.5 rounded-md bg-primary hover:bg-primary/90 text-on-primary font-semibold text-xs transition-colors"
                   @click="openTransferDrawer(item)"
                 >
                   {{ t('wms.replenishment.drawer_title') }}
@@ -1528,7 +1528,7 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
                   v-else-if="item.status !== 'blocked' && !item.is_blocked_only && item.total_storage_qty > 0"
                   type="button"
                   :data-testid="`move-stock-btn-${item.sku}`"
-                  class="px-3 py-1 rounded-md bg-primary hover:bg-primary/90 text-white font-semibold text-xs transition-colors"
+                  class="px-3 py-1 rounded-md bg-primary hover:bg-primary/90 text-on-primary font-semibold text-xs transition-colors"
                   @click="openTransferDrawer(item)"
                 >
                   {{ t('wms.replenishment.drawer_title') }}
@@ -1613,7 +1613,7 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
           type="button"
           :disabled="reconciling"
           data-testid="confirm-reconcile-all-btn"
-          class="px-3.5 py-1.5 rounded-lg bg-warning hover:bg-warning/90 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors disabled:opacity-60"
+          class="px-3.5 py-1.5 rounded-lg bg-warning hover:bg-warning/90 text-on-warning text-xs font-semibold inline-flex items-center gap-1.5 transition-colors disabled:opacity-60"
           @click="confirmReconcileAll"
         >
           <font-awesome-icon v-if="reconciling" icon="fa-solid fa-spinner" class="animate-spin" />

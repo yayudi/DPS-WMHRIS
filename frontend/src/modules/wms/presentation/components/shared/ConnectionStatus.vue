@@ -51,15 +51,15 @@ onUnmounted(() => {
 <template>
   <div
     v-if="!isOnline || !isBackendReachable || pendingCount > 0"
-    class="fixed bottom-4 right-4 z-[9999] bg-[hsl(var(--color-background))] shadow-xl border rounded-xl p-4 flex items-center gap-3"
-    :class="[!isOnline || !isBackendReachable ? 'border-[hsl(var(--color-danger))] animate-pulse' : 'border-amber-500']"
+    class="fixed bottom-4 right-4 z-[9999] bg-surface shadow-xl border rounded-xl p-4 flex items-center gap-3"
+    :class="[!isOnline || !isBackendReachable ? 'border-danger animate-pulse' : 'border-warning']"
   >
     <div
       class="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
       :class="[
         !isOnline || !isBackendReachable
-          ? 'bg-[hsl(var(--color-danger))/0.1] text-[hsl(var(--color-danger))]'
-          : 'bg-amber-500/10 text-amber-500'
+          ? 'bg-danger/10 text-danger'
+          : 'bg-warning/10 text-warning'
       ]"
     >
       <font-awesome-icon
@@ -72,7 +72,7 @@ onUnmounted(() => {
     <div>
       <h4
         class="font-bold text-sm"
-        :class="!isOnline || !isBackendReachable ? 'text-[hsl(var(--color-danger))]' : 'text-amber-500'"
+        :class="!isOnline || !isBackendReachable ? 'text-danger' : 'text-warning'"
       >
         <span v-if="!isOnline || !isBackendReachable">{{ t('wms.offline.disconnected') }}</span>
         <span v-else>{{ t('wms.offline.buffer_active') }}</span>
@@ -88,7 +88,7 @@ onUnmounted(() => {
       <button
         @click="syncPendingScans"
         :disabled="isSyncing"
-        class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 hover:bg-amber-600 text-white transition-all disabled:opacity-50"
+        class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-warning hover:bg-warning/90 text-on-warning transition-all disabled:opacity-50"
       >
         {{ isSyncing ? t('wms.offline.syncing_btn') : t('wms.offline.btn_sync') }}
       </button>

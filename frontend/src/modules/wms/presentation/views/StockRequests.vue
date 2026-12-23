@@ -363,7 +363,7 @@ function printRequest(req) {
         class="px-4 py-1.5 rounded-full text-xs font-bold transition-all border border-secondary shadow-sm whitespace-nowrap"
         :class="
           currentFilter === filter
-            ? 'bg-primary text-secondary border-primary shadow-sm'
+            ? 'bg-primary text-on-primary border-primary shadow-sm'
             : 'bg-background text-text/60 hover:bg-primary/10 shadow-sm'
         "
       >
@@ -383,7 +383,7 @@ function printRequest(req) {
 
       <button
         @click="isModalOpen = true"
-        class="bg-primary/20 text-primary border border-primary/30 px-4 py-2 rounded-lg font-semibold text-sm hover:bg-primary hover:text-background flex items-center gap-2 transition-all shadow-sm"
+        class="bg-primary/20 text-primary border border-primary/30 px-4 py-2 rounded-lg font-semibold text-sm hover:bg-primary hover:text-on-primary flex items-center gap-2 transition-all shadow-sm"
       >
         <font-awesome-icon icon="fa-solid fa-plus" />
         <span class="hidden sm:inline">{{ t('wms.stock_requests.btn_new_request') }}</span>
@@ -441,7 +441,7 @@ function printRequest(req) {
               </button>
               <button
                 @click="handleBulkAction('APPROVE')"
-                class="flex-1 sm:flex-none flex items-center justify-center gap-2 bg-primary text-secondary hover:bg-primary/90 px-5 py-2.5 rounded-xl font-bold text-sm shadow-md transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+                class="flex-1 sm:flex-none flex items-center justify-center gap-2 bg-primary text-on-primary hover:bg-primary/90 px-5 py-2.5 rounded-xl font-bold text-sm shadow-md transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
                 :disabled="isLoading"
               >
                 <font-awesome-icon icon="fa-solid fa-check" /> {{ t('wms.stock_requests.action_approve') }}
@@ -507,7 +507,7 @@ function printRequest(req) {
                 <span
                   v-else-if="req.status === 'PENDING'"
                   :title="t('wms.stock_requests.cannot_process')"
-                  class="text-secondary/40"
+                  class="text-text/30"
                 >
                   <font-awesome-icon icon="fa-solid fa-ban" class="text-[10px]" />
                 </span>
@@ -560,14 +560,14 @@ function printRequest(req) {
                 <template v-if="req.status === 'PENDING'">
                   <button
                     @click="handleApprove(req.id)"
-                    class="px-2 py-1 bg-primary text-secondary rounded text-xs font-bold hover:bg-primary/90"
+                    class="px-2 py-1 bg-primary text-on-primary rounded text-xs font-bold hover:bg-primary/90"
                     :title="t('wms.stock_requests.action_approve')"
                   >
                     <font-awesome-icon icon="fa-solid fa-check" />
                   </button>
                   <button
                     @click="handleReject(req.id)"
-                    class="px-2 py-1 bg-danger text-secondary rounded text-xs font-bold hover:bg-danger/90"
+                    class="px-2 py-1 bg-danger text-on-danger rounded text-xs font-bold hover:bg-danger/90"
                     :title="t('wms.stock_requests.action_reject')"
                   >
                     <font-awesome-icon icon="fa-solid fa-xmark" />
@@ -576,7 +576,7 @@ function printRequest(req) {
                 <template v-if="req.status === 'APPROVED'">
                   <button
                     @click="handleDispatch(req.id)"
-                    class="px-3 py-1 bg-accent text-secondary rounded text-xs font-bold hover:bg-accent/90"
+                    class="px-3 py-1 bg-accent text-on-accent rounded text-xs font-bold hover:bg-accent/90"
                     :title="t('wms.stock_requests.action_send')"
                   >
                     <font-awesome-icon icon="fa-solid fa-truck" class="mr-1" />
@@ -586,7 +586,7 @@ function printRequest(req) {
                 <template v-if="req.status === 'SHIPPED'">
                   <button
                     @click="openReceiveForm(req)"
-                    class="px-3 py-1 bg-success text-secondary rounded text-xs font-bold hover:bg-success/90"
+                    class="px-3 py-1 bg-success text-on-success rounded text-xs font-bold hover:bg-success/90"
                     :title="t('wms.stock_requests.action_receive')"
                   >
                     <font-awesome-icon icon="fa-solid fa-box-open" class="mr-1" />
@@ -606,7 +606,7 @@ function printRequest(req) {
                     </p>
                     <button
                       @click="printRequest(req)"
-                      class="px-3 py-1.5 bg-primary/10 text-primary border border-primary/20 hover:bg-primary hover:text-background rounded-md text-xs font-bold flex items-center gap-2 transition-colors"
+                      class="px-3 py-1.5 bg-primary/10 text-primary border border-primary/20 hover:bg-primary hover:text-on-primary rounded-md text-xs font-bold flex items-center gap-2 transition-colors"
                       :title="t('wms.stock_requests.action_print')"
                     >
                       <font-awesome-icon icon="fa-solid fa-print" /> {{ t('wms.stock_requests.action_print') }}
@@ -655,7 +655,7 @@ function printRequest(req) {
                   <div v-if="req.status === 'SHIPPED'" class="mt-4 flex justify-end">
                     <button
                       @click="handleComplete(req.id, req.items, req)"
-                      class="px-4 py-2 bg-success text-secondary rounded-lg text-sm font-bold hover:bg-success/90 flex items-center gap-2 transition-all shadow-sm"
+                      class="px-4 py-2 bg-success text-on-success rounded-lg text-sm font-bold hover:bg-success/90 flex items-center gap-2 transition-all shadow-sm"
                     >
                       <font-awesome-icon icon="fa-solid fa-check-double" />
                       {{ t('wms.stock_requests.action_receive') }}

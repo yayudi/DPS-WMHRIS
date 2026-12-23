@@ -107,7 +107,7 @@ describe('ToastContainer.vue', () => {
     }
   })
 
-  it('applies dark foreground contrast styling on warning toasts and white foreground on other types', async () => {
+  it('applies theme-calibrated semantic on-* foreground tokens on warning and error toasts', async () => {
     const wrapper = mountContainer()
     const { toast } = useToast()
 
@@ -116,13 +116,15 @@ describe('ToastContainer.vue', () => {
     await nextTick()
 
     const items = wrapper.findAll('[data-testid="toast-item"]')
-    expect(items[0].classes()).toContain('text-slate-950')
-    expect(items[0].find('[data-testid="toast-close"]').classes()).toContain('text-slate-950/80')
-    expect(items[0].find('.toast-progress-bar').classes()).toContain('bg-slate-950/30')
+    expect(items[0].classes()).toContain('bg-warning')
+    expect(items[0].classes()).toContain('text-on-warning')
+    expect(items[0].find('[data-testid="toast-close"]').classes()).toContain('text-on-warning/80')
+    expect(items[0].find('.toast-progress-bar').classes()).toContain('bg-on-warning/35')
 
-    expect(items[1].classes()).toContain('text-white')
-    expect(items[1].find('[data-testid="toast-close"]').classes()).toContain('text-white/85')
-    expect(items[1].find('.toast-progress-bar').classes()).toContain('bg-white/35')
+    expect(items[1].classes()).toContain('bg-danger')
+    expect(items[1].classes()).toContain('text-on-danger')
+    expect(items[1].find('[data-testid="toast-close"]').classes()).toContain('text-on-danger/80')
+    expect(items[1].find('.toast-progress-bar').classes()).toContain('bg-on-danger/35')
   })
 
   it('localizes region and close button aria-labels reactively across id-ID and en-US', async () => {

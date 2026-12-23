@@ -344,7 +344,7 @@ watch(Slash, pressed => {
         <button
           @click="saveAllChanges"
           :disabled="totalDirtyCount === 0 || isSaving"
-          class="px-5 py-2 text-sm font-bold rounded-xl bg-primary text-background hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-md flex items-center gap-2"
+          class="px-5 py-2 text-sm font-bold rounded-xl bg-primary text-on-primary hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-md flex items-center gap-2"
         >
           <font-awesome-icon v-if="isSaving" icon="fa-solid fa-spinner" class="animate-spin" />
           <font-awesome-icon v-else icon="fa-solid fa-floppy-disk" />
@@ -640,7 +640,7 @@ watch(Slash, pressed => {
           <button
             @click="handleAddKey"
             :disabled="isSaving"
-            class="px-5 py-2 text-sm font-bold rounded-xl bg-primary text-background hover:bg-primary/90 disabled:opacity-50 transition-colors flex items-center gap-2"
+            class="px-5 py-2 text-sm font-bold rounded-xl bg-primary text-on-primary hover:bg-primary/90 disabled:opacity-50 transition-colors flex items-center gap-2"
           >
             <font-awesome-icon v-if="isSaving" icon="fa-solid fa-spinner" class="animate-spin" />
             <span>{{ t('localization.btn_save_key') }}</span>

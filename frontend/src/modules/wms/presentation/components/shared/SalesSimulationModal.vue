@@ -337,7 +337,7 @@ const close = () => {
                 </div>
               </td>
               <td :class="isMobile ? 'absolute top-3 right-3' : 'px-1 py-3 text-center'">
-                <button @click="removeItem(index)" class="text-danger hover:text-danger-dark transition-colors">
+                <button @click="removeItem(index)" class="text-danger hover:text-danger/80 transition-colors">
                   <font-awesome-icon icon="fa-solid fa-times" />
                 </button>
               </td>

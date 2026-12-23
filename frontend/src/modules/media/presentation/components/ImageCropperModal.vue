@@ -302,7 +302,7 @@ const closeModal = () => {
           </button>
           <button
             @click="save"
-            class="px-6 py-2 rounded-lg bg-primary text-background font-bold hover:bg-accent transition-colors flex items-center gap-2 shadow-lg shadow-primary/20"
+            class="px-6 py-2 rounded-lg bg-primary text-on-primary font-bold hover:bg-accent transition-colors flex items-center gap-2 shadow-lg shadow-primary/20"
             :disabled="isProcessing"
           >
             <font-awesome-icon v-if="isProcessing" icon="fa-solid fa-spinner" spin />

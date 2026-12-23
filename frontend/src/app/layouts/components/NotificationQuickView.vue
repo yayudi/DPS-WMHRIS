@@ -4,7 +4,7 @@
       <font-awesome-icon icon="fa-solid fa-bell" class="text-xl" />
       <span
         v-if="pendingCount > 0"
-        class="absolute top-0 right-0 inline-flex items-center justify-center px-1.5 py-0.5 text-xs font-bold leading-none text-white transform translate-x-1/4 -translate-y-1/4 bg-danger rounded-full"
+        class="absolute top-0 right-0 inline-flex items-center justify-center px-1.5 py-0.5 text-xs font-bold leading-none text-on-danger transform translate-x-1/4 -translate-y-1/4 bg-danger rounded-full"
       >
         {{ pendingCount > 99 ? '99+' : pendingCount }}
       </span>

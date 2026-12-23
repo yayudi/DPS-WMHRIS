@@ -266,7 +266,7 @@ const close = () => {
             <button
               @click="handleExport"
               :disabled="isExporting"
-              class="w-full px-5 py-4 bg-primary text-secondary rounded-2xl font-bold hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-primary/20 transition-all flex justify-center items-center gap-2 text-[15px]"
+              class="w-full px-5 py-4 bg-primary text-on-primary rounded-2xl font-bold hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-primary/20 transition-all flex justify-center items-center gap-2 text-[15px]"
             >
               <font-awesome-icon v-if="isExporting" icon="fa-solid fa-spinner" spin />
               <font-awesome-icon v-else icon="fa-solid fa-file-export" />
@@ -348,7 +348,7 @@ const close = () => {
             <button
               @click="handleImport"
               :disabled="!selectedFile || isImporting"
-              class="w-full px-5 py-4 bg-primary text-secondary rounded-2xl font-bold hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-primary/20 transition-all flex justify-center items-center gap-2 text-[15px]"
+              class="w-full px-5 py-4 bg-primary text-on-primary rounded-2xl font-bold hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-primary/20 transition-all flex justify-center items-center gap-2 text-[15px]"
             >
               <font-awesome-icon v-if="isImporting" icon="fa-solid fa-spinner" spin />
               <font-awesome-icon v-else icon="fa-solid fa-cloud-arrow-up" />

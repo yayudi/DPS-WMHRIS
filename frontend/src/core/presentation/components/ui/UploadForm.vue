@@ -269,7 +269,7 @@ function handleSubmit() {
           />
           <font-awesome-icon
             icon="fa-solid fa-check"
-            class="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-[10px] text-secondary opacity-0 peer-checked:opacity-100"
+            class="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-[10px] text-on-primary opacity-0 peer-checked:opacity-100"
           />
         </div>
         <label for="dryRunCheckGeneric" class="text-xs text-text/70 cursor-pointer select-none font-medium">
@@ -286,7 +286,7 @@ function handleSubmit() {
           'w-full px-6 py-3.5 rounded-xl font-bold shadow-lg hover:-translate-y-0.5 active:translate-y-0 active:shadow-sm disabled:opacity-50 disabled:shadow-none disabled:translate-y-0 disabled:cursor-not-allowed transition-all duration-200 flex items-center justify-center gap-3',
           isDryRun
             ? 'bg-secondary text-text hover:bg-secondary/80 shadow-secondary/20'
-            : 'bg-primary text-secondary hover:bg-primary/90 shadow-primary/20 hover:shadow-primary/40'
+            : 'bg-primary text-on-primary hover:bg-primary/90 shadow-primary/20 hover:shadow-primary/40'
         ]"
       >
         <font-awesome-icon v-if="loading" icon="fa-solid fa-circle-notch" class="animate-spin text-lg" />

@@ -504,7 +504,7 @@ const printStickerHeight = computed(() => {
 
                 <button
                   @click="addSticker"
-                  class="text-xs px-3 py-1 h-7 bg-primary/10 text-primary rounded-lg font-bold hover:bg-primary hover:text-white transition-colors flex items-center"
+                  class="text-xs px-3 py-1 h-7 bg-primary/10 text-primary rounded-lg font-bold hover:bg-primary hover:text-on-primary transition-colors flex items-center"
                 >
                   <font-awesome-icon icon="fa-solid fa-plus" class="mr-1" /> {{ t('common.btn.add') }}
                 </button>
@@ -522,7 +522,7 @@ const printStickerHeight = computed(() => {
                 <button
                   v-if="stickers.length > 1"
                   @click="removeSticker(index)"
-                  class="absolute -top-2 -right-2 w-6 h-6 bg-danger text-background rounded-full text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                  class="absolute -top-2 -right-2 w-6 h-6 bg-danger text-on-danger rounded-full text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
                 >
                   <font-awesome-icon icon="fa-solid fa-times" />
                 </button>
@@ -620,7 +620,7 @@ const printStickerHeight = computed(() => {
               </div>
               <button
                 @click="openNewBuilder"
-                class="w-full mt-2 text-xs py-1.5 bg-primary/10 text-primary font-bold rounded-lg hover:bg-primary hover:text-white transition-colors"
+                class="w-full mt-2 text-xs py-1.5 bg-primary/10 text-primary font-bold rounded-lg hover:bg-primary hover:text-on-primary transition-colors"
               >
                 <font-awesome-icon icon="fa-solid fa-paint-roller" class="mr-1" />
                 {{ t('master_data.sticker.new_template_editor') }}
@@ -690,7 +690,7 @@ const printStickerHeight = computed(() => {
               </select>
               <button
                 @click="showPaperSizeManager = true"
-                class="px-2 py-1 bg-primary/10 text-primary rounded hover:bg-primary hover:text-white transition-colors"
+                class="px-2 py-1 bg-primary/10 text-primary rounded hover:bg-primary hover:text-on-primary transition-colors"
                 :title="t('master_data.paper.modal_title')"
               >
                 <font-awesome-icon icon="fa-solid fa-cog" />
@@ -735,7 +735,7 @@ const printStickerHeight = computed(() => {
             </button>
             <button
               @click="handlePrint"
-              class="w-full sm:w-auto px-6 py-2 rounded-xl font-bold text-white bg-primary hover:bg-primary/90 transition-colors shadow-lg shadow-primary/30 flex justify-center items-center gap-2"
+              class="w-full sm:w-auto px-6 py-2 rounded-xl font-bold text-on-primary bg-primary hover:bg-primary/90 transition-colors shadow-lg shadow-primary/30 flex justify-center items-center gap-2"
             >
               <font-awesome-icon icon="fa-solid fa-print" />
               {{ t('common.btn.print') }}

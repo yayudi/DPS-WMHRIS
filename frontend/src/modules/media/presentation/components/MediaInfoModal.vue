@@ -678,7 +678,7 @@ watch(Alt_S, pressed => {
                 <button
                   type="button"
                   @click="saveTags"
-                  class="px-3 py-1.5 rounded-md text-[10px] font-bold uppercase bg-primary text-background hover:bg-accent transition-colors flex items-center gap-1 min-w-[80px] justify-center"
+                  class="px-3 py-1.5 rounded-md text-[10px] font-bold uppercase bg-primary text-on-primary hover:bg-accent transition-colors flex items-center gap-1 min-w-[80px] justify-center"
                   :disabled="loadingTags"
                 >
                   <font-awesome-icon v-if="loadingTags" icon="fa-solid fa-spinner" spin />
@@ -840,7 +840,7 @@ watch(Alt_S, pressed => {
                     type="button"
                     @click="unlinkProduct(prod)"
                     :disabled="loading"
-                    class="w-7 h-7 flex items-center justify-center rounded-md bg-danger/10 text-danger hover:bg-danger hover:text-white transition-colors shrink-0"
+                    class="w-7 h-7 flex items-center justify-center rounded-md bg-danger/10 text-danger hover:bg-danger hover:text-on-danger transition-colors shrink-0"
                     :title="t('core.media.unlink_title')"
                     :aria-label="t('core.media.unlink_title')"
                   >

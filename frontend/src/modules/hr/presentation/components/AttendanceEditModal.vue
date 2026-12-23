@@ -218,7 +218,7 @@ watch(Alt_S, pressed => {
         <button
           @click="handleSave"
           :disabled="isLoading || !canSave"
-          class="px-4 py-2 text-sm font-bold text-background bg-primary hover:bg-primary/90 rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-3"
+          class="px-4 py-2 text-sm font-bold text-on-primary bg-primary hover:bg-primary/90 rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-3"
         >
           <span v-if="isLoading" class="animate-spin text-background">
             <font-awesome-icon icon="fa-solid fa-spinner" />

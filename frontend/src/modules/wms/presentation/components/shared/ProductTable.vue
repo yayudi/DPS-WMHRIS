@@ -759,7 +759,7 @@ onUnmounted(() => {
                   v-if="!loc.slots || loc.slots.length === 0"
                   type="button"
                   @click.stop="handleOpenSlotting(product, loc.location_id)"
-                  class="inline-flex items-center text-amber-500 hover:text-amber-600 transition-colors cursor-pointer"
+                  class="inline-flex items-center text-warning hover:text-warning/80 transition-colors cursor-pointer"
                   :title="t('wms.table.no_rack_hint')"
                 >
                   <font-awesome-icon icon="fa-solid fa-exclamation-triangle" class="text-[9px]" />
@@ -899,7 +899,7 @@ onUnmounted(() => {
               </div>
               <span
                 v-if="s.is_primary"
-                class="shrink-0 text-[9px] font-bold px-1 py-0.5 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30"
+                class="shrink-0 text-[9px] font-bold px-1 py-0.5 rounded bg-success/15 text-success border border-success/30"
               >
                 {{ t('common.label.primary') }}
               </span>
@@ -911,7 +911,7 @@ onUnmounted(() => {
             <button
               type="button"
               @click.stop="handleOpenSlotting(activeProduct, loc.location_id)"
-              class="inline-flex items-center gap-1 text-[10px] text-primary hover:text-primary-focus font-medium pt-0.5 transition-colors cursor-pointer"
+              class="inline-flex items-center gap-1 text-[10px] text-primary hover:text-primary/80 font-medium pt-0.5 transition-colors cursor-pointer"
             >
               <font-awesome-icon icon="fa-solid fa-pencil" class="text-[9px]" />
               <span>{{ t('wms.table.manage_rack') }}</span>
@@ -920,7 +920,7 @@ onUnmounted(() => {
 
           <!-- Unslotted State -->
           <div v-else class="pl-3.5 pt-0.5 flex flex-col items-start gap-1">
-            <span class="text-[11px] text-amber-500 dark:text-amber-400 flex items-center gap-1 font-medium">
+            <span class="text-[11px] text-warning flex items-center gap-1 font-medium">
               <font-awesome-icon icon="fa-solid fa-exclamation-triangle" class="text-[10px]" />
               <span>{{ t('wms.table.no_rack_registered') }}</span>
             </span>

@@ -42,7 +42,7 @@ const { brokenImages, onImgError } = useBrokenImages()
           class="h-6 w-6 rounded border-2 flex items-center justify-center transition-colors"
           :class="
             selected
-              ? 'bg-primary border-primary text-background'
+              ? 'bg-primary border-primary text-on-primary'
               : 'bg-background/80 border-secondary text-transparent'
           "
         >

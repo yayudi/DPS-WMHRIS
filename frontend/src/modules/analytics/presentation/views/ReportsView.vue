@@ -218,7 +218,7 @@ onMounted(async () => {
               <button
                 v-if="job.status === 'COMPLETED' && job.download_url"
                 @click="openDownloadUrl(job.download_url)"
-                class="px-3 py-1.5 bg-primary text-secondary rounded-lg text-sm font-bold shadow-md hover:scale-105 active:scale-95 transition-all inline-flex items-center gap-2"
+                class="px-3 py-1.5 bg-primary text-on-primary rounded-lg text-sm font-bold shadow-md hover:scale-105 active:scale-95 transition-all inline-flex items-center gap-2"
               >
                 <font-awesome-icon icon="fa-solid fa-download" />
                 {{ t('analytics.reports.btn_download') }}

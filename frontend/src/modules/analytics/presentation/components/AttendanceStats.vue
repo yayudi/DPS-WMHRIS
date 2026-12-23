@@ -8,6 +8,7 @@ import { formatCurrency } from '@/core/utils/formatters'
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
 import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
 import { useI18n } from '@/core/infrastructure/localization'
+import { useTheme } from '@/core/presentation/composables/useTheme'
 
 const props = defineProps({
   users: {
@@ -46,6 +47,7 @@ const props = defineProps({
 
 const authStore = useAuthStore()
 const { t, tp, d: formatDate, getMonthName } = useI18n()
+const { themeColors, isDarkTheme, isThemeChanging } = useTheme()
 
 // --- Aggregation Logic ---
 
@@ -196,14 +198,14 @@ const chartOptions = computed(() => {
       fontFamily: 'inherit',
       background: 'transparent'
     },
-    colors: ['#22c55e', '#f59e0b'],
+    colors: [themeColors.value.success, themeColors.value.warning],
     stroke: { curve: 'smooth', width: 2 },
     xaxis: {
       categories: categories,
       tooltip: { enabled: false },
       labels: {
         show: true,
-        style: { colors: '#6b7280', fontSize: '11px', fontFamily: 'inherit' }
+        style: { colors: themeColors.value.muted, fontSize: '11px', fontFamily: 'inherit' }
       },
       axisBorder: { show: false },
       axisTicks: { show: false }
@@ -212,14 +214,14 @@ const chartOptions = computed(() => {
       show: true,
       labels: {
         show: true,
-        style: { colors: '#6b7280', fontSize: '11px', fontFamily: 'inherit' },
+        style: { colors: themeColors.value.muted, fontSize: '11px', fontFamily: 'inherit' },
         formatter: value => Math.floor(value)
       }
     },
-    theme: { mode: 'dark' },
+    theme: { mode: isDarkTheme.value ? 'dark' : 'light' },
     grid: {
       show: true,
-      borderColor: 'rgba(var(--color-secondary), 0.1)',
+      borderColor: themeColors.value.border,
       strokeDashArray: 4,
       xaxis: { lines: { show: false } }
     },
@@ -317,7 +319,7 @@ const userOvertimeSeries = computed(() => {
 
 const userDetailChartOptions = computed(() => ({
   chart: { type: 'line', toolbar: { show: false }, background: 'transparent', fontFamily: 'inherit' },
-  colors: ['#3b82f6'],
+  colors: [themeColors.value.primary],
   stroke: { curve: 'straight', width: 2 },
   markers: { size: 4 },
   xaxis: {
@@ -334,14 +336,17 @@ const userDetailChartOptions = computed(() => ({
           .padStart(2, '0')}`
     }
   },
-  grid: { borderColor: 'rgba(var(--color-secondary), 0.1)' },
-  theme: { mode: 'dark' },
+  grid: { borderColor: themeColors.value.border },
+  theme: { mode: isDarkTheme.value ? 'dark' : 'light' },
   annotations: {
     yaxis: [
       {
         y: 8,
-        borderColor: '#ef4444',
-        label: { text: '08:00', style: { color: '#fff', background: '#ef4444' } }
+        borderColor: themeColors.value.danger,
+        label: {
+          text: '08:00',
+          style: { color: themeColors.value.onDanger, background: themeColors.value.danger }
+        }
       }
     ]
   }
@@ -349,13 +354,13 @@ const userDetailChartOptions = computed(() => ({
 
 const userOvertimeChartOptions = computed(() => ({
   chart: { type: 'bar', toolbar: { show: false }, background: 'transparent', fontFamily: 'inherit' },
-  colors: ['#a855f7'],
+  colors: [themeColors.value.accent],
   plotOptions: { bar: { borderRadius: 4 } },
   xaxis: {
     categories: Array.from({ length: new Date(props.year || 2025, props.month || 1, 0).getDate() }, (_, i) => i + 1)
   },
-  theme: { mode: 'dark' },
-  grid: { borderColor: 'rgba(var(--color-secondary), 0.1)' }
+  theme: { mode: isDarkTheme.value ? 'dark' : 'light' },
+  grid: { borderColor: themeColors.value.border }
 }))
 </script>
 
@@ -397,7 +402,7 @@ const userOvertimeChartOptions = computed(() => ({
             {{ t('analytics.attendance.daily_trend') }} ({{ getMonthName(Number(month), 'long') }} {{ year }})
           </h4>
           <div class="h-[300px] w-full">
-            <VueApexCharts type="area" height="100%" :options="chartOptions" :series="chartSeries" />
+            <VueApexCharts v-if="!isThemeChanging" type="area" height="100%" :options="chartOptions" :series="chartSeries" />
           </div>
         </div>
 
@@ -647,7 +652,7 @@ const userOvertimeChartOptions = computed(() => ({
           <div class="bg-secondary/5 rounded-xl p-4 border border-secondary/10">
             <h5 class="text-sm font-bold text-text/70 mb-4">{{ t('analytics.attendance.arrival_time') }}</h5>
             <div class="h-[250px]">
-              <VueApexCharts type="line" height="100%" :options="userDetailChartOptions" :series="userArrivalSeries" />
+              <VueApexCharts v-if="!isThemeChanging" type="line" height="100%" :options="userDetailChartOptions" :series="userArrivalSeries" />
             </div>
           </div>
           <!-- Overtime Duration Chart -->
@@ -655,6 +660,7 @@ const userOvertimeChartOptions = computed(() => ({
             <h5 class="text-sm font-bold text-text/70 mb-4">{{ t('analytics.attendance.overtime_duration_min') }}</h5>
             <div class="h-[250px]">
               <VueApexCharts
+                v-if="!isThemeChanging"
                 type="bar"
                 height="100%"
                 :options="userOvertimeChartOptions"

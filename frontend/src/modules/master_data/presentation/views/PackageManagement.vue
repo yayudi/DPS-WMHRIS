@@ -286,7 +286,7 @@ watch(Slash, pressed => {
               v-if="hasDirtyProducts"
               @click="handleCancelInlineEdit"
               :disabled="isSavingInline"
-              class="px-5 py-2 bg-danger hover:bg-danger/90 text-secondary rounded-xl font-medium flex items-center gap-2 transition-all hover:scale-105 active:scale-95 disabled:opacity-50 disabled:hover:scale-100"
+              class="px-5 py-2 bg-danger hover:bg-danger/90 text-on-danger rounded-xl font-medium flex items-center gap-2 transition-all hover:scale-105 active:scale-95 disabled:opacity-50 disabled:hover:scale-100"
             >
               <font-awesome-icon icon="fa-solid fa-times" />
               <span class="hidden sm:inline">{{ t('common.btn.cancel') }}</span>
@@ -295,7 +295,7 @@ watch(Slash, pressed => {
             <button
               v-if="dirtyProducts.size > 0"
               @click="executeBulkSaveInline"
-              class="bg-accent/80 text-secondary px-4 py-2 rounded-xl font-medium shadow transition-all hover:bg-accent hover:scale-105 active:scale-95 disabled:opacity-50 disabled:hover:scale-100"
+              class="bg-accent/90 text-on-accent px-4 py-2 rounded-xl font-medium shadow transition-all hover:bg-accent hover:scale-105 active:scale-95 disabled:opacity-50 disabled:hover:scale-100"
               :disabled="isSavingInline"
             >
               <font-awesome-icon v-if="isSavingInline" icon="fa-solid fa-spinner" spin class="mr-2" />
@@ -314,7 +314,7 @@ watch(Slash, pressed => {
 
             <button
               @click="openAddModal"
-              class="px-5 py-2 bg-primary hover:bg-primary/90 text-secondary rounded-xl font-bold flex items-center gap-2 transition-all hover:scale-105 active:scale-95 disabled:opacity-50 disabled:hover:scale-100"
+              class="px-5 py-2 bg-primary hover:bg-primary/90 text-on-primary rounded-xl font-bold flex items-center gap-2 transition-all hover:scale-105 active:scale-95 disabled:opacity-50 disabled:hover:scale-100"
             >
               <font-awesome-icon icon="fa-solid fa-plus" />
               <span>{{ t('master_data.package.btn_create') }}</span>

@@ -758,7 +758,7 @@ function handleConfirm(): void {
             type="button"
             :disabled="loading || maxAvailableFromSource <= 0"
             data-testid="confirm-transfer-btn"
-            class="px-4 py-2 rounded-lg bg-primary hover:bg-primary/90 text-white text-xs font-semibold flex items-center gap-2 transition-colors disabled:opacity-50"
+            class="px-4 py-2 rounded-lg bg-primary hover:bg-primary/90 text-on-primary text-xs font-semibold flex items-center gap-2 transition-colors disabled:opacity-50"
             @click="handleConfirm"
           >
             <span v-if="loading" class="animate-spin text-sm">⟳</span>

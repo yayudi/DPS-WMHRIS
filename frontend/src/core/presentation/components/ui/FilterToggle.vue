@@ -19,7 +19,7 @@ defineEmits(['update:modelValue'])
     class="h-[42px] px-3 py-1.5 text-sm font-medium rounded-lg border transition-colors flex items-center gap-2"
     :class="
       modelValue
-        ? 'bg-primary text-background border-primary'
+        ? 'bg-primary text-on-primary border-primary'
         : 'bg-background text-text/70 border-secondary hover:bg-secondary/20'
     "
   >

@@ -498,7 +498,7 @@ onUnmounted(() => {
               class="select-option px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all shadow-sm flex items-center gap-1 focus:outline-none focus:ring-2 focus:ring-primary/50"
               :class="[
                 isSelected(option)
-                  ? 'bg-primary text-secondary border border-transparent hover:brightness-110'
+                  ? 'bg-primary text-on-primary border border-transparent hover:brightness-110'
                   : 'bg-secondary/10 text-text border border-secondary/30 hover:bg-secondary/20',
                 selectedIndex === index ? 'ring-2 ring-primary/50' : ''
               ]"

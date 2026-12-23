@@ -6,7 +6,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>DPS Office - WMS & HRIS</title>
   <meta name="description" content="Warehouse Management & HR Information System - Dunia Pratama Sejahtera" />
-  <meta name="theme-color" content="#1e293b" />
+  <meta name="theme-color" content="#f7f9fc" />
+  <script>
+    ;(function () {
+      try {
+        var allowed = ['terang','gelap','sepia','gurun','darah','hutan','lautan','pantai','sunset','permen','retro']
+        var saved = localStorage.getItem('theme')
+        var theme = saved && allowed.indexOf(saved) !== -1 ? saved : 'terang'
+        document.documentElement.setAttribute('data-theme', theme)
+      } catch (e) {}
+    })()
+  </script>
   <!-- Standard PWA meta (Chrome/Edge) -->
   <meta name="mobile-web-app-capable" content="yes" />
   <!-- Apple-specific PWA meta (iOS Safari — WAJIB untuk iPhone) -->

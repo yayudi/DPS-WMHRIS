@@ -178,7 +178,7 @@ const handleContextAction = (action?: string) => {
     <div class="flex flex-col sm:flex-row items-center justify-end gap-4 w-full mb-4">
       <button
         @click="openModal('add')"
-        class="bg-primary text-secondary text-sm font-semibold px-4 py-2 rounded-lg hover:bg-primary/90 transition-colors flex items-center gap-2 shadow-md shadow-primary/20"
+        class="bg-primary text-on-primary text-sm font-semibold px-4 py-2 rounded-lg hover:bg-primary/90 transition-colors flex items-center gap-2 shadow-md shadow-primary/20"
       >
         <font-awesome-icon icon="fa-solid fa-plus" />
         <span>{{ t('master_data.channel.add_btn') }}</span>
@@ -428,7 +428,7 @@ const handleContextAction = (action?: string) => {
             <button
               @click="saveChannel"
               :disabled="isSaving"
-              class="px-6 py-2 bg-primary text-secondary text-sm font-bold rounded-lg hover:bg-primary/90 transition-colors disabled:opacity-50 flex items-center gap-2"
+              class="px-6 py-2 bg-primary text-on-primary text-sm font-bold rounded-lg hover:bg-primary/90 transition-colors disabled:opacity-50 flex items-center gap-2"
             >
               <font-awesome-icon v-if="isSaving" icon="fa-solid fa-spinner" spin />
               {{ t('common.btn.save') }}

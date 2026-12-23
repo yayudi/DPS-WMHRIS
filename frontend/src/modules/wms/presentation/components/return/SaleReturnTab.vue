@@ -190,7 +190,7 @@ watch(Slash, pressed => {
           class="px-4 py-2 rounded-lg text-sm font-bold transition-colors whitespace-nowrap"
           :class="
             activeTab === tab.value
-              ? 'bg-primary text-secondary shadow-md'
+              ? 'bg-primary text-on-primary shadow-md'
               : 'bg-secondary/10 hover:bg-secondary/20 text-text/60'
           "
         >
@@ -215,7 +215,7 @@ watch(Slash, pressed => {
         <FilterToggle v-model="showFilters" class="shrink-0" />
         <button
           @click="goToManualPage"
-          class="w-full h-[42px] sm:w-auto bg-accent text-secondary px-4 py-2 rounded-lg text-sm font-bold hover:bg-accent/90 transition-all flex items-center justify-center gap-2 shadow-sm shrink-0"
+          class="w-full h-[42px] sm:w-auto bg-accent text-on-accent px-4 py-2 rounded-lg text-sm font-bold hover:bg-accent/90 transition-all flex items-center justify-center gap-2 shadow-sm shrink-0"
         >
           <font-awesome-icon icon="fa-solid fa-plus" />
           <span>{{ t('wms.return.manual_return') }}</span>
@@ -366,7 +366,7 @@ watch(Slash, pressed => {
               <button
                 v-if="activeTab === 'pending'"
                 @click="openProcessModal(item)"
-                class="w-full md:w-auto bg-primary text-secondary p-2 md:px-3 md:py-1.5 rounded-lg text-xs font-bold hover:bg-primary/90 shadow-lg shadow-primary/20 flex items-center justify-center gap-2 transition-transform active:scale-95 group-hover:scale-105"
+                class="w-full md:w-auto bg-primary text-on-primary p-2 md:px-3 md:py-1.5 rounded-lg text-xs font-bold hover:bg-primary/90 shadow-lg shadow-primary/20 flex items-center justify-center gap-2 transition-transform active:scale-95 group-hover:scale-105"
                 :title="t('wms.return.process_title')"
               >
                 <font-awesome-icon icon="fa-solid fa-check" />
@@ -424,9 +424,9 @@ watch(Slash, pressed => {
                     class="px-2 py-0.5 rounded-full font-bold text-[10px] border"
                     :class="
                       isOverLimit
-                        ? 'bg-danger text-secondary border-danger'
+                        ? 'bg-danger text-on-danger border-danger'
                         : remainingQty === 0
-                          ? 'bg-success text-secondary border-success'
+                          ? 'bg-success text-on-success border-success'
                           : 'bg-warning/10 text-warning border-warning'
                     "
                   >
@@ -520,14 +520,14 @@ watch(Slash, pressed => {
           <button
             @click="submitProcess"
             :disabled="isOverLimit || isLoading || (processForm.good.qty === 0 && processForm.bad.qty === 0)"
-            class="w-full bg-primary text-secondary py-3 rounded-xl font-bold hover:bg-primary/90 mt-2 shadow-lg shadow-primary/20 transition-all active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed group"
+            class="w-full bg-primary text-on-primary py-3 rounded-xl font-bold hover:bg-primary/90 mt-2 shadow-lg shadow-primary/20 transition-all active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed group"
           >
             <font-awesome-icon v-if="isLoading" icon="fa-solid fa-circle-notch" spin />
             <font-awesome-icon v-else icon="fa-solid fa-save" />
             <span>{{ isLoading ? t('common.processing') : t('wms.return.submit_process') }}</span>
             <kbd
               v-if="!isLoading"
-              class="hidden md:inline-block ml-1 px-1.5 py-0.5 text-[10px] bg-secondary/20 text-secondary border border-secondary/30 rounded font-mono shadow-sm group-hover:bg-secondary/30 transition-colors"
+              class="hidden md:inline-block ml-1 px-1.5 py-0.5 text-[10px] bg-on-primary/20 text-on-primary border border-on-primary/30 rounded font-mono shadow-sm group-hover:bg-on-primary/30 transition-colors"
               >Alt+S</kbd
             >
           </button>
@@ -540,7 +540,7 @@ watch(Slash, pressed => {
 <style lang="postcss" scoped>
 /* Utility */
 .btn-primary {
-  @apply bg-primary text-secondary px-4 py-2 rounded-lg font-bold hover:bg-primary/90 transition-all;
+  @apply bg-primary text-on-primary px-4 py-2 rounded-lg font-bold hover:bg-primary/90 transition-all;
 }
 
 .label-input {

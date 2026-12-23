@@ -114,7 +114,7 @@ watch(Alt_S, (pressed) => {
       <button
         @click="handleSave"
         :disabled="isLoading"
-        class="px-4 py-2 bg-primary text-secondary rounded-lg disabled:opacity-50 flex items-center gap-2"
+        class="px-4 py-2 bg-primary text-on-primary rounded-lg disabled:opacity-50 flex items-center gap-2"
       >
         <font-awesome-icon v-if="isLoading" icon="fa-solid fa-spinner" class="animate-spin" />
         <span>{{ isLoading ? t('common.status.saving') : t('common.btn.save_changes') }}</span>

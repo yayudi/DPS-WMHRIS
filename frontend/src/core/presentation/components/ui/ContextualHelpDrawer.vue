@@ -146,7 +146,7 @@ function handleOpenCheatSheet(): void {
                 <button
                   v-if="tourAvailable"
                   type="button"
-                  class="w-full flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-background shadow-sm hover:bg-primary/90 transition-colors"
+                  class="w-full flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-on-primary shadow-sm hover:bg-primary/90 transition-colors"
                   @click="handleStartTour"
                 >
                   <font-awesome-icon icon="fa-solid fa-play-circle" aria-hidden="true" />

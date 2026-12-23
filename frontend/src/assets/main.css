@@ -1,5 +1,6 @@
-/* frontend\src\assets\main.css */
+/* frontend/src/assets/main.css */
 @import url('https://fonts.googleapis.com/css2?family=Doto:wght@100..900&display=swap');
+
 @supports (scrollbar-gutter: stable) {
   html {
     overflow-x: hidden;
@@ -17,204 +18,408 @@
 }
 
 /*
-  Definisi Variabel Warna untuk Setiap Tema
-  HSL (Hue, Saturation, Lightness)
+  Theme Color Tokens (space-separated HSL channels for Tailwind `<alpha-value>` support).
+  Contrast targets across all 11 themes:
+  - text/background & text/surface >= 7.0:1 (AAA)
+  - muted/background & muted/surface >= 4.5:1 (AA)
+  - dark-theme semantic roles >= 4.5:1 on background/surface; light-theme roles stay true-to-hue
+    (vibrant amber warning paired with dark on-warning >= 5.5:1, crisp red danger >= 4.5:1 on-danger)
 */
-:root[data-theme='terang'],
-:root {
-  /* Default theme (Premium Modern) */
-  --color-text: 222 47% 11%; /* Slate 900 - Deep, readable charcoal */
-  --color-background: 210 40% 98%; /* Alice Blue - Very subtle tint, not harsh white */
-  --color-primary: 224 76% 48%; /* Interstellar Blue - Vibrant, trustworthy */
-  --color-secondary: 214 32% 91%; /* Slate 100 - Crisp, clean surface/border */
-  --color-accent: 262 83% 58%; /* Vivid Violet - Premium highlight */
-  --color-success: 158 64% 52%; /* Emerald 500 - Modern success green */
-  --color-warning: 38 92% 50%; /* Amber 500 - Warm warning */
-  --color-danger: 344 87% 55%; /* Rose 500 - Modern error red */
+
+/* Default / Light (Premium Modern) */
+:root,
+:root[data-theme='terang'] {
+  color-scheme: light;
+  --color-text: 222 47% 11%; /* Slate 900 */
+  --color-muted: 215 22% 38%; /* Slate 600 */
+  --color-background: 210 40% 98%; /* Slate 50 */
+  --color-surface: 0 0% 100%; /* Crisp white card/panel surface */
+  --color-secondary: 214 26% 86%; /* Recessed neutral surface */
+  --color-border: 214 24% 78%; /* Visible neutral divider */
+  --color-primary: 224 76% 48%; /* Interstellar Blue */
+  --color-on-primary: 0 0% 100%;
+  --color-accent: 262 83% 58%; /* Vivid Violet */
+  --color-on-accent: 0 0% 100%;
+  --color-success: 160 88% 32%; /* Vivid Emerald */
+  --color-on-success: 0 0% 100%;
+  --color-warning: 38 92% 50%; /* Crisp Amber */
+  --color-on-warning: 222 47% 11%;
+  --color-danger: 0 76% 50%; /* Crisp Red */
+  --color-on-danger: 0 0% 100%;
 }
 
-/* Tema Gelap    */
+/* Dark (Refined Midnight Slate) */
 :root[data-theme='gelap'] {
-  --color-text: 230 15% 88%; /* Abu-abu kebiruan terang */
-  --color-background: 230 15% 12%; /* Biru sangat gelap */
-  --color-primary: 190 90% 35%; /* Cyan/biru elektrik */
-  --color-secondary: 230 15% 25%; /* Abu-abu gelap */
-  --color-accent: 320 90% 45%; /* Magenta/pink cerah */
-  --color-success: 130 80% 45%; /* Hijau neon */
-  --color-warning: 50 100% 45%; /* Kuning neon */
-  --color-danger: 350 100% 45%; /* Merah neon */
+  color-scheme: dark;
+  --color-text: 220 22% 92%;
+  --color-muted: 218 18% 68%;
+  --color-background: 224 28% 10%;
+  --color-surface: 224 24% 15%;
+  --color-secondary: 222 20% 23%;
+  --color-border: 220 18% 32%;
+  --color-primary: 194 82% 54%; /* Refined Electric Cyan */
+  --color-on-primary: 224 40% 8%;
+  --color-accent: 318 78% 68%; /* Soft Magenta */
+  --color-on-accent: 224 40% 8%;
+  --color-success: 152 68% 52%; /* Mint Emerald */
+  --color-on-success: 224 40% 8%;
+  --color-warning: 43 92% 56%; /* Warm Amber */
+  --color-on-warning: 224 40% 8%;
+  --color-danger: 352 88% 66%; /* Coral Rose */
+  --color-on-danger: 224 40% 8%;
 }
 
-/* Tema Sepia (Warm & Refined) */
+/* Sepia (Warm & Refined Parchment) */
 :root[data-theme='sepia'] {
-  --color-text: 35 40% 20%; /* Coklat tua pekat */
-  --color-background: 44 38% 95%; /* Krem (tan) */
-  --color-primary: 20 80% 50%; /* Terracotta/oranye bata */
-  --color-secondary: 44 30% 90%; /* Krem terang (beige) */
-  --color-accent: 0 70% 50%; /* Merah marun lembut */
-  --color-success: 100 40% 40%; /* Hijau zaitun */
-  --color-warning: 35 70% 50%; /* Coklat keemasan */
-  --color-danger: 190 50% 50%; /* Merah marun */
+  color-scheme: light;
+  --color-text: 32 42% 16%; /* Deep Espresso */
+  --color-muted: 32 24% 37%;
+  --color-background: 40 38% 95%; /* Warm Parchment */
+  --color-surface: 42 50% 98%; /* Warm Ivory */
+  --color-secondary: 38 28% 85%; /* Soft Sand */
+  --color-border: 36 26% 75%;
+  --color-primary: 20 78% 44%; /* Warm Terracotta */
+  --color-on-primary: 42 50% 98%;
+  --color-accent: 335 62% 46%; /* Warm Plum */
+  --color-on-accent: 42 50% 98%;
+  --color-success: 142 54% 34%; /* Sage Forest */
+  --color-on-success: 42 50% 98%;
+  --color-warning: 38 88% 48%; /* Golden Amber */
+  --color-on-warning: 32 42% 16%;
+  --color-danger: 2 72% 48%; /* Crimson Red */
+  --color-on-danger: 42 50% 98%;
 }
 
-/* Tema Gurun (Desert Oasis) */
+/* Gurun (Desert Oasis) */
 :root[data-theme='gurun'] {
-  --color-text: 25 50% 15%; /* Coklat tanah */
-  --color-background: 38 50% 80%; /* Abu-abu batu */
-  --color-primary: 180 70% 40%; /* Pirus/hijau oasis */
-  --color-secondary: 38 78% 90%; /* Pasir hangat */
-  --color-accent: 30 95% 55%; /* Oranye matahari terbenam */
-  --color-success: 180 75% 45%; /* Pirus */
-  --color-warning: 37 77% 57%; /* Emas */
-  --color-danger: 15 80% 50%; /* Merah tanah liat */
+  color-scheme: light;
+  --color-text: 26 48% 15%; /* Earth Brown */
+  --color-muted: 28 26% 36%;
+  --color-background: 38 42% 93%; /* Sunlit Sand */
+  --color-surface: 40 52% 97%; /* Bleached Ivory */
+  --color-secondary: 36 32% 83%; /* Warm Dune */
+  --color-border: 34 28% 72%;
+  --color-primary: 182 76% 32%; /* Oasis Teal */
+  --color-on-primary: 40 52% 98%;
+  --color-accent: 24 86% 45%; /* Desert Sunset Orange */
+  --color-on-accent: 40 52% 98%;
+  --color-success: 146 62% 34%; /* Date Palm Green */
+  --color-on-success: 40 52% 98%;
+  --color-warning: 40 90% 48%; /* Desert Gold */
+  --color-on-warning: 26 48% 15%;
+  --color-danger: 4 74% 48%; /* Clay Red */
+  --color-on-danger: 40 52% 98%;
 }
 
-/* Tema Darah (Vampire) */
+/* Darah (Vampire Blood) */
 :root[data-theme='darah'] {
-  --color-text: 0 0% 92%; /* Putih gading (ivory) */
-  --color-background: 0 0% 10%; /* Hitam pekat */
-  --color-primary: 0 80% 55%; /* Merah darah pekat (crimson) */
-  --color-secondary: 0 0% 20%; /* Abu-abu arang (charcoal) */
-  --color-accent: 0 90% 65%; /* Merah terang untuk highlight */
-  --color-success: 120 50% 40%; /* Hijau gelap (kontras) */
-  --color-warning: 45 80% 60%; /* Emas/kuning tua */
-  --color-danger: 270 100% 50%; /* Merah terang (sama dengan accent) */
+  color-scheme: dark;
+  --color-text: 0 10% 93%; /* Warm Ivory */
+  --color-muted: 0 8% 68%;
+  --color-background: 0 10% 7%; /* Obsidian Black */
+  --color-surface: 0 10% 12%;
+  --color-secondary: 0 8% 20%;
+  --color-border: 0 12% 29%;
+  --color-primary: 0 82% 48%; /* Deep Blood Red */
+  --color-on-primary: 0 0% 100%;
+  --color-accent: 0 88% 60%; /* Bright Arterial Red */
+  --color-on-accent: 0 20% 7%;
+  --color-success: 142 62% 50%; /* Emerald Contrast */
+  --color-on-success: 0 20% 7%;
+  --color-warning: 42 90% 58%; /* Antique Gold */
+  --color-on-warning: 0 20% 7%;
+  --color-danger: 8 92% 56%; /* Urgent Scarlet */
+  --color-on-danger: 0 20% 7%;
 }
 
-/* Tema Hutan (Forest) */
+/* Hutan (Deep Pine Forest) */
 :root[data-theme='hutan'] {
-  --color-text: 40 30% 90%; /* Krem terang */
-  --color-background: 120 25% 15%; /* Hijau hutan gelap */
-  --color-primary: 80 70% 55%; /* Hijau limau cerah */
-  --color-secondary: 30 30% 25%; /* Coklat gelap */
-  --color-accent: 45 90% 60%; /* Kuning safron */
-  --color-success: 80 70% 30%; /* Hijau limau (sama dengan primary) */
-  --color-warning: 45 90% 60%; /* Kuning safron (sama dengan accent) */
-  --color-danger: 0 90% 65%; /* Merah kecoklatan */
+  color-scheme: dark;
+  --color-text: 46 32% 91%; /* Warm Cream */
+  --color-muted: 88 16% 68%;
+  --color-background: 145 28% 9%; /* Deep Pine */
+  --color-surface: 142 24% 14%;
+  --color-secondary: 138 18% 22%;
+  --color-border: 136 18% 31%;
+  --color-primary: 86 74% 54%; /* Bright Fern Lime */
+  --color-on-primary: 145 36% 8%;
+  --color-accent: 190 78% 54%; /* Forest Stream Cyan */
+  --color-on-accent: 145 36% 8%;
+  --color-success: 152 68% 50%; /* Deep Canopy Emerald */
+  --color-on-success: 145 36% 8%;
+  --color-warning: 44 92% 58%; /* Saffron Gold */
+  --color-on-warning: 145 36% 8%;
+  --color-danger: 4 86% 65%; /* Wild Berry Red */
+  --color-on-danger: 145 36% 8%;
 }
 
-/* Tema Lautan (Ocean) */
+/* Lautan (Deep Ocean) */
 :root[data-theme='lautan'] {
-  --color-text: 190 100% 95%; /* Putih kebiruan */
-  --color-background: 210 50% 10%; /* Biru laut dalam */
-  --color-primary: 175 80% 50%; /* Pirus/Turquoise */
-  --color-secondary: 200 15% 30%; /* Abu-abu biru gelap */
-  --color-accent: 10 90% 65%; /* Oranye koral */
-  --color-success: 150 70% 45%; /* Hijau laut */
-  --color-warning: 40 90% 60%; /* Kuning cerah */
-  --color-danger: 0 80% 60%; /* Merah cerah */
+  color-scheme: dark;
+  --color-text: 194 50% 94%; /* Sea Mist White */
+  --color-muted: 200 28% 69%;
+  --color-background: 212 52% 9%; /* Abyssal Navy */
+  --color-surface: 210 44% 14%;
+  --color-secondary: 208 30% 22%;
+  --color-border: 206 28% 32%;
+  --color-primary: 174 78% 48%; /* Turquoise */
+  --color-on-primary: 212 58% 8%;
+  --color-accent: 16 88% 64%; /* Reef Coral */
+  --color-on-accent: 212 58% 8%;
+  --color-success: 148 68% 50%; /* Seaweed Emerald */
+  --color-on-success: 212 58% 8%;
+  --color-warning: 42 94% 58%; /* Sunlit Amber */
+  --color-on-warning: 212 58% 8%;
+  --color-danger: 352 88% 66%; /* Bright Crimson */
+  --color-on-danger: 212 58% 8%;
 }
 
 /* Pantai (Summer Beach) */
 :root[data-theme='pantai'] {
-  --color-text: 25 50% 15%; /* Coklat gelap (kayu basah) */
-  --color-background: 45 100% 96%; /* Pasir sangat terang/putih */
-  --color-primary: 195 70% 45%; /* Biru pucat (busa laut) */
-  --color-secondary: 140 60% 85%; /* Hijau toska (sea glass) */
-  --color-accent: 310 80% 60%; /* Merah muda tropis (bunga/senja) */
-  --color-success: 130 60% 45%; /* Hijau palem */
-  --color-warning: 35 90% 60%; /* Oranye hangat */
-  --color-danger: 10 80% 55%; /* Merah koral */
+  color-scheme: light;
+  --color-text: 25 48% 15%; /* Driftwood Brown */
+  --color-muted: 26 24% 37%;
+  --color-background: 44 65% 96%; /* Warm Shell Sand */
+  --color-surface: 44 80% 99%; /* Bright Sand White */
+  --color-secondary: 164 28% 85%; /* Soft Sea Glass */
+  --color-border: 38 28% 76%;
+  --color-primary: 198 84% 38%; /* Lagoon Blue */
+  --color-on-primary: 44 80% 99%;
+  --color-accent: 322 74% 48%; /* Tropical Hibiscus */
+  --color-on-accent: 44 80% 99%;
+  --color-success: 148 68% 35%; /* Palm Green */
+  --color-on-success: 44 80% 99%;
+  --color-warning: 38 92% 50%; /* Sunlit Amber */
+  --color-on-warning: 25 48% 15%;
+  --color-danger: 4 78% 50%; /* Coral Red */
+  --color-on-danger: 44 80% 99%;
 }
 
-/* Tema Matahari Terbenam (Sunset) */
+/* Sunset (Twilight Indigo) */
 :root[data-theme='sunset'] {
-  --color-text: 50 100% 92%; /* Kuning pucat */
-  --color-background: 250 50% 12%; /* Indigo gelap */
-  --color-primary: 25 95% 60%; /* Oranye menyala */
-  --color-secondary: 260 40% 25%; /* Ungu gelap */
-  --color-accent: 330 90% 60%; /* Pink cerah */
-  --color-success: 160 80% 50%; /* Hijau mint (kontras) */
-  --color-warning: 45 100% 60%; /* Kuning keemasan */
-  --color-danger: 350 90% 60%; /* Merah/Pink menyala */
+  color-scheme: dark;
+  --color-text: 46 52% 93%; /* Soft Warm Cream */
+  --color-muted: 262 22% 72%;
+  --color-background: 252 44% 10%; /* Deep Twilight Indigo */
+  --color-surface: 254 38% 15%;
+  --color-secondary: 256 30% 24%;
+  --color-border: 256 26% 34%;
+  --color-primary: 24 92% 60%; /* Sunset Tangerine */
+  --color-on-primary: 252 48% 9%;
+  --color-accent: 326 84% 68%; /* Dusk Pink */
+  --color-on-accent: 252 48% 9%;
+  --color-success: 158 72% 50%; /* Mint Contrast */
+  --color-on-success: 252 48% 9%;
+  --color-warning: 46 96% 58%; /* Golden Horizon */
+  --color-on-warning: 252 48% 9%;
+  --color-danger: 352 90% 67%; /* Crimson Rose */
+  --color-on-danger: 252 48% 9%;
 }
 
-/* Tema Permen (Candy) */
+/* Permen (Pastel Candy) */
 :root[data-theme='permen'] {
-  --color-text: 270 20% 25%; /* Ungu gelap */
-  --color-background: 330 100% 98%; /* Pink sangat pucat */
-  --color-primary: 340 90% 55%; /* Pink permen */
-  --color-secondary: 150 50% 90%; /* Hijau mint pucat */
-  --color-accent: 200 90% 65%; /* Biru permen */
-  --color-success: 140 70% 60%; /* Hijau permen */
-  --color-warning: 25 95% 65%; /* Kuning permen */
-  --color-danger: 0 80% 70%; /* Merah permen */
+  color-scheme: light;
+  --color-text: 274 30% 18%; /* Deep Plum */
+  --color-muted: 274 18% 40%;
+  --color-background: 334 65% 97%; /* Cotton Candy Blush */
+  --color-surface: 336 80% 99%; /* Sugar Frost */
+  --color-secondary: 292 26% 88%; /* Soft Lilac */
+  --color-border: 320 26% 78%;
+  --color-primary: 338 82% 50%; /* Candy Pink */
+  --color-on-primary: 0 0% 100%;
+  --color-accent: 212 84% 48%; /* Blue Raspberry */
+  --color-on-accent: 0 0% 100%;
+  --color-success: 154 74% 34%; /* Spearmint */
+  --color-on-success: 0 0% 100%;
+  --color-warning: 36 92% 50%; /* Candy Gold */
+  --color-on-warning: 274 30% 18%;
+  --color-danger: 0 78% 52%; /* Cherry Red */
+  --color-on-danger: 0 0% 100%;
 }
 
-/* Tema Retro - Neon tahun 80-an */
+/* Retro (80s Synthwave) */
 :root[data-theme='retro'] {
-  --color-text: 0 0% 95%; /* Putih cerah */
-  --color-background: 240 10% 5%; /* Hampir hitam */
-  --color-primary: 310 100% 55%; /* Magenta neon */
-  --color-secondary: 240 10% 20%; /* Abu-abu gelap */
-  --color-accent: 70 100% 50%; /* Hijau limau neon */
-  --color-success: 190 80% 60%; /* Cyan neon */
-  --color-warning: 55 100% 50%; /* Kuning neon */
-  --color-danger: 0 100% 55%; /* Merah neon */
+  color-scheme: dark;
+  --color-text: 240 20% 95%;
+  --color-muted: 244 18% 70%;
+  --color-background: 246 32% 7%; /* Deep Synth Black */
+  --color-surface: 246 26% 12%;
+  --color-secondary: 248 22% 21%;
+  --color-border: 252 24% 32%;
+  --color-primary: 312 92% 65%; /* Synth Magenta */
+  --color-on-primary: 246 40% 7%;
+  --color-accent: 188 92% 54%; /* Cyber Cyan */
+  --color-on-accent: 246 40% 7%;
+  --color-success: 134 80% 52%; /* Arcade Green */
+  --color-on-success: 246 40% 7%;
+  --color-warning: 52 96% 56%; /* Laser Yellow */
+  --color-on-warning: 246 40% 7%;
+  --color-danger: 356 92% 65%; /* Neon Red */
+  --color-on-danger: 246 40% 7%;
 }
 
-/* @tailwind */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* Style Override */
+/* Explicit rules for newly added semantic tokens so CSS HMR applies immediately without requiring a Vite/Tailwind config restart */
+.bg-surface {
+  background-color: hsl(var(--color-surface));
+}
+.border-border {
+  border-color: hsl(var(--color-border));
+}
+.text-muted {
+  color: hsl(var(--color-muted));
+}
+.text-muted\/70 {
+  color: hsl(var(--color-muted) / 0.7);
+}
+.text-on-primary {
+  color: hsl(var(--color-on-primary));
+}
+.text-on-primary\/80 {
+  color: hsl(var(--color-on-primary) / 0.8);
+}
+.text-on-accent {
+  color: hsl(var(--color-on-accent));
+}
+.text-on-success {
+  color: hsl(var(--color-on-success));
+}
+.text-on-success\/80 {
+  color: hsl(var(--color-on-success) / 0.8);
+}
+.text-on-warning {
+  color: hsl(var(--color-on-warning));
+}
+.text-on-warning\/80 {
+  color: hsl(var(--color-on-warning) / 0.8);
+}
+.text-on-danger {
+  color: hsl(var(--color-on-danger));
+}
+.text-on-danger\/80 {
+  color: hsl(var(--color-on-danger) / 0.8);
+}
+.bg-on-primary\/20 {
+  background-color: hsl(var(--color-on-primary) / 0.2);
+}
+.bg-on-primary\/35 {
+  background-color: hsl(var(--color-on-primary) / 0.35);
+}
+.bg-on-success\/35 {
+  background-color: hsl(var(--color-on-success) / 0.35);
+}
+.bg-on-warning\/35 {
+  background-color: hsl(var(--color-on-warning) / 0.35);
+}
+.bg-on-danger\/35 {
+  background-color: hsl(var(--color-on-danger) / 0.35);
+}
+.border-on-primary\/30 {
+  border-color: hsl(var(--color-on-primary) / 0.3);
+}
+.hover\:text-on-primary:hover {
+  color: hsl(var(--color-on-primary));
+}
+.hover\:text-on-accent:hover {
+  color: hsl(var(--color-on-accent));
+}
+.hover\:text-on-success:hover {
+  color: hsl(var(--color-on-success));
+}
+.hover\:text-on-warning:hover {
+  color: hsl(var(--color-on-warning));
+}
+.hover\:text-on-danger:hover {
+  color: hsl(var(--color-on-danger));
+}
+.hover\:bg-on-primary\/15:hover {
+  background-color: hsl(var(--color-on-primary) / 0.15);
+}
+.hover\:bg-on-success\/15:hover {
+  background-color: hsl(var(--color-on-success) / 0.15);
+}
+.hover\:bg-on-warning\/15:hover {
+  background-color: hsl(var(--color-on-warning) / 0.15);
+}
+.hover\:bg-on-danger\/15:hover {
+  background-color: hsl(var(--color-on-danger) / 0.15);
+}
+.group:hover .group-hover\:bg-on-primary\/30 {
+  background-color: hsl(var(--color-on-primary) / 0.3);
+}
+
+@layer base {
+  html {
+    background-color: hsl(var(--color-background));
+    color: hsl(var(--color-text));
+  }
+
+  code {
+    @apply font-mono text-sm;
+    background-color: hsl(var(--color-accent) / 0.12);
+    color: hsl(var(--color-accent));
+    padding: 0.1rem 0.3rem;
+    border-radius: 0.375rem;
+  }
+}
+
+@layer utilities {
+  .animate-fade-in {
+    animation: fadeIn 0.4s ease-out forwards;
+  }
+}
+
+/* ApexCharts Theme Overrides */
 .apexcharts-datalabels .apexcharts-pie-label {
   color: hsl(var(--color-text)) !important;
-  font-weight: bold !important;
+  font-weight: 700 !important;
 }
 
 .apexcharts-datalabels text {
   text-shadow:
-    1px 1px 3px hsl(var(--color-background)),
-    -1px -1px 3px hsl(var(--color-background)),
-    1px -1px 3px hsl(var(--color-background)),
-    -1px 1px 3px hsl(var(--color-background)) !important;
+    1px 1px 2px hsl(var(--color-background) / 0.9),
+    -1px -1px 2px hsl(var(--color-background) / 0.9),
+    1px -1px 2px hsl(var(--color-background) / 0.9),
+    -1px 1px 2px hsl(var(--color-background) / 0.9) !important;
 }
 
 .apexcharts-pie-series > .apexcharts-pie-label:hover {
-  color: hsl(var(--color-background)) !important;
-  text-shadow: 5px 5px 5px hsl(var(--color-background)) !important;
+  color: hsl(var(--color-primary)) !important;
 }
 
 .apexcharts-xcrosshairs {
-  fill: hsl(var(--color-secondary) / 0.5) !important;
-}
-/* Tooltip Custom */
-.apexcharts-tooltip {
-  color: red !important;
+  fill: hsl(var(--color-border) / 0.5) !important;
 }
 
-.apexcharts-tooltip .apexcharts-theme-dark,
-.apexcharts-tooltip .apexcharts-theme-light {
-  background: red !important;
+.apexcharts-tooltip.apexcharts-theme-light,
+.apexcharts-tooltip.apexcharts-theme-dark {
+  background-color: hsl(var(--color-surface)) !important;
+  color: hsl(var(--color-text)) !important;
+  border: 1px solid hsl(var(--color-border)) !important;
+  box-shadow: 0 10px 15px -3px hsl(var(--color-text) / 0.12) !important;
+}
+
+.apexcharts-tooltip.apexcharts-theme-light .apexcharts-tooltip-title,
+.apexcharts-tooltip.apexcharts-theme-dark .apexcharts-tooltip-title {
+  background-color: hsl(var(--color-secondary) / 0.65) !important;
+  color: hsl(var(--color-text)) !important;
+  border-bottom: 1px solid hsl(var(--color-border) / 0.7) !important;
+}
+
+.apexcharts-tooltip.apexcharts-theme-light .apexcharts-tooltip-series-group,
+.apexcharts-tooltip.apexcharts-theme-dark .apexcharts-tooltip-series-group,
+.apexcharts-tooltip.apexcharts-theme-light .apexcharts-tooltip-series-group.apexcharts-active,
+.apexcharts-tooltip.apexcharts-theme-dark .apexcharts-tooltip-series-group.apexcharts-active {
+  background-color: hsl(var(--color-surface)) !important;
+  color: hsl(var(--color-text)) !important;
 }
 
 .apexcharts-tooltip-text-y-label,
 .apexcharts-tooltip-text-y-value {
   color: hsl(var(--color-text)) !important;
-}
-
-.apexcharts-tooltip-series-group {
-  color: hsl(var(--color-background));
-  box-shadow:
-    0 4px 6px -1px hsl(var(--color-secondary) / 0.2),
-    0 2px 4px -2px hsl(var(--color-secondary) / 0.2);
-}
-
-.apexcharts-tooltip.apexcharts-theme-light .apexcharts-tooltip-title,
-.apexcharts-tooltip.apexcharts-theme-dark .apexcharts-tooltip-title {
-  background-color: hsl(var(--color-secondary)) !important;
-}
-
-.apexcharts-tooltip.apexcharts-theme-light .apexcharts-tooltip-series-group,
-.apexcharts-tooltip.apexcharts-theme-dark .apexcharts-tooltip-series-group {
-  background-color: hsl(var(--color-background)) !important;
-}
-
-.apexcharts-tooltip .apexcharts-theme-light .apexcharts-active,
-.apexcharts-tooltip .apexcharts-theme-dark .apexcharts-active {
-  background-color: hsl(var(--color-background)) !important;
 }
 
 .apexcharts-legend-text {
@@ -230,59 +435,32 @@
 }
 
 .apexcharts-datalabels rect {
-  fill: hsl(var(--color-background)) !important;
+  fill: hsl(var(--color-surface)) !important;
 }
 
-.tooltip.tooltip-error .tooltip-box {
-  background-color: hsl(var(--color-danger));
-  color: hsl(var(--color-background));
-  border-color: hsl(var(--color-danger));
-}
-
-.tooltip.tooltip-error .tooltip-arrow {
-  border-color: hsl(var(--color-danger));
+/* Custom Scrollbar */
+.custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: hsl(var(--color-border)) transparent;
 }
 
 .custom-scrollbar::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-track {
-  background: hsl(var(--color-secondary) / 0.5);
+  background: hsl(var(--color-secondary) / 0.35);
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background-color: hsl(var(--color-primary) / 0.3);
-  width: 10px;
-  height: 10px;
-  border-radius: 4px;
+  background-color: hsl(var(--color-border));
+  border-radius: 9999px;
+  transition: background-color 0.2s ease;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background-color: hsl(var(--color-primary) / 0.5);
-  transition-property: width, height;
-  transition-duration: 3s;
-  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
-  width: 4vw;
-  height: 4vh;
-}
-
-@layer utilities {
-  .animate-fade-in {
-    animation: fadeIn 0.4s ease-out forwards;
-  }
-}
-
-@layer base {
-  code {
-    background-color: hsl(var(--color-accent) / 0.1);
-    color: hsl(var(--color-accent));
-    font-family: var(--font-mono);
-    font-size: var(--text-sm);
-    padding: 0.1rem 0.2rem;
-    border-radius: 0.5rem;
-  }
+  background-color: hsl(var(--color-primary) / 0.7);
 }
 
 @keyframes fadeIn {

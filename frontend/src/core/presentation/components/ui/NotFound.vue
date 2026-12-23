@@ -71,7 +71,7 @@ const goBack = () => {
           {{ t('common.btn.back') }}
         </button>
         <button @click="goHome"
-          class="px-5 py-2.5 bg-primary hover:bg-primary/90 text-background rounded-xl text-sm font-bold transition-all flex items-center gap-2 shadow-lg shadow-primary/20">
+          class="px-5 py-2.5 bg-primary hover:bg-primary/90 text-on-primary rounded-xl text-sm font-bold transition-all flex items-center gap-2 shadow-lg shadow-primary/20">
           <font-awesome-icon icon="fa-solid fa-house" />
           {{ t('common.btn.home') }}
         </button>

@@ -358,7 +358,7 @@ async function handleRequestExport() {
                     href="#"
                     @click.prevent="openDownloadUrl(job.download_url)"
                     :aria-label="t('analytics.reports.btn_download')"
-                    class="inline-flex items-center align-center justify-center gap-1.5 px-3 py-1.5 bg-primary/10 text-primary rounded-lg text-xs font-bold w-full hover:bg-primary hover:text-secondary transition-all shadow-sm"
+                    class="inline-flex items-center align-center justify-center gap-1.5 px-3 py-1.5 bg-primary/10 text-primary rounded-lg text-xs font-bold w-full hover:bg-primary hover:text-on-primary transition-all shadow-sm"
                   >
                     <font-awesome-icon icon="fa-solid fa-download" aria-hidden="true" />
                   </a>

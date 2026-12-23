@@ -619,7 +619,7 @@ defineExpose({ submitDetailedBatch, hasData, resetData })
         <button
           type="button"
           @click="addItemToBatch"
-          class="px-4 py-2 bg-primary text-secondary rounded-lg font-semibold h-[42px] disabled:opacity-50"
+          class="px-4 py-2 bg-primary text-on-primary rounded-lg font-semibold h-[42px] disabled:opacity-50"
           :disabled="!selectedProduct || !fromLocation || !toLocation || quantity < 1"
           :aria-label="t('common.btn.add')"
         >
@@ -800,7 +800,7 @@ defineExpose({ submitDetailedBatch, hasData, resetData })
           type="button"
           @click="copyFromSku()"
           :disabled="isSubmitting || batchList.length === 0"
-          class="px-6 py-3 bg-accent text-secondary rounded-lg font-bold disabled:opacity-50"
+          class="px-6 py-3 bg-accent text-on-accent rounded-lg font-bold disabled:opacity-50"
         >
           <font-awesome-icon icon="fa-solid fa-copy" />
           {{ t('wms.batch_move_view.btn_copy_list') }}
@@ -810,7 +810,7 @@ defineExpose({ submitDetailedBatch, hasData, resetData })
           data-testid="multi-transfer-clear-btn"
           @click="handleClearBatch"
           :disabled="isSubmitting || batchList.length === 0"
-          class="px-6 py-3 bg-danger text-secondary rounded-lg font-bold disabled:opacity-50"
+          class="px-6 py-3 bg-danger text-on-danger rounded-lg font-bold disabled:opacity-50"
         >
           <font-awesome-icon icon="fa-solid fa-trash" />
           {{ t('common.btn.cancel') }}
@@ -820,13 +820,13 @@ defineExpose({ submitDetailedBatch, hasData, resetData })
           data-testid="multi-transfer-submit-btn"
           @click="submitDetailedBatch"
           :disabled="isSubmitting || batchList.length === 0"
-          class="px-6 py-3 bg-primary text-secondary rounded-lg font-bold disabled:opacity-50 flex items-center gap-3 group"
+          class="px-6 py-3 bg-primary text-on-primary rounded-lg font-bold disabled:opacity-50 flex items-center gap-3 group"
         >
           <font-awesome-icon v-if="isSubmitting" icon="fa-solid fa-spinner" class="animate-spin" />
           <span>{{ isSubmitting ? t('common.processing') : t('wms.multi_transfer.btn_submit') }}</span>
           <kbd
             v-if="!isSubmitting"
-            class="hidden md:inline-block ml-1 px-1.5 py-0.5 text-[10px] bg-secondary/20 text-secondary border border-secondary/30 rounded font-mono shadow-sm group-hover:bg-secondary/30 transition-colors"
+            class="hidden md:inline-block ml-1 px-1.5 py-0.5 text-[10px] bg-on-primary/20 text-on-primary border border-on-primary/30 rounded font-mono shadow-sm group-hover:bg-on-primary/30 transition-colors"
             >Alt+S</kbd
           >
         </button>

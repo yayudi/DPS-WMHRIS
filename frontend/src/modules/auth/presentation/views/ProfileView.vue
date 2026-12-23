@@ -158,7 +158,7 @@ watch(Alt_S, (pressed) => {
 
         <div class="pt-2">
           <button type="submit" :disabled="loading"
-            class="w-full bg-primary text-secondary py-2 px-4 rounded-lg hover:bg-primary/90 transition disabled:opacity-50">
+            class="w-full bg-primary text-on-primary py-2 px-4 rounded-lg hover:bg-primary/90 transition disabled:opacity-50">
             {{ loading ? t('common.status.saving') : t('auth.profile.btn_save_account') }}
           </button>
         </div>

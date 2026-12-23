@@ -217,15 +217,15 @@ function handleTabChange(tab: 'config' | 'history') {
 function getActionBadge(action: string) {
   switch (action) {
     case 'INITIAL_ASSIGN':
-      return { label: t('wms.slotting.action.initial_assign'), bg: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' }
+      return { label: t('wms.slotting.action.initial_assign'), bg: 'bg-success/10 text-success border-success/25' }
     case 'ADDED':
-      return { label: t('wms.slotting.action.added'), bg: 'bg-teal-500/10 text-teal-400 border-teal-500/20' }
+      return { label: t('wms.slotting.action.added'), bg: 'bg-accent/10 text-accent border-accent/25' }
     case 'MOVED':
-      return { label: t('wms.slotting.action.moved'), bg: 'bg-sky-500/10 text-sky-400 border-sky-500/20' }
+      return { label: t('wms.slotting.action.moved'), bg: 'bg-primary/10 text-primary border-primary/25' }
     case 'REMOVED':
-      return { label: t('wms.slotting.action.removed'), bg: 'bg-rose-500/10 text-rose-400 border-rose-500/20' }
+      return { label: t('wms.slotting.action.removed'), bg: 'bg-danger/10 text-danger border-danger/25' }
     case 'CLEARED':
-      return { label: t('wms.slotting.action.cleared'), bg: 'bg-rose-500/10 text-rose-400 border-rose-500/20' }
+      return { label: t('wms.slotting.action.cleared'), bg: 'bg-danger/10 text-danger border-danger/25' }
     default:
       return { label: action, bg: 'bg-secondary/20 text-text/70 border-secondary/40' }
   }
@@ -432,7 +432,7 @@ const handleContextMenuSelect = (action: string | undefined): void => {
                     <span>{{ s.formatted_coordinate }}</span>
                     <span
                       class="px-1.5 py-0.2 rounded text-[9px] font-bold uppercase tracking-wider border"
-                      :class="s.is_primary ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : 'bg-secondary/30 text-text/60 border-secondary/40'"
+                      :class="s.is_primary ? 'bg-success/10 text-success border-success/25' : 'bg-secondary/30 text-text/60 border-secondary/40'"
                     >
                       {{ s.is_primary ? t('common.label.primary') : t('wms.slotting.buffer') }}
                     </span>
@@ -456,7 +456,7 @@ const handleContextMenuSelect = (action: string | undefined): void => {
                 <button
                   type="button"
                   @click="handleDeleteSlot(s.id)"
-                  class="w-7 h-7 rounded hover:bg-rose-500/10 text-text/40 hover:text-rose-400 transition-colors flex items-center justify-center text-xs"
+                  class="w-7 h-7 rounded hover:bg-danger/10 text-text/40 hover:text-danger transition-colors flex items-center justify-center text-xs"
                   :title="t('wms.slotting.delete_rack_title')"
                 >
                   <font-awesome-icon icon="fa-solid fa-trash" />
@@ -495,7 +495,7 @@ const handleContextMenuSelect = (action: string | undefined): void => {
             <!-- Ruang -->
             <div>
               <label class="block text-[11px] font-semibold text-text/80 mb-1">
-                {{ t('wms.slotting.room') }} <span class="text-rose-500">*</span>
+                {{ t('wms.slotting.room') }} <span class="text-danger">*</span>
               </label>
               <input
                 v-model="form.room"
@@ -509,7 +509,7 @@ const handleContextMenuSelect = (action: string | undefined): void => {
             <!-- Rak -->
             <div>
               <label class="block text-[11px] font-semibold text-text/80 mb-1">
-                {{ t('wms.slotting.rack') }} <span class="text-rose-500">*</span>
+                {{ t('wms.slotting.rack') }} <span class="text-danger">*</span>
               </label>
               <input
                 v-model="form.rack"
@@ -560,7 +560,7 @@ const handleContextMenuSelect = (action: string | undefined): void => {
               type="button"
               @click="handleAddSlot"
               :disabled="submitting"
-              class="px-3.5 py-1.5 bg-primary hover:bg-primary-dark disabled:opacity-50 text-secondary rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all shadow"
+              class="px-3.5 py-1.5 bg-primary hover:bg-primary/90 disabled:opacity-50 text-on-primary rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all shadow"
             >
               <font-awesome-icon v-if="submitting" icon="fa-solid fa-spinner" spin />
               <span>{{ submitting ? t('common.status.saving') : t('wms.slotting.btn_add_rack') }}</span>
@@ -577,7 +577,7 @@ const handleContextMenuSelect = (action: string | undefined): void => {
         </div>
 
         <div v-else-if="logs.length === 0" class="py-12 text-center text-text/50 space-y-2">
-          <font-awesome-icon icon="fa-solid fa-clock-rotate-left" class="text-3xl text-secondary/40" />
+          <font-awesome-icon icon="fa-solid fa-clock-rotate-left" class="text-3xl text-text/30" />
           <p class="text-xs">{{ t('wms.slotting.empty_history') }}</p>
         </div>
 
@@ -631,7 +631,7 @@ const handleContextMenuSelect = (action: string | undefined): void => {
               >
                 {{ log.to_coordinate }}
               </span>
-              <span v-else class="text-rose-400 italic text-[11px]">({{ t('wms.slotting.cleared_rack') }})</span>
+              <span v-else class="text-danger italic text-[11px]">({{ t('wms.slotting.cleared_rack') }})</span>
             </div>
 
             <!-- Operator & Notes -->

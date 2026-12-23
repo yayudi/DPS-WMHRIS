@@ -20,7 +20,7 @@ const { copyLinkToClipboard, copyImageToClipboard, downloadImage } = useImageAct
     <button
       v-if="showDelete"
       @click.stop="$emit('delete')"
-      class="p-1 md:px-4 md:py-3 items-center justify-center rounded-md md:text-base lg:text-lg xl:text-xl bg-danger/20 border border-danger hover:bg-danger text-danger hover:text-background hover:backdrop-brightness-75 transition-transform hover:scale-110 disabled:opacity-50 disabled:cursor-not-allowed"
+      class="p-1 md:px-4 md:py-3 items-center justify-center rounded-md md:text-base lg:text-lg xl:text-xl bg-danger/20 border border-danger hover:bg-danger text-danger hover:text-on-danger hover:backdrop-brightness-75 transition-transform hover:scale-110 disabled:opacity-50 disabled:cursor-not-allowed"
       :title="t('core.media.delete_media')"
       :disabled="disableDelete"
     >
@@ -29,7 +29,7 @@ const { copyLinkToClipboard, copyImageToClipboard, downloadImage } = useImageAct
     <button
       v-if="showInfo"
       @click.stop="$emit('info')"
-      class="p-1 md:px-4 md:py-3 items-center justify-center rounded-md md:text-base lg:text-lg xl:text-xl bg-accent/20 border border-accent hover:bg-accent text-accent hover:text-background hover:backdrop-brightness-75 transition-transform hover:scale-110"
+      class="p-1 md:px-4 md:py-3 items-center justify-center rounded-md md:text-base lg:text-lg xl:text-xl bg-accent/20 border border-accent hover:bg-accent text-accent hover:text-on-accent hover:backdrop-brightness-75 transition-transform hover:scale-110"
       :title="t('core.media.tag_editor')"
     >
       <font-awesome-icon icon="fa-solid fa-tags" class="text-xs" />
@@ -37,7 +37,7 @@ const { copyLinkToClipboard, copyImageToClipboard, downloadImage } = useImageAct
     <button
       v-if="imageUrl"
       @click.stop="downloadImage(imageUrl, filename)"
-      class="p-1 md:px-4 md:py-3 items-center justify-center rounded-md md:text-base lg:text-lg xl:text-xl bg-primary/20 border border-primary hover:bg-primary text-primary hover:text-background hover:backdrop-brightness-75 transition-transform hover:scale-110"
+      class="p-1 md:px-4 md:py-3 items-center justify-center rounded-md md:text-base lg:text-lg xl:text-xl bg-primary/20 border border-primary hover:bg-primary text-primary hover:text-on-primary hover:backdrop-brightness-75 transition-transform hover:scale-110"
       :title="t('core.media.download_image')"
     >
       <font-awesome-icon icon="fa-solid fa-download" class="text-xs" />
@@ -45,7 +45,7 @@ const { copyLinkToClipboard, copyImageToClipboard, downloadImage } = useImageAct
     <button
       v-if="imageUrl"
       @click.stop="copyLinkToClipboard(imageUrl)"
-      class="p-1 md:px-4 md:py-3 items-center justify-center rounded-md md:text-base lg:text-lg xl:text-xl bg-success/20 border border-success hover:bg-success text-success hover:text-background hover:backdrop-brightness-75 transition-transform hover:scale-110"
+      class="p-1 md:px-4 md:py-3 items-center justify-center rounded-md md:text-base lg:text-lg xl:text-xl bg-success/20 border border-success hover:bg-success text-success hover:text-on-success hover:backdrop-brightness-75 transition-transform hover:scale-110"
       :title="t('core.media.copy_link')"
     >
       <font-awesome-icon icon="fa-solid fa-link" class="text-xs" />
@@ -53,7 +53,7 @@ const { copyLinkToClipboard, copyImageToClipboard, downloadImage } = useImageAct
     <button
       v-if="imageUrl"
       @click.stop="copyImageToClipboard(imageUrl)"
-      class="p-1 md:px-4 md:py-3 items-center justify-center rounded-md md:text-base lg:text-lg xl:text-xl bg-warning/20 border border-warning hover:bg-warning text-warning hover:text-background hover:backdrop-brightness-75 transition-transform hover:scale-110"
+      class="p-1 md:px-4 md:py-3 items-center justify-center rounded-md md:text-base lg:text-lg xl:text-xl bg-warning/20 border border-warning hover:bg-warning text-warning hover:text-on-warning hover:backdrop-brightness-75 transition-transform hover:scale-110"
       :title="t('core.media.copy_image')"
     >
       <font-awesome-icon icon="fa-solid fa-copy" class="text-xs" />

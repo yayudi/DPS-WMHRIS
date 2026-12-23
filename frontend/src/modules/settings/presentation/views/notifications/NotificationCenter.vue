@@ -98,7 +98,7 @@
               <button
                 v-if="!notif.claimed_by && notif.target_permission"
                 @click="claimTask(notif.id)"
-                class="px-3 py-1.5 bg-warning text-white text-xs font-medium rounded hover:opacity-90 transition-opacity"
+                class="px-3 py-1.5 bg-warning text-on-warning text-xs font-medium rounded hover:opacity-90 transition-opacity"
               >
                 <font-awesome-icon icon="fa-solid fa-hand-paper" class="mr-1" /> {{ t('settings.notifications.claim_task') }}
               </button>
@@ -106,7 +106,7 @@
               <button
                 v-if="notif.action_payload && (!notif.target_permission || notif.claimed_by === currentUser?.id)"
                 @click="handleAction(notif)"
-                class="px-3 py-1.5 bg-primary text-white text-xs font-medium rounded hover:opacity-90 transition-opacity"
+                class="px-3 py-1.5 bg-primary text-on-primary text-xs font-medium rounded hover:opacity-90 transition-opacity"
               >
                 <font-awesome-icon icon="fa-solid fa-arrow-right" class="mr-1" /> {{ t('settings.notifications.follow_up') }}
               </button>

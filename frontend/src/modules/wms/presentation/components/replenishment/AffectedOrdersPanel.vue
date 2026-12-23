@@ -91,13 +91,13 @@ function getExpandedOrdersSummary(item: ReplenishmentSKUItem): {
 function orderCardAccentClass(item: ReplenishmentSKUItem, ord: AffectedOrderSummary): string {
   const state = getOrderCardState(item, ord)
   if (state === 'releasable') return 'border-l-success/75'
-  if (state === 'blocked') return 'border-l-amber-500/80 dark:border-l-warning/80'
+  if (state === 'blocked') return 'border-l-warning/80'
   return 'border-l-text/20'
 }
 
 function orderSlaClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
   if (level === 'CRITICAL') return 'text-danger font-semibold'
-  if (level === 'WARNING') return 'text-amber-700 dark:text-warning font-semibold'
+  if (level === 'WARNING') return 'text-warning font-semibold'
   return 'text-text/60'
 }
 
@@ -121,7 +121,7 @@ function hasDistinctTransactionNo(ord: AffectedOrderSummary): boolean {
         <span class="font-semibold text-text/80">{{ n(getExpandedOrdersSummary(props.item).totalQty) }} pcs</span>
         <span
           v-if="getExpandedOrdersSummary(props.item).releasableCount > 0"
-          class="px-1.5 py-0.5 rounded bg-success/10 text-emerald-700 dark:text-success font-semibold text-[10px]"
+          class="px-1.5 py-0.5 rounded bg-success/10 text-success font-semibold text-[10px]"
         >
           {{
             t('wms.replenishment.releasable_count_label', {
@@ -131,7 +131,7 @@ function hasDistinctTransactionNo(ord: AffectedOrderSummary): boolean {
         </span>
         <span
           v-if="getExpandedOrdersSummary(props.item).blockedCount > 0"
-          class="px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-800 dark:text-warning font-semibold text-[10px]"
+          class="px-1.5 py-0.5 rounded bg-warning/10 text-warning font-semibold text-[10px]"
         >
           {{
             t('wms.replenishment.blocked_count_badge', {
@@ -242,7 +242,7 @@ function hasDistinctTransactionNo(ord: AffectedOrderSummary): boolean {
             <span
               v-else-if="getOrderCardState(props.item, ord) === 'releasable'"
               :data-testid="`order-status-releasable-${ord.transaction_id}`"
-              class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-success/10 text-emerald-700 dark:text-success text-[10px] font-semibold whitespace-nowrap"
+              class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-success/10 text-success text-[10px] font-semibold whitespace-nowrap"
             >
               <span class="w-1.5 h-1.5 rounded-full bg-success shrink-0" />
               <span>{{ t('wms.replenishment.order_status_releasable') }}</span>

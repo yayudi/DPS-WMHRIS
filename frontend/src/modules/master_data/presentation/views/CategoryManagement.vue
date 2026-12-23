@@ -241,7 +241,7 @@ watch(Slash, pressed => {
     </div>
     <button
       @click="openCreateModal"
-      class="bg-primary text-secondary text-sm font-semibold px-4 py-2 rounded-lg hover:bg-primary/90 transition-colors flex items-center justify-center gap-2 shadow-md shadow-primary/20 shrink-0"
+      class="bg-primary text-on-primary text-sm font-semibold px-4 py-2 rounded-lg hover:bg-primary/90 transition-colors flex items-center justify-center gap-2 shadow-md shadow-primary/20 shrink-0"
     >
       <font-awesome-icon icon="fa-solid fa-plus" />
       <span>{{ t('master_data.category.add_btn') }}</span>
@@ -416,7 +416,7 @@ watch(Slash, pressed => {
 }
 
 .btn-primary {
-  @apply bg-primary text-secondary px-4 py-2 rounded-lg text-sm font-semibold hover:bg-primary/90 disabled:opacity-50;
+  @apply bg-primary text-on-primary px-4 py-2 rounded-lg text-sm font-semibold hover:bg-primary/90 disabled:opacity-50;
 }
 
 .btn-secondary {

@@ -106,7 +106,7 @@ const close = () => {
         </button>
         <button
           @click="submitTags"
-          class="px-5 py-2 font-bold text-background bg-primary hover:bg-accent rounded-lg transition-colors flex items-center gap-2"
+          class="px-5 py-2 font-bold text-on-primary bg-primary hover:bg-accent rounded-lg transition-colors flex items-center gap-2"
           :disabled="isSubmitting"
         >
           <font-awesome-icon v-if="isSubmitting" icon="fa-solid fa-spinner" spin />

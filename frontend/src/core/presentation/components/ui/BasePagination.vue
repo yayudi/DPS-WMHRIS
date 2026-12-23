@@ -129,7 +129,7 @@ const handleJumpPage = e => {
             class="w-8 h-8 flex items-center justify-center rounded-lg text-xs font-bold transition-all"
             :class="[
               p === pagination.page
-                ? 'bg-primary text-secondary shadow-md shadow-primary/20'
+                ? 'bg-primary text-on-primary shadow-md shadow-primary/20'
                 : 'border border-secondary/20 hover:bg-secondary/10 hover:text-primary text-text/70'
             ]"
           >

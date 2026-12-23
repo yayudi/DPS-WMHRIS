@@ -292,7 +292,7 @@ watch(Slash, pressed => {
         <h3 class="font-semibold text-text">{{ t('settings.roles.list_title') }}</h3>
         <button
           @click="openCreateRoleModal"
-          class="px-2 py-1 bg-primary text-secondary text-xs font-bold rounded-md hover:bg-primary/80 flex items-center gap-1"
+          class="px-2 py-1 bg-primary text-on-primary text-xs font-bold rounded-md hover:bg-primary/80 flex items-center gap-1"
         >
           <font-awesome-icon icon="fa-solid fa-plus" />
           <span>{{ t('common.action.new') }}</span>
@@ -367,7 +367,7 @@ watch(Slash, pressed => {
           <button
             @click="handleSavePermissions"
             :disabled="isSaving || !isDirty"
-            class="px-4 py-2 bg-primary text-secondary text-sm font-semibold rounded-lg disabled:opacity-50 transition-all w-full sm:w-auto flex items-center justify-center gap-2"
+            class="px-4 py-2 bg-primary text-on-primary text-sm font-semibold rounded-lg disabled:opacity-50 transition-all w-full sm:w-auto flex items-center justify-center gap-2"
             :class="isDirty ? 'ring-2 ring-primary/50 ring-offset-2' : ''"
           >
             <font-awesome-icon v-if="isSaving" icon="fa-solid fa-spinner" spin />
@@ -543,7 +543,7 @@ watch(Slash, pressed => {
 }
 
 .btn-primary {
-  @apply bg-primary text-secondary px-4 py-2 rounded-lg text-sm font-semibold hover:bg-primary/90 disabled:opacity-50;
+  @apply bg-primary text-on-primary px-4 py-2 rounded-lg text-sm font-semibold hover:bg-primary/90 disabled:opacity-50;
 }
 
 .btn-secondary {

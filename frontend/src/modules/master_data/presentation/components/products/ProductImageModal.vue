@@ -840,7 +840,7 @@ const handleContextMenuAction = (action: string | undefined): void => {
               <template #badges>
                 <div
                   v-if="img.is_primary"
-                  class="absolute top-2 left-2 bg-primary text-background text-[10px] font-bold px-2 py-0.5 rounded shadow-sm z-10 flex items-center gap-1"
+                  class="absolute top-2 left-2 bg-primary text-on-primary text-[10px] font-bold px-2 py-0.5 rounded shadow-sm z-10 flex items-center gap-1"
                 >
                   <font-awesome-icon icon="fa-solid fa-star" /> {{ t('common.label.primary') }}
                 </div>
@@ -863,7 +863,7 @@ const handleContextMenuAction = (action: string | undefined): void => {
                     type="button"
                     @click.stop="setPrimary(img.id)"
                     :disabled="loading"
-                    class="px-2 py-1 md:py-3 align-center items-center justify-center rounded-md bg-accent text-background hover:backdrop-brightness-75 transition-transform hover:scale-110 shadow-md"
+                    class="px-2 py-1 md:py-3 align-center items-center justify-center rounded-md bg-accent text-on-accent hover:backdrop-brightness-75 transition-transform hover:scale-110 shadow-md"
                     :title="t('media.set_primary_title')"
                   >
                     <font-awesome-icon icon="fa-solid fa-star" />
@@ -873,7 +873,7 @@ const handleContextMenuAction = (action: string | undefined): void => {
                     type="button"
                     @click.stop="deleteImage(img.id)"
                     :disabled="loading"
-                    class="px-2 py-1 md:py-3 align-center items-center justify-center rounded-md bg-danger text-background hover:backdrop-brightness-75 transition-transform hover:scale-110 shadow-md"
+                    class="px-2 py-1 md:py-3 align-center items-center justify-center rounded-md bg-danger text-on-danger hover:backdrop-brightness-75 transition-transform hover:scale-110 shadow-md"
                     :title="t('media.delete_image_title')"
                   >
                     <font-awesome-icon icon="fa-solid fa-trash" />
@@ -960,7 +960,7 @@ const handleContextMenuAction = (action: string | undefined): void => {
                         <button
                           type="button"
                           @click.prevent="openCropper(idx)"
-                          class="w-6 h-6 rounded-full bg-primary text-background flex items-center justify-center hover:scale-110 transition-transform shadow-lg"
+                          class="w-6 h-6 rounded-full bg-primary text-on-primary flex items-center justify-center hover:scale-110 transition-transform shadow-lg"
                           :title="t('media.crop_image')"
                         >
                           <font-awesome-icon icon="fa-solid fa-crop-simple" class="text-[10px]" />
@@ -1001,7 +1001,7 @@ const handleContextMenuAction = (action: string | undefined): void => {
                     <button
                       type="button"
                       @click.prevent="removeSelectedImage(idx)"
-                      class="shrink-0 w-8 h-8 rounded-full bg-danger/10 text-danger flex items-center justify-center hover:bg-danger hover:text-white transition-colors"
+                      class="shrink-0 w-8 h-8 rounded-full bg-danger/10 text-danger flex items-center justify-center hover:bg-danger hover:text-on-danger transition-colors"
                       :title="t('core.media.cancel_upload')"
                     >
                       <font-awesome-icon icon="fa-solid fa-times" />
@@ -1034,7 +1034,7 @@ const handleContextMenuAction = (action: string | undefined): void => {
                   type="button"
                   @click="saveNewImages"
                   :disabled="loading"
-                  class="px-6 py-2 bg-primary hover:bg-primary-dark text-secondary font-bold rounded-lg shadow-lg flex items-center gap-2 transition-all active:scale-95"
+                  class="px-6 py-2 bg-primary hover:bg-primary/90 text-on-primary font-bold rounded-lg shadow-lg flex items-center gap-2 transition-all active:scale-95"
                 >
                   <template v-if="loading">
                     <font-awesome-icon icon="fa-solid fa-spinner" class="animate-spin" />

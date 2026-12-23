@@ -33,7 +33,7 @@ defineEmits(['update:modelValue'])
 
       <!-- Text when switch is ON (right label) -->
       <span
-        class="absolute left-2.5 text-[10px] font-bold text-background select-none transition-opacity duration-300 z-0 whitespace-nowrap"
+        class="absolute left-2.5 text-[10px] font-bold text-on-danger select-none transition-opacity duration-300 z-0 whitespace-nowrap"
         :class="modelValue ? 'opacity-100' : 'opacity-0'"
       >
         {{ rightLabel || 'ON' }}
@@ -41,7 +41,7 @@ defineEmits(['update:modelValue'])
 
       <!-- Text when switch is OFF (left label) -->
       <span
-        class="absolute right-2.5 text-[10px] font-bold text-background select-none transition-opacity duration-300 z-0 whitespace-nowrap"
+        class="absolute right-2.5 text-[10px] font-bold text-on-primary select-none transition-opacity duration-300 z-0 whitespace-nowrap"
         :class="!modelValue ? 'opacity-100' : 'opacity-0'"
       >
         {{ leftLabel || 'OFF' }}
@@ -54,7 +54,7 @@ defineEmits(['update:modelValue'])
         class="sr-only"
       />
       <div
-        class="dot absolute top-1 bg-background w-6 h-6 rounded-full transition-all duration-300 shadow-md z-10"
+        class="dot absolute top-1 bg-surface w-6 h-6 rounded-full transition-all duration-300 shadow-md z-10"
         :style="{ left: modelValue ? 'calc(100% - 28px)' : '4px' }"
       ></div>
     </div>

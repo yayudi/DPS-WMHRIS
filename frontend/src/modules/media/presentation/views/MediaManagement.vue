@@ -706,7 +706,7 @@ onUnmounted(() => {
           <button
             v-if="canDelete"
             @click="confirmBulkDelete"
-            class="px-3 py-1.5 rounded-lg bg-danger/10 hover:bg-danger hover:text-background text-danger text-sm font-bold transition-colors flex items-center whitespace-nowrap"
+            class="px-3 py-1.5 rounded-lg bg-danger/10 hover:bg-danger hover:text-on-danger text-danger text-sm font-bold transition-colors flex items-center whitespace-nowrap"
           >
             <font-awesome-icon icon="fa-solid fa-trash" class="mr-2" /> {{ t('common.btn.delete') }}
           </button>
@@ -776,7 +776,7 @@ onUnmounted(() => {
           </button>
           <button
             @click="triggerExcelUpload"
-            class="w-[42px] h-[42px] shrink-0 rounded-lg bg-accent text-background font-medium hover:brightness-110 transition-colors flex items-center justify-center"
+            class="w-[42px] h-[42px] shrink-0 rounded-lg bg-accent text-on-accent font-medium hover:brightness-110 transition-colors flex items-center justify-center"
             :disabled="isUploading || isLoading"
             :title="t('media.bulk_link_excel')"
             :aria-label="t('media.bulk_link_excel')"
@@ -785,7 +785,7 @@ onUnmounted(() => {
           </button>
           <button
             @click="triggerUpload"
-            class="w-[42px] h-[42px] shrink-0 rounded-lg bg-primary text-background font-medium hover:bg-accent transition-colors flex items-center justify-center"
+            class="w-[42px] h-[42px] shrink-0 rounded-lg bg-primary text-on-primary font-medium hover:bg-accent transition-colors flex items-center justify-center"
             :disabled="isUploading"
             :title="isUploading ? t('common.status.uploading') : t('media.upload_new')"
             :aria-label="isUploading ? t('common.status.uploading') : t('media.upload_new')"
@@ -948,7 +948,7 @@ onUnmounted(() => {
                     class="badge text-xs shadow-sm bg-background/80 px-2 py-1 rounded-lg border border-secondary font-bold transition-colors"
                     :class="[
                       item.usage_count > 0
-                        ? 'bg-primary/80 text-secondary hover:bg-primary cursor-pointer'
+                        ? 'bg-primary/90 text-on-primary hover:bg-primary cursor-pointer'
                         : 'text-text hover:bg-secondary cursor-default'
                     ]"
                   >
@@ -1078,14 +1078,14 @@ onUnmounted(() => {
             >
               <button
                 @click="openCropper(index)"
-                class="w-8 h-8 rounded-full bg-primary text-background flex items-center justify-center hover:scale-110 transition-transform shadow-lg"
+                class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center hover:scale-110 transition-transform shadow-lg"
                 :title="t('core.media.cropper_title')"
               >
                 <font-awesome-icon icon="fa-solid fa-crop-simple" />
               </button>
               <button
                 @click="removeSelectedFile(index)"
-                class="w-8 h-8 rounded-full bg-danger text-white flex items-center justify-center hover:scale-110 transition-transform shadow-lg"
+                class="w-8 h-8 rounded-full bg-danger text-on-danger flex items-center justify-center hover:scale-110 transition-transform shadow-lg"
                 :title="t('common.btn.delete')"
               >
                 <font-awesome-icon icon="fa-solid fa-trash-can" />
@@ -1243,7 +1243,7 @@ onUnmounted(() => {
           </button>
           <button
             @click="executeBulkUpload"
-            class="px-4 py-2 rounded-lg bg-primary text-background font-medium hover:bg-accent transition-colors min-w-[120px] text-center"
+            class="px-4 py-2 rounded-lg bg-primary text-on-primary font-medium hover:bg-accent transition-colors min-w-[120px] text-center"
             :disabled="isUploading"
           >
             <font-awesome-icon v-if="isUploading" icon="fa-solid fa-spinner" spin />

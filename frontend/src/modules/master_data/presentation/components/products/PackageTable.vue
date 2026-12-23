@@ -226,7 +226,7 @@ const getValidationClass = product => {
     class="bg-background rounded-2xl shadow-sm border border-secondary/20 overflow-hidden flex flex-col relative custom-scrollbar h-[calc(100vh-230px)] min-h-[500px]"
   >
     <!-- BLOCKING OVERLAY SAAT SIMPAN MASSAL -->
-    <div v-if="isSaving" class="absolute inset-0 z-50 flex items-center justify-center bg-white/60 backdrop-blur-sm">
+    <div v-if="isSaving" class="absolute inset-0 z-50 flex items-center justify-center bg-background/70 backdrop-blur-sm">
       <div class="flex flex-col items-center gap-2">
         <div class="w-8 h-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin"></div>
         <span class="text-sm font-bold text-primary">{{ t('master_data.product.saving') }}</span>

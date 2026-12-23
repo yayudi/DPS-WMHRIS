@@ -166,7 +166,7 @@ async function handleCameraDetect(code) {
       <!-- Tombol Tambah -->
       <button
         @click="onAddClick"
-        class="flex-1 sm:flex-none h-[42px] px-4 bg-primary text-secondary rounded-lg font-bold shadow-sm disabled:opacity-50 flex items-center justify-center gap-2 transition-all hover:bg-primary/90 active:scale-[0.98]"
+        class="flex-1 sm:flex-none h-[42px] px-4 bg-primary text-on-primary rounded-lg font-bold shadow-sm disabled:opacity-50 flex items-center justify-center gap-2 transition-all hover:bg-primary/90 active:scale-[0.98]"
         :disabled="disabled || !selectedProduct"
       >
         <font-awesome-icon icon="fa-solid fa-plus" />

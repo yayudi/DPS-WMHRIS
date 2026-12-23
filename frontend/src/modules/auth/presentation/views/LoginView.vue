@@ -104,7 +104,7 @@ onMounted(() => {
       <!-- Indikator Tes Koneksi Server -->
       <div
         v-if="testResult === false"
-        class="absolute -top-12 left-0 right-0 bg-danger text-secondary text-xs font-bold py-2 px-4 rounded-lg text-center shadow-md animate-fade-in flex justify-between items-center"
+        class="absolute -top-12 left-0 right-0 bg-danger text-on-danger text-xs font-bold py-2 px-4 rounded-lg text-center shadow-md animate-fade-in flex justify-between items-center"
       >
         <span>
           <font-awesome-icon icon="fa-solid fa-triangle-exclamation" class="mr-1" />
@@ -151,7 +151,7 @@ onMounted(() => {
         <button
           type="submit"
           :disabled="loading || isTestLoading || testResult === false"
-          class="w-full bg-primary text-secondary py-3 rounded-lg font-bold hover:bg-primary/90 transition-all flex justify-center items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed mt-2 shadow-lg shadow-primary/20"
+          class="w-full bg-primary text-on-primary py-3 rounded-lg font-bold hover:bg-primary/90 transition-all flex justify-center items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed mt-2 shadow-lg shadow-primary/20"
         >
           <font-awesome-icon v-if="loading" icon="fa-solid fa-spinner" class="animate-spin" />
           <span>{{ loading ? t('common.status.loading') : testResult === false ? t('auth.login.server_offline') : t('auth.login.btn_submit') }}</span>

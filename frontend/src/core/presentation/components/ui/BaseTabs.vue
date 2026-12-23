@@ -33,10 +33,10 @@ function selectTab(value: string): void {
       role="tab"
       :aria-selected="modelValue === tab.value"
       :data-testid="tab.testId"
-      class="h-[34px] flex-1 md:flex-initial shrink-0 px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-md transition-all whitespace-nowrap inline-flex items-center justify-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
+      class="h-[34px] flex-1 md:flex-initial shrink-0 px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-md transition-all whitespace-nowrap inline-flex items-center justify-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
       :class="[
         modelValue === tab.value
-          ? 'bg-primary text-background shadow-sm'
+          ? 'bg-primary text-on-primary shadow-sm'
           : 'text-text/70 hover:bg-background/60 hover:text-text'
       ]"
       @click="selectTab(tab.value)"
@@ -46,7 +46,7 @@ function selectTab(value: string): void {
       <span
         v-if="tab.badge !== undefined && tab.badge !== null"
         class="px-1.5 py-0.5 rounded text-[11px] font-bold leading-none tabular-nums"
-        :class="modelValue === tab.value ? 'bg-background/20 text-background' : 'bg-background/80 text-text/75'"
+        :class="modelValue === tab.value ? 'bg-on-primary/20 text-on-primary' : 'bg-background/80 text-text/75'"
       >
         {{ tab.badge }}
       </span>

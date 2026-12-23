@@ -320,7 +320,7 @@ async function submitBatch() {
         <button
           v-if="activeTab === 'INBOUND'"
           @click="isBatchInboundModalOpen = true"
-          class="bg-success/5 text-success border border-success/30 px-4 py-2 rounded-lg font-semibold text-sm hover:bg-success hover:text-background flex items-center gap-2 transition-all"
+          class="bg-success/5 text-success border border-success/30 px-4 py-2 rounded-lg font-semibold text-sm hover:bg-success hover:text-on-success flex items-center gap-2 transition-all"
         >
           <font-awesome-icon icon="fa-solid fa-file-import" />
           <span>{{ t('wms.batch_move_view.btn_bulk_import') }}</span>
@@ -337,7 +337,7 @@ async function submitBatch() {
         <button
           @click="copyFromSku()"
           :disabled="isLoading || batchList.length === 0"
-          class="px-6 py-3 bg-accent text-secondary rounded-lg font-bold disabled:opacity-50"
+          class="px-6 py-3 bg-accent text-on-accent rounded-lg font-bold disabled:opacity-50"
         >
           <font-awesome-icon icon="fa-solid fa-copy" />
           <span>{{ t('wms.batch_move_view.btn_copy_list') }}</span>
@@ -345,13 +345,13 @@ async function submitBatch() {
         <button
           @click="submitBatch"
           :disabled="!isBatchLocationSelected || batchList.length === 0 || isLoading"
-          class="px-6 py-3 bg-primary text-secondary rounded-lg font-bold disabled:opacity-50 flex items-center gap-2 group"
+          class="px-6 py-3 bg-primary text-on-primary rounded-lg font-bold disabled:opacity-50 flex items-center gap-2 group"
         >
           <font-awesome-icon v-if="isLoading" icon="fa-solid fa-spinner" class="animate-spin" />
           <span>{{ isLoading ? t('common.processing') : t('wms.batch_move_view.btn_submit_batch') }}</span>
           <kbd
             v-if="!isLoading"
-            class="hidden md:inline-block ml-1 px-1.5 py-0.5 text-[10px] bg-secondary/20 text-secondary border border-secondary/30 rounded font-mono shadow-sm group-hover:bg-secondary/30 transition-colors"
+            class="hidden md:inline-block ml-1 px-1.5 py-0.5 text-[10px] bg-on-primary/20 text-on-primary border border-on-primary/30 rounded font-mono shadow-sm group-hover:bg-on-primary/30 transition-colors"
             >Alt+S</kbd
           >
         </button>

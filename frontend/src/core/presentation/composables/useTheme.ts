@@ -1,11 +1,6 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 
-const currentTheme = ref('terang')
-if (typeof window !== 'undefined') {
-  currentTheme.value = localStorage.getItem('theme') || 'terang'
-}
-
-const themes = [
+export const THEMES = [
   'terang',
   'gelap',
   'sepia',
@@ -16,119 +11,181 @@ const themes = [
   'pantai',
   'sunset',
   'permen',
-  'retro',
+  'retro'
+] as const
+
+export type ThemeName = (typeof THEMES)[number]
+
+export const DARK_THEMES: readonly ThemeName[] = [
+  'gelap',
+  'darah',
+  'hutan',
+  'lautan',
+  'sunset',
+  'retro'
 ]
 
+export interface ThemeColors {
+  primary: string
+  secondary: string
+  accent: string
+  success: string
+  warning: string
+  danger: string
+  text: string
+  muted: string
+  background: string
+  surface: string
+  border: string
+  onPrimary: string
+  onAccent: string
+  onSuccess: string
+  onWarning: string
+  onDanger: string
+}
+
+const isValidTheme = (value: string | null): value is ThemeName =>
+  value !== null && (THEMES as readonly string[]).includes(value)
+
+const currentTheme = ref<ThemeName>('terang')
+if (typeof window !== 'undefined') {
+  const stored = localStorage.getItem('theme')
+  currentTheme.value = isValidTheme(stored) ? stored : 'terang'
+}
+
+const themes: string[] = [...THEMES]
+
 /**
- * State warna tema global.
+ * Global resolved theme palette (synced with CSS custom properties in main.css).
+ * Initial defaults mirror the calibrated `terang` light theme.
  */
-const themeColors = ref({
-  primary: '#3b82f6',
-  secondary: '#64748b',
-  accent: '#a855f7',
-  success: '#22c55e',
-  warning: '#eab308',
-  danger: '#ef4444',
-  text: '#1f2937',
-  background: '#ffffff'
+const themeColors = ref<ThemeColors>({
+  primary: '#1d4fd7',
+  secondary: '#d2dce7',
+  accent: '#7c3bed',
+  success: '#0a9969',
+  warning: '#f59f0a',
+  danger: '#e01f1f',
+  text: '#0f172a',
+  muted: '#4c5f76',
+  background: '#f7f9fc',
+  surface: '#ffffff',
+  border: '#b9c7d8',
+  onPrimary: '#ffffff',
+  onAccent: '#ffffff',
+  onSuccess: '#ffffff',
+  onWarning: '#0f172a',
+  onDanger: '#ffffff'
 })
 
-let observer = null
+let observer: MutationObserver | null = null
 let instanceCount = 0
 
 const isThemeChanging = ref(false)
 
-let updateTimer = null
-const updateThemeColors = () => {
+let updateTimer: ReturnType<typeof setTimeout> | null = null
+
+const parseCssHslToHex = (rawVal: string, fallback: string): string => {
+  const val = rawVal.trim()
+  if (!val) return fallback
+  const parts = val.replace(/%/g, '').split(/\s+/)
+  if (parts.length < 3) return fallback
+
+  const h = parseFloat(parts[0])
+  const s = parseFloat(parts[1]) / 100
+  const l = parseFloat(parts[2]) / 100
+  if (Number.isNaN(h) || Number.isNaN(s) || Number.isNaN(l)) return fallback
+
+  const a = s * Math.min(l, 1 - l)
+  const f = (n: number, k = (n + h / 30) % 12): number =>
+    l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1)
+
+  const toHex = (x: number): string =>
+    Math.round(Math.min(1, Math.max(0, x)) * 255)
+      .toString(16)
+      .padStart(2, '0')
+
+  return `#${toHex(f(0))}${toHex(f(8))}${toHex(f(4))}`
+}
+
+const updateThemeColors = (): void => {
   if (typeof window === 'undefined') return
-  
+
   if (updateTimer) clearTimeout(updateTimer)
   updateTimer = setTimeout(() => {
     const style = getComputedStyle(document.documentElement)
-    const getHex = (varName) => {
-      const val = style.getPropertyValue(varName).trim()
-      if (!val) return '#888888'
-      const parts = val.replace(/%/g, '').split(/\s+/)
-      if (parts.length < 3) return '#888888'
+    const cur = themeColors.value
+    const getHex = (varName: string, fallback: string): string =>
+      parseCssHslToHex(style.getPropertyValue(varName), fallback)
 
-      const h = parseFloat(parts[0])
-      const s = parseFloat(parts[1]) / 100
-      const l = parseFloat(parts[2]) / 100
-
-      const a = s * Math.min(l, 1 - l)
-      const f = (n, k = (n + h / 30) % 12) => l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1)
-
-      const toHex = x => {
-        const hex = Math.round(x * 255).toString(16)
-        return hex.length === 1 ? '0' + hex : hex
-      }
-      return `#${toHex(f(0))}${toHex(f(8))}${toHex(f(4))}`
+    const newColors: ThemeColors = {
+      primary: getHex('--color-primary', cur.primary),
+      secondary: getHex('--color-secondary', cur.secondary),
+      accent: getHex('--color-accent', cur.accent),
+      success: getHex('--color-success', cur.success),
+      warning: getHex('--color-warning', cur.warning),
+      danger: getHex('--color-danger', cur.danger),
+      text: getHex('--color-text', cur.text),
+      muted: getHex('--color-muted', cur.muted),
+      background: getHex('--color-background', cur.background),
+      surface: getHex('--color-surface', cur.surface),
+      border: getHex('--color-border', cur.border),
+      onPrimary: getHex('--color-on-primary', cur.onPrimary),
+      onAccent: getHex('--color-on-accent', cur.onAccent),
+      onSuccess: getHex('--color-on-success', cur.onSuccess),
+      onWarning: getHex('--color-on-warning', cur.onWarning),
+      onDanger: getHex('--color-on-danger', cur.onDanger)
     }
 
-    const newColors = {
-      primary: getHex('--color-primary'),
-      secondary: getHex('--color-secondary'),
-      accent: getHex('--color-accent'),
-      success: getHex('--color-success'),
-      warning: getHex('--color-warning'),
-      danger: getHex('--color-danger'),
-      text: getHex('--color-text'),
-      background: getHex('--color-background')
-    }
-
-    let changed = false
-    for (const key in newColors) {
-      if (newColors[key] !== themeColors.value[key]) {
-        changed = true
-        break
-      }
-    }
+    const keys = Object.keys(newColors) as (keyof ThemeColors)[]
+    const changed = keys.some(key => newColors[key] !== cur[key])
 
     if (changed) {
-      // Unmount charts
+      // Briefly unmount ApexCharts instances so theme options apply cleanly
       isThemeChanging.value = true
-      
+
       setTimeout(() => {
-        // Update options while charts are unmounted
         themeColors.value = newColors
-        
-        // Update HTML meta theme-color
+
         const metaThemeColor = document.querySelector('meta[name="theme-color"]')
         if (metaThemeColor) {
           metaThemeColor.setAttribute('content', newColors.background)
         }
-        
-        // Remount charts
+
         setTimeout(() => {
           isThemeChanging.value = false
         }, 50)
       }, 50)
     }
-  }, 100) // Debounce delay
+  }, 100)
 }
 
-const getBrightness = (hex) => {
+const getBrightness = (hex: string): number => {
   if (!hex || hex.length < 7) return 255
   const r = parseInt(hex.slice(1, 3), 16)
   const g = parseInt(hex.slice(3, 5), 16)
   const b = parseInt(hex.slice(5, 7), 16)
-  if (isNaN(r) || isNaN(g) || isNaN(b)) return 255
+  if (Number.isNaN(r) || Number.isNaN(g) || Number.isNaN(b)) return 255
   return (r * 299 + g * 587 + b * 114) / 1000
 }
 
-const isDarkTheme = computed(() => getBrightness(themeColors.value.background) < 128)
+const isDarkTheme = computed<boolean>(() => {
+  if ((DARK_THEMES as readonly string[]).includes(currentTheme.value)) return true
+  return getBrightness(themeColors.value.background) < 128
+})
 
 export function useTheme() {
-  const applyTheme = (themeName) => {
-    currentTheme.value = themeName
+  const applyTheme = (themeName: string): void => {
+    const resolved: ThemeName = isValidTheme(themeName) ? themeName : 'terang'
+    currentTheme.value = resolved
     if (typeof window !== 'undefined') {
-      document.documentElement.setAttribute('data-theme', themeName)
-      localStorage.setItem('theme', themeName)
+      document.documentElement.setAttribute('data-theme', resolved)
+      localStorage.setItem('theme', resolved)
       updateThemeColors()
     }
   }
 
-  const initTheme = () => {
+  const initTheme = (): void => {
     applyTheme(currentTheme.value)
   }
 
@@ -137,7 +194,10 @@ export function useTheme() {
     if (instanceCount === 1 && typeof window !== 'undefined') {
       updateThemeColors()
       observer = new MutationObserver(() => updateThemeColors())
-      observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] })
+      observer.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['data-theme', 'class']
+      })
     }
   })
 

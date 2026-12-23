@@ -59,9 +59,9 @@ const iconToneMap: Record<CueIcon, string> = {
 }
 
 const confirmToneMap: Record<CueVariant, string> = {
-  primary: 'bg-primary hover:opacity-90 text-white focus:ring-primary/50',
-  danger: 'bg-danger hover:opacity-90 text-white focus:ring-danger/50',
-  warning: 'bg-warning hover:opacity-90 text-slate-950 focus:ring-warning/50'
+  primary: 'bg-primary hover:opacity-90 text-on-primary focus:ring-primary/50',
+  danger: 'bg-danger hover:opacity-90 text-on-danger focus:ring-danger/50',
+  warning: 'bg-warning hover:opacity-90 text-on-warning focus:ring-warning/50'
 }
 
 const FOCUSABLE_SELECTOR =
@@ -373,7 +373,7 @@ onUnmounted(() => {
               type="button"
               data-testid="dialog-deny"
               :disabled="activeCue.isProcessing"
-              class="bg-danger hover:opacity-90 text-white font-semibold py-2.5 px-5 rounded-lg transition-all inline-flex items-center justify-center gap-2 focus:outline-none focus:ring-2 focus:ring-danger/50 disabled:opacity-60 disabled:cursor-not-allowed"
+              class="bg-danger hover:opacity-90 text-on-danger font-semibold py-2.5 px-5 rounded-lg transition-all inline-flex items-center justify-center gap-2 focus:outline-none focus:ring-2 focus:ring-danger/50 disabled:opacity-60 disabled:cursor-not-allowed"
               @click="handleDenyClick"
             >
               <font-awesome-icon

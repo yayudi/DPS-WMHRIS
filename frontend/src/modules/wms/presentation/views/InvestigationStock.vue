@@ -344,7 +344,7 @@
             </button>
             <button
               type="submit"
-              class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors flex items-center"
+              class="px-4 py-2 bg-primary text-on-primary rounded-lg hover:bg-primary/90 transition-colors flex items-center"
               :disabled="loading"
             >
               <font-awesome-icon v-if="loading" icon="fa-solid fa-spinner" class="animate-spin -ml-1 mr-2 h-4 w-4" />
@@ -527,7 +527,7 @@
                                   'px-3 py-1.5 rounded border text-xs font-semibold transition-colors flex items-center',
                                   isTrxReverted(trx)
                                     ? 'bg-secondary/20 text-text/40 border-secondary/20 cursor-not-allowed'
-                                    : 'bg-accent/10 text-accent hover:bg-accent hover:text-white border-accent/30'
+                                    : 'bg-accent/10 text-accent hover:bg-accent hover:text-on-accent border-accent/30'
                                 ]"
                               >
                                 <font-awesome-icon icon="fa-solid fa-rotate-left" class="mr-1.5" />

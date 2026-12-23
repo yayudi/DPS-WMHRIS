@@ -313,7 +313,7 @@ const trendChartOptions = computed(() => ({
             <span class="font-medium">{{ t('analytics.overview.queue_replenishment') }}</span>
             <span
               class="px-2 py-0.5 rounded-full text-[11px] font-bold"
-              :class="onHoldCount > 0 ? 'bg-warning text-background' : 'bg-secondary/30 text-text/70'"
+              :class="onHoldCount > 0 ? 'bg-warning text-on-warning' : 'bg-secondary/30 text-text/70'"
             >
               {{ formatNumber(onHoldCount) }}
             </span>
@@ -325,7 +325,7 @@ const trendChartOptions = computed(() => ({
             <span class="font-medium">{{ t('analytics.overview.queue_stock_requests') }}</span>
             <span
               class="px-2 py-0.5 rounded-full text-[11px] font-bold"
-              :class="pulse.pendingStockRequests > 0 ? 'bg-primary text-background' : 'bg-secondary/30 text-text/70'"
+              :class="pulse.pendingStockRequests > 0 ? 'bg-primary text-on-primary' : 'bg-secondary/30 text-text/70'"
             >
               {{ formatNumber(pulse.pendingStockRequests) }}
             </span>

@@ -90,7 +90,7 @@ const hasBottomRow = computed(() => !!(slots.filters || slots['filter-actions'])
         <font-awesome-icon :icon="isExpanded ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'" />
         <span
           v-if="activeFilterCount > 0"
-          class="min-w-[18px] h-[18px] bg-accent text-secondary text-[10px] font-bold rounded-full flex items-center justify-center px-1"
+          class="min-w-[18px] h-[18px] bg-accent text-on-accent text-[10px] font-bold rounded-full flex items-center justify-center px-1"
         >
           {{ activeFilterCount }}
         </span>

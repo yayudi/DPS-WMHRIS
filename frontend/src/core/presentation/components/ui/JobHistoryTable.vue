@@ -208,7 +208,7 @@ const handleDownload = (job: JobItem) => {
             v-if="job.status === 'COMPLETED' && getDownloadUrl(job)"
             type="button"
             @click.prevent="handleDownload(job)"
-            class="px-3 py-1.5 bg-primary/10 text-primary hover:bg-primary hover:text-secondary rounded-lg text-xs font-bold transition-all flex items-center gap-1.5"
+            class="px-3 py-1.5 bg-primary/10 text-primary hover:bg-primary hover:text-on-primary rounded-lg text-xs font-bold transition-all flex items-center gap-1.5"
           >
             <font-awesome-icon icon="fa-solid fa-download" />
             <span>{{ t('common.btn.download') }}</span>
@@ -278,7 +278,7 @@ const handleDownload = (job: JobItem) => {
                 v-if="job.status === 'COMPLETED' && getDownloadUrl(job)"
                 type="button"
                 @click.prevent="handleDownload(job)"
-                class="px-2.5 py-1 bg-primary/10 text-primary hover:bg-primary hover:text-secondary rounded-lg font-bold text-xs transition-colors inline-flex items-center gap-1.5"
+                class="px-2.5 py-1 bg-primary/10 text-primary hover:bg-primary hover:text-on-primary rounded-lg font-bold text-xs transition-colors inline-flex items-center gap-1.5"
               >
                 <font-awesome-icon icon="fa-solid fa-download" />
                 <span>{{ t('common.btn.download') }}</span>

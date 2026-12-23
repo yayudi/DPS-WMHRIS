@@ -478,7 +478,7 @@ onBeforeUnmount(() => {
 
                 <button
                   type="button"
-                  class="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-bold text-background hover:bg-primary/90 transition-colors"
+                  class="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-bold text-on-primary hover:bg-primary/90 transition-colors"
                   @click="nextStep"
                 >
                   <span>{{ isLastStep ? t('help.tour.finish') : t('help.tour.next') }}</span>

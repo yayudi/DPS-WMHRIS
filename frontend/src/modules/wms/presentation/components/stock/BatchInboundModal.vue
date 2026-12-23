@@ -409,7 +409,7 @@
           <button
             @click="processUpload"
             :disabled="!file || isUploading"
-            class="px-5 py-2 text-sm font-bold text-secondary bg-primary hover:bg-primary/90 rounded-lg shadow-lg shadow-primary/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+            class="px-5 py-2 text-sm font-bold text-on-primary bg-primary hover:bg-primary/90 rounded-lg shadow-lg shadow-primary/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
           >
             <font-awesome-icon v-if="isUploading" icon="fa-solid fa-circle-notch" spin />
             <span>{{ isUploading ? t('common.processing') : t('wms.inbound_modal.btn_process_inbound') }}</span>
@@ -445,7 +445,7 @@
             <button
               @click="submitBatchJSON"
               :disabled="!isReviewValid || isSubmitting"
-              class="px-5 py-2 text-sm font-bold text-secondary bg-primary hover:bg-primary/90 rounded-lg shadow-lg shadow-primary/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+              class="px-5 py-2 text-sm font-bold text-on-primary bg-primary hover:bg-primary/90 rounded-lg shadow-lg shadow-primary/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
             >
               <font-awesome-icon v-if="isSubmitting" icon="fa-solid fa-circle-notch" spin />
               <font-awesome-icon v-else icon="fa-solid fa-check" />

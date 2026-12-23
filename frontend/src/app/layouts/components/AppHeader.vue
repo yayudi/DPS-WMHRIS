@@ -202,7 +202,7 @@ onUnmounted(() => {
               <button
                 v-if="isInstallable"
                 @click="installPwa"
-                class="w-full text-left px-2 py-1.5 text-sm font-semibold text-white bg-primary rounded-md hover:bg-primary/90 flex items-center gap-3"
+                class="w-full text-left px-2 py-1.5 text-sm font-semibold text-on-primary bg-primary rounded-md hover:bg-primary/90 flex items-center gap-3"
               >
                 <font-awesome-icon icon="fa-solid fa-download" class="w-4" />
                 <span>{{ t('common.pwa.install') }}</span>

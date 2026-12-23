@@ -1250,7 +1250,7 @@ const saveTemplate = async () => {
               <button
                 @click="saveTemplate"
                 :disabled="isSaving"
-                class="px-8 py-2.5 rounded-xl font-bold text-white bg-primary hover:bg-primary/90 transition-all shadow-lg shadow-primary/30 flex items-center gap-2 disabled:opacity-50"
+                class="px-8 py-2.5 rounded-xl font-bold text-on-primary bg-primary hover:bg-primary/90 transition-all shadow-lg shadow-primary/30 flex items-center gap-2 disabled:opacity-50"
               >
                 <font-awesome-icon v-if="isSaving" icon="fa-solid fa-spinner" class="animate-spin" />
                 <font-awesome-icon v-else icon="fa-solid fa-save" />
@@ -1344,7 +1344,7 @@ const saveTemplate = async () => {
         <button
           type="button"
           @click="addBarcode"
-          class="px-6 py-2 bg-primary text-white rounded-xl font-bold text-sm shadow-md hover:bg-primary/90 hover:shadow-lg transition-all flex items-center gap-2"
+          class="px-6 py-2 bg-primary text-on-primary rounded-xl font-bold text-sm shadow-md hover:bg-primary/90 hover:shadow-lg transition-all flex items-center gap-2"
         >
           <font-awesome-icon icon="fa-solid fa-check" /> {{ t('master_data.sticker.barcode_add_to_canvas') }}
         </button>

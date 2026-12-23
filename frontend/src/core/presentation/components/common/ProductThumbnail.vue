@@ -22,9 +22,9 @@ const sizeClasses = {
     <font-awesome-icon v-else icon="fa-solid fa-image" class="text-text/20 text-sm" />
 
     <div
-      class="absolute inset-0 bg-black/30 opacity-0 group-hover/img:opacity-100 flex items-center justify-center transition-opacity"
+      class="absolute inset-0 bg-black/40 opacity-0 group-hover/img:opacity-100 flex items-center justify-center transition-opacity"
     >
-      <font-awesome-icon icon="fa-solid fa-expand" class="text-secondary text-xs drop-shadow-md" />
+      <font-awesome-icon icon="fa-solid fa-expand" class="text-white text-xs drop-shadow-md" />
     </div>
   </div>
 </template>

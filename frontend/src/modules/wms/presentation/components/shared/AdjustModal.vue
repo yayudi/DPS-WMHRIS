@@ -87,7 +87,7 @@ function handleConfirm() {
       <button @click="emit('close')" class="px-4 py-2 bg-secondary/20 text-text/80 rounded-lg">
         {{ t('common.btn.cancel') }}
       </button>
-      <button @click="handleConfirm" class="px-4 py-2 bg-primary text-secondary rounded-lg">
+      <button @click="handleConfirm" class="px-4 py-2 bg-primary text-on-primary rounded-lg">
         {{ t('wms.adjust.confirm_btn') }}
       </button>
     </template>

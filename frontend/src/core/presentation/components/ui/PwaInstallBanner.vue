@@ -51,7 +51,7 @@ const { t } = useI18n()
         </div>
         <div class="flex flex-col items-center gap-2 flex-shrink-0">
           <button @click="installPwa"
-            class="w-full px-4 py-1.5 text-xs font-semibold text-white bg-primary hover:bg-primary/80 rounded-lg transition-colors">
+            class="w-full px-4 py-1.5 text-xs font-semibold text-on-primary bg-primary hover:bg-primary/80 rounded-lg transition-colors">
             {{ t('common.pwa.btn_install') }}
           </button>
           <button @click="dismissPrompt"

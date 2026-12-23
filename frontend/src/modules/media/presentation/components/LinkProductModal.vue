@@ -192,7 +192,7 @@ const close = () => {
             class="flex-shrink-0 w-6 h-6 flex items-center justify-center rounded-full transition-colors"
             :class="
               selectedProducts.find((p) => p.id === prod.id)
-                ? 'bg-primary text-background'
+                ? 'bg-primary text-on-primary'
                 : 'bg-secondary/30 text-text/30'
             "
           >
@@ -226,7 +226,7 @@ const close = () => {
         </button>
         <button
           @click="submitAll"
-          class="px-4 py-2 rounded-lg bg-primary text-background font-bold hover:bg-accent transition-colors flex items-center gap-2 min-w-[120px] justify-center"
+          class="px-4 py-2 rounded-lg bg-primary text-on-primary font-bold hover:bg-accent transition-colors flex items-center gap-2 min-w-[120px] justify-center"
           :disabled="isSubmitting || selectedProducts.length === 0"
         >
           <font-awesome-icon v-if="isSubmitting" icon="fa-solid fa-spinner" spin />

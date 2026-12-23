@@ -54,7 +54,7 @@ onMounted(() => {
       <button
         type="button"
         @click="loadKpiData"
-        class="px-4 py-2 rounded-lg bg-primary text-background text-sm font-semibold hover:bg-primary/90 transition-colors"
+        class="px-4 py-2 rounded-lg bg-primary text-on-primary text-sm font-semibold hover:bg-primary/90 transition-colors"
       >
         {{ t('common.btn.refresh') }}
       </button>

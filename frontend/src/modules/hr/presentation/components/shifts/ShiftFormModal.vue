@@ -138,7 +138,7 @@ watch(Alt_S, (pressed) => {
         <div class="flex flex-wrap gap-2">
           <label v-for="day in daysOptions" :key="day.value"
             class="cursor-pointer border px-3 py-1 rounded-md text-sm transition-colors select-none"
-            :class="selectedDays.includes(day.value) ? 'bg-primary text-secondary border-primary' : 'bg-background text-text/60 border-secondary/30 hover:border-primary/50'">
+            :class="selectedDays.includes(day.value) ? 'bg-primary text-on-primary border-primary' : 'bg-background text-text/60 border-secondary/30 hover:border-primary/50'">
             <input type="checkbox" :value="day.value" v-model="selectedDays" class="hidden">
             {{ day.label }}
           </label>
@@ -170,7 +170,7 @@ watch(Alt_S, (pressed) => {
 }
 
 .btn-primary {
-  @apply bg-primary text-secondary px-4 py-2 rounded-lg text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 transition-colors;
+  @apply bg-primary text-on-primary px-4 py-2 rounded-lg text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 transition-colors;
 }
 
 .btn-secondary {

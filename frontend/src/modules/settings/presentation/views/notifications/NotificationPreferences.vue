@@ -56,7 +56,7 @@
         <button
           @click="savePreferences"
           :disabled="saving"
-          class="px-6 py-2 bg-primary text-white font-medium rounded hover:opacity-90 transition-opacity disabled:opacity-50"
+          class="px-6 py-2 bg-primary text-on-primary font-medium rounded hover:opacity-90 transition-opacity disabled:opacity-50"
         >
           <font-awesome-icon v-if="saving" icon="fa-solid fa-spinner" class="fa-spin mr-2" />
           {{ saving ? t('common.status.saving') : t('common.btn.save_changes') }}

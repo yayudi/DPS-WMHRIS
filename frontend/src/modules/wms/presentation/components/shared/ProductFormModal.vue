@@ -743,7 +743,7 @@ watch(Alt_S, pressed => {
         <button
           @click="handleSubmit"
           :disabled="loading || fetchLoading || duplicateStatus.sku.exists || duplicateStatus.name.exists"
-          class="px-5 py-2.5 rounded-lg bg-primary text-secondary font-bold hover:bg-primary-dark shadow-lg shadow-primary/30 flex items-center gap-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed transition-all active:scale-95"
+          class="px-5 py-2.5 rounded-lg bg-primary text-on-primary font-bold hover:bg-primary/90 shadow-lg shadow-primary/30 flex items-center gap-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed transition-all active:scale-95"
         >
           <font-awesome-icon v-if="loading" icon="fa-solid fa-circle-notch" class="animate-spin" />
           <span v-else><font-awesome-icon icon="fa-solid fa-save" /></span>

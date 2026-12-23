@@ -10,16 +10,24 @@ export default {
   content: ['./index.html', './src/**/*.{vue,js,ts,jsx,tsx}'],
   theme: {
     extend: {
-      // Daftarkan nama warna semantik yang akan kita gunakan di seluruh aplikasi
+      // Semantic color tokens backed by HSL CSS variables in main.css
       colors: {
         text: 'hsl(var(--color-text) / <alpha-value>)',
+        muted: 'hsl(var(--color-muted) / <alpha-value>)',
         background: 'hsl(var(--color-background) / <alpha-value>)',
-        primary: 'hsl(var(--color-primary) / <alpha-value>)',
+        surface: 'hsl(var(--color-surface) / <alpha-value>)',
         secondary: 'hsl(var(--color-secondary) / <alpha-value>)',
+        border: 'hsl(var(--color-border) / <alpha-value>)',
+        primary: 'hsl(var(--color-primary) / <alpha-value>)',
         accent: 'hsl(var(--color-accent) / <alpha-value>)',
         success: 'hsl(var(--color-success) / <alpha-value>)',
         warning: 'hsl(var(--color-warning) / <alpha-value>)',
-        danger: 'hsl(var(--color-danger) / <alpha-value>)'
+        danger: 'hsl(var(--color-danger) / <alpha-value>)',
+        'on-primary': 'hsl(var(--color-on-primary) / <alpha-value>)',
+        'on-accent': 'hsl(var(--color-on-accent) / <alpha-value>)',
+        'on-success': 'hsl(var(--color-on-success) / <alpha-value>)',
+        'on-warning': 'hsl(var(--color-on-warning) / <alpha-value>)',
+        'on-danger': 'hsl(var(--color-on-danger) / <alpha-value>)'
       },
       keyframes: {
         'fade-in-down': {

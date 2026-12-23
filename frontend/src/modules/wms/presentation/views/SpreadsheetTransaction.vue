@@ -178,7 +178,7 @@ const handleReset = async () => {
     <!-- Action Buttons Floating Overlay -->
     <div data-help-tour="spreadsheet-actions" class="flex justify-end pt-4 pb-1 sticky bottom-4 z-30 gap-3">
       <button
-        class="bg-danger text-secondary px-6 py-2.5 rounded-lg font-bold hover:bg-error/10 hover:text-error transition-all flex items-center gap-2"
+        class="bg-danger text-on-danger px-6 py-2.5 rounded-lg font-bold hover:bg-danger/90 transition-all flex items-center gap-2"
         :disabled="isSubmitting"
         @click="handleReset"
       >
@@ -187,7 +187,7 @@ const handleReset = async () => {
       </button>
 
       <button
-        class="bg-primary text-background px-6 py-2.5 rounded-lg font-bold shadow-md hover:bg-primary/90 hover:shadow-lg transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+        class="bg-primary text-on-primary px-6 py-2.5 rounded-lg font-bold shadow-md hover:bg-primary/90 hover:shadow-lg transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
         :disabled="isSubmitting"
         @click="spreadsheetRef?.handleSubmit()"
       >

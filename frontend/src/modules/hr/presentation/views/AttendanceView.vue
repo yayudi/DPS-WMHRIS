@@ -311,7 +311,7 @@ async function handleExportExcel() {
                     class="p-2 rounded-md transition-all duration-200 flex items-center justify-center w-8 h-8"
                     :class="
                       mobileLayout === 'card'
-                        ? 'bg-primary text-secondary shadow-sm'
+                        ? 'bg-primary text-on-primary shadow-sm'
                         : 'text-text/60 hover:text-primary'
                     "
                     :title="t('hris.attendance.card_view')"
@@ -324,7 +324,7 @@ async function handleExportExcel() {
                     class="p-2 rounded-md transition-all duration-200 flex items-center justify-center w-8 h-8"
                     :class="
                       mobileLayout === 'compact'
-                        ? 'bg-primary text-secondary shadow-sm'
+                        ? 'bg-primary text-on-primary shadow-sm'
                         : 'text-text/60 hover:text-primary'
                     "
                     :title="t('hris.attendance.compact_view')"

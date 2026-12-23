@@ -33,7 +33,7 @@ const handleUpdateClick = () => {
         </button>
         <button
           @click="handleUpdateClick"
-          class="px-3 py-1.5 text-xs font-semibold text-white bg-primary hover:bg-primary/80 rounded-lg transition-colors"
+          class="px-3 py-1.5 text-xs font-semibold text-on-primary bg-primary hover:bg-primary/80 rounded-lg transition-colors"
         >
           {{ t('common.pwa.btn_update') }}
         </button>

@@ -363,7 +363,7 @@ async function handleExport() {
               "
               :disabled="loading"
               :aria-label="t('common.btn.search')"
-              class="h-[42px] px-6 bg-primary text-secondary rounded-lg text-sm font-bold shadow-lg shadow-primary/20 hover:bg-primary/90 hover:scale-[1.02] disabled:opacity-50 disabled:hover:scale-100 transition-all flex items-center justify-center gap-2 flex-[2] xl:flex-1"
+              class="h-[42px] px-6 bg-primary text-on-primary rounded-lg text-sm font-bold shadow-lg shadow-primary/20 hover:bg-primary/90 hover:scale-[1.02] disabled:opacity-50 disabled:hover:scale-100 transition-all flex items-center justify-center gap-2 flex-[2] xl:flex-1"
             >
               <font-awesome-icon v-if="loading" icon="fa-solid fa-spinner" spin />
               <span>{{ loading ? '...' : t('common.btn.search') }}</span>
@@ -526,7 +526,7 @@ async function handleExport() {
                     :class="isMobile ? 'justify-end' : ''"
                   >
                     <span
-                      class="px-1.5 py-0.5 rounded border border-warning/30 bg-warning/10 text-warning-dark font-mono text-[10px] shadow-sm flex items-center gap-1"
+                      class="px-1.5 py-0.5 rounded border border-warning/30 bg-warning/10 text-warning font-mono text-[10px] shadow-sm flex items-center gap-1"
                     >
                       <font-awesome-icon icon="fa-solid fa-arrow-up-right-from-square" class="text-[10px]" />
                       {{ log.from_location }}
@@ -540,7 +540,7 @@ async function handleExport() {
                     :class="isMobile ? 'justify-end' : ''"
                   >
                     <span
-                      class="px-1.5 py-0.5 rounded border border-success/30 bg-success/10 text-success-dark font-mono font-bold text-[10px] shadow-sm flex items-center gap-1"
+                      class="px-1.5 py-0.5 rounded border border-success/30 bg-success/10 text-success font-mono font-bold text-[10px] shadow-sm flex items-center gap-1"
                     >
                       <font-awesome-icon icon="fa-solid fa-arrow-right-to-bracket" class="text-[10px]" />
                       {{ log.to_location }}

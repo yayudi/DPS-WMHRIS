@@ -170,7 +170,7 @@ const getErrorUrl = job => {
             {{ t('core.activity.downloads') }}
             <span
               v-if="downloadStore.pendingCount > 0"
-              class="ml-1 px-1.5 py-0.5 rounded-full bg-primary text-secondary text-[9px]"
+              class="ml-1 px-1.5 py-0.5 rounded-full bg-primary text-on-primary text-[9px]"
               >{{ downloadStore.pendingCount }}</span
             >
           </button>
@@ -187,7 +187,7 @@ const getErrorUrl = job => {
             {{ t('core.activity.uploads') }}
             <span
               v-if="uploadStore.pendingCount > 0"
-              class="ml-1 px-1.5 py-0.5 rounded-full bg-primary text-secondary text-[9px]"
+              class="ml-1 px-1.5 py-0.5 rounded-full bg-primary text-on-primary text-[9px]"
               >{{ uploadStore.pendingCount }}</span
             >
           </button>
@@ -229,7 +229,7 @@ const getErrorUrl = job => {
                   v-if="job.status === 'COMPLETED' && job.download_url"
                   href="#"
                   @click.prevent="openDownloadUrl(job.download_url)"
-                  class="px-3 py-1.5 bg-primary/10 text-primary hover:bg-primary hover:text-secondary rounded-lg text-xs font-bold transition-all flex items-center gap-1.5"
+                  class="px-3 py-1.5 bg-primary/10 text-primary hover:bg-primary hover:text-on-primary rounded-lg text-xs font-bold transition-all flex items-center gap-1.5"
                 >
                   <font-awesome-icon icon="fa-solid fa-download" /> {{ t('common.btn.download') }}
                 </a>
@@ -310,7 +310,7 @@ const getErrorUrl = job => {
                   v-if="getErrorUrl(job)"
                   :href="getErrorUrl(job)"
                   target="_blank"
-                  class="px-2 py-1 bg-danger/10 text-danger hover:bg-danger hover:text-secondary rounded text-[10px] font-bold transition-all flex items-center gap-1"
+                  class="px-2 py-1 bg-danger/10 text-danger hover:bg-danger hover:text-on-danger rounded text-[10px] font-bold transition-all flex items-center gap-1"
                 >
                   <font-awesome-icon icon="fa-solid fa-download" /> {{ t('core.import.btn_error_log') }}
                 </a>
@@ -337,7 +337,7 @@ const getErrorUrl = job => {
       <!-- Badge for active jobs -->
       <span
         v-if="pendingCount > 0"
-        class="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-secondary text-[10px] font-bold border-2 border-background shadow-sm"
+        class="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-on-primary text-[10px] font-bold border-2 border-background shadow-sm"
       >
         {{ pendingCount }}
       </span>

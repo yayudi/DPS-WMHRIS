@@ -57,7 +57,7 @@ const handleBack = () => {
         class="mt-auto pt-8 pb-4"
       >
         <div class="bg-background border border-primary/20 p-5 rounded-2xl shadow-[0_-4px_20px_rgba(0,0,0,0.1)]">
-          <div class="flex items-center gap-3 text-green-500 mb-3">
+          <div class="flex items-center gap-3 text-success mb-3">
             <i class="fa-solid fa-circle-check text-2xl"></i>
             <span class="font-bold text-lg">{{ t('wms.scanner_test.scanned_success') }}</span>
           </div>
@@ -68,7 +68,7 @@ const handleBack = () => {
 
           <button
             @click="handleReset"
-            class="w-full py-3.5 bg-primary text-white rounded-xl font-bold hover:bg-primary/90 transition-all active:scale-[0.98] flex justify-center items-center gap-2"
+            class="w-full py-3.5 bg-primary text-on-primary rounded-xl font-bold hover:bg-primary/90 transition-all active:scale-[0.98] flex justify-center items-center gap-2"
           >
             <i class="fa-solid fa-qrcode"></i>
             <span>{{ t('wms.scanner_test.scan_another') }}</span>

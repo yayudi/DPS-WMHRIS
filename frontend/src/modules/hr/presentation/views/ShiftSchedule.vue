@@ -295,7 +295,7 @@ useResizeObserver(document.body, () => {
   <div class="flex gap-3 flex-row items-center justify-end">
     <button
       @click="isImportModalOpen = true"
-      class="px-3 h-[40px] bg-success/5 text-success border border-success/20 rounded-lg text-sm font-bold hover:bg-success hover:text-background transition-all flex items-center gap-2"
+      class="px-3 h-[40px] bg-success/5 text-success border border-success/20 rounded-lg text-sm font-bold hover:bg-success hover:text-on-success transition-all flex items-center gap-2"
     >
       <font-awesome-icon icon="fa-solid fa-file-excel" /> {{ t('common.btn.import_excel') }}
     </button>

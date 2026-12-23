@@ -205,7 +205,7 @@ onClickOutside(
               </button>
               <button
                 @click="applyFilter"
-                class="px-3 py-1.5 text-xs font-bold text-background bg-primary hover:bg-primary-dark rounded-lg shadow-sm shadow-primary/30 transition-all hover:scale-[1.02]"
+                class="px-3 py-1.5 text-xs font-bold text-on-primary bg-primary hover:bg-primary/90 rounded-lg shadow-sm shadow-primary/30 transition-all hover:scale-[1.02]"
               >
                 {{ t('common.btn.apply') }}
               </button>

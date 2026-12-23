@@ -259,7 +259,7 @@ onMounted(fetchData)
 
     <button
       @click="isCreateModalOpen = true"
-      class="bg-primary text-secondary text-sm font-semibold px-4 h-[42px] rounded-lg hover:bg-primary/90 hover:shadow-sm transition-colors flex items-center justify-center gap-2 shrink-0 whitespace-nowrap sm:ml-auto"
+      class="bg-primary text-on-primary text-sm font-semibold px-4 h-[42px] rounded-lg hover:bg-primary/90 hover:shadow-sm transition-colors flex items-center justify-center gap-2 shrink-0 whitespace-nowrap sm:ml-auto"
     >
       <font-awesome-icon icon="fa-solid fa-plus" />
       <span>{{ t('settings.user.add_btn') }}</span>
@@ -526,7 +526,7 @@ onMounted(fetchData)
         <button
           type="button"
           @click="isCreateModalOpen = false"
-          class="bg-danger text-secondary border border-secondary/30 px-4 py-2 rounded-lg text-sm font-semibold hover:bg-danger/90 flex items-center gap-2"
+          class="bg-danger text-on-danger border border-secondary/30 px-4 py-2 rounded-lg text-sm font-semibold hover:bg-danger/90 flex items-center gap-2"
         >
           <font-awesome-icon icon="fa-solid fa-times" />
           <span>{{ t('common.btn.cancel') }}</span>
@@ -534,7 +534,7 @@ onMounted(fetchData)
         <button
           type="submit"
           @click="handleCreateUser"
-          class="bg-primary text-secondary px-4 py-2 rounded-lg text-sm font-semibold hover:bg-primary/90 flex items-center gap-2"
+          class="bg-primary text-on-primary px-4 py-2 rounded-lg text-sm font-semibold hover:bg-primary/90 flex items-center gap-2"
         >
           <font-awesome-icon icon="fa-solid fa-save" />
           <span>{{ t('common.btn.save') }}</span>

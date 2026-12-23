@@ -5,11 +5,34 @@ import { useOptionalI18n } from '@/core/presentation/composables/useI18n'
 const { toasts, dismissToast, pauseToast, resumeToast } = useToast()
 const { t } = useOptionalI18n()
 
-const colorVarMap: Record<ToastType, string> = {
-  success: 'success',
-  error: 'danger',
-  warning: 'warning',
-  info: 'primary'
+const toastToneMap: Record<
+  ToastType,
+  { bg: string; text: string; close: string; bar: string }
+> = {
+  success: {
+    bg: 'bg-success',
+    text: 'text-on-success',
+    close: 'hover:bg-on-success/15 text-on-success/80 hover:text-on-success',
+    bar: 'bg-on-success/35'
+  },
+  error: {
+    bg: 'bg-danger',
+    text: 'text-on-danger',
+    close: 'hover:bg-on-danger/15 text-on-danger/80 hover:text-on-danger',
+    bar: 'bg-on-danger/35'
+  },
+  warning: {
+    bg: 'bg-warning',
+    text: 'text-on-warning',
+    close: 'hover:bg-on-warning/15 text-on-warning/80 hover:text-on-warning',
+    bar: 'bg-on-warning/35'
+  },
+  info: {
+    bg: 'bg-primary',
+    text: 'text-on-primary',
+    close: 'hover:bg-on-primary/15 text-on-primary/80 hover:text-on-primary',
+    bar: 'bg-on-primary/35'
+  }
 }
 
 const iconMap: Record<ToastType, string> = {
@@ -35,8 +58,7 @@ const iconMap: Record<ToastType, string> = {
           :aria-live="item.type === 'error' ? 'assertive' : 'polite'"
           data-testid="toast-item"
           :data-toast-type="item.type"
-          :style="{ background: `hsl(var(--color-${colorVarMap[item.type]}))` }"
-          :class="item.type === 'warning' ? 'text-slate-950' : 'text-white'"
+          :class="[toastToneMap[item.type].bg, toastToneMap[item.type].text]"
           class="pointer-events-auto relative overflow-hidden rounded-lg shadow-xl px-4 py-3 flex items-start gap-3 select-none"
           @mouseenter="pauseToast(item.id)"
           @mouseleave="resumeToast(item.id)"
@@ -47,11 +69,7 @@ const iconMap: Record<ToastType, string> = {
             type="button"
             :aria-label="t('common.a11y.close_notification')"
             data-testid="toast-close"
-            :class="
-              item.type === 'warning'
-                ? 'hover:bg-black/10 text-slate-950/80 hover:text-slate-950'
-                : 'hover:bg-black/15 text-white/85 hover:text-white'
-            "
+            :class="toastToneMap[item.type].close"
             class="shrink-0 -mr-1 -mt-0.5 p-1 rounded transition-colors"
             @click="dismissToast(item.id)"
           >
@@ -60,7 +78,7 @@ const iconMap: Record<ToastType, string> = {
 
           <div
             v-if="item.duration > 0"
-            :class="item.type === 'warning' ? 'bg-slate-950/30' : 'bg-white/35'"
+            :class="toastToneMap[item.type].bar"
             class="toast-progress-bar absolute bottom-0 left-0 right-0 h-1 origin-left"
             :style="{
               animationDuration: `${item.duration}ms`,

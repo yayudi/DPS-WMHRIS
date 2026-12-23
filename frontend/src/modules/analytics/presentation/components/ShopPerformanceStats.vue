@@ -275,15 +275,15 @@ const pieOptions = computed(() => ({
     style: {
       fontSize: '11px',
       fontWeight: 'bold',
-      colors: isDarkTheme.value ? ['#ffffff'] : ['#000000']
+      colors: [themeColors.value.text]
     },
     dropShadow: { enabled: false },
     background: {
       enabled: true,
-      foreColor: isDarkTheme.value ? '#000000' : '#ffffff',
+      foreColor: themeColors.value.surface,
       padding: 5,
       borderRadius: 2,
-      opacity: 0.8
+      opacity: 0.85
     },
     formatter: (val, opts) => {
       const name = opts.w.globals.labels[opts.seriesIndex]
@@ -296,7 +296,7 @@ const pieOptions = computed(() => ({
     labels: { colors: labelColor.value },
     itemMargin: { horizontal: 8, vertical: 4 }
   },
-  stroke: { show: true, width: 2, colors: isDarkTheme.value ? ['#1e1e1e'] : ['#ffffff'] },
+  stroke: { show: true, width: 2, colors: [themeColors.value.background] },
   tooltip: {
     y: { formatter: val => formatCurrency(val) }
   },
@@ -360,7 +360,7 @@ const trendOptions = computed(() => ({
   tooltip: {
     y: { formatter: v => (trendMetric.value === 'omset' ? formatCurrency(v) : formatNumber(v)) }
   },
-  grid: { borderColor: isDarkTheme.value ? '#333' : '#eee' },
+  grid: { borderColor: themeColors.value.border },
   colors: [
     trendMetric.value === 'omset'
       ? themeColors.value.primary
@@ -417,7 +417,7 @@ const compBarOptions = computed(() => ({
   yaxis: { labels: { style: { colors: labelColor.value }, formatter: v => formatCurrency(v) } },
   legend: { labels: { colors: labelColor.value } },
   dataLabels: { enabled: false },
-  grid: { borderColor: isDarkTheme.value ? '#333' : '#eee' },
+  grid: { borderColor: themeColors.value.border },
   tooltip: { y: { formatter: v => formatCurrency(v) } }
 }))
 

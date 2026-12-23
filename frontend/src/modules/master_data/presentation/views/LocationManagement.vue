@@ -283,7 +283,7 @@ watch(Slash, pressed => {
 
     <button
       @click="openCreateModal"
-      class="bg-primary text-secondary text-sm font-semibold px-4 h-[42px] rounded-lg hover:bg-primary/90 transition-colors flex items-center justify-center gap-2 shadow-md shadow-primary/20 shrink-0 whitespace-nowrap sm:ml-auto"
+      class="bg-primary text-on-primary text-sm font-semibold px-4 h-[42px] rounded-lg hover:bg-primary/90 transition-colors flex items-center justify-center gap-2 shadow-md shadow-primary/20 shrink-0 whitespace-nowrap sm:ml-auto"
     >
       <font-awesome-icon icon="fa-solid fa-plus" />
       <span>{{ t('master_data.location.add_btn') }}</span>
@@ -634,7 +634,7 @@ watch(Slash, pressed => {
 }
 
 .btn-primary {
-  @apply bg-primary text-secondary px-4 py-2 rounded-lg text-sm font-semibold hover:bg-primary/90 disabled:opacity-50;
+  @apply bg-primary text-on-primary px-4 py-2 rounded-lg text-sm font-semibold hover:bg-primary/90 disabled:opacity-50;
 }
 
 .btn-secondary {

@@ -326,7 +326,7 @@ const previewScale = computed(() => {
                 </button>
                 <button
                   @click="submitForm"
-                  class="px-5 py-2 rounded-xl font-bold text-white bg-primary hover:bg-primary/90 transition-colors shadow-lg shadow-primary/30"
+                  class="px-5 py-2 rounded-xl font-bold text-on-primary bg-primary hover:bg-primary/90 transition-colors shadow-lg shadow-primary/30"
                 >
                   {{ t('common.btn.save') }}
                 </button>
@@ -341,7 +341,7 @@ const previewScale = computed(() => {
               <h4 class="font-bold text-text">{{ t('master_data.paper.saved_list_title') }}</h4>
               <button
                 @click="openAddForm"
-                class="text-xs px-4 py-2 bg-primary/10 text-primary rounded-xl font-bold hover:bg-primary hover:text-white transition-colors flex items-center gap-2"
+                class="text-xs px-4 py-2 bg-primary/10 text-primary rounded-xl font-bold hover:bg-primary hover:text-on-primary transition-colors flex items-center gap-2"
               >
                 <font-awesome-icon icon="fa-solid fa-plus" /> {{ t('master_data.paper.btn_create') }}
               </button>
@@ -368,13 +368,13 @@ const previewScale = computed(() => {
                 <div class="absolute top-4 right-4 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                   <button
                     @click="editPaperSize(item)"
-                    class="w-8 h-8 rounded-lg bg-accent/10 text-accent hover:bg-accent hover:text-white flex items-center justify-center transition-colors shadow-sm"
+                    class="w-8 h-8 rounded-lg bg-accent/10 text-accent hover:bg-accent hover:text-on-accent flex items-center justify-center transition-colors shadow-sm"
                   >
                     <font-awesome-icon icon="fa-solid fa-pen" class="text-xs" />
                   </button>
                   <button
                     @click="deletePaperSize(item.id)"
-                    class="w-8 h-8 rounded-lg bg-danger/10 text-danger hover:bg-danger hover:text-white flex items-center justify-center transition-colors shadow-sm"
+                    class="w-8 h-8 rounded-lg bg-danger/10 text-danger hover:bg-danger hover:text-on-danger flex items-center justify-center transition-colors shadow-sm"
                   >
                     <font-awesome-icon icon="fa-solid fa-trash" class="text-xs" />
                   </button>

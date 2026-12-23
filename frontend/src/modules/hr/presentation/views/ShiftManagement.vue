@@ -63,7 +63,7 @@ watch(Alt_N, pressed => {
 <template>
   <button
     @click="openCreate"
-    class="bg-primary mb-8 text-secondary text-sm font-semibold px-4 py-2 rounded-lg hover:bg-primary/90 transition-colors flex items-center gap-2 w-full md:w-auto justify-center"
+    class="bg-primary mb-8 text-on-primary text-sm font-semibold px-4 py-2 rounded-lg hover:bg-primary/90 transition-colors flex items-center gap-2 w-full md:w-auto justify-center"
   >
     <font-awesome-icon icon="fa-solid fa-plus" />
     <span>{{ t('hris.shift.add_btn') }}</span>

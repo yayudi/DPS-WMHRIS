@@ -565,14 +565,14 @@ describe('DialogContainer.vue', () => {
     await expect(dangerPromptPromise).resolves.toBeNull()
   })
 
-  it('replaces dialog-text node across queued dialogs and uses dark foreground on warning confirm button', async () => {
+  it('replaces dialog-text node across queued dialogs and uses semantic on-warning foreground on warning confirm button', async () => {
     const w = mountContainer()
 
     const p1 = cue.confirm({ title: 'Queue 1', text: 'Long text 1', variant: 'warning' })
     const p2 = cue.confirm({ title: 'Queue 2', text: 'Long text 2' })
     await nextTick()
 
-    expect(w.find('[data-testid="dialog-confirm"]').classes()).toContain('text-slate-950')
+    expect(w.find('[data-testid="dialog-confirm"]').classes()).toContain('text-on-warning')
     const firstTextNode = w.find('[data-testid="dialog-text"]').element
 
     await w.find('[data-testid="dialog-confirm"]').trigger('click')

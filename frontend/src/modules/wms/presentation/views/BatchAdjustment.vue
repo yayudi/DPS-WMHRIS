@@ -275,7 +275,7 @@ watch(Alt_S, pressed => {
         class="flex-1 py-2 px-4 rounded-md text-sm font-bold transition-all duration-200"
         :class="
           inputMode === 'manual'
-            ? 'bg-primary text-secondary shadow-md'
+            ? 'bg-primary text-on-primary shadow-md'
             : 'text-text/60 hover:bg-secondary/20 hover:text-text'
         "
       >
@@ -287,7 +287,7 @@ watch(Alt_S, pressed => {
         class="flex-1 py-2 px-4 rounded-md text-sm font-bold transition-all duration-200"
         :class="
           inputMode === 'upload'
-            ? 'bg-primary text-secondary shadow-md'
+            ? 'bg-primary text-on-primary shadow-md'
             : 'text-text/60 hover:bg-secondary/20 hover:text-text'
         "
       >
@@ -331,14 +331,14 @@ watch(Alt_S, pressed => {
         <button
           @click="submitBatch"
           :disabled="!isBatchLocationSelected || batchList.length === 0 || isLoading"
-          class="px-6 py-3 bg-primary text-secondary rounded-xl font-bold disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 hover:bg-primary/90 shadow-lg shadow-primary/20 transition-all active:scale-[0.98] group"
+          class="px-6 py-3 bg-primary text-on-primary rounded-xl font-bold disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 hover:bg-primary/90 shadow-lg shadow-primary/20 transition-all active:scale-[0.98] group"
         >
           <font-awesome-icon v-if="isLoading" icon="fa-solid fa-spinner" class="animate-spin" />
           <font-awesome-icon v-else icon="fa-solid fa-paper-plane" />
           <span>{{ isLoading ? t('common.processing') : t('wms.batch_adj_view.btn_submit_adjustment') }}</span>
           <kbd
             v-if="!isLoading"
-            class="hidden md:inline-block ml-1 px-1.5 py-0.5 text-[10px] bg-secondary/20 text-secondary border border-secondary/30 rounded font-mono shadow-sm group-hover:bg-secondary/30 transition-colors"
+            class="hidden md:inline-block ml-1 px-1.5 py-0.5 text-[10px] bg-on-primary/20 text-on-primary border border-on-primary/30 rounded font-mono shadow-sm group-hover:bg-on-primary/30 transition-colors"
             >Alt+S</kbd
           >
         </button>
@@ -361,7 +361,7 @@ watch(Alt_S, pressed => {
         <button
           @click="downloadTemplate"
           :disabled="isDownloading"
-          class="px-4 py-2 bg-primary text-secondary rounded-lg text-sm font-bold hover:bg-primary/90 flex items-center gap-2 disabled:opacity-50 transition-all whitespace-nowrap shadow-sm"
+          class="px-4 py-2 bg-primary text-on-primary rounded-lg text-sm font-bold hover:bg-primary/90 flex items-center gap-2 disabled:opacity-50 transition-all whitespace-nowrap shadow-sm"
         >
           <font-awesome-icon v-if="isDownloading" icon="fa-solid fa-spinner" class="animate-spin" />
           <font-awesome-icon v-else icon="fa-solid fa-download" />
@@ -419,14 +419,14 @@ watch(Alt_S, pressed => {
         <button
           @click="handleUploadAdjustment"
           :disabled="isUploading || !selectedFile || !notes.trim()"
-          class="w-full px-4 py-3 bg-primary text-secondary rounded-xl font-bold text-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 hover:bg-primary/90 shadow-lg shadow-primary/20 transition-all active:scale-[0.98] mt-2 group"
+          class="w-full px-4 py-3 bg-primary text-on-primary rounded-xl font-bold text-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 hover:bg-primary/90 shadow-lg shadow-primary/20 transition-all active:scale-[0.98] mt-2 group"
         >
           <font-awesome-icon v-if="isUploading" icon="fa-solid fa-spinner" class="animate-spin" />
           <font-awesome-icon v-else icon="fa-solid fa-cloud-arrow-up" />
           <span>{{ isUploading ? t('common.status.uploading') : t('wms.batch_adj_view.btn_upload') }}</span>
           <kbd
             v-if="!isUploading"
-            class="hidden md:inline-block ml-1 px-1.5 py-0.5 text-[10px] bg-secondary/20 text-secondary border border-secondary/30 rounded font-mono shadow-sm group-hover:bg-secondary/30 transition-colors"
+            class="hidden md:inline-block ml-1 px-1.5 py-0.5 text-[10px] bg-on-primary/20 text-on-primary border border-on-primary/30 rounded font-mono shadow-sm group-hover:bg-on-primary/30 transition-colors"
             >Alt+S</kbd
           >
         </button>
@@ -555,7 +555,7 @@ watch(Alt_S, pressed => {
                   </span>
                   <span
                     v-else
-                    class="inline-flex items-center gap-1.5 px-2 py-1 rounded text-[10px] font-bold bg-secondary/10 text-secondary border border-secondary/20"
+                    class="inline-flex items-center gap-1.5 px-2 py-1 rounded text-[10px] font-bold bg-secondary/20 text-text/70 border border-secondary/30"
                   >
                     <font-awesome-icon icon="fa-solid fa-spinner" spin /> {{ job.status }}
                   </span>

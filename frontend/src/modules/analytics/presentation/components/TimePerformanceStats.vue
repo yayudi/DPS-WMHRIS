@@ -305,7 +305,7 @@ const resetFilters = (): void => {
           <button
             @click="applyFilters"
             :disabled="isDataLoading"
-            class="h-[42px] w-full px-8 bg-primary text-secondary font-bold rounded-lg hover:bg-primary/90 transition-colors disabled:opacity-50 flex justify-center items-center text-sm"
+            class="h-[42px] w-full px-8 bg-primary text-on-primary font-bold rounded-lg hover:bg-primary/90 transition-colors disabled:opacity-50 flex justify-center items-center text-sm"
           >
             <font-awesome-icon v-if="isDataLoading" icon="fa-solid fa-spinner" spin class="mr-2" />
             {{ t('analytics.time_perf.btn_apply') }}
