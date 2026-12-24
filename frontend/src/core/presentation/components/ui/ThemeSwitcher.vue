@@ -1,22 +1,25 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue'
-import { useTheme } from '@/core/presentation/composables/useTheme'
+import { useTheme, THEME_LABEL_KEYS, type ThemeName } from '@/core/presentation/composables/useTheme'
 import BaseSelect from '@/core/presentation/components/ui/BaseSelect.vue'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 
 const { t } = useI18n()
 const { themes, currentTheme, applyTheme } = useTheme()
 const themeOptions = computed(() => {
-  return themes.map(theme => ({
-    id: theme,
-    label: theme.charAt(0).toUpperCase() + theme.slice(1)
-  }))
+  return themes.map(theme => {
+    const key = THEME_LABEL_KEYS[theme as ThemeName]
+    return {
+      id: theme,
+      label: key ? t(key) : theme.charAt(0).toUpperCase() + theme.slice(1)
+    }
+  })
 })
 
 // Proxy computed agar v-model bisa mentrigger fungsi applyTheme
 const themeProxy = computed({
   get: () => currentTheme.value,
-  set: (val) => applyTheme(val),
+  set: (val: string) => applyTheme(val),
 })
 </script>
 

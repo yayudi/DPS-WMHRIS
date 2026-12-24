@@ -16,6 +16,23 @@ export const THEMES = [
 
 export type ThemeName = (typeof THEMES)[number]
 
+/**
+ * Maps internal CSS `data-theme` identifiers to their i18n dictionary keys.
+ */
+export const THEME_LABEL_KEYS: Readonly<Record<ThemeName, string>> = {
+  terang: 'core.theme.name_terang',
+  gelap: 'core.theme.name_gelap',
+  sepia: 'core.theme.name_sepia',
+  gurun: 'core.theme.name_gurun',
+  darah: 'core.theme.name_darah',
+  hutan: 'core.theme.name_hutan',
+  lautan: 'core.theme.name_lautan',
+  pantai: 'core.theme.name_pantai',
+  sunset: 'core.theme.name_sunset',
+  permen: 'core.theme.name_permen',
+  retro: 'core.theme.name_retro'
+}
+
 export const DARK_THEMES: readonly ThemeName[] = [
   'gelap',
   'darah',

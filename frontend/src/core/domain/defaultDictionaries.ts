@@ -1,7 +1,7 @@
 /**
  * Baseline Default Dictionaries for DPS-WMHRIS (id-ID and en-US).
  * Generated automatically from backend/scripts/data/translations_seed.json.
- * Total bilingual keys: 2830
+ * Total bilingual keys: 2841
  */
 
 export const DEFAULT_ID_DICTIONARY: Record<string, string> = {
@@ -822,6 +822,17 @@ export const DEFAULT_ID_DICTIONARY: Record<string, string> = {
   "core.media.upload_new": "Upload Gambar Baru",
   "core.media.uploaded_at": "Diunggah",
   "core.media.wait_compression": "Tunggu Kompresi Selesai Sebelum Menautkan",
+  "core.theme.name_darah": "Darah",
+  "core.theme.name_gelap": "Gelap",
+  "core.theme.name_gurun": "Gurun",
+  "core.theme.name_hutan": "Hutan",
+  "core.theme.name_lautan": "Lautan",
+  "core.theme.name_pantai": "Pantai",
+  "core.theme.name_permen": "Permen",
+  "core.theme.name_retro": "Retro",
+  "core.theme.name_sepia": "Sepia",
+  "core.theme.name_sunset": "Sunset",
+  "core.theme.name_terang": "Terang",
   "core.theme.placeholder": "Pilih tema...",
   "core.theme.select_theme": "Pilih Tema:",
   "errors.bad_request": "Format permintaan tidak valid.",
@@ -3655,6 +3666,17 @@ export const DEFAULT_EN_DICTIONARY: Record<string, string> = {
   "core.media.upload_new": "Upload New Image",
   "core.media.uploaded_at": "Uploaded",
   "core.media.wait_compression": "Wait for Compression to Finish Before Linking",
+  "core.theme.name_darah": "Crimson",
+  "core.theme.name_gelap": "Dark",
+  "core.theme.name_gurun": "Desert",
+  "core.theme.name_hutan": "Forest",
+  "core.theme.name_lautan": "Ocean",
+  "core.theme.name_pantai": "Beach",
+  "core.theme.name_permen": "Candy",
+  "core.theme.name_retro": "Retro",
+  "core.theme.name_sepia": "Sepia",
+  "core.theme.name_sunset": "Sunset",
+  "core.theme.name_terang": "Light",
   "core.theme.placeholder": "Select theme...",
   "core.theme.select_theme": "Select Theme:",
   "errors.bad_request": "Invalid request format.",

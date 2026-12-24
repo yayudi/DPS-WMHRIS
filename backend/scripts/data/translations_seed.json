@@ -6537,6 +6537,94 @@
   },
   {
     "module": "core",
+    "key": "theme.name_darah",
+    "translations": {
+      "en-US": "Crimson",
+      "id-ID": "Darah"
+    }
+  },
+  {
+    "module": "core",
+    "key": "theme.name_gelap",
+    "translations": {
+      "en-US": "Dark",
+      "id-ID": "Gelap"
+    }
+  },
+  {
+    "module": "core",
+    "key": "theme.name_gurun",
+    "translations": {
+      "en-US": "Desert",
+      "id-ID": "Gurun"
+    }
+  },
+  {
+    "module": "core",
+    "key": "theme.name_hutan",
+    "translations": {
+      "en-US": "Forest",
+      "id-ID": "Hutan"
+    }
+  },
+  {
+    "module": "core",
+    "key": "theme.name_lautan",
+    "translations": {
+      "en-US": "Ocean",
+      "id-ID": "Lautan"
+    }
+  },
+  {
+    "module": "core",
+    "key": "theme.name_pantai",
+    "translations": {
+      "en-US": "Beach",
+      "id-ID": "Pantai"
+    }
+  },
+  {
+    "module": "core",
+    "key": "theme.name_permen",
+    "translations": {
+      "en-US": "Candy",
+      "id-ID": "Permen"
+    }
+  },
+  {
+    "module": "core",
+    "key": "theme.name_retro",
+    "translations": {
+      "en-US": "Retro",
+      "id-ID": "Retro"
+    }
+  },
+  {
+    "module": "core",
+    "key": "theme.name_sepia",
+    "translations": {
+      "en-US": "Sepia",
+      "id-ID": "Sepia"
+    }
+  },
+  {
+    "module": "core",
+    "key": "theme.name_sunset",
+    "translations": {
+      "en-US": "Sunset",
+      "id-ID": "Sunset"
+    }
+  },
+  {
+    "module": "core",
+    "key": "theme.name_terang",
+    "translations": {
+      "en-US": "Light",
+      "id-ID": "Terang"
+    }
+  },
+  {
+    "module": "core",
     "key": "theme.placeholder",
     "translations": {
       "en-US": "Select theme...",
