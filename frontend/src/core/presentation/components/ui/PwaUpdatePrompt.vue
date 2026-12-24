@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { usePwaUpdate } from '@/core/presentation/composables/usePwaUpdate'
 import { useI18n } from '@/core/presentation/composables/useI18n'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 
 const { needRefresh, updateServiceWorker, dismissUpdate } = usePwaUpdate()
 const { t } = useI18n()
@@ -15,28 +16,22 @@ const handleUpdateClick = () => {
     <div
       v-if="needRefresh"
       id="pwa-update-prompt"
-      class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-md bg-secondary border border-secondary/30 rounded-xl shadow-2xl px-5 py-4 flex items-center gap-4"
+      class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-md bg-surface border border-border rounded-xl shadow-2xl px-5 py-4 flex items-center gap-4"
     >
       <div class="flex-shrink-0">
         <font-awesome-icon icon="fa-solid fa-arrow-up-from-bracket" class="text-primary text-xl" />
       </div>
       <div class="flex-1 min-w-0">
         <p class="text-text text-sm font-semibold">{{ t('common.pwa.new_version') }}</p>
-        <p class="text-text/60 text-xs mt-0.5">{{ t('common.pwa.update_desc') }}</p>
+        <p class="text-muted text-xs mt-0.5">{{ t('common.pwa.update_desc') }}</p>
       </div>
       <div class="flex items-center gap-2 flex-shrink-0">
-        <button
-          @click="dismissUpdate"
-          class="px-3 py-1.5 text-xs font-medium text-text/60 hover:text-text rounded-lg transition-colors"
-        >
+        <BaseButton size="xs" variant="ghost" tone="neutral" @click="dismissUpdate">
           {{ t('common.pwa.btn_later') }}
-        </button>
-        <button
-          @click="handleUpdateClick"
-          class="px-3 py-1.5 text-xs font-semibold text-on-primary bg-primary hover:bg-primary/80 rounded-lg transition-colors"
-        >
+        </BaseButton>
+        <BaseButton size="xs" variant="solid" tone="primary" @click="handleUpdateClick">
           {{ t('common.pwa.btn_update') }}
-        </button>
+        </BaseButton>
       </div>
     </div>
   </Transition>

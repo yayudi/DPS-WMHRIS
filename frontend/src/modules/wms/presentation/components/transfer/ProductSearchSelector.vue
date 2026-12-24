@@ -188,8 +188,8 @@ onUnmounted(() => {
 
 const getStockColor = stock => {
   if (!stock || stock <= 0) return 'text-danger bg-danger/10 border-danger/20'
-  if (stock < 10) return 'text-warning bg-warning/10 border-warning/20'
-  return 'text-success bg-success/10 border-success/20'
+  if (stock < 10) return 'text-warning-ink bg-warning/10 border-warning/20'
+  return 'text-success-ink bg-success/10 border-success/20'
 }
 
 const focusInput = () => {
@@ -219,9 +219,9 @@ defineExpose({ focusInput })
         "
         :placeholder="placeholder || t('wms.product_selector.placeholder')"
         :disabled="disabled"
-        class="w-full h-full pl-9 pr-8 py-1.5 bg-background border rounded-lg text-sm text-text focus:outline-none transition-all font-medium placeholder-text/40"
+        class="w-full h-full pl-9 pr-8 py-1.5 bg-surface border rounded-lg text-sm text-text focus:outline-none transition-all font-medium placeholder-text/40"
         :class="[
-          showDropdown ? 'border-primary ring-1 ring-primary' : 'border-secondary/50 hover:border-primary/50',
+          showDropdown ? 'border-primary ring-1 ring-primary' : 'border-border hover:border-primary/50',
           disabled ? 'opacity-50 cursor-not-allowed bg-secondary/10' : ''
         ]"
       />
@@ -233,8 +233,10 @@ defineExpose({ focusInput })
 
       <button
         v-if="searchQuery"
+        type="button"
+        :aria-label="t('common.btn.clear_search')"
         @click="clearInput"
-        class="absolute right-3 top-1/2 -translate-y-1/2 text-text/30 hover:text-danger transition-colors flex items-center justify-center w-5 h-5"
+        class="absolute right-3 top-1/2 -translate-y-1/2 text-text/30 hover:text-danger transition-colors flex items-center justify-center w-5 h-5 rounded-md cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
       >
         <font-awesome-icon icon="fa-solid fa-times" />
       </button>

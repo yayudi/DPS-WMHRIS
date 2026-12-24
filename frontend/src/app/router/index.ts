@@ -15,6 +15,17 @@ import { settingsRoutes } from '@/modules/settings/presentation/settings.routes'
 
 NProgress.configure({ showSpinner: false })
 
+const devRoutes: RouteRecordRaw[] = import.meta.env.DEV
+  ? [
+      {
+        path: '/__dev/ui-kit',
+        name: 'DevUiKit',
+        component: () => import('@/core/presentation/views/DevUiKitShowcase.vue'),
+        meta: { hideLayout: true }
+      }
+    ]
+  : []
+
 const routes: RouteRecordRaw[] = [
   // --- ROOT REDIRECT ---
   { path: '/', redirect: { name: 'WMS' } },
@@ -27,6 +38,7 @@ const routes: RouteRecordRaw[] = [
   ...wmsRoutes,
   ...analyticsRoutes,
   ...settingsRoutes,
+  ...devRoutes,
 
   // --- FALLBACK ---
   {

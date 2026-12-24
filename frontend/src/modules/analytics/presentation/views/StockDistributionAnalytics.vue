@@ -5,16 +5,17 @@
         {{ t('analytics.distribution.title') }}
       </h2>
       <div class="flex space-x-3">
-        <button
-          @click="fetchData"
-          type="button"
-          class="inline-flex items-center rounded-md bg-background px-3 py-2 text-sm font-semibold text-text shadow-sm border border-secondary/30 hover:bg-secondary/5"
+        <BaseButton
+          size="sm"
+          variant="outline"
+          tone="neutral"
+          icon="fa-solid fa-rotate"
+          :icon-class="loading ? 'animate-spin' : ''"
           :disabled="loading"
+          @click="fetchData"
         >
-          <font-awesome-icon v-if="loading" icon="fa-solid fa-spinner" class="animate-spin -ml-1 mr-2 text-text/50" />
-          <font-awesome-icon v-else icon="fa-solid fa-rotate" class="-ml-0.5 mr-1.5 text-text/40" />
           {{ t('common.btn.refresh') }}
-        </button>
+        </BaseButton>
       </div>
     </div>
 
@@ -246,6 +247,7 @@ import { useI18n } from '@/core/infrastructure/localization'
 import { useToast } from '@/core/presentation/composables/useToast'
 import { analyticsApi } from '../../infrastructure/analytics.api'
 import TriStateSelect from '@/core/presentation/components/ui/TriStateSelect.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
 import { formatNumber, getLocationPurposeColorClass, getLocationBuildingColorClass } from '@/core/utils/formatters'
 import { useLocationHierarchyFilter } from '../composables/useLocationHierarchyFilter'

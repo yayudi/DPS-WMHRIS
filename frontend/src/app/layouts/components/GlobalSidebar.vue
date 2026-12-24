@@ -193,14 +193,17 @@ const menuConfig = computed(() => {
 <template>
   <aside
     ref="sidebarRef"
-    class="flex flex-col bg-background text-text border-r border-secondary/20 transition-all duration-300 shadow-xl overflow-hidden shrink-0"
+    class="flex flex-col bg-surface text-text border-r border-border/70 transition-all duration-300 shadow-xl overflow-hidden shrink-0"
   >
     <!-- Logo Area -->
     <button
+      type="button"
       @click="$emit('toggle')"
-      class="h-[60px] flex items-center shrink-0 border-b border-secondary/20 transition-all hover:bg-secondary/10"
+      class="h-[60px] flex items-center shrink-0 border-b border-border/60 transition-colors hover:bg-secondary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50 cursor-pointer"
       :class="props.isCollapsed ? 'justify-center px-0' : 'px-6'"
       :title="t('nav.toggle_sidebar')"
+      :aria-label="t('nav.toggle_sidebar')"
+      :aria-expanded="!props.isCollapsed"
     >
       <img
         src="/android-chrome-512x512.png"
@@ -223,7 +226,7 @@ const menuConfig = computed(() => {
           v-if="menu.to && !menu.items"
           :to="menu.to"
           @click="handleDirectLinkClick"
-          class="group flex items-center w-full justify-between p-3 rounded-xl transition-all duration-200 border gap-2"
+          class="group flex items-center w-full justify-between p-3 rounded-lg transition-colors duration-150 border gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 active:scale-[0.98]"
           :class="[
             isDirectLinkActive(menu.to)
               ? 'border-primary text-primary bg-primary/10'
@@ -237,7 +240,7 @@ const menuConfig = computed(() => {
               <font-awesome-icon
                 :icon="`fa-solid ${menu.icon}`"
                 class="w-5 transition-colors"
-                :class="isDirectLinkActive(menu.to) ? 'text-primary' : 'text-text/60 group-hover:text-primary'"
+                :class="isDirectLinkActive(menu.to) ? 'text-primary' : 'text-muted group-hover:text-primary'"
               />
             </div>
             <span v-if="!props.isCollapsed" class="font-bold text-sm tracking-wide">{{ menu.label }}</span>
@@ -247,8 +250,10 @@ const menuConfig = computed(() => {
         <!-- Accordion Header -->
         <button
           v-else
+          type="button"
+          :aria-expanded="activeAccordion === menu.id && !props.isCollapsed"
           @click="toggleAccordion(menu.id)"
-          class="group flex items-center w-full justify-between p-3 rounded-xl transition-all duration-200 border gap-2"
+          class="group flex items-center w-full justify-between p-3 rounded-lg transition-colors duration-150 border gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 active:scale-[0.98]"
           :class="[
             activeAccordion === menu.id
               ? 'border-primary text-primary bg-primary/10'
@@ -262,7 +267,7 @@ const menuConfig = computed(() => {
               <font-awesome-icon
                 :icon="`fa-solid ${menu.icon}`"
                 class="w-5 transition-colors"
-                :class="activeAccordion === menu.id ? 'text-primary' : 'text-text/60 group-hover:text-primary'"
+                :class="activeAccordion === menu.id ? 'text-primary' : 'text-muted group-hover:text-primary'"
               />
               <span
                 v-if="menu.badge && menu.badge > 0 && props.isCollapsed"
@@ -291,7 +296,7 @@ const menuConfig = computed(() => {
         <!-- Accordion Body (Submenus) -->
         <div
           v-if="menu.items && activeAccordion === menu.id && !props.isCollapsed"
-          class="mt-1 mb-2 ml-5 border-l border-secondary/30 flex flex-col overflow-hidden transition-all duration-300"
+          class="mt-1 mb-2 ml-5 border-l border-border/70 flex flex-col overflow-hidden transition-all duration-300"
         >
           <router-link
             v-for="item in menu.items"
@@ -306,7 +311,7 @@ const menuConfig = computed(() => {
             </div>
             <span
               v-if="item.badge && item.badge > 0"
-              class="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-warning/20 border border-warning/40 text-warning"
+              class="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-warning/20 border border-warning/40 text-warning-ink"
             >
               {{ item.badge }}
             </span>
@@ -317,20 +322,24 @@ const menuConfig = computed(() => {
 
     <!-- Bottom Action -->
     <button
+      type="button"
+      :aria-label="t('nav.toggle_sidebar')"
+      :title="t('nav.toggle_sidebar')"
+      :aria-expanded="!props.isCollapsed"
       @click="emit('toggle')"
-      class="flex items-center justify-center bg-primary/5 w-full h-20 border-t border-secondary/20 text-primary hover:bg-primary/90 hover:text-on-primary transition-colors"
+      class="flex items-center justify-center bg-primary/5 w-full h-14 border-t border-border/60 text-primary-ink hover:bg-primary hover:text-on-primary transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50"
     >
-      <font-awesome-icon :icon="props.isCollapsed ? 'fa-solid fa-angle-right' : 'fa-solid fa-angle-left'" />
+      <font-awesome-icon :icon="props.isCollapsed ? 'fa-solid fa-angle-right' : 'fa-solid fa-angle-left'" aria-hidden="true" />
     </button>
   </aside>
 </template>
 
 <style lang="postcss" scoped>
 .sub-nav-item {
-  @apply py-2.5 px-3 text-[13px] rounded-lg text-text/60 hover:text-primary hover:bg-secondary/10 transition-colors;
+  @apply py-2.5 px-3 text-[13px] rounded-lg text-muted hover:text-primary hover:bg-secondary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50 transition-colors;
 }
 
 .sub-nav-item.active {
-  @apply text-primary font-semibold;
+  @apply text-primary font-semibold bg-primary/10;
 }
 </style>

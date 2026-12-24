@@ -70,10 +70,10 @@ const iconMap: Record<ToastType, string> = {
             :aria-label="t('common.a11y.close_notification')"
             data-testid="toast-close"
             :class="toastToneMap[item.type].close"
-            class="shrink-0 -mr-1 -mt-0.5 p-1 rounded transition-colors"
+            class="shrink-0 -mr-1 -mt-0.5 inline-flex items-center justify-center w-6 h-6 rounded-md transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current/60 active:scale-[0.96]"
             @click="dismissToast(item.id)"
           >
-            <font-awesome-icon icon="fa-solid fa-xmark" class="text-xs" />
+            <font-awesome-icon icon="fa-solid fa-xmark" class="text-xs" aria-hidden="true" />
           </button>
 
           <div

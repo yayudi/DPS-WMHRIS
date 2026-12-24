@@ -1,6 +1,7 @@
 <script setup>
 import { ref, watch } from 'vue'
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import BaseSelect from '@/core/presentation/components/ui/BaseSelect.vue'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 
@@ -77,7 +78,7 @@ function handleConfirm() {
             <div class="flex justify-between items-center w-full">
               <span class="font-medium font-mono text-xs">{{ option.code }}</span>
               <span class="text-[10px] px-1.5 py-0.5 rounded border"
-                :class="option.quantity === 0 ? 'bg-danger/10 text-danger border-danger/20' : 'bg-success/10 text-success border-success/20'">
+                :class="option.quantity === 0 ? 'bg-danger/10 text-danger-ink border-danger/20' : 'bg-success/10 text-success-ink border-success/20'">
                 {{ t('common.label.stock') }}: {{ option.quantity }}
               </span>
             </div>
@@ -89,19 +90,19 @@ function handleConfirm() {
       <div>
         <label class="block text-sm font-medium text-text/90 mb-1">{{ t('common.label.quantity') }}</label>
         <input v-model.number="quantity" type="number" min="1"
-          class="w-full px-3 py-2 bg-background border border-secondary/50 text-text rounded-lg" />
+          class="w-full px-3 py-2 bg-surface border border-border text-text rounded-lg" />
       </div>
 
       <p v-if="error" class="text-accent text-sm">{{ error }}</p>
     </div>
 
     <template #footer>
-      <button @click="emit('close')" class="px-4 py-2 bg-secondary/20 text-text/80 rounded-lg">
+      <BaseButton variant="soft" tone="neutral" @click="emit('close')">
         {{ t('common.btn.cancel') }}
-      </button>
-      <button @click="handleConfirm" class="px-4 py-2 bg-primary text-on-primary rounded-lg">
+      </BaseButton>
+      <BaseButton variant="solid" tone="primary" @click="handleConfirm">
         {{ t('wms.transfer.confirm_btn') }}
-      </button>
+      </BaseButton>
     </template>
   </BaseModal>
 </template>

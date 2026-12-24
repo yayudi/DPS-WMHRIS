@@ -4,6 +4,7 @@ import { useToast } from '@/core/presentation/composables/useToast'
 import { useJobHistory } from '@/core/presentation/composables/useJobHistory'
 import { useAttendance } from '@/modules/hr/application/useAttendance'
 import UploadForm from '@/core/presentation/components/ui/UploadForm.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 
 const { t, d, tTime } = useI18n()
@@ -172,18 +173,19 @@ async function handleUpload(formData) {
                 <div class="flex flex-col items-end gap-2">
                   <span
                     v-if="job.status === 'COMPLETED'"
-                    class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold bg-success/10 text-success border border-success/20 shadow-sm"
+                    class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold bg-success/10 text-success-ink border border-success/20 shadow-sm"
                   >
                     <font-awesome-icon icon="fa-solid fa-check" /> {{ t('common.status.completed') }}
                   </span>
-                  <span
+                  <button
                     v-else-if="job.status === 'FAILED' || job.status === 'COMPLETED_WITH_ERRORS'"
+                    type="button"
                     @click="$emit('view-errors', job)"
-                    class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold bg-danger/10 text-danger border border-danger/20 cursor-pointer hover:bg-danger/20 transition-colors shadow-sm"
+                    class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold bg-danger/10 text-danger border border-danger/20 cursor-pointer hover:bg-danger/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger/50 transition-colors shadow-sm"
                   >
                     <font-awesome-icon icon="fa-solid fa-triangle-exclamation" />
                     {{ job.status === 'FAILED' ? t('common.status.failed') : t('hris.attendance.status_with_errors') }}
-                  </span>
+                  </button>
                   <span
                     v-else-if="['VOID', 'CANCELLED'].includes(job.status)"
                     class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold bg-secondary/20 text-text/60 border border-secondary/30"
@@ -197,13 +199,16 @@ async function handleUpload(formData) {
                     <font-awesome-icon icon="fa-solid fa-circle-notch" class="animate-spin" />
                     {{ t('common.status.processing') }}
                   </span>
-                  <button
+                  <BaseButton
                     v-if="job.status === 'PENDING'"
+                    size="xs"
+                    variant="ghost"
+                    tone="danger"
+                    icon="fa-solid fa-xmark"
                     @click="handleVoidJob(job)"
-                    class="text-[10px] text-danger/80 hover:text-danger font-medium flex items-center gap-1 hover:bg-danger/10 p-1 rounded transition-colors"
                   >
-                    <font-awesome-icon icon="fa-solid fa-xmark" /> {{ t('core.import.void') }}
-                  </button>
+                    {{ t('core.import.void') }}
+                  </BaseButton>
                 </div>
               </td>
             </tr>

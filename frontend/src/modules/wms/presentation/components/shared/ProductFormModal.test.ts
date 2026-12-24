@@ -159,7 +159,7 @@ describe('ProductFormModal.vue', () => {
     await vi.advanceTimersByTimeAsync(350)
     await flushPromises()
 
-    await wrapper.find('div.cursor-pointer').trigger('click')
+    await wrapper.find('[data-testid="component-search-result"]').trigger('click')
     await flushPromises()
 
     expect(wrapper.find('[data-testid="product-form-components-hint"]').exists()).toBe(true)

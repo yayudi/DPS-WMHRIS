@@ -74,7 +74,7 @@ watch([fromLocation, toLocation], ([newFrom, newTo]) => {
               v-model="notes"
               type="text"
               :placeholder="t('wms.batch_move.transfer_notes_placeholder')"
-              class="w-full h-[42px] px-3 py-2 border border-secondary/50 rounded-lg bg-background focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/50 transition-all shadow-sm text-sm"
+              class="w-full h-[42px] px-3 py-2 border border-border rounded-lg bg-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/50 transition-all shadow-sm text-sm"
             />
           </div>
         </template>
@@ -98,7 +98,7 @@ watch([fromLocation, toLocation], ([newFrom, newTo]) => {
               v-model="notes"
               type="text"
               :placeholder="t('wms.batch_adj.notes_placeholder')"
-              class="w-full h-[42px] px-3 py-2 border border-secondary/50 rounded-lg bg-background focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/50 transition-all shadow-sm text-sm"
+              class="w-full h-[42px] px-3 py-2 border border-border rounded-lg bg-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/50 transition-all shadow-sm text-sm"
             />
           </div>
         </template>

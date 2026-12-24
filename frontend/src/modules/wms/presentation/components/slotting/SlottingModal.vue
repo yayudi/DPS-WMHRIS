@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ref, watch, computed } from 'vue'
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
+import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
 import BaseContextMenu, { type ContextMenuOption } from '@/core/presentation/components/ui/BaseContextMenu.vue'
 import { useContextMenu } from '@/core/presentation/composables/useContextMenu'
 import { useSlotting } from '@/modules/wms/application/useSlotting'
@@ -217,15 +219,15 @@ function handleTabChange(tab: 'config' | 'history') {
 function getActionBadge(action: string) {
   switch (action) {
     case 'INITIAL_ASSIGN':
-      return { label: t('wms.slotting.action.initial_assign'), bg: 'bg-success/10 text-success border-success/25' }
+      return { label: t('wms.slotting.action.initial_assign'), bg: 'bg-success/10 text-success-ink border-success/25' }
     case 'ADDED':
-      return { label: t('wms.slotting.action.added'), bg: 'bg-accent/10 text-accent border-accent/25' }
+      return { label: t('wms.slotting.action.added'), bg: 'bg-accent/10 text-accent-ink border-accent/25' }
     case 'MOVED':
-      return { label: t('wms.slotting.action.moved'), bg: 'bg-primary/10 text-primary border-primary/25' }
+      return { label: t('wms.slotting.action.moved'), bg: 'bg-primary/10 text-primary-ink border-primary/25' }
     case 'REMOVED':
-      return { label: t('wms.slotting.action.removed'), bg: 'bg-danger/10 text-danger border-danger/25' }
+      return { label: t('wms.slotting.action.removed'), bg: 'bg-danger/10 text-danger-ink border-danger/25' }
     case 'CLEARED':
-      return { label: t('wms.slotting.action.cleared'), bg: 'bg-danger/10 text-danger border-danger/25' }
+      return { label: t('wms.slotting.action.cleared'), bg: 'bg-danger/10 text-danger-ink border-danger/25' }
     default:
       return { label: action, bg: 'bg-secondary/20 text-text/70 border-secondary/40' }
   }
@@ -353,7 +355,7 @@ const handleContextMenuSelect = (action: string | undefined): void => {
           </label>
           <select
             v-model.number="selectedLocationId"
-            class="px-3 py-1.5 bg-background border border-secondary/40 rounded-lg text-xs font-mono font-medium text-text focus:outline-none focus:border-primary transition-colors cursor-pointer"
+            class="px-3 py-1.5 bg-surface border border-border rounded-lg text-xs font-mono font-medium text-text focus:outline-none focus:border-primary transition-colors cursor-pointer"
           >
             <option v-if="availableLocations.length === 0" :value="null" disabled>
               {{ t('common.placeholder.select_location') }}
@@ -366,22 +368,26 @@ const handleContextMenuSelect = (action: string | undefined): void => {
       </div>
 
       <!-- Navigation Tabs -->
-      <div class="flex border-b border-secondary/20 gap-2">
+      <div role="tablist" class="flex border-b border-secondary/20 gap-2">
         <button
           type="button"
+          role="tab"
+          :aria-selected="activeTab === 'config'"
           @click="handleTabChange('config')"
-          class="pb-2.5 px-3 text-sm font-semibold transition-all relative flex items-center gap-2"
-          :class="activeTab === 'config' ? 'text-primary border-b-2 border-primary' : 'text-text/60 hover:text-text'"
+          class="pb-2.5 px-3 text-sm font-semibold transition-colors relative flex items-center gap-2 cursor-pointer rounded-t-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+          :class="activeTab === 'config' ? 'text-primary-ink border-b-2 border-primary' : 'text-muted hover:text-text'"
         >
-          <font-awesome-icon icon="fa-solid fa-boxes-stacked" />
+          <font-awesome-icon icon="fa-solid fa-boxes-stacked" aria-hidden="true" />
           <span>{{ t('wms.slotting.tabs.racks') }} ({{ slots.length }})</span>
         </button>
 
         <button
           type="button"
+          role="tab"
+          :aria-selected="activeTab === 'history'"
           @click="handleTabChange('history')"
-          class="pb-2.5 px-3 text-sm font-semibold transition-all relative flex items-center gap-2"
-          :class="activeTab === 'history' ? 'text-primary border-b-2 border-primary' : 'text-text/60 hover:text-text'"
+          class="pb-2.5 px-3 text-sm font-semibold transition-colors relative flex items-center gap-2 cursor-pointer rounded-t-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+          :class="activeTab === 'history' ? 'text-primary-ink border-b-2 border-primary' : 'text-muted hover:text-text'"
         >
           <font-awesome-icon icon="fa-solid fa-clock-rotate-left" />
           <span>{{ t('wms.slotting.tabs.history') }}</span>
@@ -432,7 +438,7 @@ const handleContextMenuSelect = (action: string | undefined): void => {
                     <span>{{ s.formatted_coordinate }}</span>
                     <span
                       class="px-1.5 py-0.2 rounded text-[9px] font-bold uppercase tracking-wider border"
-                      :class="s.is_primary ? 'bg-success/10 text-success border-success/25' : 'bg-secondary/30 text-text/60 border-secondary/40'"
+                      :class="s.is_primary ? 'bg-success/10 text-success-ink border-success/25' : 'bg-secondary/30 text-text/60 border-secondary/40'"
                     >
                       {{ s.is_primary ? t('common.label.primary') : t('wms.slotting.buffer') }}
                     </span>
@@ -441,36 +447,38 @@ const handleContextMenuSelect = (action: string | undefined): void => {
               </div>
 
               <!-- Actions per slot -->
-              <div class="flex items-center gap-2 shrink-0">
-                <button
+              <div class="flex items-center gap-1.5 shrink-0">
+                <BaseButton
                   v-if="!s.is_primary"
-                  type="button"
-                  @click="handleSetPrimary(s.id)"
-                  class="px-2 py-1 text-[11px] rounded bg-secondary/20 hover:bg-primary/10 text-text/70 hover:text-primary transition-colors flex items-center gap-1 font-medium"
+                  size="xs"
+                  variant="soft"
+                  tone="neutral"
+                  icon="fa-solid fa-star"
                   :title="t('wms.slotting.set_primary_title')"
+                  @click="handleSetPrimary(s.id)"
                 >
-                  <font-awesome-icon icon="fa-solid fa-star" class="text-[10px]" />
-                  <span>{{ t('wms.slotting.set_primary') }}</span>
-                </button>
+                  {{ t('wms.slotting.set_primary') }}
+                </BaseButton>
 
-                <button
-                  type="button"
-                  @click="handleDeleteSlot(s.id)"
-                  class="w-7 h-7 rounded hover:bg-danger/10 text-text/40 hover:text-danger transition-colors flex items-center justify-center text-xs"
+                <BaseIconButton
+                  size="xs"
+                  variant="ghost"
+                  tone="danger"
+                  icon="fa-solid fa-trash"
+                  :aria-label="t('wms.slotting.delete_rack_title')"
                   :title="t('wms.slotting.delete_rack_title')"
-                >
-                  <font-awesome-icon icon="fa-solid fa-trash" />
-                </button>
+                  @click="handleDeleteSlot(s.id)"
+                />
 
-                <button
-                  type="button"
+                <BaseIconButton
+                  size="xs"
+                  variant="ghost"
+                  tone="neutral"
+                  icon="fa-solid fa-ellipsis-vertical"
                   data-testid="slotting-slot-menu-btn"
-                  @click.stop="openSlotMenu($event, s)"
                   :aria-label="t('common.label.actions')"
-                  class="w-7 h-7 rounded hover:bg-secondary/30 text-text/50 hover:text-text transition-colors flex items-center justify-center text-xs"
-                >
-                  <font-awesome-icon icon="fa-solid fa-ellipsis-vertical" />
-                </button>
+                  @click.stop="openSlotMenu($event, s)"
+                />
               </div>
             </div>
           </div>
@@ -485,7 +493,7 @@ const handleContextMenuSelect = (action: string | undefined): void => {
               <ContextualHelpTip metric-id="slotting_coordinate_rule" />
             </span>
             <!-- Live Preview -->
-            <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-primary/10 text-primary border border-primary/20 rounded font-mono font-bold text-[11px]">
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-primary/10 text-primary-ink border border-primary/20 rounded font-mono font-bold text-[11px]">
               <font-awesome-icon icon="fa-solid fa-layer-group" class="text-[10px]" />
               <span>{{ previewCoordinate }}</span>
             </div>
@@ -502,7 +510,7 @@ const handleContextMenuSelect = (action: string | undefined): void => {
                 type="text"
                 :placeholder="t('wms.slotting.room_placeholder')"
                 @keydown.enter="handleAddSlot"
-                class="w-full px-2.5 py-1.5 bg-background border border-secondary/40 rounded-lg text-xs text-text font-mono uppercase focus:outline-none focus:border-primary transition-colors"
+                class="w-full px-2.5 py-1.5 bg-surface border border-border rounded-lg text-xs text-text font-mono uppercase focus:outline-none focus:border-primary transition-colors"
               />
             </div>
 
@@ -516,7 +524,7 @@ const handleContextMenuSelect = (action: string | undefined): void => {
                 type="text"
                 :placeholder="t('wms.slotting.rack_placeholder')"
                 @keydown.enter="handleAddSlot"
-                class="w-full px-2.5 py-1.5 bg-background border border-secondary/40 rounded-lg text-xs text-text font-mono uppercase focus:outline-none focus:border-primary transition-colors"
+                class="w-full px-2.5 py-1.5 bg-surface border border-border rounded-lg text-xs text-text font-mono uppercase focus:outline-none focus:border-primary transition-colors"
               />
             </div>
 
@@ -530,7 +538,7 @@ const handleContextMenuSelect = (action: string | undefined): void => {
                 type="text"
                 :placeholder="t('wms.slotting.tier_placeholder')"
                 @keydown.enter="handleAddSlot"
-                class="w-full px-2.5 py-1.5 bg-background border border-secondary/40 rounded-lg text-xs text-text font-mono uppercase focus:outline-none focus:border-primary transition-colors"
+                class="w-full px-2.5 py-1.5 bg-surface border border-border rounded-lg text-xs text-text font-mono uppercase focus:outline-none focus:border-primary transition-colors"
               />
             </div>
           </div>
@@ -542,7 +550,7 @@ const handleContextMenuSelect = (action: string | undefined): void => {
               type="text"
               :placeholder="t('wms.slotting.notes_placeholder')"
               @keydown.enter="handleAddSlot"
-              class="w-full px-2.5 py-1.5 bg-background border border-secondary/40 rounded-lg text-xs text-text focus:outline-none focus:border-primary transition-colors"
+              class="w-full px-2.5 py-1.5 bg-surface border border-border rounded-lg text-xs text-text focus:outline-none focus:border-primary transition-colors"
             />
 
             <label class="flex items-center gap-2 cursor-pointer text-xs text-text/80 font-medium select-none">
@@ -556,15 +564,16 @@ const handleContextMenuSelect = (action: string | undefined): void => {
           </div>
 
           <div class="flex justify-end pt-1">
-            <button
-              type="button"
+            <BaseButton
+              size="sm"
+              variant="solid"
+              tone="primary"
+              :loading="submitting"
+              :loading-text="t('common.status.saving')"
               @click="handleAddSlot"
-              :disabled="submitting"
-              class="px-3.5 py-1.5 bg-primary hover:bg-primary/90 disabled:opacity-50 text-on-primary rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all shadow"
             >
-              <font-awesome-icon v-if="submitting" icon="fa-solid fa-spinner" spin />
-              <span>{{ submitting ? t('common.status.saving') : t('wms.slotting.btn_add_rack') }}</span>
-            </button>
+              {{ t('wms.slotting.btn_add_rack') }}
+            </BaseButton>
           </div>
         </div>
       </div>
@@ -601,15 +610,15 @@ const handleContextMenuSelect = (action: string | undefined): void => {
                 <span class="text-[11px] text-text/50 font-mono">
                   {{ dt(log.created_at) || '-' }}
                 </span>
-                <button
-                  type="button"
+                <BaseIconButton
+                  size="xs"
+                  variant="ghost"
+                  tone="neutral"
+                  icon="fa-solid fa-ellipsis-vertical"
                   data-testid="slotting-log-menu-btn"
-                  @click.stop="openLogMenu($event, log)"
                   :aria-label="t('common.label.actions')"
-                  class="w-6 h-6 rounded hover:bg-secondary/30 text-text/50 hover:text-text transition-colors flex items-center justify-center text-xs"
-                >
-                  <font-awesome-icon icon="fa-solid fa-ellipsis-vertical" />
-                </button>
+                  @click.stop="openLogMenu($event, log)"
+                />
               </div>
             </div>
 
@@ -627,11 +636,11 @@ const handleContextMenuSelect = (action: string | undefined): void => {
 
               <span
                 v-if="log.to_coordinate"
-                class="px-2 py-0.5 rounded bg-primary/10 text-primary font-bold border border-primary/20"
+                class="px-2 py-0.5 rounded bg-primary/10 text-primary-ink font-bold border border-primary/20"
               >
                 {{ log.to_coordinate }}
               </span>
-              <span v-else class="text-danger italic text-[11px]">({{ t('wms.slotting.cleared_rack') }})</span>
+              <span v-else class="text-danger-ink italic text-[11px]">({{ t('wms.slotting.cleared_rack') }})</span>
             </div>
 
             <!-- Operator & Notes -->
@@ -652,13 +661,9 @@ const handleContextMenuSelect = (action: string | undefined): void => {
     <!-- Modal Footer -->
     <template #footer>
       <div class="flex items-center justify-end gap-2 w-full">
-        <button
-          type="button"
-          @click="emit('close')"
-          class="px-4 py-2 bg-secondary/20 hover:bg-secondary/30 text-text/80 rounded-lg text-sm font-medium transition-colors"
-        >
+        <BaseButton size="sm" variant="outline" tone="neutral" @click="emit('close')">
           {{ t('common.btn.done') }}
-        </button>
+        </BaseButton>
       </div>
     </template>
 

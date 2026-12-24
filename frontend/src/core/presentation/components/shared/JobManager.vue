@@ -6,6 +6,8 @@ import { useFirebaseSync } from '@/core/presentation/composables/useFirebaseSync
 import { formatFileName } from '@/core/utils/formatters'
 import { useDownload } from '@/core/presentation/composables/useDownload'
 import { useI18n } from '@/core/presentation/composables/useI18n'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
+import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
 
 const { t, dt } = useI18n()
 const downloadStore = useDownloadStore()
@@ -85,11 +87,11 @@ const formatStatus = status => {
 
 const getStatusClass = status => {
   const map = {
-    PENDING: 'text-warning bg-warning/10',
-    PROCESSING: 'text-accent bg-accent/10',
-    COMPLETED: 'text-success bg-success/10',
-    COMPLETED_WITH_ERRORS: 'text-warning bg-warning/10',
-    FAILED: 'text-danger bg-danger/10',
+    PENDING: 'text-warning-ink bg-warning/10',
+    PROCESSING: 'text-accent-ink bg-accent/10',
+    COMPLETED: 'text-success-ink bg-success/10',
+    COMPLETED_WITH_ERRORS: 'text-warning-ink bg-warning/10',
+    FAILED: 'text-danger-ink bg-danger/10',
     CANCELLED: 'text-text/60 bg-secondary/20',
     VOID: 'text-text/60 bg-secondary/20'
   }
@@ -146,27 +148,33 @@ const getErrorUrl = job => {
               <span class="animate-ping absolute inline-flex h-2 w-2 rounded-full bg-primary opacity-75"></span>
               <span class="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
             </span>
-            <button
+            <BaseIconButton
+              size="xs"
+              variant="ghost"
+              tone="neutral"
+              icon="fa-solid fa-minus"
+              :aria-label="t('common.btn.close')"
+              :title="t('common.btn.close')"
               @click="toggleWidget()"
-              class="text-text/50 hover:text-text transition-colors p-1 rounded hover:bg-secondary/10"
-            >
-              <font-awesome-icon icon="fa-solid fa-minus" />
-            </button>
+            />
           </div>
         </div>
 
         <!-- Tabs -->
-        <div class="flex border-b border-secondary/10 bg-secondary/5">
+        <div role="tablist" class="flex border-b border-border/60 bg-secondary/15">
           <button
+            type="button"
+            role="tab"
+            :aria-selected="activeTab === 'download'"
             @click="activeTab = 'download'"
-            class="flex-1 py-2 text-xs font-bold transition-colors border-b-2"
+            class="flex-1 py-2 text-xs font-bold transition-colors border-b-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50"
             :class="
               activeTab === 'download'
-                ? 'border-primary text-primary'
-                : 'border-transparent text-text/50 hover:text-text/80 hover:bg-secondary/10'
+                ? 'border-primary text-primary-ink bg-surface/60'
+                : 'border-transparent text-muted hover:text-text hover:bg-secondary/25'
             "
           >
-            <font-awesome-icon icon="fa-solid fa-cloud-arrow-down" class="mr-1.5" />
+            <font-awesome-icon icon="fa-solid fa-cloud-arrow-down" class="mr-1.5" aria-hidden="true" />
             {{ t('core.activity.downloads') }}
             <span
               v-if="downloadStore.pendingCount > 0"
@@ -175,15 +183,18 @@ const getErrorUrl = job => {
             >
           </button>
           <button
+            type="button"
+            role="tab"
+            :aria-selected="activeTab === 'upload'"
             @click="activeTab = 'upload'"
-            class="flex-1 py-2 text-xs font-bold transition-colors border-b-2"
+            class="flex-1 py-2 text-xs font-bold transition-colors border-b-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50"
             :class="
               activeTab === 'upload'
-                ? 'border-primary text-primary'
-                : 'border-transparent text-text/50 hover:text-text/80 hover:bg-secondary/10'
+                ? 'border-primary text-primary-ink bg-surface/60'
+                : 'border-transparent text-muted hover:text-text hover:bg-secondary/25'
             "
           >
-            <font-awesome-icon icon="fa-solid fa-cloud-arrow-up" class="mr-1.5" />
+            <font-awesome-icon icon="fa-solid fa-cloud-arrow-up" class="mr-1.5" aria-hidden="true" />
             {{ t('core.activity.uploads') }}
             <span
               v-if="uploadStore.pendingCount > 0"
@@ -225,14 +236,16 @@ const getErrorUrl = job => {
               <div class="flex justify-between items-center">
                 <span class="text-[10px] text-text/50 capitalize">{{ (job.job_type || job.type || '').replace(/_/g, ' ').toLowerCase() }}</span>
 
-                <a
+                <BaseButton
                   v-if="job.status === 'COMPLETED' && job.download_url"
-                  href="#"
-                  @click.prevent="openDownloadUrl(job.download_url)"
-                  class="px-3 py-1.5 bg-primary/10 text-primary hover:bg-primary hover:text-on-primary rounded-lg text-xs font-bold transition-all flex items-center gap-1.5"
+                  size="xs"
+                  variant="soft"
+                  tone="primary"
+                  icon="fa-solid fa-download"
+                  @click="openDownloadUrl(job.download_url)"
                 >
-                  <font-awesome-icon icon="fa-solid fa-download" /> {{ t('common.btn.download') }}
-                </a>
+                  {{ t('common.btn.download') }}
+                </BaseButton>
                 <span
                   v-else-if="job.status === 'FAILED'"
                   class="text-[10px] text-danger font-medium truncate max-w-[120px]"
@@ -306,14 +319,17 @@ const getErrorUrl = job => {
                   {{ job.log_summary || t('common.status.processing') }}
                 </span>
 
-                <a
+                <BaseButton
                   v-if="getErrorUrl(job)"
                   :href="getErrorUrl(job)"
                   target="_blank"
-                  class="px-2 py-1 bg-danger/10 text-danger hover:bg-danger hover:text-on-danger rounded text-[10px] font-bold transition-all flex items-center gap-1"
+                  size="xs"
+                  variant="soft"
+                  tone="danger"
+                  icon="fa-solid fa-download"
                 >
-                  <font-awesome-icon icon="fa-solid fa-download" /> {{ t('core.import.btn_error_log') }}
-                </a>
+                  {{ t('core.import.btn_error_log') }}
+                </BaseButton>
               </div>
             </div>
           </div>
@@ -328,8 +344,11 @@ const getErrorUrl = job => {
 
     <!-- Floating Bubble Button -->
     <button
+      type="button"
+      :aria-label="t('core.activity.title')"
+      :aria-expanded="isExpanded"
       @click="toggleWidget()"
-      class="pointer-events-auto w-14 h-14 bg-background border-2 border-secondary/20 rounded-full shadow-xl flex items-center justify-center text-text hover:border-primary/50 hover:text-primary transition-all relative group"
+      class="pointer-events-auto w-14 h-14 bg-surface border-2 border-border rounded-full shadow-xl flex items-center justify-center text-text hover:border-primary/60 hover:text-primary-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-95 transition-all relative group cursor-pointer"
       :class="{ 'ring-2 ring-primary ring-offset-2 ring-offset-background': isExpanded }"
     >
       <font-awesome-icon icon="fa-solid fa-up-down" class="text-xl" />

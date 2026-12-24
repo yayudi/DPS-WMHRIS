@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useAuthStore } from '@/modules/auth/application/auth.store'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
+import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
 import BaseSkeleton from '@/core/presentation/components/ui/BaseSkeleton.vue'
 import BaseContextMenu, { type ContextMenuOption } from '@/core/presentation/components/ui/BaseContextMenu.vue'
 import { productApi } from '@/modules/master_data/infrastructure/product.api'
@@ -595,20 +597,22 @@ onUnmounted(() => {
               </div>
               <div class="flex flex-col w-full">
                 <div class="flex items-center gap-2 w-full">
-                  <span
+                  <button
+                    type="button"
                     @click.stop="copyToClipboard(product.name, t('common.label.product_name'))"
-                    class="font-bold text-text cursor-pointer hover:text-primary transition-colors text-sm md:text-base w-full"
+                    class="font-bold text-text text-left cursor-pointer hover:text-primary transition-colors text-sm md:text-base w-full rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                     :title="product.name"
                   >
                     {{ product.name }}
-                  </span>
-                  <span
+                  </button>
+                  <button
                     v-if="product.is_package"
+                    type="button"
                     @click.stop="togglePackageTooltip($event, product)"
-                    class="package-badge-trigger shrink-0 inline-block px-1.5 py-0.5 rounded text-[9px] font-bold bg-accent/10 text-accent border border-accent/20 tracking-wide cursor-pointer hover:bg-accent/20 transition-colors"
+                    class="package-badge-trigger shrink-0 inline-block px-1.5 py-0.5 rounded text-[9px] font-bold bg-accent/10 text-accent border border-accent/20 tracking-wide cursor-pointer hover:bg-accent/20 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
                   >
                     {{ t('common.label.package') }}
-                  </span>
+                  </button>
                 </div>
                 <!-- SKU Mobile Compact -->
                 <span
@@ -620,17 +624,19 @@ onUnmounted(() => {
               </div>
             </div>
             <!-- Mobile Menu Button (Card Mode Only) -->
-            <button
+            <BaseIconButton
               v-if="mobileLayout === 'card'"
-              type="button"
+              variant="ghost"
+              tone="neutral"
+              shape="pill"
+              size="sm"
+              icon="fa-solid fa-ellipsis-vertical"
               data-testid="wms-product-mobile-menu-btn"
-              @click.stop="openRowMenu($event, product, true)"
-              class="md:hidden action-btn w-8 h-8 flex items-center justify-center rounded-full hover:bg-secondary/20 text-text/60 hover:text-primary transition-colors ml-auto shrink-0"
+              class="md:hidden action-btn ml-auto shrink-0"
               :title="t('common.table.advanced_options')"
               :aria-label="t('common.table.advanced_options')"
-            >
-              <font-awesome-icon icon="fa-solid fa-ellipsis-vertical" />
-            </button>
+              @click.stop="openRowMenu($event, product, true)"
+            />
           </td>
 
           <!-- SKU -->
@@ -641,12 +647,13 @@ onUnmounted(() => {
           >
             <span class="md:hidden text-[10px] font-bold text-text/50 uppercase tracking-wide">SKU</span>
             <div class="text-left text-xs text-text/70 font-mono">
-              <span
+              <button
+                type="button"
                 @click.stop="copyToClipboard(product.sku, 'SKU')"
-                class="cursor-pointer hover:text-primary bg-secondary/5 px-2 py-1 z-50 rounded border border-secondary/80 transition-colors"
+                class="cursor-pointer hover:text-primary bg-secondary/5 px-2 py-1 z-50 rounded border border-secondary/80 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
               >
                 {{ product.sku }}
-              </span>
+              </button>
             </div>
           </td>
 
@@ -696,19 +703,20 @@ onUnmounted(() => {
               t('common.label.price')
             }}</span>
             <div class="inline-flex items-center justify-end gap-1.5">
-              <span
+              <button
+                type="button"
                 @click.stop="copyToClipboard(String(product.price ?? ''), t('common.label.price'))"
                 @mouseenter="!isMobile && showPriceTooltip($event, product)"
                 @mouseleave="!isMobile && hidePriceTooltip()"
-                class="cursor-pointer hover:text-primary transition-colors"
+                class="cursor-pointer hover:text-primary transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
               >
                 {{ formatCurrency(product.price) }}
-              </span>
+              </button>
               <button
                 v-if="isMobile"
                 type="button"
                 data-testid="wms-price-detail-trigger"
-                class="price-info-trigger inline-flex items-center justify-center rounded-full p-0.5 text-text/45 hover:text-primary focus:text-primary transition-colors"
+                class="price-info-trigger inline-flex items-center justify-center rounded-full p-0.5 text-text/45 hover:text-primary focus-visible:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 transition-colors cursor-pointer"
                 :aria-label="t('wms.table.price_with_vat')"
                 @click.stop="togglePriceTooltip($event, product)"
               >
@@ -759,8 +767,9 @@ onUnmounted(() => {
                   v-if="!loc.slots || loc.slots.length === 0"
                   type="button"
                   @click.stop="handleOpenSlotting(product, loc.location_id)"
-                  class="inline-flex items-center text-warning hover:text-warning/80 transition-colors cursor-pointer"
+                  class="inline-flex items-center rounded text-warning hover:text-warning/80 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-warning/50"
                   :title="t('wms.table.no_rack_hint')"
+                  :aria-label="t('wms.table.no_rack_hint')"
                 >
                   <font-awesome-icon icon="fa-solid fa-exclamation-triangle" class="text-[9px]" />
                 </button>
@@ -835,16 +844,18 @@ onUnmounted(() => {
             :class="{ 'bg-gradient-to-r from-success/20 to-success/20': recentlyUpdatedProducts.has(product.id) }"
           >
             <div class="flex justify-center items-center relative">
-              <button
-                type="button"
+              <BaseIconButton
+                variant="ghost"
+                tone="neutral"
+                shape="pill"
+                size="xs"
+                icon="fa-solid fa-ellipsis-vertical"
                 data-testid="wms-product-menu-btn"
-                @click.stop="openRowMenu($event, product, true)"
-                class="action-btn w-8 h-8 flex items-center justify-center rounded-full hover:bg-secondary/20 text-text/60 hover:text-primary transition-colors"
+                class="action-btn"
                 :title="t('common.table.advanced_options')"
                 :aria-label="t('common.table.advanced_options')"
-              >
-                <font-awesome-icon icon="fa-solid fa-ellipsis-vertical" />
-              </button>
+                @click.stop="openRowMenu($event, product, true)"
+              />
             </div>
           </td>
         </tr>
@@ -899,7 +910,7 @@ onUnmounted(() => {
               </div>
               <span
                 v-if="s.is_primary"
-                class="shrink-0 text-[9px] font-bold px-1 py-0.5 rounded bg-success/15 text-success border border-success/30"
+                class="shrink-0 text-[9px] font-bold px-1 py-0.5 rounded bg-success/15 text-success-ink border border-success/30"
               >
                 {{ t('common.label.primary') }}
               </span>
@@ -911,7 +922,7 @@ onUnmounted(() => {
             <button
               type="button"
               @click.stop="handleOpenSlotting(activeProduct, loc.location_id)"
-              class="inline-flex items-center gap-1 text-[10px] text-primary hover:text-primary/80 font-medium pt-0.5 transition-colors cursor-pointer"
+              class="inline-flex items-center gap-1 rounded px-1 py-0.5 text-[10px] text-primary hover:text-primary/80 font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
             >
               <font-awesome-icon icon="fa-solid fa-pencil" class="text-[9px]" />
               <span>{{ t('wms.table.manage_rack') }}</span>
@@ -920,18 +931,19 @@ onUnmounted(() => {
 
           <!-- Unslotted State -->
           <div v-else class="pl-3.5 pt-0.5 flex flex-col items-start gap-1">
-            <span class="text-[11px] text-warning flex items-center gap-1 font-medium">
+            <span class="text-[11px] text-warning-ink flex items-center gap-1 font-medium">
               <font-awesome-icon icon="fa-solid fa-exclamation-triangle" class="text-[10px]" />
               <span>{{ t('wms.table.no_rack_registered') }}</span>
             </span>
-            <button
-              type="button"
+            <BaseButton
+              size="xs"
+              variant="soft"
+              tone="primary"
+              icon="fa-solid fa-plus"
               @click.stop="handleOpenSlotting(activeProduct, loc.location_id)"
-              class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-primary/10 hover:bg-primary/20 text-primary text-[10px] font-semibold transition-all border border-primary/20 active:scale-95 cursor-pointer"
             >
-              <font-awesome-icon icon="fa-solid fa-plus" class="text-[9px]" />
-              <span>{{ t('wms.table.setup_rack_now') }}</span>
-            </button>
+              {{ t('wms.table.setup_rack_now') }}
+            </BaseButton>
           </div>
         </div>
       </div>
@@ -961,11 +973,13 @@ onUnmounted(() => {
               {{ comp.quantity || comp.quantity_per_package }}x
             </div>
             <div class="flex flex-col min-w-0">
-              <span
+              <button
+                type="button"
                 @click.stop="copyToClipboard(comp.name, t('common.label.product_name'))"
-                class="font-semibold text-text truncate leading-tight hover:text-primary cursor-pointer"
-                >{{ comp.name }}</span
+                class="font-semibold text-text text-left truncate leading-tight hover:text-primary cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
               >
+                {{ comp.name }}
+              </button>
               <span class="text-[10px] text-text/60 font-mono truncate">{{ comp.sku }}</span>
             </div>
           </li>

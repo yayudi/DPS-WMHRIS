@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import BaseSelect from '@/core/presentation/components/ui/BaseSelect.vue'
+import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
 import { useMobile } from '@/core/presentation/composables/useMobile'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 
@@ -80,7 +81,7 @@ const handleJumpPage = e => {
           class="min-w-[70px]"
         />
       </div>
-      <div v-if="showLimitPicker" class="h-4 w-px bg-secondary/20 hidden sm:block"></div>
+      <div v-if="showLimitPicker" class="h-4 w-px bg-border/60 hidden sm:block"></div>
       <span>
         {{ t('common.pagination.showing') }} <b>{{ (pagination.page - 1) * pagination.limit + 1 }}</b> -
         <b>{{ Math.min(pagination.page * pagination.limit, pagination.total) }}</b> {{ t('common.pagination.of') }}
@@ -96,41 +97,49 @@ const handleJumpPage = e => {
 
     <!-- Navigation Buttons -->
     <div class="flex items-center gap-1" v-if="pagination.totalPages > 1">
-      <button
-        @click="changePage(1)"
+      <BaseIconButton
+        size="xs"
+        variant="outline"
+        tone="neutral"
+        icon="fa-solid fa-angles-left"
         :disabled="pagination.page === 1"
-        class="w-8 h-8 flex items-center justify-center rounded-lg border border-secondary/20 hover:bg-secondary/10 hover:text-primary disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+        :aria-label="t('common.pagination.first_page')"
         :title="t('common.pagination.first_page')"
-      >
-        <font-awesome-icon icon="fa-solid fa-angles-left" />
-      </button>
-      <button
-        @click="changePage(pagination.page - 1)"
+        class="w-8 h-8"
+        @click="changePage(1)"
+      />
+      <BaseIconButton
+        size="xs"
+        variant="outline"
+        tone="neutral"
+        icon="fa-solid fa-angle-left"
         :disabled="pagination.page === 1"
-        class="w-8 h-8 flex items-center justify-center rounded-lg border border-secondary/20 hover:bg-secondary/10 hover:text-primary disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+        :aria-label="t('common.pagination.prev_page')"
         :title="t('common.pagination.prev_page')"
-      >
-        <font-awesome-icon icon="fa-solid fa-angle-left" />
-      </button>
+        class="w-8 h-8"
+        @click="changePage(pagination.page - 1)"
+      />
 
       <div class="flex items-center gap-1 mx-1" v-if="!isMobile">
         <template v-for="(p, i) in visiblePages" :key="i">
           <div v-if="p === '...'" class="relative w-8 h-8 group">
             <input
               type="number"
-              class="w-full h-full text-center text-xs font-bold bg-transparent border border-secondary/20 rounded-lg focus:border-primary outline-none remove-arrow transition-all"
+              class="w-full h-full text-center text-xs font-bold bg-surface border border-border rounded-md focus-visible:outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/40 remove-arrow transition-colors"
               placeholder="..."
               @keydown.enter="handleJumpPage"
             />
           </div>
           <button
             v-else
+            type="button"
+            :aria-current="p === pagination.page ? 'page' : undefined"
             @click="changePage(p)"
-            class="w-8 h-8 flex items-center justify-center rounded-lg text-xs font-bold transition-all"
+            class="w-8 h-8 inline-flex items-center justify-center rounded-md text-xs font-bold tabular-nums transition-[background-color,border-color,color,transform] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-1 focus-visible:ring-offset-background active:scale-[0.96]"
             :class="[
               p === pagination.page
-                ? 'bg-primary text-on-primary shadow-md shadow-primary/20'
-                : 'border border-secondary/20 hover:bg-secondary/10 hover:text-primary text-text/70'
+                ? 'bg-primary text-on-primary shadow-sm border border-transparent'
+                : 'border border-border bg-surface text-text/80 hover:bg-secondary/40 hover:text-text'
             ]"
           >
             {{ p }}
@@ -142,31 +151,37 @@ const handleJumpPage = e => {
         <div class="relative w-12 h-8 group">
           <input
             type="number"
-            class="w-full h-full text-center text-xs font-bold bg-transparent border border-secondary/20 rounded-lg focus:border-primary outline-none remove-arrow transition-all"
+            class="w-full h-full text-center text-xs font-bold bg-surface border border-border rounded-md focus-visible:outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/40 remove-arrow transition-colors"
             :value="pagination.page"
             @keydown.enter="handleJumpPage"
             @blur="handleJumpPage"
           />
         </div>
-        <span class="text-xs text-text/50 font-bold">/ {{ pagination.totalPages }}</span>
+        <span class="text-xs text-muted font-bold">/ {{ pagination.totalPages }}</span>
       </div>
 
-      <button
-        @click="changePage(pagination.page + 1)"
+      <BaseIconButton
+        size="xs"
+        variant="outline"
+        tone="neutral"
+        icon="fa-solid fa-angle-right"
         :disabled="pagination.page === pagination.totalPages"
-        class="w-8 h-8 flex items-center justify-center rounded-lg border border-secondary/20 hover:bg-secondary/10 hover:text-primary disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+        :aria-label="t('common.pagination.next_page')"
         :title="t('common.pagination.next_page')"
-      >
-        <font-awesome-icon icon="fa-solid fa-angle-right" />
-      </button>
-      <button
-        @click="changePage(pagination.totalPages)"
+        class="w-8 h-8"
+        @click="changePage(pagination.page + 1)"
+      />
+      <BaseIconButton
+        size="xs"
+        variant="outline"
+        tone="neutral"
+        icon="fa-solid fa-angles-right"
         :disabled="pagination.page === pagination.totalPages"
-        class="w-8 h-8 flex items-center justify-center rounded-lg border border-secondary/20 hover:bg-secondary/10 hover:text-primary disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+        :aria-label="t('common.pagination.last_page')"
         :title="t('common.pagination.last_page')"
-      >
-        <font-awesome-icon icon="fa-solid fa-angles-right" />
-      </button>
+        class="w-8 h-8"
+        @click="changePage(pagination.totalPages)"
+      />
     </div>
   </div>
 </template>

@@ -5,6 +5,8 @@ import { useFirebaseSync } from '@/core/presentation/composables/useFirebaseSync
 import { useMagicKeys } from '@vueuse/core'
 import { useToast } from '@/core/presentation/composables/useToast'
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
+import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
 import BaseSkeleton from '@/core/presentation/components/ui/BaseSkeleton.vue'
 import BasePagination from '@/core/presentation/components/ui/BasePagination.vue'
 import BaseSelect from '@/core/presentation/components/ui/BaseSelect.vue'
@@ -239,13 +241,16 @@ watch(Slash, pressed => {
         class="w-full sm:w-auto shrink-0"
       />
     </div>
-    <button
+    <BaseButton
+      variant="solid"
+      tone="primary"
+      size="md"
+      icon="fa-solid fa-plus"
+      class="shrink-0"
       @click="openCreateModal"
-      class="bg-primary text-on-primary text-sm font-semibold px-4 py-2 rounded-lg hover:bg-primary/90 transition-colors flex items-center justify-center gap-2 shadow-md shadow-primary/20 shrink-0"
     >
-      <font-awesome-icon icon="fa-solid fa-plus" />
-      <span>{{ t('master_data.category.add_btn') }}</span>
-    </button>
+      {{ t('master_data.category.add_btn') }}
+    </BaseButton>
   </div>
   <div>
     <div
@@ -340,15 +345,16 @@ watch(Slash, pressed => {
               <div
                 class="flex items-center justify-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100 transition-opacity"
               >
-                <button
-                  type="button"
-                  @click.stop="openContextMenu($event, cat)"
-                  class="w-9 h-9 sm:w-8 sm:h-8 flex items-center justify-center rounded-full hover:bg-primary/10 text-text/50 hover:text-primary transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                <BaseIconButton
+                  variant="ghost"
+                  tone="primary"
+                  shape="pill"
+                  size="xs"
+                  icon="fa-solid fa-ellipsis-vertical"
                   :title="t('common.table.advanced_options')"
                   :aria-label="t('common.table.advanced_options')"
-                >
-                  <font-awesome-icon icon="fa-solid fa-ellipsis-vertical" />
-                </button>
+                  @click.stop="openContextMenu($event, cat)"
+                />
               </div>
             </td>
           </tr>
@@ -400,11 +406,12 @@ watch(Slash, pressed => {
         </div>
       </form>
       <template #footer>
-        <button type="button" @click="isModalOpen = false" class="btn-secondary">{{ t('common.btn.cancel') }}</button>
-        <button type="submit" @click="handleSave" :disabled="saving" class="btn-primary">
-          <font-awesome-icon v-if="saving" icon="fa-solid fa-circle-notch" class="animate-spin mr-1" />
+        <BaseButton variant="outline" tone="neutral" @click="isModalOpen = false">
+          {{ t('common.btn.cancel') }}
+        </BaseButton>
+        <BaseButton type="submit" variant="solid" tone="primary" :loading="saving" @click="handleSave">
           {{ t('common.btn.save') }}
-        </button>
+        </BaseButton>
       </template>
     </BaseModal>
   </Teleport>
@@ -412,15 +419,7 @@ watch(Slash, pressed => {
 
 <style lang="postcss" scoped>
 .input-field {
-  @apply w-full px-3 py-2 bg-background border border-secondary/50 rounded-lg focus:ring-primary focus:border-primary text-text;
-}
-
-.btn-primary {
-  @apply bg-primary text-on-primary px-4 py-2 rounded-lg text-sm font-semibold hover:bg-primary/90 disabled:opacity-50;
-}
-
-.btn-secondary {
-  @apply bg-background border border-secondary/30 px-4 py-2 rounded-lg text-sm font-semibold hover:bg-secondary/20;
+  @apply w-full px-3 py-2 bg-surface border border-border rounded-lg focus:ring-primary focus:border-primary text-text;
 }
 
 /* List Transitions */

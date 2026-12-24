@@ -8,6 +8,8 @@ import { cue } from '@/core/presentation/composables/useCue'
 import { useReturns } from '../../application/useReturns'
 import ProductSearchSelector from '@/modules/wms/presentation/components/transfer/ProductSearchSelector.vue'
 import BaseSelect from '@/core/presentation/components/ui/BaseSelect.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
+import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
 import { useMasterDataStore } from '@/modules/master_data/application/masterData.store'
 
 const router = useRouter()
@@ -155,12 +157,16 @@ watch(Alt_S, pressed => {
     <div class="px-6 py-6 pb-2">
       <div class="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div class="flex items-center gap-4">
-          <button
+          <BaseIconButton
+            size="md"
+            shape="pill"
+            variant="outline"
+            tone="neutral"
+            icon="fa-solid fa-arrow-left"
+            :aria-label="t('common.btn.back')"
+            :title="t('common.btn.back')"
             @click="goBack"
-            class="w-10 h-10 flex items-center justify-center rounded-full bg-secondary/50 border border-secondary text-text/80 hover:bg-secondary hover:text-text transition-all shadow-sm"
-          >
-            <font-awesome-icon icon="fa-solid fa-arrow-left" />
-          </button>
+          />
           <div>
             <h1 class="text-2xl font-bold text-text">{{ t('wms.manual_return.title') }}</h1>
             <p class="text-sm text-text/50">{{ t('wms.manual_return.subtitle') }}</p>
@@ -175,7 +181,7 @@ watch(Alt_S, pressed => {
               v-model="form.invoiceId"
               type="text"
               :placeholder="t('wms.manual_return.invoice_placeholder')"
-              class="w-full pl-12 pr-4 py-3 bg-secondary/80 border border-secondary rounded-xl text-text font-mono font-bold focus:ring-4 focus:ring-primary/10 focus:border-primary transition-all shadow-sm group-hover:border-primary/50 placeholder-text/30"
+              class="w-full pl-12 pr-4 py-3 bg-secondary/80 border border-border rounded-xl text-text font-mono font-bold focus:ring-4 focus:ring-primary/10 focus:border-primary transition-all shadow-sm group-hover:border-primary/50 placeholder-text/30"
             />
           </div>
         </div>
@@ -261,7 +267,7 @@ watch(Alt_S, pressed => {
                       v-model="item.quantity"
                       type="number"
                       min="1"
-                      class="w-full px-3 py-2.5 bg-background border border-secondary rounded-lg text-sm outline-none focus:border-primary focus:ring-1 focus:ring-primary text-text placeholder-text/30"
+                      class="w-full px-3 py-2.5 bg-surface border border-border rounded-lg text-sm outline-none focus:border-primary focus:ring-1 focus:ring-primary text-text placeholder-text/30"
                       :placeholder="t('common.label.qty')"
                     />
                   </div>
@@ -272,18 +278,20 @@ watch(Alt_S, pressed => {
                     v-model="item.notes"
                     type="text"
                     :placeholder="t('wms.manual_return.notes_placeholder')"
-                    class="w-full px-3 py-2.5 bg-background border border-secondary rounded-lg text-sm outline-none focus:border-primary focus:ring-1 focus:ring-primary text-text placeholder-text/30"
+                    class="w-full px-3 py-2.5 bg-surface border border-border rounded-lg text-sm outline-none focus:border-primary focus:ring-1 focus:ring-primary text-text placeholder-text/30"
                   />
                 </div>
 
                 <div class="w-full md:w-10 flex justify-end md:justify-center md:pt-1">
-                  <button
-                    @click="removeItemRow(index)"
-                    class="w-8 h-8 flex items-center justify-center text-text/30 hover:text-danger hover:bg-danger/10 rounded-lg transition-all"
+                  <BaseIconButton
+                    size="sm"
+                    variant="ghost"
+                    tone="danger"
+                    icon="fa-solid fa-trash-alt"
+                    :aria-label="t('wms.inbound_modal.delete_row')"
                     :title="t('wms.inbound_modal.delete_row')"
-                  >
-                    <font-awesome-icon icon="fa-solid fa-trash-alt" />
-                  </button>
+                    @click="removeItemRow(index)"
+                  />
                 </div>
               </div>
             </div>
@@ -294,17 +302,18 @@ watch(Alt_S, pressed => {
               <font-awesome-icon icon="fa-solid fa-box-open" class="text-2xl text-text/30" />
             </div>
             <p class="text-sm">{{ t('wms.batch_adj_view.no_import_history') }}</p>
-            <button @click="addItemRow" class="mt-4 text-primary font-bold text-sm hover:underline">
-              + {{ t('wms.manual_return.btn_add_row') }}
-            </button>
+            <BaseButton size="sm" variant="link" tone="primary" icon="fa-solid fa-plus" class="mt-4" @click="addItemRow">
+              {{ t('wms.manual_return.btn_add_row') }}
+            </BaseButton>
           </div>
 
           <div class="bg-secondary/20 border-t border-secondary p-3">
             <button
+              type="button"
               @click="addItemRow"
-              class="w-full py-3 border-2 border-dashed border-secondary rounded-xl text-text/60 font-bold text-sm hover:border-primary hover:text-primary hover:bg-primary/5 transition-all flex items-center justify-center gap-2"
+              class="w-full py-3 border-2 border-dashed border-border rounded-xl text-muted font-bold text-sm hover:border-primary hover:text-primary-ink hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 active:scale-[0.99] transition-colors flex items-center justify-center gap-2 cursor-pointer"
             >
-              <font-awesome-icon icon="fa-solid fa-plus-circle" /> {{ t('wms.manual_return.btn_add_row') }}
+              <font-awesome-icon icon="fa-solid fa-plus-circle" aria-hidden="true" /> {{ t('wms.manual_return.btn_add_row') }}
             </button>
           </div>
         </div>
@@ -321,25 +330,23 @@ watch(Alt_S, pressed => {
             >{{ form.items.length }} <span class="text-sm font-normal text-text/50">{{ tp('wms.manual_return.row_count_label', form.items.length) }}</span></span
           >
         </div>
-        <div class="flex gap-4 w-full md:w-auto">
-          <button
-            @click="goBack"
-            class="flex-1 md:flex-none px-6 py-3 rounded-xl border border-secondary text-text/70 font-bold hover:bg-secondary/50 transition-all"
-          >
+        <div class="flex gap-3 w-full md:w-auto">
+          <BaseButton size="lg" variant="outline" tone="neutral" class="flex-1 md:flex-none" @click="goBack">
             {{ t('common.btn.cancel') }}
-          </button>
-          <button
+          </BaseButton>
+          <BaseButton
+            size="lg"
+            variant="solid"
+            tone="primary"
+            :loading="isLoading"
+            :loading-text="t('common.processing')"
+            class="flex-1 md:flex-none md:min-w-[240px] group"
             @click="submitForm"
-            :disabled="isLoading"
-            class="flex-1 md:flex-none md:w-64 bg-primary text-on-primary px-6 py-3 rounded-xl font-bold text-lg hover:bg-primary/90 shadow-lg shadow-primary/20 flex items-center justify-center gap-2 transition-all disabled:opacity-70 disabled:cursor-not-allowed group"
           >
-            <span v-if="isLoading">{{ t('common.processing') }}</span><span v-else>{{ t('wms.manual_return.btn_submit') }}</span
-            ><font-awesome-icon v-if="isLoading" icon="fa-solid fa-spinner" spin /><font-awesome-icon
-              v-else
-              icon="fa-solid fa-check"
-            />
+            <span>{{ t('wms.manual_return.btn_submit') }}</span>
+            <font-awesome-icon icon="fa-solid fa-check" aria-hidden="true" />
             <kbd v-if="!isLoading" class="hidden md:inline-block ml-1 px-1.5 py-0.5 text-[10px] bg-on-primary/20 text-on-primary border border-on-primary/30 rounded font-mono shadow-sm group-hover:bg-on-primary/30 transition-colors">Alt+S</kbd>
-          </button>
+          </BaseButton>
         </div>
       </div>
     </div>

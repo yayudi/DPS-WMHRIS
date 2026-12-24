@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ref, computed, watch, onUnmounted } from 'vue'
 import BaseSelect from '@/core/presentation/components/ui/BaseSelect.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
+import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
 import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 import { isCueOpen } from '@/core/presentation/composables/useCue'
@@ -387,7 +389,7 @@ function handleConfirm(): void {
                 class="px-2 py-0.5 text-[11px] font-mono font-bold rounded border tabular-nums"
                 :class="
                   isUnassignedTarget
-                    ? 'border-dashed border-warning/50 bg-warning/10 text-warning'
+                    ? 'border-dashed border-warning/50 bg-warning/10 text-warning-ink'
                     : 'border-secondary/30 bg-background'
                 "
               >
@@ -403,15 +405,15 @@ function handleConfirm(): void {
               </span>
             </div>
           </div>
-          <button
-            type="button"
+          <BaseIconButton
+            size="xs"
+            variant="ghost"
+            tone="neutral"
+            icon="fa-solid fa-xmark"
             :disabled="loading"
-            class="p-1.5 rounded-md text-text/60 hover:text-text hover:bg-secondary/15 transition-colors disabled:opacity-40"
             :aria-label="t('common.btn.close')"
             @click="emit('close')"
-          >
-            <font-awesome-icon icon="fa-solid fa-xmark" />
-          </button>
+          />
         </header>
 
         <!-- Body -->
@@ -460,7 +462,7 @@ function handleConfirm(): void {
                 slaPreview.level === 'CRITICAL'
                   ? 'border-danger/30 bg-danger/10 text-danger'
                   : slaPreview.level === 'WARNING'
-                    ? 'border-warning/30 bg-warning/10 text-warning'
+                    ? 'border-warning/30 bg-warning/10 text-warning-ink'
                     : 'border-secondary/30 bg-background text-text/75'
               "
             >
@@ -479,16 +481,17 @@ function handleConfirm(): void {
                 type="text"
                 data-testid="barcode-scan-input"
                 :placeholder="t('wms.replenishment.scan_placeholder')"
-                class="flex-1 px-3 py-1.5 bg-background border border-secondary/35 text-text rounded-lg text-xs font-mono focus:outline-none focus:border-primary"
+                class="flex-1 px-3 py-1.5 bg-surface border border-border text-text rounded-lg text-xs font-mono focus:outline-none focus:border-primary"
                 @keyup.enter="handleBarcodeScan"
               />
-              <button
-                type="button"
-                class="px-3 py-1.5 border border-secondary/35 bg-background hover:bg-secondary/15 rounded-lg text-xs font-medium transition-colors"
+              <BaseButton
+                size="sm"
+                variant="outline"
+                tone="neutral"
                 @click="handleBarcodeScan"
               >
                 {{ t('common.btn.verify') }}
-              </button>
+              </BaseButton>
             </div>
           </div>
 
@@ -568,7 +571,7 @@ function handleConfirm(): void {
             <div
               v-if="isUnassignedTarget && toLocationId === null"
               data-testid="unassigned-dest-hint"
-              class="mt-1.5 p-2 rounded-lg border border-warning/35 bg-warning/10 text-warning text-[11px] leading-snug"
+              class="mt-1.5 p-2 rounded-lg border border-warning/35 bg-warning/10 text-warning-ink text-[11px] leading-snug"
             >
               {{ t('wms.replenishment.unassigned_dest_hint') }}
             </div>
@@ -576,7 +579,7 @@ function handleConfirm(): void {
             <div
               v-if="isDisplayDriftWarning && selectedDestOption"
               data-testid="display-drift-warning"
-              class="mt-1.5 p-2.5 rounded-lg border border-warning/40 bg-warning/10 text-warning text-[11px] space-y-0.5"
+              class="mt-1.5 p-2.5 rounded-lg border border-warning/40 bg-warning/10 text-warning-ink text-[11px] space-y-0.5"
             >
               <div class="font-semibold">{{ t('wms.replenishment.drift_warning_title') }}</div>
               <div class="text-text/80">
@@ -591,18 +594,16 @@ function handleConfirm(): void {
 
             <!-- Collapsible Inline Slot-on-Touch when destination Display floor has no coordinate yet -->
             <div v-if="canAssignInlineSlot" class="mt-2">
-              <button
-                type="button"
+              <BaseButton
+                size="xs"
+                variant="link"
+                tone="primary"
+                :icon="isInlineSlotOpen ? 'fa-solid fa-chevron-up' : 'fa-solid fa-plus'"
                 data-testid="inline-slot-toggle-btn"
-                class="text-[11px] font-semibold text-primary hover:underline inline-flex items-center gap-1.5"
                 @click="isInlineSlotOpen = !isInlineSlotOpen"
               >
-                <font-awesome-icon
-                  :icon="isInlineSlotOpen ? 'fa-solid fa-chevron-up' : 'fa-solid fa-plus'"
-                  class="text-[10px]"
-                />
-                <span>{{ t('wms.replenishment.inline_slot_toggle') }}</span>
-              </button>
+                {{ t('wms.replenishment.inline_slot_toggle') }}
+              </BaseButton>
 
               <div
                 v-if="isInlineSlotOpen"
@@ -619,7 +620,7 @@ function handleConfirm(): void {
                       type="text"
                       data-testid="inline-slot-room-input"
                       placeholder="R.UTAMA"
-                      class="w-full px-2 py-1 bg-background border border-secondary/35 text-text rounded text-xs font-mono focus:outline-none focus:border-primary"
+                      class="w-full px-2 py-1 bg-surface border border-border text-text rounded text-xs font-mono focus:outline-none focus:border-primary"
                     />
                   </div>
                   <div>
@@ -631,7 +632,7 @@ function handleConfirm(): void {
                       type="text"
                       data-testid="inline-slot-rack-input"
                       placeholder="B-02"
-                      class="w-full px-2 py-1 bg-background border border-secondary/35 text-text rounded text-xs font-mono focus:outline-none focus:border-primary"
+                      class="w-full px-2 py-1 bg-surface border border-border text-text rounded text-xs font-mono focus:outline-none focus:border-primary"
                     />
                   </div>
                   <div>
@@ -643,7 +644,7 @@ function handleConfirm(): void {
                       type="text"
                       data-testid="inline-slot-tier-input"
                       placeholder="T1"
-                      class="w-full px-2 py-1 bg-background border border-secondary/35 text-text rounded text-xs font-mono focus:outline-none focus:border-primary"
+                      class="w-full px-2 py-1 bg-surface border border-border text-text rounded text-xs font-mono focus:outline-none focus:border-primary"
                     />
                   </div>
                 </div>
@@ -662,47 +663,55 @@ function handleConfirm(): void {
                 {{ t('wms.replenishment.qty_to_move') }}
               </label>
               <div class="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  class="text-[11px] px-2 py-0.5 rounded border border-secondary/30 bg-background hover:bg-secondary/15 font-medium tabular-nums"
+                <BaseButton
+                  size="xs"
+                  variant="outline"
+                  tone="neutral"
+                  class="tabular-nums"
                   @click="applyQuickQuantity(item.deficit_qty)"
                 >
                   {{ t('wms.replenishment.btn_deficit', { count: n(item.deficit_qty) }) }}
-                </button>
-                <button
+                </BaseButton>
+                <BaseButton
                   v-if="maxAvailableFromSource > 0"
-                  type="button"
-                  class="text-[11px] px-2 py-0.5 rounded border border-secondary/30 bg-background hover:bg-secondary/15 font-medium tabular-nums"
+                  size="xs"
+                  variant="outline"
+                  tone="neutral"
+                  class="tabular-nums"
                   @click="applyQuickQuantity(maxAvailableFromSource)"
                 >
                   {{ t('wms.replenishment.btn_max_floor', { count: n(maxAvailableFromSource) }) }}
-                </button>
+                </BaseButton>
               </div>
             </div>
 
             <div class="flex items-center gap-2">
-              <button
-                type="button"
-                class="w-9 h-9 flex items-center justify-center rounded-lg border border-secondary/30 bg-background hover:bg-secondary/15 font-bold text-base"
+              <BaseButton
+                size="sm"
+                variant="outline"
+                tone="neutral"
+                aria-label="Decrease quantity"
                 @click="applyQuickQuantity(quantity - 1)"
               >
                 -
-              </button>
+              </BaseButton>
               <input
                 v-model.number="quantity"
                 type="number"
                 min="1"
                 :max="maxAvailableFromSource > 0 ? maxAvailableFromSource : undefined"
                 data-testid="transfer-qty-input"
-                class="flex-1 px-3 py-1.5 bg-background border border-secondary/40 text-text text-center rounded-lg font-bold text-base tabular-nums focus:outline-none focus:border-primary"
+                class="flex-1 px-3 py-1.5 bg-surface border border-border text-text text-center rounded-lg font-bold text-base tabular-nums focus:outline-none focus:border-primary"
               />
-              <button
-                type="button"
-                class="w-9 h-9 flex items-center justify-center rounded-lg border border-secondary/30 bg-background hover:bg-secondary/15 font-bold text-base"
+              <BaseButton
+                size="sm"
+                variant="outline"
+                tone="neutral"
+                aria-label="Increase quantity"
                 @click="applyQuickQuantity(quantity + 1)"
               >
                 +
-              </button>
+              </BaseButton>
             </div>
 
             <div class="mt-1.5 flex items-center justify-between text-[11px]">
@@ -731,7 +740,7 @@ function handleConfirm(): void {
               v-model="notes"
               type="text"
               :placeholder="t('wms.replenishment.transfer_notes_placeholder')"
-              class="w-full px-3 py-1.5 bg-background border border-secondary/35 text-text rounded-lg text-xs focus:outline-none focus:border-primary"
+              class="w-full px-3 py-1.5 bg-surface border border-border text-text rounded-lg text-xs focus:outline-none focus:border-primary"
             />
           </div>
 
@@ -746,24 +755,26 @@ function handleConfirm(): void {
 
         <!-- Footer -->
         <footer class="px-5 py-3.5 border-t border-secondary/20 bg-background flex items-center justify-end gap-2">
-          <button
-            type="button"
+          <BaseButton
+            size="sm"
+            variant="outline"
+            tone="neutral"
             :disabled="loading"
-            class="px-3.5 py-2 rounded-lg border border-secondary/30 bg-background hover:bg-secondary/15 text-xs font-medium transition-colors disabled:opacity-50"
             @click="emit('close')"
           >
             {{ t('common.btn.cancel') }}
-          </button>
-          <button
-            type="button"
-            :disabled="loading || maxAvailableFromSource <= 0"
+          </BaseButton>
+          <BaseButton
+            size="sm"
+            variant="solid"
+            tone="primary"
+            :loading="loading"
+            :disabled="maxAvailableFromSource <= 0"
             data-testid="confirm-transfer-btn"
-            class="px-4 py-2 rounded-lg bg-primary hover:bg-primary/90 text-on-primary text-xs font-semibold flex items-center gap-2 transition-colors disabled:opacity-50"
             @click="handleConfirm"
           >
-            <span v-if="loading" class="animate-spin text-sm">⟳</span>
-            <span>{{ t('wms.replenishment.confirm_move_stock') }}</span>
-          </button>
+            {{ t('wms.replenishment.confirm_move_stock') }}
+          </BaseButton>
         </footer>
       </aside>
     </div>

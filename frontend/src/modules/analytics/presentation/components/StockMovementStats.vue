@@ -9,6 +9,7 @@ import { analyticsApi } from '@/modules/analytics/infrastructure/analytics.api'
 import { serializeFilterParams } from '@/core/utils/filterParams'
 import { useMasterDataStore } from '@/modules/master_data/application/masterData.store'
 import BaseTabs from '@/core/presentation/components/ui/BaseTabs.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import BaseSelect from '@/core/presentation/components/ui/BaseSelect.vue'
 const VueApexCharts = defineAsyncComponent(() => import('vue3-apexcharts'))
 import { useStatsTable } from '@/modules/analytics/presentation/composables/useStatsTable'
@@ -280,9 +281,9 @@ const getStatusClass = status => {
     case 'CRITICAL':
       return 'bg-danger/10 border-danger/20 text-danger'
     case 'WARNING':
-      return 'bg-warning/10 border-warning/20 text-warning'
+      return 'bg-warning/10 border-warning/20 text-warning-ink'
     case 'SAFE':
-      return 'bg-success/10 border-success/20 text-success'
+      return 'bg-success/10 border-success/20 text-success-ink'
     case 'OVERSTOCK':
       return 'bg-primary/10 border-primary/20 text-primary'
     default:
@@ -726,7 +727,7 @@ const chartScatterOptions = computed(() => ({
           @select="handleExport"
           :loading="isExporting"
           :options="[{ key: 'xlsx', label: 'Excel (.xlsx)', icon: 'fa-file-excel', iconClass: 'text-success' }]"
-          buttonClass="h-[42px] inline-flex items-center justify-center rounded-md bg-success/5 px-4 py-2 text-sm font-semibold text-success shadow-sm ring-1 ring-inset ring-success/30 hover:bg-success/10 transition-colors"
+          buttonClass="h-[42px] inline-flex items-center justify-center rounded-md bg-success/5 px-4 py-2 text-sm font-semibold text-success-ink shadow-sm ring-1 ring-inset ring-success/30 hover:bg-success/10 transition-colors"
         />
         <BaseTabs
           v-model="viewMode"
@@ -870,16 +871,18 @@ const chartScatterOptions = computed(() => ({
                   <td colspan="8" class="text-center py-16 text-text/60">
                     <font-awesome-icon icon="fa-solid fa-folder-open" class="text-3xl mb-4 opacity-50" />
                     <p class="font-medium">{{ t('common.empty.no_filter_data') }}</p>
-                    <button
+                    <BaseButton
                       v-if="hasActiveFilters"
-                      type="button"
                       data-testid="movement-reset-filters"
-                      class="mt-4 inline-flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/10 px-4 py-2 text-xs font-bold text-primary hover:bg-primary/20 transition-colors"
+                      size="sm"
+                      variant="soft"
+                      tone="primary"
+                      icon="fa-solid fa-rotate-left"
+                      class="mt-4"
                       @click="resetFilters"
                     >
-                      <font-awesome-icon icon="fa-solid fa-rotate-left" aria-hidden="true" />
                       {{ t('analytics.movement.reset_filters') }}
-                    </button>
+                    </BaseButton>
                   </td>
                 </tr>
               </template>
@@ -888,16 +891,18 @@ const chartScatterOptions = computed(() => ({
                   <td colspan="8" class="text-center py-16 text-text/60">
                     <font-awesome-icon icon="fa-solid fa-search" class="text-3xl mb-4 opacity-50" />
                     <p class="font-medium">{{ t('analytics.movement.empty_search') }}</p>
-                    <button
+                    <BaseButton
                       v-if="hasActiveFilters"
-                      type="button"
                       data-testid="movement-reset-filters"
-                      class="mt-4 inline-flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/10 px-4 py-2 text-xs font-bold text-primary hover:bg-primary/20 transition-colors"
+                      size="sm"
+                      variant="soft"
+                      tone="primary"
+                      icon="fa-solid fa-rotate-left"
+                      class="mt-4"
                       @click="resetFilters"
                     >
-                      <font-awesome-icon icon="fa-solid fa-rotate-left" aria-hidden="true" />
                       {{ t('analytics.movement.reset_filters') }}
-                    </button>
+                    </BaseButton>
                   </td>
                 </tr>
               </template>
@@ -1023,13 +1028,15 @@ const chartScatterOptions = computed(() => ({
                               <font-awesome-icon icon="fa-solid fa-building" class="text-primary/60" />
                               {{ t('analytics.inventory.building_dist_title') }}
                             </h5>
-                            <button
+                            <BaseButton
+                              size="sm"
+                              variant="soft"
+                              tone="primary"
+                              icon="fa-solid fa-clock-rotate-left"
                               @click.stop="openTimelineInvestigation(item.product_id)"
-                              class="inline-flex items-center justify-end gap-2 px-4 py-2 rounded-lg bg-primary/10 text-primary text-sm font-semibold hover:bg-primary/20 transition-colors"
                             >
-                              <font-awesome-icon icon="fa-solid fa-clock-rotate-left" />
                               {{ t('analytics.inventory.investigate_timeline') }}
-                            </button>
+                            </BaseButton>
                           </div>
                           <div
                             v-if="breakdownLoading[item.product_id]"
@@ -1271,15 +1278,17 @@ const chartScatterOptions = computed(() => ({
           <p class="text-text/60 mt-2 text-sm max-w-sm">
             {{ t('analytics.inventory.no_visualization_desc') }}
           </p>
-          <button
+          <BaseButton
             v-if="hasActiveFilters"
-            type="button"
-            class="mt-4 inline-flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/10 px-4 py-2 text-xs font-bold text-primary hover:bg-primary/20 transition-colors"
+            size="sm"
+            variant="soft"
+            tone="primary"
+            icon="fa-solid fa-rotate-left"
+            class="mt-4"
             @click="resetFilters"
           >
-            <font-awesome-icon icon="fa-solid fa-rotate-left" aria-hidden="true" />
             {{ t('analytics.movement.reset_filters') }}
-          </button>
+          </BaseButton>
         </div>
       </main>
     </div>

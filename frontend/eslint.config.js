@@ -69,6 +69,7 @@ export default defineConfigWithVueTs(
       }
     },
     rules: {
+      'vue/html-button-has-type': 'error',
       '@typescript-eslint/no-explicit-any': 'warn',
       '@typescript-eslint/no-unused-vars': [
         'warn',

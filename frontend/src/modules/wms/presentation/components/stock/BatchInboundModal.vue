@@ -19,34 +19,42 @@
               </div>
               <p class="text-xs text-text/60 mt-0.5">{{ t('wms.inbound_modal.modal_subtitle') }}</p>
             </div>
-            <button
+            <BaseIconButton
+              size="xs"
+              variant="ghost"
+              tone="neutral"
+              icon="fa-solid fa-xmark"
+              :aria-label="t('common.btn.close')"
               @click="close"
-              class="text-text/40 hover:text-text/80 transition-colors w-8 h-8 flex items-center justify-center rounded-full hover:bg-secondary/10"
-            >
-              <font-awesome-icon icon="fa-solid fa-times" />
-            </button>
+            />
           </div>
 
           <!-- TABS -->
-          <div class="flex items-center gap-1 bg-secondary/10 p-1 rounded-lg">
+          <div role="tablist" class="flex items-center gap-1 bg-secondary/20 p-1 rounded-lg">
             <button
+              type="button"
+              role="tab"
+              :aria-selected="activeTab === 'input' || activeTab === 'review'"
               @click="activeTab = 'input'"
-              class="flex-1 px-3 py-1.5 rounded-md text-xs font-bold transition-all"
+              class="flex-1 px-3 py-1.5 rounded-md text-xs font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
               :class="
                 activeTab === 'input' || activeTab === 'review'
-                  ? 'bg-background shadow-sm text-primary'
-                  : 'text-text/60 hover:text-text hover:bg-secondary/10'
+                  ? 'bg-surface shadow-sm text-primary-ink'
+                  : 'text-muted hover:text-text hover:bg-surface/50'
               "
             >
               {{ t('wms.inbound_modal.tab_input') }}
             </button>
             <button
+              type="button"
+              role="tab"
+              :aria-selected="activeTab === 'history'"
               @click="activeTab = 'history'"
-              class="flex-1 px-3 py-1.5 rounded-md text-xs font-bold transition-all"
+              class="flex-1 px-3 py-1.5 rounded-md text-xs font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
               :class="
                 activeTab === 'history'
-                  ? 'bg-background shadow-sm text-primary'
-                  : 'text-text/60 hover:text-text hover:bg-secondary/10'
+                  ? 'bg-surface shadow-sm text-primary-ink'
+                  : 'text-muted hover:text-text hover:bg-surface/50'
               "
             >
               {{ t('wms.inbound_modal.tab_history') }}
@@ -72,15 +80,16 @@
                     <p class="text-xs text-text/60 mt-1 mb-3 leading-relaxed">
                       {{ t('wms.inbound_modal.step1_desc') }}
                     </p>
-                    <button
+                    <BaseButton
+                      size="xs"
+                      variant="outline"
+                      tone="primary"
+                      icon="fa-solid fa-download"
+                      :loading="isDownloading"
                       @click="downloadTemplate"
-                      :disabled="isDownloading"
-                      class="text-xs font-semibold bg-background border border-primary/30 text-primary px-3 py-2 rounded-lg hover:bg-primary/5 hover:border-primary/50 transition-all flex items-center gap-2 shadow-sm"
                     >
-                      <font-awesome-icon v-if="isDownloading" icon="fa-solid fa-circle-notch" spin />
-                      <font-awesome-icon v-else icon="fa-solid fa-download" />
-                      <span>{{ t('wms.inbound_modal.step1_btn') }}</span>
-                    </button>
+                      {{ t('wms.inbound_modal.step1_btn') }}
+                    </BaseButton>
                   </div>
                 </div>
               </div>
@@ -100,11 +109,22 @@
                     </p>
 
                     <!-- Dropzone -->
+                    <input
+                      type="file"
+                      ref="fileInput"
+                      class="hidden"
+                      accept=".xlsx,.pdf"
+                      @change="handleFileSelect"
+                    />
                     <div
+                      role="button"
+                      tabindex="0"
                       @dragover.prevent="isDragging = true"
                       @dragleave.prevent="isDragging = false"
                       @drop.prevent="handleDrop"
-                      class="border-2 border-dashed rounded-xl p-6 text-center transition-all cursor-pointer relative group bg-background"
+                      @keydown.enter.self.prevent="$refs.fileInput.click()"
+                      @keydown.space.self.prevent="$refs.fileInput.click()"
+                      class="border-2 border-dashed rounded-xl p-6 text-center transition-all cursor-pointer relative group bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                       :class="[
                         isDragging
                           ? 'border-primary bg-primary/5'
@@ -113,13 +133,6 @@
                       ]"
                       @click="$refs.fileInput.click()"
                     >
-                      <input
-                        type="file"
-                        ref="fileInput"
-                        class="hidden"
-                        accept=".xlsx,.pdf"
-                        @change="handleFileSelect"
-                      />
 
                       <div v-if="file" class="py-2">
                         <div
@@ -135,9 +148,15 @@
                         </div>
                         <p class="text-sm font-medium text-text break-all">{{ file.name }}</p>
                         <p class="text-xs text-text/40 mt-1">{{ formatFileSize(file.size) }}</p>
-                        <button @click.stop="file = null" class="text-xs text-danger hover:underline mt-2">
+                        <BaseButton
+                          size="xs"
+                          variant="link"
+                          tone="danger"
+                          class="mt-2"
+                          @click.stop="file = null"
+                        >
                           {{ t('wms.inbound_modal.delete_file') }}
-                        </button>
+                        </BaseButton>
                       </div>
 
                       <div v-else class="py-4 space-y-2 pointer-events-none">
@@ -165,7 +184,7 @@
                   v-model="userNotes"
                   rows="2"
                   :placeholder="t('wms.inbound_modal.notes_placeholder')"
-                  class="w-full px-3 py-2 border border-secondary/30 rounded-lg bg-background text-text text-sm outline-none focus:border-primary transition-colors resize-none placeholder:text-text/30"
+                  class="w-full px-3 py-2 border border-border rounded-lg bg-surface text-text text-sm outline-none focus:border-primary transition-colors resize-none placeholder:text-muted/75"
                 ></textarea>
               </div>
 
@@ -175,12 +194,12 @@
                   <div class="font-bold text-text text-sm">{{ t('wms.batch_adj_view.dry_run_title') }}</div>
                   <div class="text-xs text-text/50">{{ t('wms.inbound_modal.dry_run_desc') }}</div>
                 </div>
-                <label class="relative inline-flex items-center cursor-pointer">
-                  <input type="checkbox" v-model="isDryRun" class="sr-only peer" />
-                  <div
-                    class="w-11 h-6 bg-secondary peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-secondary after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-primary after:border-primary after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary peer-checked:after:bg-secondary"
-                  ></div>
-                </label>
+                <BaseSwitch
+                  v-model="isDryRun"
+                  :aria-label="t('wms.batch_adj_view.dry_run_title')"
+                  tone="primary"
+                  class="shrink-0"
+                />
               </div>
             </div>
 
@@ -239,12 +258,16 @@
                         <p class="text-sm font-bold text-text truncate">{{ row.parsedName }}</p>
                         <p v-if="row.sku" class="text-[10px] text-text/40 font-mono">{{ row.sku }}</p>
                       </div>
-                      <button
+                      <BaseIconButton
+                        size="xs"
+                        variant="ghost"
+                        tone="danger"
+                        icon="fa-solid fa-trash-alt"
+                        :aria-label="t('wms.inbound_modal.delete_row')"
+                        :title="t('wms.inbound_modal.delete_row')"
+                        class="shrink-0"
                         @click="removeReviewRow(idx)"
-                        class="w-7 h-7 text-text/30 hover:text-danger hover:bg-danger/10 rounded-lg flex items-center justify-center shrink-0 transition-colors"
-                      >
-                        <font-awesome-icon icon="fa-solid fa-trash-alt" class="text-xs" />
-                      </button>
+                      />
                     </div>
                     <!-- Product Selector -->
                     <div>
@@ -268,7 +291,7 @@
                           v-model.number="row.quantity"
                           type="number"
                           min="1"
-                          class="w-full text-center px-2 py-2 border border-secondary/50 rounded-lg bg-background text-text font-bold text-sm outline-none focus:border-primary transition-colors"
+                          class="w-full text-center px-2 py-2 border border-border rounded-lg bg-surface text-text font-bold text-sm outline-none focus:border-primary transition-colors"
                         />
                       </div>
                       <div>
@@ -335,7 +358,7 @@
                           v-model.number="row.quantity"
                           type="number"
                           min="1"
-                          class="min-w-16 w-full text-center px-2 py-2 border border-secondary/50 rounded-lg bg-background text-text font-bold text-sm outline-none focus:border-primary transition-colors"
+                          class="min-w-16 w-full text-center px-2 py-2 border border-border rounded-lg bg-surface text-text font-bold text-sm outline-none focus:border-primary transition-colors"
                         />
                       </td>
                       <td class="p-2">
@@ -350,33 +373,27 @@
                         />
                       </td>
                       <td class="p-2 text-center">
-                        <button
-                          @click="removeReviewRow(idx)"
-                          class="w-8 h-8 text-text/40 hover:text-danger hover:bg-danger/10 rounded-lg flex items-center justify-center mx-auto transition-colors"
+                        <BaseIconButton
+                          size="xs"
+                          variant="ghost"
+                          tone="danger"
+                          icon="fa-solid fa-trash-alt"
+                          :aria-label="t('wms.inbound_modal.delete_row')"
                           :title="t('wms.inbound_modal.delete_row')"
-                        >
-                          <font-awesome-icon icon="fa-solid fa-trash-alt" />
-                        </button>
+                          @click="removeReviewRow(idx)"
+                        />
                       </td>
                     </tr>
                   </tbody>
                 </table>
 
-                <div class="bg-secondary/10 border-t border-secondary/50 p-1 flex justify-center gap-4">
-                  <button
-                    @click="addManualRow"
-                    class="text-xs font-bold text-primary hover:text-primary/80 transition-colors flex items-center gap-2 p-3 rounded-lg hover:bg-primary/5"
-                  >
-                    <font-awesome-icon icon="fa-solid fa-plus" />
-                    <span>{{ t('wms.inbound_modal.add_manual_row') }}</span>
-                  </button>
-                  <button
-                    @click="openCreateProductModal"
-                    class="text-xs font-bold text-success hover:text-success/80 transition-colors flex items-center gap-2 p-3 rounded-lg hover:bg-success/5"
-                  >
-                    <font-awesome-icon icon="fa-solid fa-plus-circle" />
-                    <span>{{ t('wms.inbound_modal.create_new_product') }}</span>
-                  </button>
+                <div class="bg-secondary/10 border-t border-secondary/50 p-2 flex justify-center gap-3">
+                  <BaseButton size="xs" variant="ghost" tone="primary" icon="fa-solid fa-plus" @click="addManualRow">
+                    {{ t('wms.inbound_modal.add_manual_row') }}
+                  </BaseButton>
+                  <BaseButton size="xs" variant="ghost" tone="success" icon="fa-solid fa-plus-circle" @click="openCreateProductModal">
+                    {{ t('wms.inbound_modal.create_new_product') }}
+                  </BaseButton>
                 </div>
 
                 <!-- Empty State in Review -->
@@ -397,23 +414,23 @@
         <!-- Footer -->
         <!-- Input Tab Footer -->
         <div
-          class="px-6 py-4 border-t border-secondary/20 bg-secondary/5 flex justify-end gap-3"
+          class="px-6 py-4 border-t border-secondary/20 bg-secondary/5 flex justify-end gap-2"
           v-if="activeTab === 'input'"
         >
-          <button
-            @click="close"
-            class="px-4 py-2 text-sm font-semibold text-text/60 hover:bg-secondary/20 rounded-lg transition-colors"
-          >
+          <BaseButton size="sm" variant="ghost" tone="neutral" @click="close">
             {{ t('common.btn.cancel') }}
-          </button>
-          <button
+          </BaseButton>
+          <BaseButton
+            size="sm"
+            variant="solid"
+            tone="primary"
+            :loading="isUploading"
+            :loading-text="t('common.processing')"
+            :disabled="!file"
             @click="processUpload"
-            :disabled="!file || isUploading"
-            class="px-5 py-2 text-sm font-bold text-on-primary bg-primary hover:bg-primary/90 rounded-lg shadow-lg shadow-primary/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
           >
-            <font-awesome-icon v-if="isUploading" icon="fa-solid fa-circle-notch" spin />
-            <span>{{ isUploading ? t('common.processing') : t('wms.inbound_modal.btn_process_inbound') }}</span>
-          </button>
+            {{ t('wms.inbound_modal.btn_process_inbound') }}
+          </BaseButton>
         </div>
 
         <!-- Review Tab Footer (NEW) -->
@@ -434,37 +451,33 @@
               {{ t('wms.inbound_modal.review_validation_hint') }}
             </p>
           </div>
-          <div class="flex gap-3">
-            <button
-              @click="goBackToInput"
-              :disabled="isSubmitting"
-              class="px-4 py-2 text-sm font-semibold text-text border border-secondary rounded-lg hover:bg-secondary/10 transition-colors"
-            >
+          <div class="flex gap-2">
+            <BaseButton size="sm" variant="outline" tone="neutral" :disabled="isSubmitting" @click="goBackToInput">
               {{ t('common.btn.back') }}
-            </button>
-            <button
+            </BaseButton>
+            <BaseButton
+              size="sm"
+              variant="solid"
+              tone="primary"
+              icon="fa-solid fa-check"
+              :loading="isSubmitting"
+              :loading-text="t('common.status.saving')"
+              :disabled="!isReviewValid"
               @click="submitBatchJSON"
-              :disabled="!isReviewValid || isSubmitting"
-              class="px-5 py-2 text-sm font-bold text-on-primary bg-primary hover:bg-primary/90 rounded-lg shadow-lg shadow-primary/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
             >
-              <font-awesome-icon v-if="isSubmitting" icon="fa-solid fa-circle-notch" spin />
-              <font-awesome-icon v-else icon="fa-solid fa-check" />
-              <span>{{ isSubmitting ? t('common.status.saving') : t('wms.inbound_modal.btn_save_inbound') }}</span>
-            </button>
+              {{ t('wms.inbound_modal.btn_save_inbound') }}
+            </BaseButton>
           </div>
         </div>
 
         <!-- Footer History -->
         <div
-          class="px-6 py-4 border-t border-secondary/20 bg-secondary/5 flex justify-end gap-3"
+          class="px-6 py-4 border-t border-secondary/20 bg-secondary/5 flex justify-end gap-2"
           v-if="activeTab === 'history'"
         >
-          <button
-            @click="close"
-            class="px-4 py-2 text-sm font-semibold text-text hover:bg-secondary/20 rounded-lg transition-colors"
-          >
+          <BaseButton size="sm" variant="outline" tone="neutral" @click="close">
             {{ t('common.btn.close') }}
-          </button>
+          </BaseButton>
         </div>
       </div>
 
@@ -491,6 +504,9 @@ import { stockApi } from '@/modules/wms/infrastructure/stock.api'
 import { useUploadStore } from '@/core/presentation/stores/uploadStore'
 import ImportJobHistory from '@/core/presentation/components/shared/ImportJobHistory.vue'
 import BaseSelect from '@/core/presentation/components/ui/BaseSelect.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
+import BaseSwitch from '@/core/presentation/components/ui/BaseSwitch.vue'
+import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
 import ProductFormModal from '@/modules/wms/presentation/components/shared/ProductFormModal.vue'
 import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
 import { useMasterDataStore } from '@/modules/master_data/application/masterData.store'

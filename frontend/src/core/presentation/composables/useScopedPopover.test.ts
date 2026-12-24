@@ -78,7 +78,8 @@ describe('useScopedPopover & modal-hosted popovers', () => {
 
     const modalWrapper = trackWrapper(
       mount(Host, {
-        slots: { default: PopChild }
+        slots: { default: PopChild },
+        global: { stubs: { FontAwesomeIcon: true } }
       })
     )
     const child = modalWrapper.findComponent(PopChild)
@@ -239,7 +240,11 @@ describe('useScopedPopover & modal-hosted popovers', () => {
       `
     })
 
-    const wrapper = trackWrapper(mount(WrapperHost))
+    const wrapper = trackWrapper(
+      mount(WrapperHost, {
+        global: { stubs: { FontAwesomeIcon: true } }
+      })
+    )
     await flushPromises()
 
     wrapper.vm.popOpen = true

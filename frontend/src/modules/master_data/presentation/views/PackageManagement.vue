@@ -12,6 +12,8 @@ import ConnectionStatus from '@/modules/wms/presentation/components/shared/Conne
 import PackageTable from '@/modules/master_data/presentation/components/products/PackageTable.vue'
 import PackageBatchEditModal from '@/modules/master_data/presentation/components/products/PackageBatchEditModal.vue'
 import BaseFilterPanel from '@/core/presentation/components/ui/BaseFilterPanel.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
+import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
 import BaseSwitch from '@/core/presentation/components/ui/BaseSwitch.vue'
 import SearchInput from '@/core/presentation/components/ui/SearchInput.vue'
 import { useInlineSave } from '@/core/presentation/composables/useInlineSave'
@@ -282,43 +284,46 @@ watch(Slash, pressed => {
             </template>
           </BaseFilterPanel>
           <div class="flex gap-2">
-            <button
+            <BaseButton
               v-if="hasDirtyProducts"
+              variant="solid"
+              tone="danger"
+              icon="fa-solid fa-times"
+              :disabled="isSavingInline"
               @click="handleCancelInlineEdit"
-              :disabled="isSavingInline"
-              class="px-5 py-2 bg-danger hover:bg-danger/90 text-on-danger rounded-xl font-medium flex items-center gap-2 transition-all hover:scale-105 active:scale-95 disabled:opacity-50 disabled:hover:scale-100"
             >
-              <font-awesome-icon icon="fa-solid fa-times" />
               <span class="hidden sm:inline">{{ t('common.btn.cancel') }}</span>
-            </button>
+            </BaseButton>
 
-            <button
+            <BaseButton
               v-if="dirtyProducts.size > 0"
+              variant="solid"
+              tone="accent"
+              icon="fa-solid fa-save"
+              :loading="isSavingInline"
               @click="executeBulkSaveInline"
-              class="bg-accent/90 text-on-accent px-4 py-2 rounded-xl font-medium shadow transition-all hover:bg-accent hover:scale-105 active:scale-95 disabled:opacity-50 disabled:hover:scale-100"
-              :disabled="isSavingInline"
             >
-              <font-awesome-icon v-if="isSavingInline" icon="fa-solid fa-spinner" spin class="mr-2" />
-              <font-awesome-icon v-else icon="fa-solid fa-save" class="mr-2" />
               {{ t('common.btn.save') }} ({{ dirtyProducts.size }})
-            </button>
+            </BaseButton>
 
-            <button
-              @click="showBatchEditModal = true"
-              class="px-5 py-2 bg-background/30 hover:bg-secondary/80 text-text rounded-xl font-medium flex items-center gap-2 transition-all border-2 border-secondary hover:scale-105 active:scale-95 disabled:opacity-50 disabled:hover:scale-100"
+            <BaseButton
+              variant="outline"
+              tone="neutral"
+              icon="fa-solid fa-pen-to-square"
               :title="t('master_data.package.bulk_edit_tooltip')"
+              @click="showBatchEditModal = true"
             >
-              <font-awesome-icon icon="fa-solid fa-pen-to-square" />
               <span class="hidden sm:inline">{{ t('common.btn.batch_edit') }}</span>
-            </button>
+            </BaseButton>
 
-            <button
+            <BaseButton
+              variant="solid"
+              tone="primary"
+              icon="fa-solid fa-plus"
               @click="openAddModal"
-              class="px-5 py-2 bg-primary hover:bg-primary/90 text-on-primary rounded-xl font-bold flex items-center gap-2 transition-all hover:scale-105 active:scale-95 disabled:opacity-50 disabled:hover:scale-100"
             >
-              <font-awesome-icon icon="fa-solid fa-plus" />
-              <span>{{ t('master_data.package.btn_create') }}</span>
-            </button>
+              {{ t('master_data.package.btn_create') }}
+            </BaseButton>
           </div>
         </div>
       </div>
@@ -369,32 +374,40 @@ watch(Slash, pressed => {
             <span>{{ t('master_data.product.selected_count') }}</span>
           </div>
           <div class="flex items-center gap-3">
-            <button
+            <BaseButton
               v-if="filterStatus === 'archived'"
+              size="sm"
+              variant="ghost"
+              tone="success"
+              icon="fa-solid fa-rotate-left"
+              :loading="isProcessingBulk"
               @click="performBulkAction('restore')"
-              class="flex items-center gap-2 px-3 py-1.5 rounded-lg hover:bg-success/10 text-success font-bold"
-              :disabled="isProcessingBulk"
             >
-              <font-awesome-icon icon="fa-solid fa-rotate-left" :spin="isProcessingBulk" />
               {{ t('master_data.context_menu.restore_product') }}
-            </button>
-            <button
+            </BaseButton>
+            <BaseButton
               v-else
+              size="sm"
+              variant="ghost"
+              tone="danger"
+              icon="fa-solid fa-box-archive"
+              :loading="isProcessingBulk"
               @click="performBulkAction('archive')"
-              class="flex items-center gap-2 px-3 py-1.5 rounded-lg hover:bg-danger/10 text-danger font-bold"
-              :disabled="isProcessingBulk"
             >
-              <font-awesome-icon icon="fa-solid fa-box-archive" :spin="isProcessingBulk" />
               {{ t('master_data.context_menu.archive_product') }}
-            </button>
+            </BaseButton>
           </div>
-          <button
-            @click="selectedIds.clear()"
-            class="ml-2 text-text/40 hover:text-text text-xl leading-none"
+          <BaseIconButton
+            size="xs"
+            shape="pill"
+            variant="ghost"
+            tone="neutral"
+            icon="fa-solid fa-times"
+            class="ml-2"
             :title="t('common.btn.cancel')"
-          >
-            &times;
-          </button>
+            :aria-label="t('common.btn.cancel')"
+            @click="selectedIds.clear()"
+          />
         </div>
       </Transition>
 

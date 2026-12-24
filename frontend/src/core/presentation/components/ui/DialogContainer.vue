@@ -6,14 +6,14 @@ import {
   confirmActiveCue,
   denyActiveCue,
   updateActiveCueInput,
-  type CueIcon,
-  type CueVariant
+  type CueIcon
 } from '@/core/presentation/composables/useCue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 
 const panelRef = ref<HTMLElement | null>(null)
 const inputRef = ref<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null>(null)
-const cancelBtnRef = ref<HTMLButtonElement | null>(null)
-const confirmBtnRef = ref<HTMLButtonElement | null>(null)
+const cancelBtnRef = ref<InstanceType<typeof BaseButton> | null>(null)
+const confirmBtnRef = ref<InstanceType<typeof BaseButton> | null>(null)
 let previouslyFocusedElement: HTMLElement | null = null
 let previousBodyOverflow: string | null = null
 let pointerDownInsidePanel = false
@@ -56,12 +56,6 @@ const iconToneMap: Record<CueIcon, string> = {
   warning: 'bg-warning/15 text-warning border-warning/25',
   info: 'bg-primary/15 text-primary border-primary/25',
   question: 'bg-primary/15 text-primary border-primary/25'
-}
-
-const confirmToneMap: Record<CueVariant, string> = {
-  primary: 'bg-primary hover:opacity-90 text-on-primary focus:ring-primary/50',
-  danger: 'bg-danger hover:opacity-90 text-on-danger focus:ring-danger/50',
-  warning: 'bg-warning hover:opacity-90 text-on-warning focus:ring-warning/50'
 }
 
 const FOCUSABLE_SELECTOR =
@@ -257,7 +251,7 @@ onUnmounted(() => {
           :data-dialog-kind="activeCue.kind"
           :data-dialog-icon="activeCue.icon"
           :data-dialog-variant="activeCue.variant"
-          class="dialog-panel w-full max-w-md rounded-xl bg-background text-text border border-secondary/50 shadow-2xl p-6 flex flex-col items-center text-center gap-4 focus:outline-none"
+          class="dialog-panel w-full max-w-md rounded-xl bg-surface text-text border border-border shadow-2xl p-6 flex flex-col items-center text-center gap-4 focus:outline-none"
           @keydown.stop
         >
           <div
@@ -303,7 +297,7 @@ onUnmounted(() => {
               :disabled="activeCue.isProcessing"
               :aria-invalid="activeCue.errorMessage ? 'true' : undefined"
               :aria-describedby="errorId"
-              class="w-full rounded-lg border border-secondary/60 bg-background px-3 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary disabled:opacity-60 resize-y"
+              class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary disabled:opacity-60 resize-y"
               @input="handleInputChange"
             ></textarea>
 
@@ -316,7 +310,7 @@ onUnmounted(() => {
               :disabled="activeCue.isProcessing"
               :aria-invalid="activeCue.errorMessage ? 'true' : undefined"
               :aria-describedby="errorId"
-              class="w-full rounded-lg border border-secondary/60 bg-background px-3 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary disabled:opacity-60"
+              class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary disabled:opacity-60"
               @change="handleInputChange"
             >
               <option v-if="activeCue.inputPlaceholder" value="" disabled>
@@ -338,7 +332,7 @@ onUnmounted(() => {
               :disabled="activeCue.isProcessing"
               :aria-invalid="activeCue.errorMessage ? 'true' : undefined"
               :aria-describedby="errorId"
-              class="w-full rounded-lg border border-secondary/60 bg-background px-3 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary disabled:opacity-60"
+              class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary disabled:opacity-60"
               @input="handleInputChange"
               @keydown.enter="handlePromptInputEnter"
             />
@@ -356,52 +350,43 @@ onUnmounted(() => {
           </p>
 
           <div class="w-full flex flex-wrap items-center justify-center gap-2 pt-2">
-            <button
+            <BaseButton
               v-if="activeCue.showCancel"
               ref="cancelBtnRef"
-              type="button"
+              variant="outline"
+              tone="neutral"
               data-testid="dialog-cancel"
               :disabled="activeCue.isProcessing"
-              class="bg-secondary hover:opacity-90 text-text font-semibold py-2.5 px-5 rounded-lg transition-all focus:outline-none focus:ring-2 focus:ring-primary/50 disabled:opacity-60 disabled:cursor-not-allowed"
               @click="cancelActiveCue"
             >
               {{ activeCue.cancelText }}
-            </button>
+            </BaseButton>
 
-            <button
+            <BaseButton
               v-if="activeCue.showDeny"
-              type="button"
+              variant="solid"
+              tone="danger"
               data-testid="dialog-deny"
+              spinner-test-id="dialog-deny-spinner"
+              :loading="activeCue.isProcessing && activeCue.processingAction === 'deny'"
               :disabled="activeCue.isProcessing"
-              class="bg-danger hover:opacity-90 text-on-danger font-semibold py-2.5 px-5 rounded-lg transition-all inline-flex items-center justify-center gap-2 focus:outline-none focus:ring-2 focus:ring-danger/50 disabled:opacity-60 disabled:cursor-not-allowed"
               @click="handleDenyClick"
             >
-              <font-awesome-icon
-                v-if="activeCue.isProcessing && activeCue.processingAction === 'deny'"
-                icon="fa-solid fa-spinner"
-                class="animate-spin"
-                data-testid="dialog-deny-spinner"
-              />
-              <span>{{ activeCue.denyText }}</span>
-            </button>
+              {{ activeCue.denyText }}
+            </BaseButton>
 
-            <button
+            <BaseButton
               ref="confirmBtnRef"
-              type="button"
+              variant="solid"
+              :tone="activeCue.variant"
               data-testid="dialog-confirm"
+              spinner-test-id="dialog-confirm-spinner"
+              :loading="activeCue.isProcessing && activeCue.processingAction === 'confirm'"
               :disabled="activeCue.isProcessing"
-              class="font-semibold py-2.5 px-5 rounded-lg transition-all inline-flex items-center justify-center gap-2 focus:outline-none focus:ring-2 disabled:opacity-60 disabled:cursor-not-allowed"
-              :class="confirmToneMap[activeCue.variant]"
               @click="handleConfirmClick"
             >
-              <font-awesome-icon
-                v-if="activeCue.isProcessing && activeCue.processingAction === 'confirm'"
-                icon="fa-solid fa-spinner"
-                class="animate-spin"
-                data-testid="dialog-confirm-spinner"
-              />
-              <span>{{ activeCue.confirmText }}</span>
-            </button>
+              {{ activeCue.confirmText }}
+            </BaseButton>
           </div>
         </div>
       </div>

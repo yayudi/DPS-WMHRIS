@@ -20,7 +20,9 @@ defineProps({
   /** Whether to show the bulk-select checkbox indicator */
   selectable: { type: Boolean, default: false },
   /** Whether to show the hover overlay with actions */
-  showOverlay: { type: Boolean, default: true }
+  showOverlay: { type: Boolean, default: true },
+  /** Whether the card itself acts as the interactive focus stop (set false when wrapped in an interactive container) */
+  interactive: { type: Boolean, default: true }
 })
 
 defineEmits(['click'])
@@ -30,9 +32,18 @@ const { brokenImages, onImgError } = useBrokenImages()
 
 <template>
   <div
+    :role="interactive ? 'button' : undefined"
+    :tabindex="interactive ? 0 : undefined"
+    :aria-label="interactive ? displayName : undefined"
+    :aria-pressed="interactive && selectable ? selected : undefined"
     class="group flex flex-col border-secondary/20 bg-background rounded-xl border overflow-hidden shadow-sm hover:shadow-lg hover:border-primary transition-all relative"
-    :class="[!isMobile ? 'aspect-square h-full' : 'h-full']"
+    :class="[
+      !isMobile ? 'aspect-square h-full' : 'h-full',
+      interactive ? 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50' : ''
+    ]"
     @click="$emit('click')"
+    @keydown.enter.self.prevent="interactive && $emit('click')"
+    @keydown.space.self.prevent="interactive && $emit('click')"
   >
     <!-- Area Gambar -->
     <figure class="relative w-full bg-secondary/10 shrink-0" :class="!isMobile ? 'h-full' : 'aspect-square'">

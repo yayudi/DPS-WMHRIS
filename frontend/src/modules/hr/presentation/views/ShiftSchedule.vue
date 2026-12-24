@@ -7,6 +7,8 @@ import BatchScheduleImportModal from '@/modules/hr/presentation/components/shift
 import { useShift } from '@/modules/hr/application/useShift'
 import { useEventListener, useResizeObserver, onClickOutside } from '@vueuse/core'
 import BaseSelect from '@/core/presentation/components/ui/BaseSelect.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
+import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
 import { useMobile } from '@/core/presentation/composables/useMobile'
 import { useFloating, offset, flip, shift, autoUpdate } from '@floating-ui/vue'
 import { useI18n } from '@/core/presentation/composables/useI18n'
@@ -259,15 +261,23 @@ useResizeObserver(document.body, () => {
           month: 'short'
         })
       }}</span>
-      <button @click="closePopover" class="text-text hover:text-danger">&times;</button>
+      <BaseIconButton
+        size="xs"
+        variant="ghost"
+        tone="neutral"
+        icon="fa-solid fa-times"
+        :aria-label="t('common.btn.close')"
+        @click="closePopover"
+      />
     </div>
 
     <div class="p-1 max-h-60 overflow-y-auto custom-scrollbar space-y-0.5">
       <button
         v-for="s in shifts"
         :key="s.id"
+        type="button"
         @click="selectShift(s.id)"
-        class="w-full text-left px-3 py-2 rounded-md text-sm transition-colors flex justify-between items-center group"
+        class="w-full text-left px-3 py-2 rounded-md text-sm transition-colors flex justify-between items-center group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50"
         :class="
           popover.currentShiftId === s.id ? 'bg-primary/10 text-primary font-bold' : 'text-text hover:bg-primary/20'
         "
@@ -282,8 +292,9 @@ useResizeObserver(document.body, () => {
 
     <div v-if="popover.currentShiftId" class="border-t border-secondary/20 p-1">
       <button
+        type="button"
         @click="clearSchedule"
-        class="w-full text-left px-3 py-2 rounded-md text-xs text-danger hover:bg-danger/10 transition-colors flex items-center gap-2"
+        class="w-full text-left px-3 py-2 rounded-md text-xs text-danger hover:bg-danger/10 transition-colors flex items-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-danger/50"
       >
         <font-awesome-icon icon="fa-solid fa-trash" />
         <span>{{ t('hris.shift.reset_default') }}</span>
@@ -293,12 +304,15 @@ useResizeObserver(document.body, () => {
 
   <!-- Header -->
   <div class="flex gap-3 flex-row items-center justify-end">
-    <button
+    <BaseButton
+      size="md"
+      variant="soft"
+      tone="success"
+      icon="fa-solid fa-file-excel"
       @click="isImportModalOpen = true"
-      class="px-3 h-[40px] bg-success/5 text-success border border-success/20 rounded-lg text-sm font-bold hover:bg-success hover:text-on-success transition-all flex items-center gap-2"
     >
-      <font-awesome-icon icon="fa-solid fa-file-excel" /> {{ t('common.btn.import_excel') }}
-    </button>
+      {{ t('common.btn.import_excel') }}
+    </BaseButton>
 
     <BaseSelect
       v-model="selectedUserId"
@@ -324,13 +338,25 @@ useResizeObserver(document.body, () => {
   >
     <!-- Month Nav -->
     <div class="p-4 flex justify-between items-center bg-secondary/5 border-b border-secondary/10">
-      <button @click="changeMonth(-1)" class="p-2 hover:bg-secondary/10 rounded-full transition-colors">
-        <font-awesome-icon icon="fa-solid fa-chevron-left" />
-      </button>
+      <BaseIconButton
+        size="sm"
+        shape="pill"
+        variant="ghost"
+        tone="neutral"
+        icon="fa-solid fa-chevron-left"
+        aria-label="Previous month"
+        @click="changeMonth(-1)"
+      />
       <h3 class="text-lg font-bold text-text">{{ currentMonthLabel }}</h3>
-      <button @click="changeMonth(1)" class="p-2 hover:bg-secondary/10 rounded-full transition-colors">
-        <font-awesome-icon icon="fa-solid fa-chevron-right" />
-      </button>
+      <BaseIconButton
+        size="sm"
+        shape="pill"
+        variant="ghost"
+        tone="neutral"
+        icon="fa-solid fa-chevron-right"
+        aria-label="Next month"
+        @click="changeMonth(1)"
+      />
     </div>
 
     <!-- Grid Header -->
@@ -349,17 +375,21 @@ useResizeObserver(document.body, () => {
       <div
         v-for="(day, idx) in calendarDays"
         :key="idx"
+        :role="day.isPadding ? undefined : 'button'"
+        :tabindex="day.isPadding ? -1 : 0"
         class="border-b border-r border-secondary/10 p-1 md:p-2 relative transition-colors group select-none"
         :class="[
           {
             'bg-secondary/5': day.isPadding,
-            'hover:bg-primary/5 cursor-pointer active:bg-primary/10': !day.isPadding,
+            'hover:bg-primary/5 cursor-pointer active:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50': !day.isPadding,
             'bg-primary/5': day.isToday && !day.isPadding,
             'ring-2 ring-inset ring-primary/40': popover.visible && popover.dateStr === day.dateStr
           },
           isMobile ? 'min-h-[70px]' : 'min-h-[100px]'
         ]"
         @click="openPopover($event, day)"
+        @keydown.enter.prevent="!day.isPadding && openPopover($event, day)"
+        @keydown.space.prevent="!day.isPadding && openPopover($event, day)"
       >
         <div v-if="!day.isPadding">
           <span class="text-sm font-medium text-text/80 block mb-1" :class="{ 'text-primary font-bold': day.isToday }">

@@ -5,6 +5,9 @@ import { useI18n } from '@/core/presentation/composables/useI18n'
 import { productApi } from '@/modules/master_data/infrastructure/product.api'
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
 import BaseSelect from '@/core/presentation/components/ui/BaseSelect.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
+import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
+import BaseSwitch from '@/core/presentation/components/ui/BaseSwitch.vue'
 import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
 import debounce from 'lodash/debounce'
 import { formatCurrency } from '@/core/utils/formatters'
@@ -164,7 +167,7 @@ const close = () => {
             @input="handleSearch"
             type="text"
             :placeholder="t('wms.simulation.search_placeholder')"
-            class="w-full pl-10 pr-4 py-3 bg-background border border-secondary/30 rounded-xl focus:ring-2 focus:ring-primary focus:border-primary transition-all"
+            class="w-full pl-10 pr-4 py-3 bg-surface border border-border rounded-xl focus:ring-2 focus:ring-primary focus:border-primary transition-all"
           />
           <font-awesome-icon icon="fa-solid fa-search" class="absolute left-3 top-3.5 text-text/40" />
           <font-awesome-icon
@@ -180,11 +183,12 @@ const close = () => {
           v-if="showSearchResults && searchResults.length > 0"
           class="absolute z-50 mt-1 w-full bg-background border border-secondary/20 rounded-xl shadow-xl max-h-60 overflow-y-auto"
         >
-          <div
+          <button
             v-for="product in searchResults"
             :key="product.id"
+            type="button"
             @click="addItem(product)"
-            class="p-3 hover:bg-secondary/10 cursor-pointer border-b border-secondary/10 last:border-0 transition-colors"
+            class="w-full text-left p-3 hover:bg-secondary/30 focus-visible:outline-none focus-visible:bg-secondary/30 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50 cursor-pointer border-b border-secondary/10 last:border-0 transition-colors"
           >
             <div class="flex justify-between items-center">
               <div>
@@ -197,7 +201,7 @@ const close = () => {
                 </div>
               </div>
             </div>
-          </div>
+          </button>
         </div>
       </div>
 
@@ -218,17 +222,11 @@ const close = () => {
 
         <!-- PPN Toggle -->
         <div class="flex items-center gap-1.5">
-          <label class="flex items-center gap-3 cursor-pointer group select-none">
-            <div class="relative">
-              <input type="checkbox" v-model="includePpn" class="peer sr-only" />
-              <div
-                class="w-11 h-6 bg-background ring-2 ring-primary peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-background after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-primary after:border-primary after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary peer-checked:border-primary peer-checked:after:bg-background"
-              ></div>
-            </div>
-            <span class="text-sm font-bold text-text/80 group-hover:text-primary transition-colors">
+          <BaseSwitch v-model="includePpn" tone="primary" class="group">
+            <span class="font-bold text-text/80 group-hover:text-primary transition-colors">
               {{ t('wms.simulation.include_ppn') }}
             </span>
-          </label>
+          </BaseSwitch>
           <ContextualHelpTip metric-id="sales_simulation_pricing" placement="bottom" />
         </div>
       </div>
@@ -270,7 +268,7 @@ const close = () => {
                   v-model.number="item.quantity"
                   type="number"
                   min="1"
-                  class="text-center bg-background border border-secondary/30 rounded px-1 py-1 focus:ring-primary focus:border-primary"
+                  class="text-center bg-surface border border-border rounded px-1 py-1 focus:ring-primary focus:border-primary"
                   :class="isMobile ? 'w-20' : 'w-full'"
                 />
               </td>
@@ -292,7 +290,7 @@ const close = () => {
                     v-model.number="item.discount.value"
                     type="number"
                     min="0"
-                    class="text-right bg-background border border-secondary/30 rounded px-1 py-1 text-xs focus:ring-primary focus:border-primary"
+                    class="text-right bg-surface border border-border rounded px-1 py-1 text-xs focus:ring-primary focus:border-primary"
                     :class="isMobile ? 'w-20' : 'w-full'"
                     placeholder="0"
                   />
@@ -337,9 +335,14 @@ const close = () => {
                 </div>
               </td>
               <td :class="isMobile ? 'absolute top-3 right-3' : 'px-1 py-3 text-center'">
-                <button @click="removeItem(index)" class="text-danger hover:text-danger/80 transition-colors">
-                  <font-awesome-icon icon="fa-solid fa-times" />
-                </button>
+                <BaseIconButton
+                  size="xs"
+                  variant="ghost"
+                  tone="danger"
+                  icon="fa-solid fa-xmark"
+                  :aria-label="t('common.btn.delete')"
+                  @click="removeItem(index)"
+                />
               </td>
             </tr>
           </tbody>
@@ -371,22 +374,19 @@ const close = () => {
       </div>
     </div>
     <template #footer>
-      <button
-        type="button"
-        @click="close"
-        class="px-5 py-2.5 bg-secondary hover:bg-secondary/80 text-text rounded-xl font-bold transition-all"
-      >
+      <BaseButton variant="outline" tone="neutral" @click="close">
         {{ t('common.btn.close') }}
-      </button>
-      <button
+      </BaseButton>
+      <BaseButton
         v-if="items.length > 0"
-        type="button"
+        variant="soft"
+        tone="danger"
+        icon="fa-solid fa-trash"
+        class="ml-auto"
         @click="resetSimulation"
-        class="px-5 py-2.5 bg-danger/10 hover:bg-danger/20 text-danger rounded-xl font-bold transition-all ml-auto"
       >
-        <font-awesome-icon icon="fa-solid fa-trash" class="mr-2" />
         {{ t('common.btn.reset') }}
-      </button>
+      </BaseButton>
     </template>
   </BaseModal>
 </template>

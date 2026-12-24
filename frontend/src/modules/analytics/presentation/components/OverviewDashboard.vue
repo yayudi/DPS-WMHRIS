@@ -6,6 +6,7 @@ import { useAuthStore } from '@/modules/auth/application/auth.store'
 import { useReplenishment } from '@/modules/wms/application/useReplenishment'
 import { formatNumber, formatCurrency } from '@/core/utils/formatters'
 import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import type { KpiSummary, OperationalPulse, StockHealthSummary } from '../../domain/analytics.entity'
 
 const VueApexCharts = defineAsyncComponent(() => import('vue3-apexcharts'))
@@ -89,7 +90,7 @@ function formatDelta(today: number, yesterday: number): DeltaMeta {
     if (today > 0) {
       return {
         text: t('analytics.overview.delta_new'),
-        badgeClass: 'bg-success/10 text-success border-success/20'
+        badgeClass: 'bg-success/10 text-success-ink border-success/20'
       }
     }
     return {
@@ -102,7 +103,7 @@ function formatDelta(today: number, yesterday: number): DeltaMeta {
   if (pct > 0) {
     return {
       text: `+${pct}%`,
-      badgeClass: 'bg-success/10 text-success border-success/20'
+      badgeClass: 'bg-success/10 text-success-ink border-success/20'
     }
   }
   if (pct < 0) {
@@ -143,7 +144,7 @@ const healthSegments = computed(() => {
       count: h.warningCount,
       pct: (h.warningCount / total) * 100,
       barClass: 'bg-warning',
-      pillClass: 'bg-warning/10 text-warning border-warning/20'
+      pillClass: 'bg-warning/10 text-warning-ink border-warning/20'
     },
     {
       key: 'dead',
@@ -166,7 +167,7 @@ const healthSegments = computed(() => {
       label: t('analytics.overview.health_negative'),
       count: h.negativeCount,
       pct: (h.negativeCount / total) * 100,
-      barClass: 'bg-rose-700',
+      barClass: 'bg-danger/60',
       pillClass: 'bg-danger/15 text-danger border-danger/30'
     },
     {
@@ -175,7 +176,7 @@ const healthSegments = computed(() => {
       count: h.safeCount,
       pct: (h.safeCount / total) * 100,
       barClass: 'bg-success',
-      pillClass: 'bg-success/10 text-success border-success/20'
+      pillClass: 'bg-success/10 text-success-ink border-success/20'
     }
   ]
 })
@@ -242,15 +243,18 @@ const trendChartOptions = computed(() => ({
           <font-awesome-icon icon="fa-solid fa-calendar-day" class="text-primary text-xs" />
           <span class="text-xs font-bold text-text/80 uppercase tracking-wider">{{ todayDateString }}</span>
         </div>
-        <button
-          type="button"
+        <BaseButton
+          size="sm"
+          variant="outline"
+          tone="neutral"
+          shape="pill"
+          icon="fa-solid fa-rotate"
+          :icon-class="isRefreshing ? 'animate-spin' : ''"
           :disabled="isRefreshing"
           @click="emit('refresh')"
-          class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full border border-secondary/30 bg-background hover:bg-primary/10 hover:text-primary hover:border-primary/30 text-xs font-bold text-text/80 transition-colors disabled:opacity-50"
         >
-          <font-awesome-icon icon="fa-solid fa-rotate" :spin="isRefreshing" />
-          <span>{{ t('common.btn.refresh') }}</span>
-        </button>
+          {{ t('common.btn.refresh') }}
+        </BaseButton>
       </div>
     </div>
 
@@ -533,7 +537,7 @@ const trendChartOptions = computed(() => ({
               <p class="text-text/60 truncate" :title="item.locations">{{ item.locations }}</p>
             </div>
             <div class="text-right shrink-0">
-              <span class="inline-block px-2 py-0.5 rounded-full bg-warning/15 text-warning font-bold">
+              <span class="inline-block px-2 py-0.5 rounded-full bg-warning/15 text-warning-ink font-bold">
                 {{ item.location_count }} {{ t('analytics.overview.locations_unit') }}
               </span>
               <p class="text-[11px] text-text/50 mt-0.5">{{ item.purpose || '-' }}</p>

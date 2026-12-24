@@ -123,23 +123,23 @@ defineExpose({ focus })
 
 <template>
   <div
-    class="relative flex items-stretch group w-full shadow-sm rounded-lg bg-background border border-secondary focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/50 transition-all h-[42px]"
+    class="relative flex items-stretch group w-full shadow-sm rounded-lg bg-surface border border-border focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/50 transition-all h-[42px]"
   >
     <!-- Optional Left SearchBy Dropdown Trigger -->
-    <button
-      v-if="hasSearchBy"
-      ref="searchByButtonRef"
-      type="button"
-      aria-haspopup="listbox"
-      :aria-expanded="isSearchByOpen"
-      @click="isSearchByOpen = !isSearchByOpen"
-      @keydown.escape="isSearchByOpen = false"
-      class="h-full px-3 bg-secondary/10 hover:bg-secondary/20 border-r border-secondary/50 rounded-l-lg flex items-center gap-2 text-xs sm:text-sm font-semibold text-text/80 shrink-0 cursor-pointer transition-colors focus:outline-none select-none"
-    >
+      <button
+        v-if="hasSearchBy"
+        ref="searchByButtonRef"
+        type="button"
+        aria-haspopup="listbox"
+        :aria-expanded="isSearchByOpen"
+        @click="isSearchByOpen = !isSearchByOpen"
+        @keydown.escape="isSearchByOpen = false"
+        class="h-full px-3 bg-secondary/25 hover:bg-secondary/45 border-r border-border/70 rounded-l-lg flex items-center gap-2 text-xs sm:text-sm font-semibold text-text/85 shrink-0 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50 select-none"
+      >
       <span class="truncate max-w-[120px]">{{ activeSearchByLabel }}</span>
       <font-awesome-icon
         icon="fa-solid fa-chevron-down"
-        class="text-[10px] text-text/50 transition-transform duration-200"
+        class="text-[10px] text-muted transition-transform duration-200"
         :class="{ 'rotate-180': isSearchByOpen }"
       />
     </button>
@@ -167,10 +167,11 @@ defineExpose({ focus })
         v-if="modelValue"
         @click="clearInput"
         type="button"
-        class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-text/40 hover:text-danger cursor-pointer transition-colors"
+        :aria-label="t('common.btn.clear_search')"
         :title="t('common.btn.clear_search')"
+        class="absolute right-1.5 top-1/2 -translate-y-1/2 w-7 h-7 inline-flex items-center justify-center rounded-md text-muted hover:text-danger-ink hover:bg-danger/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 cursor-pointer transition-colors"
       >
-        <font-awesome-icon icon="fa-solid fa-times-circle" />
+        <font-awesome-icon icon="fa-solid fa-xmark" class="text-xs" aria-hidden="true" />
       </button>
     </div>
 
@@ -186,7 +187,7 @@ defineExpose({ focus })
       >
         <div
           role="listbox"
-          class="bg-background border border-secondary/20 rounded-lg shadow-xl overflow-hidden text-sm p-1 min-w-[140px]"
+          class="bg-surface border border-border rounded-lg shadow-xl overflow-hidden text-sm p-1 min-w-[140px]"
           :class="isSearchByPositioned ? 'animate-fade-in-down' : 'opacity-0'"
         >
           <button
@@ -196,8 +197,8 @@ defineExpose({ focus })
             role="option"
             :aria-selected="opt.value === searchBy"
             @click="selectSearchBy(opt.value)"
-            class="w-full px-3 py-2 rounded-md cursor-pointer flex justify-between items-center transition-colors text-left"
-            :class="opt.value === searchBy ? 'bg-primary/10 text-primary font-bold' : 'text-text hover:bg-secondary/10'"
+            class="w-full px-3 py-2 rounded-md cursor-pointer flex justify-between items-center transition-colors text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50"
+            :class="opt.value === searchBy ? 'bg-primary/10 text-primary-ink font-bold' : 'text-text hover:bg-secondary/40'"
           >
             <span class="truncate">{{ opt.label }}</span>
             <font-awesome-icon v-if="opt.value === searchBy" icon="fa-solid fa-check" class="text-xs ml-2" />

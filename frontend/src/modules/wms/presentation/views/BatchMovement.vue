@@ -2,6 +2,7 @@
 import { ref, onMounted, computed, watch, defineAsyncComponent } from 'vue'
 import { useMagicKeys, useLocalStorage } from '@vueuse/core'
 import { useToast } from '@/core/presentation/composables/useToast'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 import { userApi } from '@/modules/settings/infrastructure/user.api'
 import { useMasterDataStore } from '@/modules/master_data/application/masterData.store'
@@ -316,45 +317,55 @@ async function submitBatch() {
       />
 
       <!-- Tombol Aksi Final Batch -->
-      <div class="flex justify-end pt-6 border-t border-secondary/20 gap-2">
-        <button
+      <div class="flex flex-wrap justify-end pt-6 border-t border-secondary/20 gap-2">
+        <BaseButton
           v-if="activeTab === 'INBOUND'"
+          size="md"
+          variant="soft"
+          tone="success"
+          icon="fa-solid fa-file-import"
           @click="isBatchInboundModalOpen = true"
-          class="bg-success/5 text-success border border-success/30 px-4 py-2 rounded-lg font-semibold text-sm hover:bg-success hover:text-on-success flex items-center gap-2 transition-all"
         >
-          <font-awesome-icon icon="fa-solid fa-file-import" />
-          <span>{{ t('wms.batch_move_view.btn_bulk_import') }}</span>
-        </button>
-        <button
+          {{ t('wms.batch_move_view.btn_bulk_import') }}
+        </BaseButton>
+        <BaseButton
           v-if="activeTab === 'INBOUND'"
-          @click="openBatchStickers"
+          size="md"
+          variant="outline"
+          tone="neutral"
+          icon="fa-solid fa-print"
           :disabled="batchList.length === 0"
-          class="px-6 py-3 bg-secondary text-text rounded-lg font-bold disabled:opacity-50 border border-primary/20 hover:border-primary flex items-center gap-2"
+          @click="openBatchStickers"
         >
-          <font-awesome-icon icon="fa-solid fa-print" />
-          <span>{{ t('wms.batch_move_view.btn_print_inbound_label') }}</span>
-        </button>
-        <button
-          @click="copyFromSku()"
+          {{ t('wms.batch_move_view.btn_print_inbound_label') }}
+        </BaseButton>
+        <BaseButton
+          size="md"
+          variant="solid"
+          tone="accent"
+          icon="fa-solid fa-copy"
           :disabled="isLoading || batchList.length === 0"
-          class="px-6 py-3 bg-accent text-on-accent rounded-lg font-bold disabled:opacity-50"
+          @click="copyFromSku()"
         >
-          <font-awesome-icon icon="fa-solid fa-copy" />
-          <span>{{ t('wms.batch_move_view.btn_copy_list') }}</span>
-        </button>
-        <button
+          {{ t('wms.batch_move_view.btn_copy_list') }}
+        </BaseButton>
+        <BaseButton
+          size="md"
+          variant="solid"
+          tone="primary"
+          :loading="isLoading"
+          :loading-text="t('common.processing')"
+          :disabled="!isBatchLocationSelected || batchList.length === 0"
+          class="group"
           @click="submitBatch"
-          :disabled="!isBatchLocationSelected || batchList.length === 0 || isLoading"
-          class="px-6 py-3 bg-primary text-on-primary rounded-lg font-bold disabled:opacity-50 flex items-center gap-2 group"
         >
-          <font-awesome-icon v-if="isLoading" icon="fa-solid fa-spinner" class="animate-spin" />
-          <span>{{ isLoading ? t('common.processing') : t('wms.batch_move_view.btn_submit_batch') }}</span>
+          <span>{{ t('wms.batch_move_view.btn_submit_batch') }}</span>
           <kbd
             v-if="!isLoading"
             class="hidden md:inline-block ml-1 px-1.5 py-0.5 text-[10px] bg-on-primary/20 text-on-primary border border-on-primary/30 rounded font-mono shadow-sm group-hover:bg-on-primary/30 transition-colors"
             >Alt+S</kbd
           >
-        </button>
+        </BaseButton>
       </div>
     </template>
   </div>

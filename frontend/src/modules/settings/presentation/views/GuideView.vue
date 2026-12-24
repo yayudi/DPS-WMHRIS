@@ -260,8 +260,9 @@ const toggleFaq = (index: string): void => {
                     v-for="item in group.items"
                     :key="item.id"
                     type="button"
+                    :aria-current="activeGuide === item.id ? 'page' : undefined"
                     @click="activeGuide = item.id"
-                    class="w-full text-left px-3 py-2 rounded-lg text-sm font-bold transition-all flex items-center gap-3"
+                    class="w-full text-left px-3 py-2 rounded-lg text-sm font-bold transition-all flex items-center gap-3 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                     :class="
                       activeGuide === item.id
                         ? 'bg-primary/10 text-primary border border-primary/20 shadow-sm'
@@ -315,8 +316,9 @@ const toggleFaq = (index: string): void => {
               <!-- Question Button -->
               <button
                 type="button"
+                :aria-expanded="openFaqIndex === `${catIdx}-${itemIdx}`"
                 @click="toggleFaq(`${catIdx}-${itemIdx}`)"
-                class="w-full text-left px-5 py-4 flex items-center justify-between gap-4 group"
+                class="w-full text-left px-5 py-4 flex items-center justify-between gap-4 group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50"
               >
                 <span class="font-bold text-text text-sm leading-relaxed">{{ item.q }}</span>
                 <font-awesome-icon

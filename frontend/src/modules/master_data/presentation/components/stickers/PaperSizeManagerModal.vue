@@ -6,6 +6,8 @@ import { useToast } from '@/core/presentation/composables/useToast'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 import { cue } from '@/core/presentation/composables/useCue'
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
+import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
 import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
 
 const props = defineProps({
@@ -170,7 +172,7 @@ const previewScale = computed(() => {
                 <input
                   v-model="formData.name"
                   type="text"
-                  class="w-full bg-background border border-primary/20 rounded-lg px-4 py-2 text-text focus:outline-none focus:border-primary"
+                  class="w-full bg-surface border border-primary/20 rounded-lg px-4 py-2 text-text focus:outline-none focus:border-primary"
                   :placeholder="t('master_data.paper.label_name_placeholder')"
                 />
               </div>
@@ -182,7 +184,7 @@ const previewScale = computed(() => {
                     v-model.number="formData.sideMargin"
                     type="number"
                     step="0.1"
-                    class="w-full bg-background border border-primary/20 rounded-lg px-3 py-1.5 text-text focus:outline-none focus:border-primary"
+                    class="w-full bg-surface border border-primary/20 rounded-lg px-3 py-1.5 text-text focus:outline-none focus:border-primary"
                   />
                 </div>
                 <div class="space-y-1">
@@ -191,7 +193,7 @@ const previewScale = computed(() => {
                     v-model.number="formData.topMargin"
                     type="number"
                     step="0.1"
-                    class="w-full bg-background border border-primary/20 rounded-lg px-3 py-1.5 text-text focus:outline-none focus:border-primary"
+                    class="w-full bg-surface border border-primary/20 rounded-lg px-3 py-1.5 text-text focus:outline-none focus:border-primary"
                   />
                 </div>
 
@@ -201,7 +203,7 @@ const previewScale = computed(() => {
                     v-model.number="formData.horizontalPitch"
                     type="number"
                     step="0.1"
-                    class="w-full bg-background border border-primary/20 rounded-lg px-3 py-1.5 text-text focus:outline-none focus:border-primary"
+                    class="w-full bg-surface border border-primary/20 rounded-lg px-3 py-1.5 text-text focus:outline-none focus:border-primary"
                   />
                 </div>
                 <div class="space-y-1">
@@ -210,7 +212,7 @@ const previewScale = computed(() => {
                     v-model.number="formData.verticalPitch"
                     type="number"
                     step="0.1"
-                    class="w-full bg-background border border-primary/20 rounded-lg px-3 py-1.5 text-text focus:outline-none focus:border-primary"
+                    class="w-full bg-surface border border-primary/20 rounded-lg px-3 py-1.5 text-text focus:outline-none focus:border-primary"
                   />
                 </div>
 
@@ -220,7 +222,7 @@ const previewScale = computed(() => {
                     v-model.number="formData.labelWidth"
                     type="number"
                     step="0.1"
-                    class="w-full bg-background border border-primary/20 rounded-lg px-3 py-1.5 text-text focus:outline-none focus:border-primary"
+                    class="w-full bg-surface border border-primary/20 rounded-lg px-3 py-1.5 text-text focus:outline-none focus:border-primary"
                   />
                 </div>
                 <div class="space-y-1">
@@ -229,7 +231,7 @@ const previewScale = computed(() => {
                     v-model.number="formData.labelHeight"
                     type="number"
                     step="0.1"
-                    class="w-full bg-background border border-primary/20 rounded-lg px-3 py-1.5 text-text focus:outline-none focus:border-primary"
+                    class="w-full bg-surface border border-primary/20 rounded-lg px-3 py-1.5 text-text focus:outline-none focus:border-primary"
                   />
                 </div>
 
@@ -239,7 +241,7 @@ const previewScale = computed(() => {
                     v-model.number="formData.numberAcross"
                     type="number"
                     step="1"
-                    class="w-full bg-background border border-primary/20 rounded-lg px-3 py-1.5 text-text focus:outline-none focus:border-primary"
+                    class="w-full bg-surface border border-primary/20 rounded-lg px-3 py-1.5 text-text focus:outline-none focus:border-primary"
                   />
                 </div>
                 <div class="space-y-1">
@@ -248,7 +250,7 @@ const previewScale = computed(() => {
                     v-model.number="formData.numberDown"
                     type="number"
                     step="1"
-                    class="w-full bg-background border border-primary/20 rounded-lg px-3 py-1.5 text-text focus:outline-none focus:border-primary"
+                    class="w-full bg-surface border border-primary/20 rounded-lg px-3 py-1.5 text-text focus:outline-none focus:border-primary"
                   />
                 </div>
 
@@ -258,7 +260,7 @@ const previewScale = computed(() => {
                     v-model.number="formData.pageWidth"
                     type="number"
                     step="0.1"
-                    class="w-full bg-background border border-primary/20 rounded-lg px-3 py-1.5 text-text focus:outline-none focus:border-primary"
+                    class="w-full bg-surface border border-primary/20 rounded-lg px-3 py-1.5 text-text focus:outline-none focus:border-primary"
                   />
                 </div>
                 <div class="space-y-1">
@@ -267,7 +269,7 @@ const previewScale = computed(() => {
                     v-model.number="formData.pageHeight"
                     type="number"
                     step="0.1"
-                    class="w-full bg-background border border-primary/20 rounded-lg px-3 py-1.5 text-text focus:outline-none focus:border-primary"
+                    class="w-full bg-surface border border-primary/20 rounded-lg px-3 py-1.5 text-text focus:outline-none focus:border-primary"
                   />
                 </div>
               </div>
@@ -278,7 +280,7 @@ const previewScale = computed(() => {
               <div class="bg-background rounded-xl border border-primary/20 p-4 flex flex-col h-full">
                 <h4 class="font-bold text-text/80 text-sm mb-4 text-center">{{ t('master_data.sticker.live_preview') }}</h4>
                 <div
-                  class="flex-1 w-full bg-gray-200/50 dark:bg-gray-800/50 rounded-lg flex items-center justify-center overflow-hidden border border-gray-300 dark:border-gray-700 min-h-[300px]"
+                  class="flex-1 w-full bg-secondary/40 rounded-lg flex items-center justify-center overflow-hidden border border-border min-h-[300px]"
                 >
                   <!-- The virtual Page -->
                   <div
@@ -318,18 +320,12 @@ const previewScale = computed(() => {
               </div>
 
               <div class="flex justify-end gap-3 mt-auto">
-                <button
-                  @click="showForm = false"
-                  class="px-5 py-2 rounded-xl font-bold text-text bg-secondary border border-primary/20 hover:bg-background transition-colors"
-                >
+                <BaseButton variant="outline" tone="neutral" @click="showForm = false">
                   {{ t('common.btn.cancel') }}
-                </button>
-                <button
-                  @click="submitForm"
-                  class="px-5 py-2 rounded-xl font-bold text-on-primary bg-primary hover:bg-primary/90 transition-colors shadow-lg shadow-primary/30"
-                >
+                </BaseButton>
+                <BaseButton variant="solid" tone="primary" @click="submitForm">
                   {{ t('common.btn.save') }}
-                </button>
+                </BaseButton>
               </div>
             </div>
             </div>
@@ -339,12 +335,9 @@ const previewScale = computed(() => {
           <div v-else>
             <div class="flex justify-between items-center mb-6">
               <h4 class="font-bold text-text">{{ t('master_data.paper.saved_list_title') }}</h4>
-              <button
-                @click="openAddForm"
-                class="text-xs px-4 py-2 bg-primary/10 text-primary rounded-xl font-bold hover:bg-primary hover:text-on-primary transition-colors flex items-center gap-2"
-              >
-                <font-awesome-icon icon="fa-solid fa-plus" /> {{ t('master_data.paper.btn_create') }}
-              </button>
+              <BaseButton size="xs" variant="soft" tone="primary" icon="fa-solid fa-plus" @click="openAddForm">
+                {{ t('master_data.paper.btn_create') }}
+              </BaseButton>
             </div>
 
             <div v-if="isLoading" class="text-center py-12 text-text/50">
@@ -365,19 +358,25 @@ const previewScale = computed(() => {
                 :key="item.id"
                 class="p-5 bg-background border border-primary/20 rounded-2xl relative group hover:border-primary/50 transition-colors"
               >
-                <div class="absolute top-4 right-4 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                  <button
+                <div class="absolute top-4 right-4 flex gap-2 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100 transition-opacity">
+                  <BaseIconButton
+                    size="xs"
+                    variant="soft"
+                    tone="accent"
+                    icon="fa-solid fa-pen"
+                    :aria-label="t('common.btn.edit')"
+                    :title="t('common.btn.edit')"
                     @click="editPaperSize(item)"
-                    class="w-8 h-8 rounded-lg bg-accent/10 text-accent hover:bg-accent hover:text-on-accent flex items-center justify-center transition-colors shadow-sm"
-                  >
-                    <font-awesome-icon icon="fa-solid fa-pen" class="text-xs" />
-                  </button>
-                  <button
+                  />
+                  <BaseIconButton
+                    size="xs"
+                    variant="soft"
+                    tone="danger"
+                    icon="fa-solid fa-trash"
+                    :aria-label="t('common.btn.delete')"
+                    :title="t('common.btn.delete')"
                     @click="deletePaperSize(item.id)"
-                    class="w-8 h-8 rounded-lg bg-danger/10 text-danger hover:bg-danger hover:text-on-danger flex items-center justify-center transition-colors shadow-sm"
-                  >
-                    <font-awesome-icon icon="fa-solid fa-trash" class="text-xs" />
-                  </button>
+                  />
                 </div>
 
                 <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center mb-3">

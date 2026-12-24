@@ -309,20 +309,24 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
     <!-- TRIGGER AREA -->
     <div
       ref="triggerRef"
+      role="combobox"
+      aria-haspopup="listbox"
+      :aria-expanded="isOpen"
+      :aria-disabled="disabled || undefined"
       @click="toggle"
       @keydown="handleKeydown"
       :tabindex="disabled ? -1 : 0"
-      class="w-full h-full px-3 bg-background border rounded-lg cursor-pointer flex items-center justify-between transition-all shadow-sm select-none focus:outline-none"
+      class="w-full h-full px-3 bg-surface border rounded-lg cursor-pointer flex items-center justify-between transition-all shadow-sm select-none focus:outline-none"
       :class="[
-        isOpen ? 'border-primary ring-1 ring-primary' : 'border-secondary/50 hover:border-primary/50',
-        disabled ? 'opacity-50 cursor-not-allowed bg-secondary/10' : 'focus:ring-2 focus:ring-primary/50'
+        isOpen ? 'border-primary ring-1 ring-primary' : 'border-border hover:border-primary/50',
+        disabled ? 'opacity-50 cursor-not-allowed bg-secondary/10' : 'focus-visible:ring-2 focus-visible:ring-primary/50'
       ]"
     >
       <div
         class="flex items-center gap-2 truncate pr-1 flex-1 min-w-0 text-sm"
         :title="labelPrefix && !isPlaceholderState ? `${labelPrefix}: ${displayValue}` : displayValue"
       >
-        <span v-if="isPlaceholderState" class="text-text/40 font-normal truncate">
+        <span v-if="isPlaceholderState" class="text-muted/75 font-normal truncate">
           {{ placeholder }}
         </span>
         <div v-else class="flex items-center gap-1.5 text-primary font-bold truncate min-w-0">
@@ -332,24 +336,28 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
             icon="fa-solid fa-ban"
             class="text-xs text-danger shrink-0"
           />
-          <span v-if="labelPrefix" class="text-text/60 font-medium shrink-0">{{ labelPrefix }}:</span>
+          <span v-if="labelPrefix" class="text-muted font-medium shrink-0">{{ labelPrefix }}:</span>
           <span class="truncate">{{ displayValue }}</span>
         </div>
       </div>
 
       <div class="flex items-center gap-1 shrink-0">
-        <font-awesome-icon
+        <button
           v-if="!isPlaceholderState && !disabled"
-          icon="fa-solid fa-xmark"
-          class="text-[13px] text-text/40 hover:text-danger cursor-pointer transition-colors p-1"
-          @click.stop="clearAll"
+          type="button"
+          :aria-label="t('common.btn.clear')"
           :title="t('common.btn.clear')"
-        />
+          class="w-6 h-6 inline-flex items-center justify-center rounded-md text-muted hover:text-danger-ink hover:bg-danger/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 cursor-pointer transition-colors"
+          @click.stop="clearAll"
+        >
+          <font-awesome-icon icon="fa-solid fa-xmark" class="text-xs" aria-hidden="true" />
+        </button>
         <font-awesome-icon
           v-else
           icon="fa-solid fa-chevron-down"
           class="text-xs text-text/40 transition-transform duration-200"
           :class="{ 'rotate-180': isOpen }"
+          aria-hidden="true"
         />
       </div>
     </div>
@@ -368,11 +376,11 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
           v-if="isOpen"
           ref="dropdownRef"
           :style="[floatingStyles, { zIndex }]"
-          class="w-max max-w-[90vw] p-2 md:max-w-md bg-background border border-secondary/20 rounded-lg shadow-xl overflow-hidden text-sm flex flex-col"
+          class="w-max max-w-[90vw] p-2 md:max-w-md bg-surface border border-border rounded-lg shadow-xl overflow-hidden text-sm flex flex-col"
         >
           <!-- HEADER -->
           <div
-            class="bg-secondary/5 border-b border-secondary/10 flex flex-col gap-2 p-2 text-xs font-bold text-text/60"
+            class="bg-secondary/5 border-b border-border/60 flex flex-col gap-2 p-2 text-xs font-bold text-muted"
           >
             <div v-if="searchable" class="w-full relative">
               <font-awesome-icon
@@ -385,28 +393,30 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
                 @click.stop
                 @keydown.stop="handleSearchKeydown"
                 type="text"
-                class="w-full pl-8 pr-3 py-1.5 bg-background border border-secondary/30 rounded-md text-xs focus:border-primary focus:ring-1 focus:ring-primary/30 outline-none transition-all"
+                class="w-full pl-8 pr-3 py-1.5 bg-surface border border-border rounded-md text-xs focus:border-primary focus:ring-1 focus:ring-primary/30 outline-none transition-all"
                 :placeholder="t('common.select.search_placeholder')"
               />
             </div>
             <!-- Quick Actions for Search Results -->
             <div
               v-if="searchable && searchQuery && filteredOptions.length > 0"
-              class="w-full flex items-center justify-between px-1 py-1.5 text-[11px] font-semibold text-text/50 mt-1"
+              class="w-full flex items-center justify-between px-1 py-1.5 text-[11px] font-semibold text-muted mt-1"
             >
               <span>{{ t('common.select.results_count', { count: filteredOptions.length }) }}</span>
               <div class="flex items-center gap-2">
                 <button
+                  type="button"
                   @click="includeFiltered"
-                  class="text-primary ring-1 ring-primary rounded-lg px-2 bg-background hover:bg-primary hover:text-on-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  class="text-primary-ink border border-primary/50 rounded-md px-2 py-0.5 bg-surface hover:bg-primary hover:text-on-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   :disabled="excludeCount > 0"
                   :title="excludeCount > 0 ? t('common.select.cannot_include_active_exclude') : t('common.select.include_all')"
                 >
                   {{ t('common.select.include_all') }}
                 </button>
                 <button
+                  type="button"
                   @click="excludeFiltered"
-                  class="text-danger ring-1 ring-danger rounded-lg px-2 bg-background hover:bg-danger hover:text-on-danger transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  class="text-danger-ink border border-danger/50 rounded-md px-2 py-0.5 bg-surface hover:bg-danger hover:text-on-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger/50 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   :disabled="includeCount > 0"
                   :title="includeCount > 0 ? t('common.select.cannot_exclude_active_include') : t('common.select.exclude_all')"
                 >
@@ -416,8 +426,9 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
             </div>
             <div class="flex w-full mt-1">
               <button
+                type="button"
                 @click="clearAll"
-                class="flex-1 py-1.5 bg-danger/5 hover:bg-danger/10 text-danger rounded-lg transition-colors font-semibold text-[11px] flex items-center justify-center"
+                class="flex-1 py-1.5 bg-danger/10 hover:bg-danger/20 border border-danger/20 text-danger-ink rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger/50 transition-colors font-semibold text-[11px] flex items-center justify-center cursor-pointer"
               >
                 {{ t('common.btn.reset') }}
               </button>
@@ -446,45 +457,51 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
                 {{ getOptionLabel(option) }}
               </span>
 
-              <div class="rounded-md flex items-center shrink-0 ml-2 p-1 gap-0 bg-secondary/20 border border-secondary">
+              <div class="rounded-md flex items-center shrink-0 ml-2 p-1 gap-0 bg-secondary/20 border border-border/70">
                 <!-- Include Button -->
                 <button
+                  type="button"
+                  :aria-label="t('common.select.include')"
+                  :aria-pressed="getItemState(getOptionValue(option)) === 'include'"
                   @click="
                     e => {
                       if (excludeCount === 0) toggleInclude(option, e)
                     }
                   "
-                  class="w-6 h-6 flex items-center justify-center transition-all border outline-none hover:rounded-md"
+                  class="w-6 h-6 flex items-center justify-center transition-colors border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:z-10 cursor-pointer disabled:cursor-not-allowed"
                   :class="[
                     getItemState(getOptionValue(option)) === 'include'
                       ? 'bg-primary text-on-primary border-primary shadow-sm rounded-md'
-                      : 'bg-primary/10 text-primary border-secondary/30 rounded-s-md hover:border-primary hover:text-primary',
-                    excludeCount > 0 ? 'opacity-30 cursor-not-allowed hover:border-secondary/30 hover:text-text/30' : ''
+                      : 'bg-primary/10 text-primary-ink border-border/60 rounded-s-md hover:border-primary hover:bg-primary/20',
+                    excludeCount > 0 ? 'opacity-30 cursor-not-allowed hover:border-border/60 hover:text-text/30' : ''
                   ]"
                   :title="excludeCount > 0 ? t('common.select.cannot_include_active_exclude') : t('common.select.include')"
                   :disabled="excludeCount > 0"
                 >
-                  <font-awesome-icon icon="fa-solid fa-check" class="text-[10px]" />
+                  <font-awesome-icon icon="fa-solid fa-check" class="text-[10px]" aria-hidden="true" />
                 </button>
 
                 <!-- Exclude Button -->
                 <button
+                  type="button"
+                  :aria-label="t('common.select.exclude')"
+                  :aria-pressed="getItemState(getOptionValue(option)) === 'exclude'"
                   @click="
                     e => {
                       if (includeCount === 0) toggleExclude(option, e)
                     }
                   "
-                  class="w-6 h-6 hover:rounded-md flex items-center justify-center transition-all border outline-none"
+                  class="w-6 h-6 flex items-center justify-center transition-colors border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger/50 focus-visible:z-10 cursor-pointer disabled:cursor-not-allowed"
                   :class="[
                     getItemState(getOptionValue(option)) === 'exclude'
                       ? 'bg-danger text-on-danger border-danger shadow-sm rounded-md'
-                      : 'bg-danger/10 text-danger border-secondary/30 rounded-e-md hover:border-danger hover:text-danger',
-                    includeCount > 0 ? 'opacity-30 cursor-not-allowed hover:border-secondary/30 hover:text-text/30' : ''
+                      : 'bg-danger/10 text-danger-ink border-border/60 rounded-e-md hover:border-danger hover:bg-danger/20',
+                    includeCount > 0 ? 'opacity-30 cursor-not-allowed hover:border-border/60 hover:text-text/30' : ''
                   ]"
                   :title="includeCount > 0 ? t('common.select.cannot_exclude_active_include') : t('common.select.exclude')"
                   :disabled="includeCount > 0"
                 >
-                  <font-awesome-icon icon="fa-solid fa-ban" class="text-[10px]" />
+                  <font-awesome-icon icon="fa-solid fa-ban" class="text-[10px]" aria-hidden="true" />
                 </button>
               </div>
             </div>

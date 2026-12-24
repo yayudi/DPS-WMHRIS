@@ -6,6 +6,8 @@ import { useI18n } from '@/core/presentation/composables/useI18n'
 import { stockRequestApi } from '@/modules/wms/infrastructure/stockRequest.api'
 import StockRequestModal from '@/modules/wms/presentation/components/StockRequestModal.vue'
 import BasePagination from '@/core/presentation/components/ui/BasePagination.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
+import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
 import { useAuthStore } from '@/modules/auth/application/auth.store'
 import { usePagination } from '@/core/presentation/composables/usePagination'
 import { useFirebaseSync } from '@/core/presentation/composables/useFirebaseSync'
@@ -99,7 +101,7 @@ async function handleDispatch(id) {
   }
 }
 
-async function handleComplete(id, items, req) {
+async function handleComplete(id, items) {
   if (!(await cue.confirm(t('wms.stock_requests.confirm_receive')))) return
   try {
     const safeItems = Array.isArray(items) ? items : []
@@ -182,7 +184,7 @@ function getFilterLabel(filter) {
 function getStatusBadgeClass(status) {
   switch (status) {
     case 'PENDING':
-      return 'bg-warning/20 text-warning border-warning/30'
+      return 'bg-warning/20 text-warning-ink border-warning/30'
     case 'APPROVED':
       return 'bg-primary/20 text-primary border-primary/30'
     case 'SHIPPED':
@@ -190,7 +192,7 @@ function getStatusBadgeClass(status) {
     case 'REJECTED':
       return 'bg-danger/20 text-danger border-danger/30'
     case 'COMPLETED':
-      return 'bg-success/20 text-success border-success/30'
+      return 'bg-success/20 text-success-ink border-success/30'
     default:
       return 'bg-secondary/20 text-text border-secondary/30'
   }
@@ -355,39 +357,41 @@ function printRequest(req) {
 <template>
   <div class="animate-fade-in text-text">
     <!-- Filters -->
-    <div class="bg-secondary/75 rounded-xl border border-secondary p-4 shadow-sm flex gap-2 overflow-x-auto">
-      <button
+    <div class="bg-secondary/75 rounded-xl border border-secondary p-4 shadow-sm flex items-center gap-2 overflow-x-auto">
+      <BaseButton
         v-for="filter in ['ALL', 'PENDING', 'APPROVED', 'SHIPPED', 'COMPLETED', 'REJECTED']"
         :key="filter"
+        size="sm"
+        shape="pill"
+        :variant="currentFilter === filter ? 'solid' : 'outline'"
+        :tone="currentFilter === filter ? 'primary' : 'neutral'"
         @click="((currentFilter = filter), loadRequests())"
-        class="px-4 py-1.5 rounded-full text-xs font-bold transition-all border border-secondary shadow-sm whitespace-nowrap"
-        :class="
-          currentFilter === filter
-            ? 'bg-primary text-on-primary border-primary shadow-sm'
-            : 'bg-background text-text/60 hover:bg-primary/10 shadow-sm'
-        "
       >
         {{ getFilterLabel(filter) }}
-      </button>
+      </BaseButton>
 
       <div class="flex-1 min-w-[1rem]"></div>
 
-      <button
-        @click="loadRequests()"
-        :class="isLoading ? 'animate-spin' : ''"
-        class="px-3 py-2 bg-background text-text/60 border border-secondary hover:bg-secondary/20 rounded-lg font-semibold text-sm flex items-center gap-2 transition-all shadow-sm"
+      <BaseIconButton
+        size="sm"
+        variant="outline"
+        tone="neutral"
+        icon="fa-solid fa-rotate"
+        :loading="isLoading"
+        :aria-label="t('wms.stock_requests.btn_reload')"
         :title="t('wms.stock_requests.btn_reload')"
-      >
-        <font-awesome-icon :icon="isLoading ? 'fa-solid fa-spinner' : 'fa-solid fa-refresh'" />
-      </button>
+        @click="loadRequests()"
+      />
 
-      <button
+      <BaseButton
+        size="sm"
+        variant="soft"
+        tone="primary"
+        icon="fa-solid fa-plus"
         @click="isModalOpen = true"
-        class="bg-primary/20 text-primary border border-primary/30 px-4 py-2 rounded-lg font-semibold text-sm hover:bg-primary hover:text-on-primary flex items-center gap-2 transition-all shadow-sm"
       >
-        <font-awesome-icon icon="fa-solid fa-plus" />
         <span class="hidden sm:inline">{{ t('wms.stock_requests.btn_new_request') }}</span>
-      </button>
+      </BaseButton>
     </div>
 
     <!-- FLOATING ACTION BAR -->
@@ -401,23 +405,29 @@ function printRequest(req) {
           <div class="flex flex-col md:flex-row items-center justify-between gap-3 w-full">
             <!-- Kontrol Seleksi -->
             <div class="flex items-center justify-between md:justify-start w-full md:w-auto gap-2 shrink-0">
-              <button
-                @click="isAllSelected = true"
-                class="px-3 py-2 bg-secondary/50 hover:bg-primary/20 text-primary rounded-lg text-xs font-bold transition-colors border border-primary/20 hover:border-primary/50 flex items-center gap-1.5 active:scale-95 flex-1 justify-center md:flex-none"
+              <BaseButton
+                size="sm"
+                variant="soft"
+                tone="primary"
+                icon="fa-solid fa-check-double"
                 :title="t('wms.stock_requests.select_all')"
+                class="flex-1 md:flex-none"
+                @click="isAllSelected = true"
               >
-                <font-awesome-icon icon="fa-solid fa-check-double" />
                 <span class="hidden sm:inline">{{ t('wms.stock_requests.select_all') }}</span>
-              </button>
+              </BaseButton>
 
-              <button
-                @click="isAllSelected = false"
-                class="px-3 py-2 bg-secondary/50 hover:bg-danger/20 text-text/60 hover:text-danger rounded-lg text-xs font-bold transition-colors border border-secondary/30 hover:border-danger/50 flex items-center gap-1.5 active:scale-95 flex-1 justify-center md:flex-none"
+              <BaseButton
+                size="sm"
+                variant="outline"
+                tone="neutral"
+                icon="fa-solid fa-xmark"
                 :title="t('wms.stock_requests.reset_selection')"
+                class="flex-1 md:flex-none"
+                @click="isAllSelected = false"
               >
-                <font-awesome-icon icon="fa-solid fa-xmark" />
                 <span class="hidden sm:inline">{{ t('wms.stock_requests.reset_selection') }}</span>
-              </button>
+              </BaseButton>
             </div>
 
             <!--Info (Jika ada yang dipilih) -->
@@ -432,20 +442,28 @@ function printRequest(req) {
 
             <!-- Tombol Eksekusi -->
             <div class="flex items-center gap-2 w-full md:w-auto shrink-0 mt-2 md:mt-0">
-              <button
+              <BaseButton
+                size="sm"
+                variant="soft"
+                tone="danger"
+                icon="fa-solid fa-xmark"
+                :disabled="isLoading"
+                class="flex-1 sm:flex-none"
                 @click="handleBulkAction('REJECT')"
-                class="flex-1 sm:flex-none flex items-center justify-center gap-2 text-danger/80 hover:bg-danger/10 hover:text-danger hover:border-danger/30 border border-danger/10 px-4 py-2.5 rounded-xl font-bold text-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                :disabled="isLoading"
               >
-                <font-awesome-icon icon="fa-solid fa-xmark" /> {{ t('wms.stock_requests.action_reject') }}
-              </button>
-              <button
+                {{ t('wms.stock_requests.action_reject') }}
+              </BaseButton>
+              <BaseButton
+                size="sm"
+                variant="solid"
+                tone="primary"
+                icon="fa-solid fa-check"
+                :disabled="isLoading"
+                class="flex-1 sm:flex-none"
                 @click="handleBulkAction('APPROVE')"
-                class="flex-1 sm:flex-none flex items-center justify-center gap-2 bg-primary text-on-primary hover:bg-primary/90 px-5 py-2.5 rounded-xl font-bold text-sm shadow-md transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
-                :disabled="isLoading"
               >
-                <font-awesome-icon icon="fa-solid fa-check" /> {{ t('wms.stock_requests.action_approve') }}
-              </button>
+                {{ t('wms.stock_requests.action_approve') }}
+              </BaseButton>
             </div>
           </div>
         </div>
@@ -514,8 +532,10 @@ function printRequest(req) {
               </td>
               <td class="p-3">
                 <button
+                  type="button"
+                  :aria-expanded="expandedRows.includes(req.id)"
                   @click="toggleRow(req.id)"
-                  class="text-primary font-bold hover:underline flex items-center gap-2"
+                  class="text-primary-ink font-bold hover:underline flex items-center gap-2 rounded cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                 >
                   <font-awesome-icon
                     :icon="expandedRows.includes(req.id) ? 'fa-solid fa-chevron-down' : 'fa-solid fa-chevron-right'"
@@ -558,40 +578,48 @@ function printRequest(req) {
               </td>
               <td class="p-3 flex justify-center gap-2">
                 <template v-if="req.status === 'PENDING'">
-                  <button
-                    @click="handleApprove(req.id)"
-                    class="px-2 py-1 bg-primary text-on-primary rounded text-xs font-bold hover:bg-primary/90"
+                  <BaseIconButton
+                    size="xs"
+                    variant="solid"
+                    tone="primary"
+                    icon="fa-solid fa-check"
+                    :aria-label="t('wms.stock_requests.action_approve')"
                     :title="t('wms.stock_requests.action_approve')"
-                  >
-                    <font-awesome-icon icon="fa-solid fa-check" />
-                  </button>
-                  <button
-                    @click="handleReject(req.id)"
-                    class="px-2 py-1 bg-danger text-on-danger rounded text-xs font-bold hover:bg-danger/90"
+                    @click="handleApprove(req.id)"
+                  />
+                  <BaseIconButton
+                    size="xs"
+                    variant="solid"
+                    tone="danger"
+                    icon="fa-solid fa-xmark"
+                    :aria-label="t('wms.stock_requests.action_reject')"
                     :title="t('wms.stock_requests.action_reject')"
-                  >
-                    <font-awesome-icon icon="fa-solid fa-xmark" />
-                  </button>
+                    @click="handleReject(req.id)"
+                  />
                 </template>
                 <template v-if="req.status === 'APPROVED'">
-                  <button
-                    @click="handleDispatch(req.id)"
-                    class="px-3 py-1 bg-accent text-on-accent rounded text-xs font-bold hover:bg-accent/90"
+                  <BaseButton
+                    size="xs"
+                    variant="solid"
+                    tone="accent"
+                    icon="fa-solid fa-truck"
                     :title="t('wms.stock_requests.action_send')"
+                    @click="handleDispatch(req.id)"
                   >
-                    <font-awesome-icon icon="fa-solid fa-truck" class="mr-1" />
                     {{ t('wms.stock_requests.action_send') }}
-                  </button>
+                  </BaseButton>
                 </template>
                 <template v-if="req.status === 'SHIPPED'">
-                  <button
-                    @click="openReceiveForm(req)"
-                    class="px-3 py-1 bg-success text-on-success rounded text-xs font-bold hover:bg-success/90"
+                  <BaseButton
+                    size="xs"
+                    variant="solid"
+                    tone="success"
+                    icon="fa-solid fa-box-open"
                     :title="t('wms.stock_requests.action_receive')"
+                    @click="openReceiveForm(req)"
                   >
-                    <font-awesome-icon icon="fa-solid fa-box-open" class="mr-1" />
                     {{ t('wms.stock_requests.action_receive') }}
-                  </button>
+                  </BaseButton>
                 </template>
               </td>
             </tr>
@@ -604,13 +632,16 @@ function printRequest(req) {
                       {{ t('wms.stock_requests.item_list') }}
                       <span class="text-text/60 font-normal">({{ t('common.label.notes') }}: {{ req.notes || '-' }})</span>
                     </p>
-                    <button
-                      @click="printRequest(req)"
-                      class="px-3 py-1.5 bg-primary/10 text-primary border border-primary/20 hover:bg-primary hover:text-on-primary rounded-md text-xs font-bold flex items-center gap-2 transition-colors"
+                    <BaseButton
+                      size="xs"
+                      variant="soft"
+                      tone="primary"
+                      icon="fa-solid fa-print"
                       :title="t('wms.stock_requests.action_print')"
+                      @click="printRequest(req)"
                     >
-                      <font-awesome-icon icon="fa-solid fa-print" /> {{ t('wms.stock_requests.action_print') }}
-                    </button>
+                      {{ t('wms.stock_requests.action_print') }}
+                    </BaseButton>
                   </div>
                   <table class="w-full text-left text-sm border-collapse">
                     <thead>
@@ -645,7 +676,7 @@ function printRequest(req) {
                             min="0"
                             :max="item.quantity"
                             v-model="item.input_received"
-                            class="w-20 p-1 text-right bg-background border border-secondary/30 rounded focus:ring-1 focus:ring-primary outline-none"
+                            class="w-20 p-1 text-right bg-surface border border-border rounded focus:ring-1 focus:ring-primary outline-none"
                           />
                           <span v-else class="text-text/60">{{ item.received_quantity }}</span>
                         </td>
@@ -653,13 +684,15 @@ function printRequest(req) {
                     </tbody>
                   </table>
                   <div v-if="req.status === 'SHIPPED'" class="mt-4 flex justify-end">
-                    <button
-                      @click="handleComplete(req.id, req.items, req)"
-                      class="px-4 py-2 bg-success text-on-success rounded-lg text-sm font-bold hover:bg-success/90 flex items-center gap-2 transition-all shadow-sm"
+                    <BaseButton
+                      size="sm"
+                      variant="solid"
+                      tone="success"
+                      icon="fa-solid fa-check-double"
+                      @click="handleComplete(req.id, req.items)"
                     >
-                      <font-awesome-icon icon="fa-solid fa-check-double" />
                       {{ t('wms.stock_requests.action_receive') }}
-                    </button>
+                    </BaseButton>
                   </div>
                 </div>
               </td>

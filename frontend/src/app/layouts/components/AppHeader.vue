@@ -3,6 +3,8 @@ import { ref, onMounted, onUnmounted, computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import ThemeSwitcher from '@/core/presentation/components/ui/ThemeSwitcher.vue'
 import LanguageSwitcher from '@/core/presentation/components/ui/LanguageSwitcher.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
+import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
 import NotificationQuickView from './NotificationQuickView.vue'
 import { useAuthStore } from '@/modules/auth/application/auth.store'
 import { usePwaInstall } from '@/core/presentation/composables/usePwaInstall'
@@ -99,22 +101,30 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <header class="bg-background py-1 md:py-2 px-6 border-b border-secondary/20 shadow-md z-40 shrink-0 w-full">
+  <header class="bg-surface py-1 md:py-2 px-6 border-b border-border/70 shadow-md z-40 shrink-0 w-full">
     <nav class="w-full flex justify-between items-center">
       <div class="flex items-center gap-4">
         <nav
-          class="hidden md:flex items-center text-sm font-medium text-text/60"
+          class="hidden md:flex items-center text-sm font-medium text-muted"
           :aria-label="t('common.a11y.breadcrumb')"
         >
           <ol class="inline-flex items-center">
             <li class="inline-flex items-center">
-              <router-link to="/" class="hover:text-primary transition-colors flex items-center gap-2">
-                <font-awesome-icon icon="fa-solid fa-home" class="text-lg" />
+              <router-link
+                to="/"
+                :aria-label="t('nav.wms')"
+                class="rounded-md p-1 hover:text-primary transition-colors inline-flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+              >
+                <font-awesome-icon icon="fa-solid fa-home" class="text-lg" aria-hidden="true" />
               </router-link>
             </li>
             <li v-for="crumb in breadcrumbs" :key="crumb.path" class="flex items-center">
-              <font-awesome-icon icon="fa-solid fa-chevron-right" class="text-text/40 mx-2 text-[10px]" />
-              <router-link v-if="!crumb.isLast" :to="crumb.path" class="hover:text-primary transition-colors">
+              <font-awesome-icon icon="fa-solid fa-chevron-right" class="text-text/40 mx-2 text-[10px]" aria-hidden="true" />
+              <router-link
+                v-if="!crumb.isLast"
+                :to="crumb.path"
+                class="rounded px-1 py-0.5 hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+              >
                 {{ crumb.name }}
               </router-link>
               <span v-else class="text-primary font-bold">{{ crumb.name }}</span>
@@ -123,111 +133,137 @@ onUnmounted(() => {
         </nav>
       </div>
 
-      <div class="flex items-center gap-2 shrink-0" :title="t('nav.user_dropdown')">
-        <button
+      <div class="flex items-center gap-1.5 shrink-0">
+        <BaseIconButton
           v-if="auth.hasPermission('product_price.view')"
-          @click="isSimulationModalOpen = true"
-          class="w-12 text-text/80 hover:text-primary transition-colors rounded-lg hidden sm:block"
+          size="sm"
+          variant="ghost"
+          tone="neutral"
+          icon="fa-solid fa-calculator"
+          icon-class="text-lg"
+          :aria-label="t('nav.price_simulation')"
           :title="t('nav.price_simulation')"
-        >
-          <font-awesome-icon icon="fa-solid fa-calculator" class="text-xl" />
-        </button>
+          class="hidden sm:inline-flex"
+          @click="isSimulationModalOpen = true"
+        />
 
-        <button
-          @click="isStickerModalOpen = true"
-          class="w-12 text-text/80 hover:text-primary transition-colors rounded-lg hidden sm:block"
+        <BaseIconButton
+          size="sm"
+          variant="ghost"
+          tone="neutral"
+          icon="fa-solid fa-print"
+          icon-class="text-lg"
+          :aria-label="t('nav.batch_sticker_generator')"
           :title="t('nav.batch_sticker_generator')"
-        >
-          <font-awesome-icon icon="fa-solid fa-print" class="text-xl" />
-        </button>
+          class="hidden sm:inline-flex"
+          @click="isStickerModalOpen = true"
+        />
 
-        <button
-          @click="isCheatSheetOpen = true"
-          class="w-12 text-text/80 hover:text-primary transition-colors rounded-lg hidden sm:block"
+        <BaseIconButton
+          size="sm"
+          variant="ghost"
+          tone="neutral"
+          icon="fa-solid fa-keyboard"
+          icon-class="text-lg"
+          :aria-label="t('nav.keyboard_shortcuts')"
           :title="t('nav.keyboard_shortcuts')"
-        >
-          <font-awesome-icon icon="fa-solid fa-keyboard" class="text-xl" />
-        </button>
+          class="hidden sm:inline-flex"
+          @click="isCheatSheetOpen = true"
+        />
 
-        <button
-          type="button"
+        <BaseIconButton
+          size="sm"
+          variant="ghost"
+          tone="neutral"
+          icon="fa-solid fa-circle-question"
+          icon-class="text-lg"
           data-testid="header-help-button"
-          @click="toggleDrawer"
-          class="relative w-10 h-9 inline-flex items-center justify-center text-text/80 hover:text-primary transition-colors rounded-lg"
-          :class="isDrawerOpen ? 'text-primary bg-primary/10' : ''"
+          :active="isDrawerOpen"
+          :dot="hasPageHelp"
+          dot-test-id="header-help-dot"
           :title="t('help.drawer.title')"
           :aria-label="t('help.drawer.title')"
           :aria-expanded="isDrawerOpen"
-        >
-          <font-awesome-icon icon="fa-solid fa-circle-question" class="text-xl" aria-hidden="true" />
-          <span
-            v-if="hasPageHelp"
-            data-testid="header-help-dot"
-            class="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-primary ring-2 ring-background"
-            aria-hidden="true"
-          />
-        </button>
+          @click="toggleDrawer"
+        />
         <LanguageSwitcher />
         <NotificationQuickView />
         <div class="relative" ref="dropdownContainer">
-          <button
-            type="button"
+          <BaseButton
+            size="sm"
+            variant="ghost"
+            tone="neutral"
             data-testid="header-user-menu-button"
+            :active="isDropdownOpen"
+            :aria-expanded="isDropdownOpen"
+            aria-haspopup="menu"
+            :title="t('nav.user_dropdown')"
             @click="isDropdownOpen = !isDropdownOpen"
-            class="flex items-center gap-2 px-3 text-text/80 hover:text-primary transition-colors"
           >
-            <font-awesome-icon icon="fa-solid fa-user-circle" class="text-xl" />
-            <span class="hidden sm:inline text-sm font-medium">{{ displayName }}</span>
-            <font-awesome-icon
-              icon="fa-solid fa-chevron-down"
-              class="text-xs transition-transform duration-200"
-              :class="isDropdownOpen && 'rotate-180'"
-            />
-          </button>
+            <template #icon>
+              <font-awesome-icon icon="fa-solid fa-user-circle" class="text-lg shrink-0" aria-hidden="true" />
+            </template>
+            <span class="hidden sm:inline font-medium">{{ displayName }}</span>
+            <template #trailing>
+              <font-awesome-icon
+                icon="fa-solid fa-chevron-down"
+                class="text-[11px] transition-transform duration-200 shrink-0"
+                :class="isDropdownOpen && 'rotate-180'"
+                aria-hidden="true"
+              />
+            </template>
+          </BaseButton>
 
           <div
             v-if="isDropdownOpen"
-            class="absolute right-0 mt-2 w-64 bg-background border border-secondary/30 rounded-lg shadow-xl py-2 z-40"
+            role="menu"
+            class="absolute right-0 mt-2 w-64 bg-surface border border-border rounded-lg shadow-xl py-2 z-40"
           >
             <RouterLink
               to="/account"
+              role="menuitem"
               @click="isDropdownOpen = false"
-              class="w-full text-left px-4 py-2 text-sm text-text/90 hover:bg-secondary/20 flex items-center gap-3"
+              class="w-full text-left px-4 py-2 text-sm text-text/90 hover:bg-secondary/40 focus-visible:outline-none focus-visible:bg-secondary/40 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50 flex items-center gap-3 transition-colors"
             >
-              <font-awesome-icon icon="fa-solid fa-user-cog" class="w-4" />
+              <font-awesome-icon icon="fa-solid fa-user-cog" class="w-4 text-muted" aria-hidden="true" />
               <span>{{ t('auth.profile.title') }}</span>
             </RouterLink>
 
             <RouterLink
               to="/guide"
+              role="menuitem"
               @click="isDropdownOpen = false"
-              class="w-full text-left px-4 py-2 text-sm text-text/90 hover:bg-secondary/20 flex items-center gap-3"
+              class="w-full text-left px-4 py-2 text-sm text-text/90 hover:bg-secondary/40 focus-visible:outline-none focus-visible:bg-secondary/40 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50 flex items-center gap-3 transition-colors"
             >
-              <font-awesome-icon icon="fa-solid fa-book" class="w-4" />
+              <font-awesome-icon icon="fa-solid fa-book" class="w-4 text-muted" aria-hidden="true" />
               <span>{{ t('settings.guide.title') }}</span>
             </RouterLink>
 
-            <div class="px-4 py-2 border-t border-secondary/20 mt-2 flex flex-col gap-2">
+            <div class="px-4 py-2 border-t border-border/60 mt-2 flex flex-col gap-2">
               <!-- Install PWA Button (Visible only if available) -->
-              <button
+              <BaseButton
                 v-if="isInstallable"
+                size="sm"
+                variant="solid"
+                tone="primary"
+                :block="true"
+                icon="fa-solid fa-download"
                 @click="installPwa"
-                class="w-full text-left px-2 py-1.5 text-sm font-semibold text-on-primary bg-primary rounded-md hover:bg-primary/90 flex items-center gap-3"
               >
-                <font-awesome-icon icon="fa-solid fa-download" class="w-4" />
-                <span>{{ t('common.pwa.install') }}</span>
-              </button>
+                {{ t('common.pwa.install') }}
+              </BaseButton>
               <ThemeSwitcher />
             </div>
 
-            <div class="border-t border-secondary/20 mt-2 pt-2">
+            <div class="border-t border-border/60 mt-2 pt-2">
               <button
                 type="button"
+                role="menuitem"
                 data-testid="header-logout-button"
                 @click="handleLogout"
-                class="w-full text-left px-4 py-2 text-sm text-accent hover:bg-accent/10 flex items-center gap-3"
+                class="w-full text-left px-4 py-2 text-sm font-medium text-danger-ink hover:bg-danger/10 focus-visible:outline-none focus-visible:bg-danger/10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-danger/50 flex items-center gap-3 transition-colors cursor-pointer"
               >
-                <font-awesome-icon icon="fa-solid fa-sign-out-alt" class="w-4" />
+                <font-awesome-icon icon="fa-solid fa-sign-out-alt" class="w-4" aria-hidden="true" />
                 <span>{{ t('auth.logout.btn') }}</span>
               </button>
             </div>

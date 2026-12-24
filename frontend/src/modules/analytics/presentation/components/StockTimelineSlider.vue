@@ -3,6 +3,8 @@ import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { analyticsApi } from '@/modules/analytics/infrastructure/analytics.api'
 import { isCueOpen } from '@/core/presentation/composables/useCue'
 import { useContextualHelp } from '@/core/presentation/composables/useContextualHelp'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
+import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
 import { useI18n } from '@/core/infrastructure/localization'
 
 interface TimelineAnomalyPoint {
@@ -308,20 +310,21 @@ const compareSparklineX = computed(() => {
         >
           <button
             type="button"
-            class="inline-flex items-center gap-2 font-semibold text-primary hover:underline text-left"
+            class="inline-flex items-center gap-2 font-semibold text-primary hover:underline text-left rounded cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
             @click="handleStartTour"
           >
             <font-awesome-icon icon="fa-solid fa-play-circle" class="text-sm shrink-0" aria-hidden="true" />
             <span>{{ t('analytics.timeline.tour_prompt') }}</span>
           </button>
-          <button
-            type="button"
-            class="shrink-0 rounded-lg p-1 text-text/45 hover:bg-secondary/20 hover:text-text transition-colors"
+          <BaseIconButton
+            size="xs"
+            variant="ghost"
+            tone="neutral"
+            icon="fa-solid fa-xmark"
+            class="shrink-0"
             :aria-label="t('common.btn.close')"
             @click="dismissPrompt('stock_timeline')"
-          >
-            <font-awesome-icon icon="fa-solid fa-xmark" class="text-xs" aria-hidden="true" />
-          </button>
+          />
         </div>
 
         <!-- Current Status Card -->
@@ -347,7 +350,7 @@ const compareSparklineX = computed(() => {
             class="relative z-10 inline-flex items-center gap-3 px-6 py-3 rounded-full font-bold text-sm shadow-sm"
             :class="
               currentPoint.net_change > 0
-                ? 'bg-success/10 text-success border border-success/20'
+                ? 'bg-success/10 text-success-ink border border-success/20'
                 : currentPoint.net_change < 0
                   ? 'bg-danger/10 text-danger border border-danger/20'
                   : 'bg-secondary/10 text-text/70 border border-secondary/20'
@@ -405,22 +408,17 @@ const compareSparklineX = computed(() => {
               </div>
             </div>
 
-            <button
-              type="button"
+            <BaseButton
+              size="xs"
+              :variant="compareIndex !== null ? 'soft' : 'outline'"
+              :tone="compareIndex !== null ? 'danger' : 'neutral'"
+              :active="compareIndex !== null"
+              :icon="compareIndex !== null ? 'fa-solid fa-times' : 'fa-solid fa-crosshairs'"
+              class="mt-5"
               @click="toggleCompare"
-              class="mt-5 px-4 py-2 rounded-lg text-xs font-bold transition-colors border shadow-sm"
-              :class="
-                compareIndex !== null
-                  ? 'bg-danger/10 text-danger border-danger/20 hover:bg-danger/20'
-                  : 'bg-background text-text/60 border-secondary/20 hover:bg-secondary/10'
-              "
             >
-              <font-awesome-icon
-                :icon="compareIndex !== null ? 'fa-solid fa-times' : 'fa-solid fa-crosshairs'"
-                class="mr-1"
-              />
               {{ compareIndex !== null ? t('analytics.timeline.compare_cancel') : t('analytics.timeline.compare_start') }}
-            </button>
+            </BaseButton>
           </div>
 
           <div class="relative z-10 mt-6 pt-5 border-t border-secondary/10 w-full max-w-md">
@@ -458,8 +456,10 @@ const compareSparklineX = computed(() => {
             <button
               v-for="type in availableMovementTypes"
               :key="type"
+              type="button"
+              :aria-pressed="!hiddenMovementTypes.has(type)"
               @click="toggleMovementTypeFilter(type)"
-              class="px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase transition-all border shadow-sm"
+              class="px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase transition-all border shadow-sm cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
               :class="
                 !hiddenMovementTypes.has(type)
                   ? 'bg-primary/10 text-primary border-primary/20 hover:bg-primary/20'
@@ -552,7 +552,7 @@ const compareSparklineX = computed(() => {
                     :key="'ano-' + point.index"
                     type="button"
                     data-testid="timeline-anomaly-dot"
-                    class="absolute z-30 w-3.5 h-3.5 rounded-full -translate-x-1/2 -translate-y-1/2 cursor-pointer transition-transform hover:scale-125 focus:outline-none focus:ring-2 focus:ring-primary/50"
+                    class="absolute z-30 w-3.5 h-3.5 rounded-full -translate-x-1/2 -translate-y-1/2 cursor-pointer transition-transform hover:scale-125 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                     :class="[
                       point.type === 'up' ? 'bg-success' : 'bg-danger',
                       sliderIndex === point.index ? 'ring-2 ring-background scale-125 shadow-md' : 'opacity-85 hover:opacity-100'
@@ -608,7 +608,7 @@ const compareSparklineX = computed(() => {
                   <button
                     type="button"
                     @click="sliderIndex = 0"
-                    class="text-[10px] uppercase font-bold text-text/40 hover:text-primary transition-colors flex items-center gap-1 group"
+                    class="text-[10px] uppercase font-bold text-text/40 hover:text-primary transition-colors flex items-center gap-1 group rounded px-1 py-0.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                   >
                     <font-awesome-icon
                       icon="fa-solid fa-backward-step"
@@ -619,7 +619,7 @@ const compareSparklineX = computed(() => {
                   <button
                     type="button"
                     @click="sliderIndex = reversedData.length - 1"
-                    class="text-[10px] uppercase font-bold text-text/40 hover:text-primary transition-colors flex items-center gap-1 group"
+                    class="text-[10px] uppercase font-bold text-text/40 hover:text-primary transition-colors flex items-center gap-1 group rounded px-1 py-0.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                   >
                     {{ t('analytics.timeline.last_page') }}
                     <font-awesome-icon
@@ -642,17 +642,16 @@ const compareSparklineX = computed(() => {
 
           <!-- Pagination Controls -->
           <div class="flex justify-between items-center mt-8 pt-6 border-t border-secondary/10">
-            <button
-              @click="prevPage"
+            <BaseButton
+              size="sm"
+              variant="outline"
+              tone="neutral"
+              icon="fa-solid fa-arrow-left"
               :disabled="page === actualTotalPages"
-              class="px-5 py-2.5 text-sm font-bold rounded-xl border-2 border-secondary/10 hover:bg-secondary/5 hover:border-secondary/20 disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center gap-2 text-text/80 group"
+              @click="prevPage"
             >
-              <font-awesome-icon
-                icon="fa-solid fa-arrow-left"
-                class="group-hover:-translate-x-1 transition-transform"
-              />
               {{ t('analytics.timeline.prev_time') }}
-            </button>
+            </BaseButton>
 
             <div class="flex flex-col items-center">
               <span class="text-xs font-bold text-text/40 uppercase tracking-wider mb-1">{{
@@ -663,17 +662,16 @@ const compareSparklineX = computed(() => {
               >
             </div>
 
-            <button
-              @click="nextPage"
+            <BaseButton
+              size="sm"
+              variant="outline"
+              tone="neutral"
+              trailing-icon="fa-solid fa-arrow-right"
               :disabled="page === 1"
-              class="px-5 py-2.5 text-sm font-bold rounded-xl border-2 border-secondary/10 hover:bg-secondary/5 hover:border-secondary/20 disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center gap-2 text-text/80 group"
+              @click="nextPage"
             >
               {{ t('analytics.timeline.next_time') }}
-              <font-awesome-icon
-                icon="fa-solid fa-arrow-right"
-                class="group-hover:translate-x-1 transition-transform"
-              />
-            </button>
+            </BaseButton>
           </div>
         </div>
       </div>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useOfflineSync } from '../../../application/useOfflineSync'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 
 const { t } = useI18n()
@@ -22,8 +23,8 @@ const handleManualSync = async () => {
     class="w-full mb-4 px-4 py-3 rounded-xl border flex flex-wrap items-center justify-between gap-3 text-sm transition-all"
     :class="[
       !isOnline
-        ? 'bg-warning/10 border-warning/30 text-warning'
-        : 'bg-primary/10 border-primary/30 text-primary'
+        ? 'bg-warning/10 border-warning/30 text-warning-ink'
+        : 'bg-primary/10 border-primary/30 text-primary-ink'
     ]"
   >
     <div class="flex items-center gap-3">
@@ -42,7 +43,7 @@ const handleManualSync = async () => {
           <span>{{ !isOnline ? t('wms.offline.hallway_mode') : t('wms.offline.buffer_sync') }}</span>
           <span
             v-if="pendingCount > 0"
-            class="px-2 py-0.5 text-xs font-bold rounded-full bg-warning/20 text-warning"
+            class="px-2 py-0.5 text-xs font-bold rounded-full bg-warning/20 text-warning-ink"
           >
             {{ t('wms.offline.pending_count_badge', { count: pendingCount }) }}
           </span>
@@ -61,21 +62,24 @@ const handleManualSync = async () => {
             {{ t('wms.offline.synced_hint') }}
           </span>
         </p>
-        <p v-if="syncError" class="text-xs text-danger mt-1 font-medium">
+        <p v-if="syncError" class="text-xs text-danger-ink mt-1 font-medium">
           {{ syncError }}
         </p>
       </div>
     </div>
 
     <div v-if="isOnline && pendingCount > 0" class="shrink-0">
-      <button
+      <BaseButton
+        size="xs"
+        variant="solid"
+        tone="primary"
+        icon="fa-solid fa-rotate"
+        :loading="isSyncing"
+        :loading-text="t('wms.offline.syncing_btn')"
         @click="handleManualSync"
-        :disabled="isSyncing"
-        class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary hover:bg-primary/90 text-on-primary transition-all disabled:opacity-50 flex items-center gap-2 shadow-sm"
       >
-        <font-awesome-icon icon="fa-solid fa-rotate" :class="{ 'animate-spin': isSyncing }" />
-        <span>{{ isSyncing ? t('wms.offline.syncing_btn') : t('wms.offline.sync_now_btn') }}</span>
-      </button>
+        {{ t('wms.offline.sync_now_btn') }}
+      </BaseButton>
     </div>
   </div>
 </template>

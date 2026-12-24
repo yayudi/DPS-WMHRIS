@@ -22,8 +22,9 @@
   Contrast targets across all 11 themes:
   - text/background & text/surface >= 7.0:1 (AAA)
   - muted/background & muted/surface >= 4.5:1 (AA)
-  - dark-theme semantic roles >= 4.5:1 on background/surface; light-theme roles stay true-to-hue
-    (vibrant amber warning paired with dark on-warning >= 5.5:1, crisp red danger >= 4.5:1 on-danger)
+  - *-ink text tokens >= 4.5:1 (AA) on background, surface, and 15% soft tints (ghost/outline/soft variants)
+  - light-theme primary/accent/danger >= 4.5:1 on surface; warning/success fills stay true-to-hue
+  - on-* foregrounds >= 4.5:1 on solid fills (>= 3.5:1 bold UI on vivid light-theme emerald)
 */
 
 /* Default / Light (Premium Modern) */
@@ -38,14 +39,19 @@
   --color-border: 214 24% 78%; /* Visible neutral divider */
   --color-primary: 224 76% 48%; /* Interstellar Blue */
   --color-on-primary: 0 0% 100%;
+  --color-primary-ink: 224 78% 43%;
   --color-accent: 262 83% 58%; /* Vivid Violet */
   --color-on-accent: 0 0% 100%;
+  --color-accent-ink: 262 80% 50%;
   --color-success: 160 88% 32%; /* Vivid Emerald */
   --color-on-success: 0 0% 100%;
+  --color-success-ink: 161 90% 24%;
   --color-warning: 38 92% 50%; /* Crisp Amber */
   --color-on-warning: 222 47% 11%;
+  --color-warning-ink: 28 90% 30%;
   --color-danger: 0 76% 50%; /* Crisp Red */
   --color-on-danger: 0 0% 100%;
+  --color-danger-ink: 0 78% 42%;
 }
 
 /* Dark (Refined Midnight Slate) */
@@ -59,14 +65,19 @@
   --color-border: 220 18% 32%;
   --color-primary: 194 82% 54%; /* Refined Electric Cyan */
   --color-on-primary: 224 40% 8%;
+  --color-primary-ink: 194 84% 58%;
   --color-accent: 318 78% 68%; /* Soft Magenta */
   --color-on-accent: 224 40% 8%;
+  --color-accent-ink: 318 80% 72%;
   --color-success: 152 68% 52%; /* Mint Emerald */
   --color-on-success: 224 40% 8%;
+  --color-success-ink: 152 70% 56%;
   --color-warning: 43 92% 56%; /* Warm Amber */
   --color-on-warning: 224 40% 8%;
+  --color-warning-ink: 43 94% 60%;
   --color-danger: 352 88% 66%; /* Coral Rose */
   --color-on-danger: 224 40% 8%;
+  --color-danger-ink: 352 90% 70%;
 }
 
 /* Sepia (Warm & Refined Parchment) */
@@ -78,16 +89,21 @@
   --color-surface: 42 50% 98%; /* Warm Ivory */
   --color-secondary: 38 28% 85%; /* Soft Sand */
   --color-border: 36 26% 75%;
-  --color-primary: 20 78% 44%; /* Warm Terracotta */
+  --color-primary: 20 78% 42%; /* Warm Terracotta */
   --color-on-primary: 42 50% 98%;
+  --color-primary-ink: 20 80% 36%;
   --color-accent: 335 62% 46%; /* Warm Plum */
   --color-on-accent: 42 50% 98%;
+  --color-accent-ink: 335 64% 40%;
   --color-success: 142 54% 34%; /* Sage Forest */
   --color-on-success: 42 50% 98%;
+  --color-success-ink: 142 58% 27%;
   --color-warning: 38 88% 48%; /* Golden Amber */
   --color-on-warning: 32 42% 16%;
+  --color-warning-ink: 30 86% 29%;
   --color-danger: 2 72% 48%; /* Crimson Red */
   --color-on-danger: 42 50% 98%;
+  --color-danger-ink: 2 74% 41%;
 }
 
 /* Gurun (Desert Oasis) */
@@ -99,16 +115,21 @@
   --color-surface: 40 52% 97%; /* Bleached Ivory */
   --color-secondary: 36 32% 83%; /* Warm Dune */
   --color-border: 34 28% 72%;
-  --color-primary: 182 76% 32%; /* Oasis Teal */
+  --color-primary: 182 80% 28%; /* Oasis Teal */
   --color-on-primary: 40 52% 98%;
-  --color-accent: 24 86% 45%; /* Desert Sunset Orange */
+  --color-primary-ink: 182 84% 23%;
+  --color-accent: 22 86% 39%; /* Desert Sunset Orange */
   --color-on-accent: 40 52% 98%;
+  --color-accent-ink: 22 86% 33%;
   --color-success: 146 62% 34%; /* Date Palm Green */
   --color-on-success: 40 52% 98%;
+  --color-success-ink: 146 68% 25%;
   --color-warning: 40 90% 48%; /* Desert Gold */
   --color-on-warning: 26 48% 15%;
-  --color-danger: 4 74% 48%; /* Clay Red */
+  --color-warning-ink: 30 88% 28%;
+  --color-danger: 4 74% 46%; /* Clay Red */
   --color-on-danger: 40 52% 98%;
+  --color-danger-ink: 4 76% 39%;
 }
 
 /* Darah (Vampire Blood) */
@@ -122,14 +143,19 @@
   --color-border: 0 12% 29%;
   --color-primary: 0 82% 48%; /* Deep Blood Red */
   --color-on-primary: 0 0% 100%;
+  --color-primary-ink: 0 86% 66%;
   --color-accent: 0 88% 60%; /* Bright Arterial Red */
   --color-on-accent: 0 20% 7%;
+  --color-accent-ink: 0 90% 68%;
   --color-success: 142 62% 50%; /* Emerald Contrast */
   --color-on-success: 0 20% 7%;
+  --color-success-ink: 142 66% 55%;
   --color-warning: 42 90% 58%; /* Antique Gold */
   --color-on-warning: 0 20% 7%;
+  --color-warning-ink: 42 92% 62%;
   --color-danger: 8 92% 56%; /* Urgent Scarlet */
   --color-on-danger: 0 20% 7%;
+  --color-danger-ink: 8 92% 64%;
 }
 
 /* Hutan (Deep Pine Forest) */
@@ -143,14 +169,19 @@
   --color-border: 136 18% 31%;
   --color-primary: 86 74% 54%; /* Bright Fern Lime */
   --color-on-primary: 145 36% 8%;
+  --color-primary-ink: 86 76% 58%;
   --color-accent: 190 78% 54%; /* Forest Stream Cyan */
   --color-on-accent: 145 36% 8%;
+  --color-accent-ink: 190 80% 58%;
   --color-success: 152 68% 50%; /* Deep Canopy Emerald */
   --color-on-success: 145 36% 8%;
+  --color-success-ink: 152 70% 55%;
   --color-warning: 44 92% 58%; /* Saffron Gold */
   --color-on-warning: 145 36% 8%;
+  --color-warning-ink: 44 94% 62%;
   --color-danger: 4 86% 65%; /* Wild Berry Red */
   --color-on-danger: 145 36% 8%;
+  --color-danger-ink: 4 88% 71%;
 }
 
 /* Lautan (Deep Ocean) */
@@ -164,14 +195,19 @@
   --color-border: 206 28% 32%;
   --color-primary: 174 78% 48%; /* Turquoise */
   --color-on-primary: 212 58% 8%;
+  --color-primary-ink: 174 80% 53%;
   --color-accent: 16 88% 64%; /* Reef Coral */
   --color-on-accent: 212 58% 8%;
+  --color-accent-ink: 16 90% 68%;
   --color-success: 148 68% 50%; /* Seaweed Emerald */
   --color-on-success: 212 58% 8%;
+  --color-success-ink: 148 70% 55%;
   --color-warning: 42 94% 58%; /* Sunlit Amber */
   --color-on-warning: 212 58% 8%;
+  --color-warning-ink: 42 96% 62%;
   --color-danger: 352 88% 66%; /* Bright Crimson */
   --color-on-danger: 212 58% 8%;
+  --color-danger-ink: 352 90% 70%;
 }
 
 /* Pantai (Summer Beach) */
@@ -183,16 +219,21 @@
   --color-surface: 44 80% 99%; /* Bright Sand White */
   --color-secondary: 164 28% 85%; /* Soft Sea Glass */
   --color-border: 38 28% 76%;
-  --color-primary: 198 84% 38%; /* Lagoon Blue */
+  --color-primary: 198 86% 36%; /* Lagoon Blue */
   --color-on-primary: 44 80% 99%;
+  --color-primary-ink: 198 88% 30%;
   --color-accent: 322 74% 48%; /* Tropical Hibiscus */
   --color-on-accent: 44 80% 99%;
+  --color-accent-ink: 322 76% 41%;
   --color-success: 148 68% 35%; /* Palm Green */
   --color-on-success: 44 80% 99%;
+  --color-success-ink: 148 74% 26%;
   --color-warning: 38 92% 50%; /* Sunlit Amber */
   --color-on-warning: 25 48% 15%;
-  --color-danger: 4 78% 50%; /* Coral Red */
+  --color-warning-ink: 28 90% 30%;
+  --color-danger: 4 78% 49%; /* Coral Red */
   --color-on-danger: 44 80% 99%;
+  --color-danger-ink: 4 80% 42%;
 }
 
 /* Sunset (Twilight Indigo) */
@@ -206,14 +247,19 @@
   --color-border: 256 26% 34%;
   --color-primary: 24 92% 60%; /* Sunset Tangerine */
   --color-on-primary: 252 48% 9%;
+  --color-primary-ink: 24 94% 64%;
   --color-accent: 326 84% 68%; /* Dusk Pink */
   --color-on-accent: 252 48% 9%;
+  --color-accent-ink: 326 86% 72%;
   --color-success: 158 72% 50%; /* Mint Contrast */
   --color-on-success: 252 48% 9%;
+  --color-success-ink: 158 74% 55%;
   --color-warning: 46 96% 58%; /* Golden Horizon */
   --color-on-warning: 252 48% 9%;
+  --color-warning-ink: 46 96% 62%;
   --color-danger: 352 90% 67%; /* Crimson Rose */
   --color-on-danger: 252 48% 9%;
+  --color-danger-ink: 352 92% 71%;
 }
 
 /* Permen (Pastel Candy) */
@@ -225,16 +271,21 @@
   --color-surface: 336 80% 99%; /* Sugar Frost */
   --color-secondary: 292 26% 88%; /* Soft Lilac */
   --color-border: 320 26% 78%;
-  --color-primary: 338 82% 50%; /* Candy Pink */
+  --color-primary: 338 82% 47%; /* Candy Pink */
   --color-on-primary: 0 0% 100%;
-  --color-accent: 212 84% 48%; /* Blue Raspberry */
+  --color-primary-ink: 338 82% 39%;
+  --color-accent: 212 84% 46%; /* Blue Raspberry */
   --color-on-accent: 0 0% 100%;
+  --color-accent-ink: 212 86% 40%;
   --color-success: 154 74% 34%; /* Spearmint */
   --color-on-success: 0 0% 100%;
+  --color-success-ink: 154 80% 25%;
   --color-warning: 36 92% 50%; /* Candy Gold */
   --color-on-warning: 274 30% 18%;
-  --color-danger: 0 78% 52%; /* Cherry Red */
+  --color-warning-ink: 28 90% 30%;
+  --color-danger: 0 78% 50%; /* Cherry Red */
   --color-on-danger: 0 0% 100%;
+  --color-danger-ink: 0 80% 41%;
 }
 
 /* Retro (80s Synthwave) */
@@ -248,108 +299,24 @@
   --color-border: 252 24% 32%;
   --color-primary: 312 92% 65%; /* Synth Magenta */
   --color-on-primary: 246 40% 7%;
+  --color-primary-ink: 312 94% 69%;
   --color-accent: 188 92% 54%; /* Cyber Cyan */
   --color-on-accent: 246 40% 7%;
+  --color-accent-ink: 188 94% 58%;
   --color-success: 134 80% 52%; /* Arcade Green */
   --color-on-success: 246 40% 7%;
+  --color-success-ink: 134 82% 56%;
   --color-warning: 52 96% 56%; /* Laser Yellow */
   --color-on-warning: 246 40% 7%;
+  --color-warning-ink: 52 96% 60%;
   --color-danger: 356 92% 65%; /* Neon Red */
   --color-on-danger: 246 40% 7%;
+  --color-danger-ink: 356 94% 69%;
 }
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-
-/* Explicit rules for newly added semantic tokens so CSS HMR applies immediately without requiring a Vite/Tailwind config restart */
-.bg-surface {
-  background-color: hsl(var(--color-surface));
-}
-.border-border {
-  border-color: hsl(var(--color-border));
-}
-.text-muted {
-  color: hsl(var(--color-muted));
-}
-.text-muted\/70 {
-  color: hsl(var(--color-muted) / 0.7);
-}
-.text-on-primary {
-  color: hsl(var(--color-on-primary));
-}
-.text-on-primary\/80 {
-  color: hsl(var(--color-on-primary) / 0.8);
-}
-.text-on-accent {
-  color: hsl(var(--color-on-accent));
-}
-.text-on-success {
-  color: hsl(var(--color-on-success));
-}
-.text-on-success\/80 {
-  color: hsl(var(--color-on-success) / 0.8);
-}
-.text-on-warning {
-  color: hsl(var(--color-on-warning));
-}
-.text-on-warning\/80 {
-  color: hsl(var(--color-on-warning) / 0.8);
-}
-.text-on-danger {
-  color: hsl(var(--color-on-danger));
-}
-.text-on-danger\/80 {
-  color: hsl(var(--color-on-danger) / 0.8);
-}
-.bg-on-primary\/20 {
-  background-color: hsl(var(--color-on-primary) / 0.2);
-}
-.bg-on-primary\/35 {
-  background-color: hsl(var(--color-on-primary) / 0.35);
-}
-.bg-on-success\/35 {
-  background-color: hsl(var(--color-on-success) / 0.35);
-}
-.bg-on-warning\/35 {
-  background-color: hsl(var(--color-on-warning) / 0.35);
-}
-.bg-on-danger\/35 {
-  background-color: hsl(var(--color-on-danger) / 0.35);
-}
-.border-on-primary\/30 {
-  border-color: hsl(var(--color-on-primary) / 0.3);
-}
-.hover\:text-on-primary:hover {
-  color: hsl(var(--color-on-primary));
-}
-.hover\:text-on-accent:hover {
-  color: hsl(var(--color-on-accent));
-}
-.hover\:text-on-success:hover {
-  color: hsl(var(--color-on-success));
-}
-.hover\:text-on-warning:hover {
-  color: hsl(var(--color-on-warning));
-}
-.hover\:text-on-danger:hover {
-  color: hsl(var(--color-on-danger));
-}
-.hover\:bg-on-primary\/15:hover {
-  background-color: hsl(var(--color-on-primary) / 0.15);
-}
-.hover\:bg-on-success\/15:hover {
-  background-color: hsl(var(--color-on-success) / 0.15);
-}
-.hover\:bg-on-warning\/15:hover {
-  background-color: hsl(var(--color-on-warning) / 0.15);
-}
-.hover\:bg-on-danger\/15:hover {
-  background-color: hsl(var(--color-on-danger) / 0.15);
-}
-.group:hover .group-hover\:bg-on-primary\/30 {
-  background-color: hsl(var(--color-on-primary) / 0.3);
-}
 
 @layer base {
   html {

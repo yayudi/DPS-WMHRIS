@@ -3,6 +3,7 @@ import { ref, onMounted } from 'vue'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 import { analyticsApi } from '../../infrastructure/analytics.api'
 import type { KpiSummary } from '../../domain/analytics.entity'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import OverviewDashboard from '@/modules/analytics/presentation/components/OverviewDashboard.vue'
 
 const { t } = useI18n()
@@ -51,13 +52,9 @@ onMounted(() => {
         <h3 class="font-bold text-lg">{{ t('analytics.dashboard.error_load') }}</h3>
         <p class="text-sm opacity-80 mt-1">{{ errorMessage }}</p>
       </div>
-      <button
-        type="button"
-        @click="loadKpiData"
-        class="px-4 py-2 rounded-lg bg-primary text-on-primary text-sm font-semibold hover:bg-primary/90 transition-colors"
-      >
+      <BaseButton size="sm" variant="solid" tone="primary" @click="loadKpiData">
         {{ t('common.btn.refresh') }}
-      </button>
+      </BaseButton>
     </div>
 
     <OverviewDashboard v-else-if="kpiData" :kpi-data="kpiData" :is-refreshing="isLoading" @refresh="loadKpiData" />

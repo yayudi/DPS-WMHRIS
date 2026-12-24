@@ -5,6 +5,8 @@ import { useMagicKeys } from '@vueuse/core'
 import { useToast } from '@/core/presentation/composables/useToast'
 import { useShift } from '@/modules/hr/application/useShift'
 import ShiftFormModal from '@/modules/hr/presentation/components/shifts/ShiftFormModal.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
+import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 
 const { t } = useI18n()
@@ -61,13 +63,16 @@ watch(Alt_N, pressed => {
 </script>
 
 <template>
-  <button
+  <BaseButton
+    size="md"
+    variant="solid"
+    tone="primary"
+    icon="fa-solid fa-plus"
+    class="mb-8 w-full md:w-auto"
     @click="openCreate"
-    class="bg-primary mb-8 text-on-primary text-sm font-semibold px-4 py-2 rounded-lg hover:bg-primary/90 transition-colors flex items-center gap-2 w-full md:w-auto justify-center"
   >
-    <font-awesome-icon icon="fa-solid fa-plus" />
-    <span>{{ t('hris.shift.add_btn') }}</span>
-  </button>
+    {{ t('hris.shift.add_btn') }}
+  </BaseButton>
   <!-- Shift Cards Grid -->
   <div v-if="loading" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
     <!-- Simple Skeleton -->
@@ -97,21 +102,25 @@ watch(Alt_N, pressed => {
           </p>
         </div>
 
-        <div class="flex gap-2">
-          <button
-            @click="openEdit(shift)"
-            class="p-2 text-primary hover:bg-primary/5 rounded-lg transition-colors"
+        <div class="flex gap-1">
+          <BaseIconButton
+            size="xs"
+            variant="ghost"
+            tone="primary"
+            icon="fa-solid fa-pen"
+            :aria-label="t('hris.shift.edit_title')"
             :title="t('hris.shift.edit_title')"
-          >
-            <font-awesome-icon icon="fa-solid fa-pen" />
-          </button>
-          <button
-            @click="deleteShiftHandler(shift.id)"
-            class="p-2 text-danger hover:bg-danger/5 rounded-lg transition-colors"
+            @click="openEdit(shift)"
+          />
+          <BaseIconButton
+            size="xs"
+            variant="ghost"
+            tone="danger"
+            icon="fa-solid fa-trash"
+            :aria-label="t('common.btn.delete')"
             :title="t('common.btn.delete')"
-          >
-            <font-awesome-icon icon="fa-solid fa-trash" />
-          </button>
+            @click="deleteShiftHandler(shift.id)"
+          />
         </div>
       </div>
 
@@ -132,7 +141,7 @@ watch(Alt_N, pressed => {
         <div class="flex-1 text-right">
           <span
             v-if="shift.flexible_minutes > 0"
-            class="text-xs font-medium text-success bg-success/10 px-2 py-1 rounded"
+            class="text-xs font-medium text-success-ink bg-success/10 px-2 py-1 rounded"
           >
             {{ t('hris.shift.badge_flex', { minutes: shift.flexible_minutes }) }}
           </span>

@@ -2,6 +2,7 @@
 import { computed, ref, toRef } from 'vue'
 import { FlexRender } from '@tanstack/vue-table'
 import BaseSkeleton from '@/core/presentation/components/ui/BaseSkeleton.vue'
+import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
 import { useMobile } from '@/core/presentation/composables/useMobile'
 import { useSortIcon } from '@/core/presentation/composables/useSortIcon'
 import { useSmartGrid } from '@/core/presentation/composables/useSmartGrid'
@@ -423,8 +424,9 @@ const getValidationClass = product => {
                   <!-- COMPONENTS TOGGLE -->
                   <div v-else-if="col.id === 'components'">
                     <button
+                      type="button"
                       @click="toggleExpand(getRow(virtualRow.index).id)"
-                      class="flex items-center gap-2 text-xs font-medium px-2 py-1.5 rounded transition-colors hover:bg-secondary/10"
+                      class="flex items-center gap-2 text-xs font-medium px-2 py-1.5 rounded transition-colors hover:bg-secondary/10 cursor-pointer disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                       :class="
                         getRow(virtualRow.index).component_count > 0
                           ? 'text-primary'
@@ -460,7 +462,7 @@ const getValidationClass = product => {
                       class="px-2 py-1 text-[10px] font-bold uppercase tracking-wider rounded border mx-auto w-fit block"
                       :class="
                         getRow(virtualRow.index).is_active
-                          ? 'bg-success/10 text-success border-success/20'
+                          ? 'bg-success/10 text-success-ink border-success/20'
                           : 'bg-secondary/20 text-text/50 border-secondary/30'
                       "
                     >
@@ -471,15 +473,18 @@ const getValidationClass = product => {
                   <!-- ACTIONS -->
                   <div
                     v-else-if="col.id === 'actions'"
-                    class="flex items-center justify-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity"
+                    class="flex items-center justify-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100 transition-opacity"
                   >
-                    <button
-                      @click.stop="openContextMenu($event, getRow(virtualRow.index), col.id)"
-                      class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-primary/10 text-text/40 hover:text-primary transition-colors"
+                    <BaseIconButton
+                      variant="ghost"
+                      tone="primary"
+                      shape="pill"
+                      size="xs"
+                      icon="fa-solid fa-ellipsis-vertical"
+                      :aria-label="t('master_data.product.more_options')"
                       :title="t('master_data.product.more_options')"
-                    >
-                      <font-awesome-icon icon="fa-solid fa-ellipsis-vertical" />
-                    </button>
+                      @click.stop="openContextMenu($event, getRow(virtualRow.index), col.id)"
+                    />
                   </div>
 
                   <!-- DEFAULT EDITABLE (PRICE) -->

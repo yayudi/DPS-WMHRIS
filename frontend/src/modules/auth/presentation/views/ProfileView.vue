@@ -4,6 +4,7 @@ import { useMagicKeys } from '@vueuse/core'
 import { authApi } from '@/modules/auth/infrastructure/auth.api'
 import { useToast } from '@/core/presentation/composables/useToast'
 import { useAuthStore } from '@/modules/auth/application/auth.store'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 
 const { toast } = useToast()
@@ -117,14 +118,14 @@ watch(Alt_S, (pressed) => {
         <div>
           <label for="username" class="block text-sm font-medium text-text/80 mb-1">{{ t('auth.profile.username_label') }}</label>
           <input id="username" :value="username" type="text" disabled
-            class="w-full px-3 py-2 bg-secondary/20 border border-secondary/30 rounded-lg text-text/60 cursor-not-allowed" />
+            class="w-full px-3 py-2 bg-secondary/20 border border-border rounded-lg text-text/60 cursor-not-allowed" />
           <p class="text-xs text-text/60 mt-1">{{ t('auth.profile.username_immutable') }}</p>
         </div>
 
         <div>
           <label for="nickname" class="block text-sm font-medium text-text/80 mb-1">{{ t('auth.profile.nickname_label') }}</label>
           <input id="nickname" v-model="nickname" type="text"
-            class="w-full px-3 py-2 bg-background border border-secondary/50 rounded-lg focus:ring-2 focus:ring-primary/50" />
+            class="w-full px-3 py-2 bg-surface border border-border rounded-lg focus:ring-2 focus:ring-primary/50" />
         </div>
 
         <!-- Bagian Ubah Password -->
@@ -134,12 +135,12 @@ watch(Alt_S, (pressed) => {
             <label for="newPassword" class="block text-sm font-medium text-text/80 mb-1">{{ t('auth.profile.new_password') }}</label>
             <input id="newPassword" v-model="newPassword" type="password"
               :placeholder="t('auth.profile.new_password_placeholder')"
-              class="w-full px-3 py-2 bg-background border border-secondary/50 rounded-lg focus:ring-2 focus:ring-primary/50" />
+              class="w-full px-3 py-2 bg-surface border border-border rounded-lg focus:ring-2 focus:ring-primary/50" />
           </div>
           <div>
             <label for="confirmNewPassword" class="block text-sm font-medium text-text/80 mb-1">{{ t('auth.profile.confirm_new_password') }}</label>
             <input id="confirmNewPassword" v-model="confirmNewPassword" type="password"
-              class="w-full px-3 py-2 bg-background border border-secondary/50 rounded-lg focus:ring-2 focus:ring-primary/50" />
+              class="w-full px-3 py-2 bg-surface border border-border rounded-lg focus:ring-2 focus:ring-primary/50" />
           </div>
         </div>
 
@@ -152,15 +153,21 @@ watch(Alt_S, (pressed) => {
           <div>
             <label for="currentPassword" class="block text-sm font-medium text-text/80 mb-1">{{ t('auth.profile.current_password') }}</label>
             <input id="currentPassword" v-model="currentPassword" type="password" required
-              class="w-full px-3 py-2 bg-background border border-secondary/50 rounded-lg focus:ring-2 focus:ring-primary/50" />
+              class="w-full px-3 py-2 bg-surface border border-border rounded-lg focus:ring-2 focus:ring-primary/50" />
           </div>
         </div>
 
         <div class="pt-2">
-          <button type="submit" :disabled="loading"
-            class="w-full bg-primary text-on-primary py-2 px-4 rounded-lg hover:bg-primary/90 transition disabled:opacity-50">
-            {{ loading ? t('common.status.saving') : t('auth.profile.btn_save_account') }}
-          </button>
+          <BaseButton
+            type="submit"
+            variant="solid"
+            tone="primary"
+            block
+            :loading="loading"
+            :loading-text="t('common.status.saving')"
+          >
+            {{ t('auth.profile.btn_save_account') }}
+          </BaseButton>
         </div>
       </form>
     </div>
@@ -176,7 +183,7 @@ watch(Alt_S, (pressed) => {
           <select
             id="locale"
             v-model="selectedLocale"
-            class="w-full px-3 py-2 bg-background border border-secondary/50 rounded-lg focus:ring-2 focus:ring-primary/50 text-sm"
+            class="w-full px-3 py-2 bg-surface border border-border rounded-lg focus:ring-2 focus:ring-primary/50 text-sm"
           >
             <option v-for="loc in availableLocales" :key="loc.code" :value="loc.code">
               {{ loc.name }} ({{ loc.code }})
@@ -190,7 +197,7 @@ watch(Alt_S, (pressed) => {
             <select
               id="timezone"
               v-model="selectedTimezone"
-              class="w-full px-3 py-2 bg-background border border-secondary/50 rounded-lg focus:ring-2 focus:ring-primary/50 text-sm"
+              class="w-full px-3 py-2 bg-surface border border-border rounded-lg focus:ring-2 focus:ring-primary/50 text-sm"
             >
               <option value="Asia/Jakarta">WIB - Asia/Jakarta (UTC+7)</option>
               <option value="Asia/Makassar">WITA - Asia/Makassar (UTC+8)</option>
@@ -204,7 +211,7 @@ watch(Alt_S, (pressed) => {
             <select
               id="dateFormat"
               v-model="selectedDateFormat"
-              class="w-full px-3 py-2 bg-background border border-secondary/50 rounded-lg focus:ring-2 focus:ring-primary/50 text-sm"
+              class="w-full px-3 py-2 bg-surface border border-border rounded-lg focus:ring-2 focus:ring-primary/50 text-sm"
             >
               <option value="YYYY-MM-DD">YYYY-MM-DD (2026-11-03)</option>
               <option value="DD/MM/YYYY">DD/MM/YYYY (03/11/2026)</option>
@@ -214,13 +221,17 @@ watch(Alt_S, (pressed) => {
         </div>
 
         <div class="pt-2">
-          <button
+          <BaseButton
             type="submit"
-            :disabled="savingPreferences"
-            class="w-full bg-secondary/20 hover:bg-secondary/30 text-text font-medium py-2 px-4 rounded-lg transition disabled:opacity-50 text-sm border border-secondary/30"
+            size="sm"
+            variant="soft"
+            tone="neutral"
+            block
+            :loading="savingPreferences"
+            :loading-text="t('common.status.saving')"
           >
-            {{ savingPreferences ? t('common.status.saving') : t('auth.profile.btn_save_preferences') }}
-          </button>
+            {{ t('auth.profile.btn_save_preferences') }}
+          </BaseButton>
         </div>
       </form>
     </div>

@@ -4,6 +4,7 @@ import { useI18n } from '@/core/infrastructure/localization'
 import { useDownload } from '@/core/presentation/composables/useDownload'
 import { useDownloadStore } from '@/core/presentation/stores/downloadStore'
 import BaseSkeleton from '@/core/presentation/components/ui/BaseSkeleton.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
 import { useMobile } from '@/core/presentation/composables/useMobile'
 import { formatFileName, formatJobType, isZipArchiveFile } from '@/core/utils/formatters'
@@ -35,12 +36,12 @@ const formatDate = dateStr => dt(dateStr)
 const JOB_TYPE_CLASS_MAP = {
   STOCK_REPORT: 'bg-primary/5 text-primary border-primary/20',
   PRODUCT_MASTER: 'bg-accent/5 text-accent border-accent/20',
-  PACKAGES: 'bg-warning/5 text-warning border-warning/20',
-  EXPORT_PACKAGES: 'bg-warning/5 text-warning border-warning/20',
-  BATCH_LOG: 'bg-info/5 text-info border-info/20',
-  BATCH_LOG_EXPORT: 'bg-info/5 text-info border-info/20',
-  STOCK_MOVEMENT: 'bg-success/5 text-success border-success/20',
-  STATISTICS_STOCK_MOVEMENT: 'bg-success/5 text-success border-success/20',
+  PACKAGES: 'bg-warning/5 text-warning-ink border-warning/20',
+  EXPORT_PACKAGES: 'bg-warning/5 text-warning-ink border-warning/20',
+  BATCH_LOG: 'bg-primary/5 text-primary-ink border-primary/20',
+  BATCH_LOG_EXPORT: 'bg-primary/5 text-primary-ink border-primary/20',
+  STOCK_MOVEMENT: 'bg-success/5 text-success-ink border-success/20',
+  STATISTICS_STOCK_MOVEMENT: 'bg-success/5 text-success-ink border-success/20',
   STOCK_TIMELINE: 'bg-accent/5 text-accent border-accent/20',
   STATISTICS_STOCK_TIMELINE: 'bg-accent/5 text-accent border-accent/20',
   LOCATION_CAPACITY: 'bg-primary/5 text-primary border-primary/20',
@@ -180,7 +181,7 @@ onMounted(async () => {
                   <div class="font-bold text-sm truncate" :title="job.file_path">{{ formatFileName(job.file_path, job.job_type || job.type, t) || t('analytics.reports.waiting_process') }}</div>
                   <span
                     v-if="isZipArchiveFile(job.file_path)"
-                    class="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-info/10 text-info border border-info/20 shrink-0"
+                    class="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-primary/10 text-primary-ink border border-primary/25 shrink-0"
                   >
                     ZIP
                   </span>
@@ -215,16 +216,19 @@ onMounted(async () => {
                   : 'p-4 text-right sticky right-0 z-20 shadow-[-4px_0_8px_-4px_rgba(0,0,0,0.05)]'
               "
             >
-              <button
+              <BaseButton
                 v-if="job.status === 'COMPLETED' && job.download_url"
+                size="xs"
+                variant="solid"
+                tone="primary"
+                icon="fa-solid fa-download"
                 @click="openDownloadUrl(job.download_url)"
-                class="px-3 py-1.5 bg-primary text-on-primary rounded-lg text-sm font-bold shadow-md hover:scale-105 active:scale-95 transition-all inline-flex items-center gap-2"
               >
-                <font-awesome-icon icon="fa-solid fa-download" />
                 {{ t('analytics.reports.btn_download') }}
-              </button>
+              </BaseButton>
               <button
                 v-else-if="job.status === 'FAILED'"
+                type="button"
                 class="px-3 py-1.5 text-text/40 cursor-not-allowed text-sm font-medium"
                 disabled
               >
@@ -232,6 +236,7 @@ onMounted(async () => {
               </button>
               <button
                 v-else
+                type="button"
                 class="px-3 py-1.5 text-primary opacity-70 cursor-wait text-sm font-medium inline-flex items-center gap-2"
                 disabled
               >

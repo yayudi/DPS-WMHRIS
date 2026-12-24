@@ -6,6 +6,27 @@ import vueDevTools from 'vite-plugin-vue-devtools'
 import { visualizer } from 'rollup-plugin-visualizer'
 import { VitePWA } from 'vite-plugin-pwa'
 
+const tailwindConfigPath = fileURLToPath(new URL('./tailwind.config.js', import.meta.url)).replace(/\\/g, '/')
+
+/**
+ * Inline Vite plugin: restart dev server when tailwind.config.js changes so newly
+ * registered Tailwind v3 tokens are emitted without stale in-memory PostCSS cache.
+ */
+const tailwindRestartPlugin = (): Plugin => ({
+  name: 'tailwind-config-restart',
+  apply: 'serve',
+  configureServer(server) {
+    server.watcher.add(tailwindConfigPath)
+    const onChange = (changedFile: string): void => {
+      if (changedFile.replace(/\\/g, '/') === tailwindConfigPath) {
+        void server.restart()
+      }
+    }
+    server.watcher.on('change', onChange)
+    server.watcher.on('add', onChange)
+  }
+})
+
 /**
  * Inline Vite plugin: swap favicon to favicon-dev.ico in dev mode
  * so browser tabs clearly show which instance is DEV vs PROD.
@@ -131,6 +152,7 @@ export default defineConfig(({ command, mode }) => {
       !isTest && vueDevTools(),
       command === 'build' && !isTest && visualizer({ filename: 'bundle-stats.html' }),
       faviconPlugin({ command }),
+      tailwindRestartPlugin(),
       !isTest &&
         VitePWA({
         // devOptions: {

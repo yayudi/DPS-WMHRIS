@@ -285,12 +285,15 @@ onClickOutside(
             <!-- Column Visibility Selector -->
             <button
               ref="buttonRef"
+              type="button"
               @click.stop="toggleColumnMenu"
-              class="w-[36px] h-[36px] lg:w-[42px] lg:h-[42px] flex items-center justify-center rounded-lg border border-secondary/20 bg-background text-text/60 hover:text-primary transition-all shadow-sm shrink-0 relative"
+              class="w-[36px] h-[36px] lg:w-[42px] lg:h-[42px] flex items-center justify-center rounded-lg border border-secondary/20 bg-background text-text/60 hover:text-primary transition-all shadow-sm shrink-0 relative cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
               :class="{
                 'bg-primary/10 text-primary border-primary': isColumnMenuOpen,
                 'border-primary/50 text-primary': slottingStatusFilter !== 'all' && !isColumnMenuOpen
               }"
+              :aria-label="t('wms.control.column_visibility')"
+              :aria-expanded="isColumnMenuOpen"
               :title="t('wms.control.column_visibility')"
             >
               <font-awesome-icon v-if="!isMobile" icon="fa-solid fa-sliders" />
@@ -352,14 +355,17 @@ onClickOutside(
                 <span class="text-[10px] font-bold text-text/50 uppercase tracking-wide px-1 mb-1">
                   {{ t('wms.control.column_visibility') }}
                 </span>
-                <div
+                <button
                   v-for="col in availableColumns"
                   :key="col.id"
-                  class="flex items-center gap-2 px-2 py-1.5 cursor-pointer hover:bg-secondary/10 rounded transition-colors"
+                  type="button"
+                  role="menuitemcheckbox"
+                  :aria-checked="visibleColumns.has(col.id)"
+                  class="w-full flex items-center gap-2 px-2 py-1.5 text-left cursor-pointer hover:bg-secondary/10 rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                   @click.stop="handleToggleColumn(col.id)"
                 >
-                  <div
-                    class="w-4 h-4 rounded border border-secondary flex items-center justify-center"
+                  <span
+                    class="w-4 h-4 rounded border border-secondary flex items-center justify-center shrink-0"
                     :class="visibleColumns.has(col.id) ? 'bg-primary border-primary' : 'bg-transparent'"
                   >
                     <font-awesome-icon
@@ -367,9 +373,9 @@ onClickOutside(
                       icon="fa-solid fa-check"
                       class="text-on-primary text-[10px]"
                     />
-                  </div>
+                  </span>
                   <span class="text-sm font-semibold text-text/80">{{ col.label }}</span>
-                </div>
+                </button>
               </div>
             </div>
           </div>

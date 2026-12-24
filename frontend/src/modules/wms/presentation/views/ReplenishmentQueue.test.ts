@@ -609,7 +609,7 @@ describe('ReplenishmentQueue.vue (SKU-Centric Anti-Slop)', () => {
 
     const chip = blockedRow.get('[data-testid="blocker-chip-SKU-BLOCKED-SKU-READY-01"]')
     expect(chip.text()).toBe('SKU-READY-01')
-    expect(chip.classes()).toContain('text-primary')
+    expect(chip.classes()).toContain('text-primary-ink')
 
     await wrapper.get('[data-testid="expand-orders-SKU-BLOCKED"]').trigger('click')
     await flushPromises()
@@ -658,9 +658,9 @@ describe('ReplenishmentQueue.vue (SKU-Centric Anti-Slop)', () => {
 
     const expandMulti = wrapper.get('[data-testid="expand-orders-SKU-READY-01"]')
     expect(expandMulti.text()).toContain('2 Orders')
-    expect(expandMulti.classes()).toContain('focus:outline-none')
+    expect(expandMulti.classes()).toContain('focus-visible:outline-none')
     expect(expandMulti.classes()).toContain('focus-visible:ring-2')
-    expect(expandMulti.classes()).toContain('focus-visible:ring-blue-500/40')
+    expect(expandMulti.classes()).toContain('focus-visible:ring-primary/50')
     expect(expandMulti.classes()).toContain('focus-visible:ring-offset-1')
 
     expect(wrapper.get('[data-testid="expand-orders-SKU-READY-02"]').text()).toContain('1 Order')
@@ -1161,9 +1161,9 @@ describe('ReplenishmentQueue.vue (SKU-Centric Anti-Slop)', () => {
     await flushPromises()
 
     const row = wrapper.get('[data-testid="sku-row-SKU-MULTI-BLK"]')
-    expect(row.get('[data-testid="blocker-chip-SKU-MULTI-BLK-BLK-READY"]').classes()).toContain('text-primary')
-    expect(row.get('[data-testid="blocker-chip-SKU-MULTI-BLK-BLK-PARTIAL"]').classes()).toContain('text-warning')
-    expect(row.get('[data-testid="blocker-chip-SKU-MULTI-BLK-BLK-ZERO-1"]').classes()).toContain('text-danger')
+    expect(row.get('[data-testid="blocker-chip-SKU-MULTI-BLK-BLK-READY"]').classes()).toContain('text-primary-ink')
+    expect(row.get('[data-testid="blocker-chip-SKU-MULTI-BLK-BLK-PARTIAL"]').classes()).toContain('text-warning-ink')
+    expect(row.get('[data-testid="blocker-chip-SKU-MULTI-BLK-BLK-ZERO-1"]').classes()).toContain('text-danger-ink')
     expect(row.find('[data-testid="blocker-chip-SKU-MULTI-BLK-BLK-ZERO-2"]').exists()).toBe(false)
     expect(row.get('[data-testid="blocker-overflow-SKU-MULTI-BLK"]').text()).toBe('+1')
 
@@ -1519,6 +1519,7 @@ describe('ReplenishmentQueue.vue (SKU-Centric Anti-Slop)', () => {
     const blockedCard = wrapper.get('[data-testid="expanded-order-card-901"]')
     expect(blockedCard.text()).toContain('Pemblokir:')
     expect(blockedCard.find('span.text-warning').exists()).toBe(false)
+    expect(blockedCard.find('span.text-warning-ink').exists()).toBe(false)
     expect(blockedCard.find('span.text-text\\/60').text()).toContain('Pemblokir:')
     expect(blockedCard.get('[data-testid="order-blocker-chip-901-LPT0004"]').text()).toBe('LPT0004')
   })

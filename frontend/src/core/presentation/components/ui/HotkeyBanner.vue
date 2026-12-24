@@ -2,6 +2,7 @@
 import { ref, onMounted } from 'vue'
 import { usePwaInstall } from '@/core/presentation/composables/usePwaInstall'
 import { useI18n } from '@/core/presentation/composables/useI18n'
+import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
 
 const { isInstallable, isBannerDismissed } = usePwaInstall()
 const { t } = useI18n()
@@ -29,34 +30,37 @@ const dismissHotkeyBanner = () => {
 <template>
   <Transition name="pwa-install-slide">
     <div v-if="!isHotkeyBannerDismissed && (!isInstallable || isBannerDismissed)" id="hotkey-info-banner"
-      class="fixed bottom-20 sm:bottom-4 left-1/2 -translate-x-1/2 z-40 w-[90%] max-w-sm bg-secondary border border-primary/20 rounded-xl shadow-2xl px-5 py-4 flex items-start gap-4">
-      <div class="flex-shrink-0 bg-background/50 p-2 rounded-lg mt-4">
+      class="fixed bottom-20 sm:bottom-4 left-1/2 -translate-x-1/2 z-40 w-[90%] max-w-sm bg-surface border border-border rounded-xl shadow-2xl px-5 py-4 flex items-start gap-4">
+      <div class="flex-shrink-0 bg-secondary/20 p-2 rounded-lg mt-4">
         <font-awesome-icon icon="fa-solid fa-keyboard" class="text-primary text-xl" />
       </div>
       <div class="flex-1 min-w-0 text-text font-mono text-[10px]">
         <p class="text-text text-sm font-semibold">{{ t('common.hotkey.banner_title') }}</p>
         <p class="flex items-center gap-2 mt-0.5">
-          <kbd class="px-1.5 py-0.5 bg-background border border-secondary/50 rounded-md shadow-sm">Alt</kbd>
-          + <kbd class="px-1.5 py-0.5 bg-background border border-secondary/50 rounded-md shadow-sm">/</kbd>
+          <kbd class="px-1.5 py-0.5 bg-background border border-border rounded-md shadow-sm">Alt</kbd>
+          + <kbd class="px-1.5 py-0.5 bg-background border border-border rounded-md shadow-sm">/</kbd>
           {{ t('common.hotkey.view_list') }}
         </p>
         <p class="flex items-center gap-2 mt-0.5">
-          <kbd class="px-1.5 py-0.5 bg-background border border-secondary/50 rounded-md shadow-sm">Alt</kbd>
-          + <kbd class="px-1.5 py-0.5 bg-background border border-secondary/50 rounded-md shadow-sm">H</kbd>
+          <kbd class="px-1.5 py-0.5 bg-background border border-border rounded-md shadow-sm">Alt</kbd>
+          + <kbd class="px-1.5 py-0.5 bg-background border border-border rounded-md shadow-sm">H</kbd>
           {{ t('common.hotkey.guide') }}
         </p>
         <p class="flex items-center gap-2 mt-0.5">
-          <kbd class="px-1.5 py-0.5 bg-background border border-secondary/50 rounded-md shadow-sm">Alt</kbd>
-          + <kbd class="px-1.5 py-0.5 bg-background border border-secondary/50 rounded-md shadow-sm">S</kbd>
+          <kbd class="px-1.5 py-0.5 bg-background border border-border rounded-md shadow-sm">Alt</kbd>
+          + <kbd class="px-1.5 py-0.5 bg-background border border-border rounded-md shadow-sm">S</kbd>
           {{ t('common.hotkey.submit_form') }}
         </p>
       </div>
       <div class="flex-shrink-0">
-        <button @click="dismissHotkeyBanner"
-          class="p-1.5 text-text/40 hover:text-text hover:bg-background/50 rounded-lg transition-colors"
-          :aria-label="t('common.btn.close')">
-          <font-awesome-icon icon="fa-solid fa-xmark" />
-        </button>
+        <BaseIconButton
+          size="xs"
+          variant="ghost"
+          tone="neutral"
+          icon="fa-solid fa-xmark"
+          :aria-label="t('common.btn.close')"
+          @click="dismissHotkeyBanner"
+        />
       </div>
     </div>
   </Transition>

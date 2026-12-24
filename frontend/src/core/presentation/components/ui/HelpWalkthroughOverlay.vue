@@ -7,6 +7,8 @@ import { useContextualHelp } from '@/core/presentation/composables/useContextual
 import { useI18n } from '@/core/presentation/composables/useI18n'
 import { useOverlayLayer } from '@/core/presentation/composables/useOverlayStack'
 import { Z_LAYER } from '@/core/presentation/constants/zLayers'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
+import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
 
 const SPOTLIGHT_PADDING_PX = 6
 const SPOTLIGHT_VIEWPORT_INSET_PX = 2
@@ -428,7 +430,7 @@ onBeforeUnmount(() => {
           aria-modal="true"
           :aria-label="t(currentStep.titleKey)"
           :style="[floatingStyles, { zIndex: cardZIndex }]"
-          class="fixed pointer-events-auto w-[min(20rem,calc(100vw-2rem))] rounded-2xl border border-primary/40 bg-background text-text shadow-2xl"
+          class="fixed pointer-events-auto w-[min(20rem,calc(100vw-2rem))] rounded-2xl border border-primary/40 bg-surface text-text shadow-2xl"
           @click.stop
         >
           <div class="max-h-[calc(100dvh-2rem)] overflow-y-auto p-4">
@@ -442,14 +444,15 @@ onBeforeUnmount(() => {
                   {{ t(currentStep.titleKey) }}
                 </h3>
               </div>
-              <button
-                type="button"
-                class="shrink-0 rounded-lg p-1 text-text/45 hover:bg-secondary/20 hover:text-text transition-colors"
+              <BaseIconButton
+                size="xs"
+                variant="ghost"
+                tone="neutral"
+                icon="fa-solid fa-xmark"
                 :aria-label="t('help.tour.skip')"
+                class="shrink-0 -mt-1 -mr-1"
                 @click="endTour(false)"
-              >
-                <font-awesome-icon icon="fa-solid fa-xmark" class="text-xs" aria-hidden="true" />
-              </button>
+              />
             </div>
 
             <p class="text-xs leading-relaxed text-text/80">
@@ -457,37 +460,31 @@ onBeforeUnmount(() => {
             </p>
 
             <div class="mt-4 flex items-center justify-between gap-2">
-              <button
-                type="button"
-                class="text-xs font-semibold text-text/55 hover:text-text transition-colors"
-                @click="endTour(false)"
-              >
+              <BaseButton size="xs" variant="link" tone="neutral" @click="endTour(false)">
                 {{ t('help.tour.skip') }}
-              </button>
+              </BaseButton>
 
               <div class="flex items-center gap-2">
-                <button
+                <BaseButton
                   v-if="!isFirstStep"
-                  type="button"
-                  class="inline-flex items-center gap-1 rounded-lg border border-secondary/40 bg-background px-2.5 py-1.5 text-xs font-bold text-text/80 hover:bg-secondary/15 transition-colors"
+                  size="xs"
+                  variant="outline"
+                  tone="neutral"
+                  icon="fa-solid fa-arrow-left"
                   @click="prevStep"
                 >
-                  <font-awesome-icon icon="fa-solid fa-arrow-left" class="text-[10px]" aria-hidden="true" />
-                  <span>{{ t('help.tour.back') }}</span>
-                </button>
+                  {{ t('help.tour.back') }}
+                </BaseButton>
 
-                <button
-                  type="button"
-                  class="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-bold text-on-primary hover:bg-primary/90 transition-colors"
+                <BaseButton
+                  size="xs"
+                  variant="solid"
+                  tone="primary"
+                  :trailing-icon="isLastStep ? 'fa-solid fa-check' : 'fa-solid fa-arrow-right'"
                   @click="nextStep"
                 >
-                  <span>{{ isLastStep ? t('help.tour.finish') : t('help.tour.next') }}</span>
-                  <font-awesome-icon
-                    :icon="isLastStep ? 'fa-solid fa-check' : 'fa-solid fa-arrow-right'"
-                    class="text-[10px]"
-                    aria-hidden="true"
-                  />
-                </button>
+                  {{ isLastStep ? t('help.tour.finish') : t('help.tour.next') }}
+                </BaseButton>
               </div>
             </div>
           </div>
@@ -496,7 +493,7 @@ onBeforeUnmount(() => {
             ref="floatingArrowRef"
             data-testid="walkthrough-arrow"
             :data-detached="isArrowHidden ? 'true' : 'false'"
-            class="absolute h-2.5 w-2.5 rotate-45 border border-primary/40 bg-background pointer-events-none transition-opacity duration-150"
+            class="absolute h-2.5 w-2.5 rotate-45 border border-primary/40 bg-surface pointer-events-none transition-opacity duration-150"
             :class="isArrowHidden ? 'opacity-0 invisible' : 'opacity-100 visible'"
             :style="arrowStyle"
             aria-hidden="true"

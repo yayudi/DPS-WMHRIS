@@ -2,6 +2,8 @@
 import { ref, watch, computed } from 'vue'
 
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
+import BaseSwitch from '@/core/presentation/components/ui/BaseSwitch.vue'
 import BaseTabs from '@/core/presentation/components/ui/BaseTabs.vue'
 import ImportJobHistory from '@/core/presentation/components/shared/ImportJobHistory.vue'
 import JobHistoryTable, { type JobItem } from '@/core/presentation/components/ui/JobHistoryTable.vue'
@@ -219,12 +221,12 @@ const close = () => {
                 {{ t('master_data.batch_edit.include_images_desc') }}
               </div>
             </div>
-            <label class="relative inline-flex items-center cursor-pointer shrink-0">
-              <input type="checkbox" v-model="includeImages" class="sr-only peer" />
-              <div
-                class="w-11 h-6 bg-secondary peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-secondary after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-primary after:border-primary after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary peer-checked:after:bg-secondary"
-              ></div>
-            </label>
+            <BaseSwitch
+              v-model="includeImages"
+              :aria-label="t('master_data.batch_edit.include_images_title')"
+              tone="primary"
+              class="shrink-0"
+            />
           </div>
 
           <!-- COLUMN SELECTION -->
@@ -263,15 +265,18 @@ const close = () => {
           </div>
 
           <div class="mt-auto shrink-0">
-            <button
+            <BaseButton
+              variant="solid"
+              tone="primary"
+              size="lg"
+              block
+              icon="fa-solid fa-file-export"
+              :loading="isExporting"
+              :loading-text="t('master_data.batch_edit.btn_processing')"
               @click="handleExport"
-              :disabled="isExporting"
-              class="w-full px-5 py-4 bg-primary text-on-primary rounded-2xl font-bold hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-primary/20 transition-all flex justify-center items-center gap-2 text-[15px]"
             >
-              <font-awesome-icon v-if="isExporting" icon="fa-solid fa-spinner" spin />
-              <font-awesome-icon v-else icon="fa-solid fa-file-export" />
-              <span>{{ isExporting ? t('master_data.batch_edit.btn_processing') : t('master_data.batch_edit.btn_new_export') }}</span>
-            </button>
+              {{ t('master_data.batch_edit.btn_new_export') }}
+            </BaseButton>
             <p class="text-xs text-center mt-3.5 text-text/50 font-medium">
               {{ t('master_data.batch_edit.export_bg_note') }}
             </p>
@@ -284,14 +289,14 @@ const close = () => {
             {{ t('master_data.batch_edit.import_hint', { entity: entityType === 'package' ? 'paket' : 'produk' }) }}
           </p>
 
-          <div
-            class="flex-1 border-2 border-dashed border-secondary/40 rounded-3xl flex flex-col items-center justify-center py-4 px-8 text-center cursor-pointer hover:border-primary/50 hover:bg-primary/5 transition-all group relative mb-6"
+          <input type="file" ref="fileInput" class="hidden" accept=".xlsx, .csv" @change="handleFileSelect" />
+          <button
+            type="button"
+            class="w-full flex-1 border-2 border-dashed border-secondary/40 rounded-3xl flex flex-col items-center justify-center py-4 px-8 text-center cursor-pointer hover:border-primary/50 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 transition-all group relative mb-6"
             @click="fileInput?.click()"
             @dragover.prevent
             @drop.prevent="handleDrop"
           >
-            <input type="file" ref="fileInput" class="hidden" accept=".xlsx, .csv" @change="handleFileSelect" />
-
             <div
               class="w-16 h-16 rounded-2xl bg-secondary/10 flex items-center justify-center mb-3 group-hover:scale-110 group-hover:bg-primary/10 transition-all text-text/40 group-hover:text-primary"
             >
@@ -307,12 +312,12 @@ const close = () => {
 
             <div
               v-if="selectedFile"
-              class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-success/10 text-success text-xs font-semibold"
+              class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-success/10 text-success-ink text-xs font-semibold"
             >
               <font-awesome-icon icon="fa-solid fa-check" />
               <span>{{ t('master_data.batch_edit.file_selected', { size: (selectedFile.size / 1024).toFixed(1) }) }}</span>
             </div>
-          </div>
+          </button>
 
           <!-- Notes -->
           <div class="mb-4 shrink-0">
@@ -323,7 +328,7 @@ const close = () => {
               type="text"
               v-model="importNotes"
               :placeholder="t('master_data.batch_edit.import_notes_placeholder')"
-              class="w-full px-3 py-2 text-xs border border-secondary/20 rounded-xl bg-background text-text focus:outline-none focus:border-primary transition-colors"
+              class="w-full px-3 py-2 text-xs border border-border rounded-xl bg-surface text-text focus:outline-none focus:border-primary transition-colors"
             />
           </div>
 
@@ -336,24 +341,28 @@ const close = () => {
                 {{ t('master_data.batch_edit.dry_run_desc') }}
               </div>
             </div>
-            <label class="relative inline-flex items-center cursor-pointer">
-              <input type="checkbox" v-model="isDryRun" class="sr-only peer" />
-              <div
-                class="w-11 h-6 bg-secondary peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-secondary after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-primary after:border-primary after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary peer-checked:after:bg-secondary"
-              ></div>
-            </label>
+            <BaseSwitch
+              v-model="isDryRun"
+              :aria-label="t('master_data.batch_edit.dry_run_title')"
+              tone="primary"
+              class="shrink-0"
+            />
           </div>
 
           <div class="mt-auto shrink-0">
-            <button
+            <BaseButton
+              variant="solid"
+              tone="primary"
+              size="lg"
+              block
+              icon="fa-solid fa-cloud-arrow-up"
+              :loading="isImporting"
+              :loading-text="t('hris.attendance.uploading_file')"
+              :disabled="!selectedFile"
               @click="handleImport"
-              :disabled="!selectedFile || isImporting"
-              class="w-full px-5 py-4 bg-primary text-on-primary rounded-2xl font-bold hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-primary/20 transition-all flex justify-center items-center gap-2 text-[15px]"
             >
-              <font-awesome-icon v-if="isImporting" icon="fa-solid fa-spinner" spin />
-              <font-awesome-icon v-else icon="fa-solid fa-cloud-arrow-up" />
-              <span>{{ isImporting ? t('hris.attendance.uploading_file') : t('master_data.batch_edit.btn_start_import') }}</span>
-            </button>
+              {{ t('master_data.batch_edit.btn_start_import') }}
+            </BaseButton>
             <p class="text-xs text-center mt-3.5 text-text/50 font-medium">
               {{ t('master_data.batch_edit.import_bg_note') }}
             </p>

@@ -2,6 +2,7 @@
 import { cue } from '@/core/presentation/composables/useCue'
 import { ref, watch } from 'vue'
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import { productApi } from '@/modules/master_data/infrastructure/product.api'
 import { useProductSearch } from '@/modules/wms/application/useProductSearch'
 import { useI18n } from '@/core/presentation/composables/useI18n'
@@ -116,8 +117,10 @@ const close = () => {
               prod.sku
             }}</span>
             <button
+              type="button"
+              :aria-label="t('common.btn.remove')"
               @click="removeProduct(prod.id)"
-              class="text-primary hover:text-danger ml-1 transition-colors"
+              class="text-primary hover:text-danger ml-1 rounded transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
               :disabled="isSubmitting"
             >
               <font-awesome-icon icon="fa-solid fa-times" />
@@ -132,7 +135,7 @@ const close = () => {
           type="text"
           v-model="searchQuery"
           :placeholder="t('core.media.link_search_placeholder')"
-          class="input input-bordered w-full bg-background text-text border-secondary focus:border-primary focus:ring-1 focus:ring-primary pl-10"
+          class="input input-bordered w-full bg-surface text-text border-border focus:border-primary focus:ring-1 focus:ring-primary pl-10"
           :disabled="isSubmitting"
         />
         <font-awesome-icon
@@ -156,8 +159,9 @@ const close = () => {
         <button
           v-for="prod in searchResults"
           :key="prod.id"
+          type="button"
           @click="toggleProduct(prod)"
-          class="flex items-center justify-between p-3 rounded-lg border transition-colors text-left"
+          class="flex items-center justify-between p-3 rounded-lg border transition-colors text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
           :class="
             selectedProducts.find((p) => p.id === prod.id)
               ? 'border-primary bg-primary/10'
@@ -217,21 +221,18 @@ const close = () => {
     <!-- Footer / Actions -->
     <template #footer>
       <div class="flex justify-end gap-2">
-        <button
-          @click="close"
-          class="px-4 py-2 rounded-lg text-text border border-secondary hover:bg-secondary transition-colors"
-          :disabled="isSubmitting"
-        >
+        <BaseButton variant="outline" tone="neutral" :disabled="isSubmitting" @click="close">
           {{ t('common.btn.cancel') }}
-        </button>
-        <button
+        </BaseButton>
+        <BaseButton
+          variant="solid"
+          tone="primary"
+          :loading="isSubmitting"
+          :disabled="selectedProducts.length === 0"
           @click="submitAll"
-          class="px-4 py-2 rounded-lg bg-primary text-on-primary font-bold hover:bg-accent transition-colors flex items-center gap-2 min-w-[120px] justify-center"
-          :disabled="isSubmitting || selectedProducts.length === 0"
         >
-          <font-awesome-icon v-if="isSubmitting" icon="fa-solid fa-spinner" spin />
-          <span v-else>{{ t('core.media.link_btn', { count: selectedProducts.length }) }}</span>
-        </button>
+          {{ t('core.media.link_btn', { count: selectedProducts.length }) }}
+        </BaseButton>
       </div>
     </template>
   </BaseModal>

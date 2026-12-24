@@ -17,6 +17,8 @@ import { useScopedPopover } from '@/core/presentation/composables/useScopedPopov
 import { useClipboard } from '@/core/presentation/composables/useClipboard'
 import { useImageActions } from '@/modules/media/presentation/composables/useImageActions'
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
+import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
 import BaseContextMenu, { type ContextMenuOption } from '@/core/presentation/components/ui/BaseContextMenu.vue'
 import MediaLightbox, { type MediaLightboxItem } from '@/core/presentation/components/common/MediaLightbox.vue'
 import { useContextMenu } from '@/core/presentation/composables/useContextMenu'
@@ -514,7 +516,7 @@ watch(Alt_S, pressed => {
           type="button"
           data-testid="media-info-preview-menu-trigger"
           @click.stop="openPreviewContextMenu($event)"
-          class="absolute top-3 right-3 z-20 w-8 h-8 rounded-full bg-background/85 backdrop-blur-sm border border-secondary/30 text-text/70 hover:text-primary hover:bg-background flex items-center justify-center shadow-sm transition-opacity opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+          class="absolute top-3 right-3 z-20 w-8 h-8 rounded-full bg-background/85 backdrop-blur-sm border border-secondary/30 text-text/70 hover:text-primary hover:bg-background flex items-center justify-center shadow-sm transition-opacity opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 cursor-pointer"
           :title="t('common.table.advanced_options')"
           :aria-label="t('common.table.advanced_options')"
         >
@@ -545,15 +547,16 @@ watch(Alt_S, pressed => {
             <p class="text-sm text-text font-semibold font-mono truncate flex-1" :title="mediaData?.title ?? undefined">
               {{ mediaData?.title || t('common.status.loading') }}
             </p>
-            <button
-              type="button"
-              @click="startEditTitle"
-              class="text-primary/50 hover:text-primary shrink-0"
+            <BaseIconButton
+              size="xs"
+              variant="ghost"
+              tone="primary"
+              icon="fa-solid fa-pen"
+              class="shrink-0"
               :title="t('media.edit_title')"
               :aria-label="t('media.edit_title')"
-            >
-              <font-awesome-icon icon="fa-solid fa-pen" class="text-xs" />
-            </button>
+              @click="startEditTitle"
+            />
           </div>
 
           <div v-else class="flex items-center gap-2 mt-1">
@@ -562,31 +565,28 @@ watch(Alt_S, pressed => {
               v-model="editTitle"
               @keyup.enter="saveTitle"
               @keyup.esc="isEditingTitle = false"
-              class="flex-1 bg-background border border-primary/30 rounded px-2 py-1 text-xs text-text focus:border-primary focus:ring-1 focus:ring-primary outline-none font-mono"
+              class="flex-1 bg-surface border border-primary/30 rounded px-2 py-1 text-xs text-text focus:border-primary focus:ring-1 focus:ring-primary outline-none font-mono"
               :placeholder="t('core.media.title_placeholder')"
               :disabled="loadingTitle"
             />
-            <button
-              type="button"
-              @click="saveTitle"
-              :disabled="loadingTitle"
+            <BaseIconButton
+              size="xs"
+              variant="soft"
+              tone="success"
+              icon="fa-solid fa-check"
+              :loading="loadingTitle"
               :aria-label="t('common.btn.save')"
-              class="text-success hover:text-success/80"
-            >
-              <font-awesome-icon
-                :icon="loadingTitle ? 'fa-solid fa-spinner' : 'fa-solid fa-check'"
-                :spin="loadingTitle"
-              />
-            </button>
-            <button
-              type="button"
-              @click="isEditingTitle = false"
+              @click="saveTitle"
+            />
+            <BaseIconButton
+              size="xs"
+              variant="ghost"
+              tone="danger"
+              icon="fa-solid fa-times"
               :disabled="loadingTitle"
               :aria-label="t('common.btn.cancel')"
-              class="text-danger hover:text-danger/80"
-            >
-              <font-awesome-icon icon="fa-solid fa-times" />
-            </button>
+              @click="isEditingTitle = false"
+            />
           </div>
         </div>
 
@@ -645,14 +645,16 @@ watch(Alt_S, pressed => {
           <div class="mb-2 border border-secondary rounded-lg p-2">
             <div class="flex justify-between items-center mb-2">
               <span class="block text-[10px] text-text/50 font-bold uppercase">{{ t('core.media.global_tags') }}</span>
-              <button
+              <BaseButton
                 v-if="!isEditingTags && canUpload"
-                type="button"
+                size="xs"
+                variant="ghost"
+                tone="primary"
+                icon="fa-solid fa-pen"
                 @click="startEditTags"
-                class="text-[10px] text-primary hover:underline font-semibold flex items-center gap-1 transition-colors"
               >
-                <font-awesome-icon icon="fa-solid fa-pen" /> {{ t('core.media.edit_tags') }}
-              </button>
+                {{ t('core.media.edit_tags') }}
+              </BaseButton>
             </div>
 
             <div v-if="isEditingTags" class="bg-secondary/5 border border-secondary/20 rounded-lg p-3">
@@ -662,28 +664,30 @@ watch(Alt_S, pressed => {
                   v-model="tagsInput"
                   @keyup.enter="saveTags"
                   :placeholder="t('core.media.tags_placeholder')"
-                  class="input input-sm border-secondary focus:border-primary bg-background text-text w-full text-xs transition-colors"
+                  class="input input-sm border-border focus:border-primary bg-surface text-text w-full text-xs transition-colors"
                   :disabled="loadingTags"
                 />
               </div>
               <div class="flex justify-end gap-2">
-                <button
-                  type="button"
-                  @click="isEditingTags = false"
-                  class="px-3 py-1.5 rounded-md text-[10px] font-bold uppercase bg-background border border-secondary hover:bg-secondary text-text transition-colors"
+                <BaseButton
+                  size="xs"
+                  variant="outline"
+                  tone="neutral"
                   :disabled="loadingTags"
+                  @click="isEditingTags = false"
                 >
                   {{ t('common.btn.cancel') }}
-                </button>
-                <button
-                  type="button"
+                </BaseButton>
+                <BaseButton
+                  size="xs"
+                  variant="solid"
+                  tone="primary"
+                  icon="fa-solid fa-save"
+                  :loading="loadingTags"
                   @click="saveTags"
-                  class="px-3 py-1.5 rounded-md text-[10px] font-bold uppercase bg-primary text-on-primary hover:bg-accent transition-colors flex items-center gap-1 min-w-[80px] justify-center"
-                  :disabled="loadingTags"
                 >
-                  <font-awesome-icon v-if="loadingTags" icon="fa-solid fa-spinner" spin />
-                  <span v-else><font-awesome-icon icon="fa-solid fa-save" class="mr-1" /> {{ t('common.btn.save') }}</span>
-                </button>
+                  {{ t('common.btn.save') }}
+                </BaseButton>
               </div>
             </div>
 
@@ -723,7 +727,7 @@ watch(Alt_S, pressed => {
                   v-model="searchQuery"
                   @focus="isSearchDropdownDismissed = false"
                   :placeholder="t('core.media.search_product_sku_name')"
-                  class="w-full bg-background border-2 border-secondary rounded-lg py-2 pl-9 pr-4 text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary placeholder:text-text/30 text-text transition-colors"
+                  class="w-full bg-surface border-2 border-border rounded-lg py-2 pl-9 pr-4 text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary placeholder:text-muted/75 text-text transition-colors"
                 />
                 <font-awesome-icon
                   v-if="searching"
@@ -747,7 +751,7 @@ watch(Alt_S, pressed => {
                     :key="res.id"
                     type="button"
                     @click="linkProduct(res)"
-                    class="w-full text-left px-4 py-2 hover:bg-primary/5 border-b border-secondary/10 last:border-0 flex items-center justify-between group transition-colors"
+                    class="w-full text-left px-4 py-2 hover:bg-primary/5 border-b border-secondary/10 last:border-0 flex items-center justify-between group transition-colors cursor-pointer focus-visible:outline-none focus-visible:bg-primary/5 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50"
                   >
                     <div class="flex flex-col min-w-0">
                       <span class="font-mono text-[10px] text-text/60 font-bold">{{ res.sku }}</span>
@@ -781,14 +785,14 @@ watch(Alt_S, pressed => {
                 v-model="attachedProductFilter"
                 data-testid="media-info-attached-filter"
                 :placeholder="t('core.media.filter_attached_placeholder')"
-                class="w-full bg-background border border-secondary rounded-lg py-1.5 pl-8 pr-8 text-xs focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary placeholder:text-text/30 text-text transition-colors"
+                class="w-full bg-surface border border-border rounded-lg py-1.5 pl-8 pr-8 text-xs focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary placeholder:text-muted/75 text-text transition-colors"
               />
               <button
                 v-if="attachedProductFilter"
                 type="button"
                 data-testid="media-info-attached-filter-clear"
                 @click="attachedProductFilter = ''"
-                class="absolute right-2.5 top-1/2 -translate-y-1/2 text-text/40 hover:text-danger transition-colors"
+                class="absolute right-2.5 top-1/2 -translate-y-1/2 text-text/40 hover:text-danger transition-colors rounded cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                 :title="t('common.btn.clear_search')"
                 :aria-label="t('common.btn.clear_search')"
               >
@@ -825,27 +829,28 @@ watch(Alt_S, pressed => {
                   </span>
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
-                  <button
-                    type="button"
+                  <BaseIconButton
                     data-testid="media-info-product-menu-trigger"
-                    @click.stop="openProductContextMenu($event, prod)"
-                    class="w-7 h-7 flex items-center justify-center rounded-md bg-secondary/15 text-text/60 hover:bg-primary/15 hover:text-primary transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                    size="xs"
+                    variant="soft"
+                    tone="neutral"
+                    icon="fa-solid fa-ellipsis-vertical"
                     :title="t('common.table.advanced_options')"
                     :aria-label="t('common.table.advanced_options')"
-                  >
-                    <font-awesome-icon icon="fa-solid fa-ellipsis-vertical" class="text-xs" />
-                  </button>
-                  <button
+                    @click.stop="openProductContextMenu($event, prod)"
+                  />
+                  <BaseIconButton
                     v-if="canDelete"
-                    type="button"
-                    @click="unlinkProduct(prod)"
+                    size="xs"
+                    variant="soft"
+                    tone="danger"
+                    icon="fa-solid fa-link-slash"
+                    class="shrink-0"
                     :disabled="loading"
-                    class="w-7 h-7 flex items-center justify-center rounded-md bg-danger/10 text-danger hover:bg-danger hover:text-on-danger transition-colors shrink-0"
                     :title="t('core.media.unlink_title')"
                     :aria-label="t('core.media.unlink_title')"
-                  >
-                    <font-awesome-icon icon="fa-solid fa-link-slash" class="text-xs" />
-                  </button>
+                    @click="unlinkProduct(prod)"
+                  />
                 </div>
               </div>
             </div>

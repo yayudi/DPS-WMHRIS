@@ -4,6 +4,7 @@ import { useToast } from '@/core/presentation/composables/useToast'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 import ProductSearchSelector from '@/modules/wms/presentation/components/transfer/ProductSearchSelector.vue'
 import ScannerToggle from '@/modules/wms/presentation/components/scanner/ScannerToggle.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
 import BaseQrScanner from '@/core/presentation/components/ui/BaseQrScanner.vue'
 import { productApi } from '@/modules/master_data/infrastructure/product.api'
@@ -103,18 +104,20 @@ async function handleCameraDetect(code) {
     <!-- Baris 1 (Mobile): Kamera & Manual -->
     <div class="flex items-center gap-2 w-full sm:w-auto shrink-0">
       <!-- Tombol Kamera (Mobile Scanner) -->
-      <button
-        type="button"
-        @click="isCameraModalOpen = true"
-        class="flex-1 sm:flex-none flex items-center justify-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold transition-all border bg-secondary/10 border-secondary/20 text-text/50 hover:bg-secondary/30 h-[38px] sm:h-[42px]"
+      <BaseButton
+        variant="outline"
+        tone="neutral"
+        size="md"
+        icon="fa-solid fa-camera"
+        class="flex-1 sm:flex-none"
         :title="t('wms.product_search.scan_camera_title')"
+        @click="isCameraModalOpen = true"
       >
-        <font-awesome-icon icon="fa-solid fa-camera" />
-        <span>{{ t('wms.product_search.camera') }}</span>
-      </button>
+        {{ t('wms.product_search.camera') }}
+      </BaseButton>
 
       <!-- Scanner Mode Toggle -->
-      <ScannerToggle v-model="enableScanner" class="flex-1 sm:flex-none justify-center h-[38px] sm:h-[42px]" />
+      <ScannerToggle v-model="enableScanner" class="flex-1 sm:flex-none" />
     </div>
 
     <!-- Selector Pencarian -->
@@ -157,21 +160,24 @@ async function handleCameraDetect(code) {
           v-model.number="quantityToAdd"
           type="number"
           :placeholder="activeTab === 'ADJUSTMENT' ? '-5 / 5' : 'Qty'"
-          class="w-full h-[42px] px-3 bg-background border border-secondary/30 rounded-lg text-sm text-text focus:outline-none focus:border-primary transition-all shadow-sm font-medium"
+          class="w-full h-[42px] px-3 bg-surface border border-border rounded-lg text-sm text-text focus:outline-none focus:border-primary transition-all shadow-sm font-medium"
           :disabled="disabled || !selectedProduct"
           @keyup.enter="onAddClick"
         />
       </div>
 
       <!-- Tombol Tambah -->
-      <button
-        @click="onAddClick"
-        class="flex-1 sm:flex-none h-[42px] px-4 bg-primary text-on-primary rounded-lg font-bold shadow-sm disabled:opacity-50 flex items-center justify-center gap-2 transition-all hover:bg-primary/90 active:scale-[0.98]"
+      <BaseButton
+        variant="solid"
+        tone="primary"
+        size="md"
+        icon="fa-solid fa-plus"
+        class="flex-1 sm:flex-none"
         :disabled="disabled || !selectedProduct"
+        @click="onAddClick"
       >
-        <font-awesome-icon icon="fa-solid fa-plus" />
-        <span>{{ t('common.btn.add') }}</span>
-      </button>
+        {{ t('common.btn.add') }}
+      </BaseButton>
     </div>
   </div>
 

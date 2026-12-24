@@ -13,6 +13,8 @@ import BasePagination from '@/core/presentation/components/ui/BasePagination.vue
 import BaseTabs, { type BaseTabItem } from '@/core/presentation/components/ui/BaseTabs.vue'
 import SearchInput from '@/core/presentation/components/ui/SearchInput.vue'
 import BaseSelect from '@/core/presentation/components/ui/BaseSelect.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
+import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
 import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
 import { useContextualHelp } from '@/core/presentation/composables/useContextualHelp'
 import type {
@@ -129,7 +131,7 @@ function getHomeDisplayConfidenceLabel(item: ReplenishmentSKUItem): string | nul
 
 function getTargetBadgeClass(item: ReplenishmentSKUItem): string {
   if (item.home_display_confidence === 'UNASSIGNED' || item.target_warehouse === 'UNASSIGNED') {
-    return 'border-dashed border-warning/50 bg-warning/10 text-warning'
+    return 'border-dashed border-warning/50 bg-warning/10 text-warning-ink'
   }
   return 'border-secondary/30 bg-background text-text'
 }
@@ -485,16 +487,16 @@ function getOrderBlockingSKUDetails(item: ReplenishmentSKUItem, orderSkus?: stri
 
 function blockerChipClass(detail: BlockingSKUDetail): string {
   if (detail.status === 'ready') {
-    return 'border-primary/35 bg-primary/10 text-primary hover:bg-primary/20'
+    return 'border-primary/35 bg-primary/10 text-primary-ink hover:bg-primary/20'
   }
   if (detail.status === 'shortage') {
     if (detail.total_storage_qty > 0) {
-      return 'border-warning/40 bg-warning/10 text-warning hover:bg-warning/20'
+      return 'border-warning/40 bg-warning/10 text-warning-ink hover:bg-warning/20'
     }
-    return 'border-danger/30 bg-danger/5 text-danger hover:bg-danger/15'
+    return 'border-danger/30 bg-danger/5 text-danger-ink hover:bg-danger/15'
   }
   if (detail.status === 'anomaly') {
-    return 'border-success/35 bg-success/10 text-success hover:bg-success/20'
+    return 'border-success/35 bg-success/10 text-success-ink hover:bg-success/20'
   }
   return 'border-secondary/35 bg-background text-text/75 hover:bg-secondary/15'
 }
@@ -596,7 +598,7 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
     return 'border-danger/30 bg-danger/10 text-danger font-semibold'
   }
   if (level === 'WARNING') {
-    return 'border-warning/30 bg-warning/10 text-warning font-semibold'
+    return 'border-warning/30 bg-warning/10 text-warning-ink font-semibold'
   }
   return 'border-secondary/25 bg-background text-text/75'
 }
@@ -624,25 +626,25 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
-        <button
+        <BaseButton
           v-if="showSelectionColumn && selectedKeys.length > 0"
-          type="button"
+          size="sm"
+          variant="soft"
+          tone="primary"
+          icon="fa-solid fa-print"
           data-testid="bulk-print-btn"
-          class="px-3 py-1.5 rounded-lg border border-primary/40 bg-primary/10 hover:bg-primary/20 text-primary text-xs font-semibold inline-flex items-center gap-1.5 transition-colors tabular-nums"
+          class="tabular-nums"
           @click="printBulkPickList()"
         >
-          <font-awesome-icon icon="fa-solid fa-print" />
-          <span>{{ t('wms.replenishment.bulk_print_btn', { count: selectedKeys.length }) }}</span>
-        </button>
+          {{ t('wms.replenishment.bulk_print_btn', { count: selectedKeys.length }) }}
+        </BaseButton>
 
-        <button
-          type="button"
-          :class="
-            soundEnabled
-              ? 'border-primary/40 bg-primary/10 text-primary'
-              : 'border-secondary/30 bg-background text-text/70 hover:text-text'
-          "
-          class="px-2.5 py-1.5 border rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
+        <BaseButton
+          size="sm"
+          variant="outline"
+          tone="neutral"
+          :active="soundEnabled"
+          :icon="soundEnabled ? 'fa-solid fa-volume-high' : 'fa-solid fa-volume-xmark'"
           :title="
             soundEnabled ? t('wms.replenishment.sound_active_title') : t('wms.replenishment.sound_inactive_title')
           "
@@ -651,22 +653,22 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
           "
           @click="soundEnabled = !soundEnabled"
         >
-          <font-awesome-icon :icon="soundEnabled ? 'fa-solid fa-volume-high' : 'fa-solid fa-volume-xmark'" />
           <span class="hidden md:inline">
             {{ soundEnabled ? t('wms.replenishment.sound_active') : t('wms.replenishment.sound_inactive') }}
           </span>
-        </button>
+        </BaseButton>
 
-        <button
-          type="button"
-          :disabled="loading"
+        <BaseButton
+          size="sm"
+          variant="outline"
+          tone="neutral"
+          icon="fa-solid fa-rotate"
+          :loading="loading"
           data-testid="refresh-queue-btn"
-          class="px-3 py-1.5 rounded-lg border border-secondary/30 bg-background hover:bg-secondary/15 text-text text-xs font-semibold inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
           @click="loadQueue()"
         >
-          <font-awesome-icon icon="fa-solid fa-rotate" :class="{ 'animate-spin': loading }" />
-          <span>{{ t('common.btn.refresh') }}</span>
-        </button>
+          {{ t('common.btn.refresh') }}
+        </BaseButton>
       </div>
     </header>
 
@@ -676,22 +678,24 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
       data-testid="replenishment-tour-prompt"
       class="flex items-center justify-between gap-3 rounded-xl border border-primary/25 bg-primary/5 px-3.5 py-2 text-xs text-text/80"
     >
-      <button
-        type="button"
-        class="inline-flex items-center gap-2 font-semibold text-primary hover:underline text-left"
+      <BaseButton
+        size="xs"
+        variant="link"
+        tone="primary"
+        icon="fa-solid fa-play-circle"
+        class="text-left"
         @click="startTour('replenishment_queue')"
       >
-        <font-awesome-icon icon="fa-solid fa-play-circle" class="text-sm shrink-0" aria-hidden="true" />
-        <span>{{ t('wms.replenishment.tour_prompt') }}</span>
-      </button>
-      <button
-        type="button"
-        class="shrink-0 rounded-lg p-1 text-text/45 hover:bg-secondary/20 hover:text-text transition-colors"
+        {{ t('wms.replenishment.tour_prompt') }}
+      </BaseButton>
+      <BaseIconButton
+        size="xs"
+        variant="ghost"
+        tone="neutral"
+        icon="fa-solid fa-xmark"
         :aria-label="t('common.btn.close')"
         @click="dismissPrompt('replenishment_queue')"
-      >
-        <font-awesome-icon icon="fa-solid fa-xmark" class="text-xs" aria-hidden="true" />
-      </button>
+      />
     </div>
 
     <!-- Operational Tabs + Filter Toolbar -->
@@ -706,17 +710,18 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
           <ContextualHelpTip metric-id="replenishment_tabs" />
         </div>
 
-        <button
+        <BaseButton
           v-if="activeTab === 'anomaly' && queueCounts.anomaly > 0"
-          type="button"
-          :disabled="reconciling"
+          size="sm"
+          variant="soft"
+          tone="warning"
+          icon="fa-solid fa-wand-magic-sparkles"
+          :loading="reconciling"
           data-testid="reconcile-all-btn"
-          class="px-3 py-1.5 rounded-lg border border-warning/40 bg-warning/10 hover:bg-warning/20 text-warning text-xs font-semibold inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
           @click="openReconcileConfirm()"
         >
-          <font-awesome-icon icon="fa-solid fa-wand-magic-sparkles" :class="{ 'animate-spin': reconciling }" />
-          <span>{{ t('wms.replenishment.reconcile_all_btn') }}</span>
-        </button>
+          {{ t('wms.replenishment.reconcile_all_btn') }}
+        </BaseButton>
       </div>
 
       <!-- Filter Controls -->
@@ -780,16 +785,18 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
           />
         </div>
 
-        <button
+        <BaseButton
           v-if="hasActiveFilters"
-          type="button"
+          size="md"
+          variant="outline"
+          tone="neutral"
+          icon="fa-solid fa-rotate-left"
           data-testid="reset-filters-btn"
-          class="px-3 h-[42px] text-xs font-semibold rounded-lg border border-secondary/30 bg-background text-text/75 hover:text-text hover:bg-secondary/15 transition-colors inline-flex items-center justify-center gap-1.5 shrink-0"
+          class="shrink-0"
           @click="handleResetFilters"
         >
-          <font-awesome-icon icon="fa-solid fa-rotate-left" />
-          <span>{{ t('common.btn.reset') }}</span>
-        </button>
+          {{ t('common.btn.reset') }}
+        </BaseButton>
       </div>
     </div>
 
@@ -800,15 +807,16 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
       class="px-3 py-2 rounded-lg border border-primary/30 bg-primary/5 flex flex-wrap items-center justify-between gap-2 text-xs"
     >
       <div class="flex items-center gap-2 text-text">
-        <button
-          type="button"
+        <BaseButton
+          size="xs"
+          variant="outline"
+          tone="primary"
+          icon="fa-solid fa-arrow-left"
           data-testid="blocker-jump-back-btn"
-          class="px-2.5 py-1 rounded-md border border-primary/35 bg-background hover:bg-primary/10 text-primary font-semibold inline-flex items-center gap-1.5 transition-colors"
           @click="handleReturnFromBlockerJump"
         >
-          <font-awesome-icon icon="fa-solid fa-arrow-left" class="text-[11px]" />
-          <span>{{ t('wms.replenishment.blocker_jump_back_btn', { sku: blockerJumpContext.fromSku }) }}</span>
-        </button>
+          {{ t('wms.replenishment.blocker_jump_back_btn', { sku: blockerJumpContext.fromSku }) }}
+        </BaseButton>
         <span class="text-text/80">
           {{
             t('wms.replenishment.blocker_jump_banner', {
@@ -819,15 +827,15 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
           }}
         </span>
       </div>
-      <button
-        type="button"
+      <BaseIconButton
+        size="xs"
+        variant="ghost"
+        tone="neutral"
+        icon="fa-solid fa-xmark"
         data-testid="blocker-jump-dismiss-btn"
         :aria-label="t('common.btn.close')"
-        class="p-1 rounded text-text/55 hover:text-text hover:bg-secondary/15 transition-colors"
         @click="dismissBlockerJumpBanner"
-      >
-        <font-awesome-icon icon="fa-solid fa-xmark" class="text-xs" />
-      </button>
+      />
     </div>
 
     <!-- Error State -->
@@ -836,13 +844,9 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
       class="px-4 py-6 rounded-lg border border-danger/30 bg-danger/5 flex items-center justify-between gap-3 text-xs"
     >
       <span class="text-danger font-medium">{{ errorMessage }}</span>
-      <button
-        type="button"
-        class="px-3 py-1.5 rounded-lg border border-danger/40 text-danger hover:bg-danger/10 font-semibold"
-        @click="loadQueue()"
-      >
+      <BaseButton size="xs" variant="outline" tone="danger" @click="loadQueue()">
         {{ t('common.btn.retry') }}
-      </button>
+      </BaseButton>
     </div>
 
     <!-- Mobile Operational Cards (< 1024px) -->
@@ -884,19 +888,17 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
               emit-value
             />
           </div>
-          <button
+          <BaseIconButton
             v-if="sortKey"
-            type="button"
+            size="md"
+            variant="outline"
+            tone="neutral"
+            :icon="sortDirection === 'asc' ? 'fa-solid fa-arrow-up-wide-short' : 'fa-solid fa-arrow-down-wide-short'"
             data-testid="mobile-sort-dir-btn"
             :aria-label="sortDirection === 'asc' ? t('common.a11y.sort_asc') : t('common.a11y.sort_desc')"
-            class="h-[42px] w-[42px] shrink-0 rounded-lg border border-secondary/30 bg-background hover:bg-secondary/15 text-text/75 hover:text-text inline-flex items-center justify-center transition-colors"
+            class="shrink-0"
             @click="toggleMobileSortDirection"
-          >
-            <font-awesome-icon
-              :icon="sortDirection === 'asc' ? 'fa-solid fa-arrow-up-wide-short' : 'fa-solid fa-arrow-down-wide-short'"
-              class="text-xs"
-            />
-          </button>
+          />
         </div>
       </div>
 
@@ -962,7 +964,7 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
                   :data-testid="`copy-sku-${item.sku}`"
                   :aria-label="t('common.a11y.copy_value', { value: item.sku })"
                   :title="item.sku"
-                  class="shrink-0 p-1 -m-0.5 rounded transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
+                  class="shrink-0 p-1 -m-0.5 rounded transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                   :class="
                     copiedToken === `sku:${item.key}` ? 'text-success' : 'text-text/65 hover:text-primary'
                   "
@@ -1031,7 +1033,7 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
                     <span class="text-text/40" aria-hidden="true">•</span>
                     <span
                       :data-testid="`blocked-count-${item.sku}`"
-                      class="px-1.5 py-0.2 rounded border border-warning/30 bg-warning/10 text-warning text-[10px] font-medium"
+                      class="px-1.5 py-0.2 rounded border border-warning/30 bg-warning/10 text-warning-ink text-[10px] font-medium"
                     >
                       {{ t('wms.replenishment.blocked_count_badge', { count: n(item.blocked_order_count ?? 0) }) }}
                     </span>
@@ -1058,7 +1060,7 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
                     </span>
                     <span
                       v-if="item.status === 'shortage' && item.is_partial"
-                      class="px-1.5 py-0.2 rounded border border-warning/30 bg-warning/10 text-warning text-[10px] font-semibold"
+                      class="px-1.5 py-0.2 rounded border border-warning/30 bg-warning/10 text-warning-ink text-[10px] font-semibold"
                     >
                       {{ t('common.status.partial') }}
                     </span>
@@ -1090,7 +1092,7 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
                   :disabled="jumpingToSku === blocker.sku"
                   :data-testid="`blocker-chip-${item.sku}-${blocker.sku}`"
                   :title="blockerChipTooltip(blocker)"
-                  class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-mono font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 disabled:opacity-60"
+                  class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-mono font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:opacity-60 disabled:cursor-not-allowed active:scale-[0.98]"
                   :class="blockerChipClass(blocker)"
                   @click.stop="handleJumpToBlocker(blocker.sku, item)"
                 >
@@ -1118,7 +1120,7 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
                 type="button"
                 :data-testid="`expand-orders-${item.sku}`"
                 :aria-expanded="isRowExpanded(item.key)"
-                class="inline-flex items-center gap-1.5 text-left hover:text-primary transition-colors group rounded py-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 focus-visible:ring-offset-1"
+                class="inline-flex items-center gap-1.5 text-left hover:text-primary transition-colors group rounded py-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-1"
                 @click.stop="toggleExpandRow(item.key)"
               >
                 <span
@@ -1134,12 +1136,13 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
               </button>
 
               <div v-if="hasRowAction(item)" class="shrink-0" @click.stop>
-                <button
+                <BaseButton
                   v-if="item.status === 'anomaly'"
-                  type="button"
-                  :disabled="reconciling"
+                  size="xs"
+                  variant="soft"
+                  tone="warning"
+                  :loading="reconciling"
                   :data-testid="`reconcile-btn-${item.sku}`"
-                  class="px-3 py-1.5 rounded-md border border-warning/40 bg-warning/10 hover:bg-warning/20 text-warning font-semibold text-xs transition-colors disabled:opacity-50"
                   @click="
                     reconcileAnomalies({
                       product_id: item.product_id,
@@ -1148,16 +1151,17 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
                   "
                 >
                   {{ t('wms.replenishment.reconcile_btn') }}
-                </button>
-                <button
+                </BaseButton>
+                <BaseButton
                   v-else-if="item.status !== 'blocked' && !item.is_blocked_only && item.total_storage_qty > 0"
-                  type="button"
+                  size="xs"
+                  variant="solid"
+                  tone="primary"
                   :data-testid="`move-stock-btn-${item.sku}`"
-                  class="px-3 py-1.5 rounded-md bg-primary hover:bg-primary/90 text-on-primary font-semibold text-xs transition-colors"
                   @click="openTransferDrawer(item)"
                 >
                   {{ t('wms.replenishment.drawer_title') }}
-                </button>
+                </BaseButton>
               </div>
             </div>
           </div>
@@ -1215,7 +1219,7 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
                 <button
                   type="button"
                   :data-testid="`sort-${col.key}`"
-                  class="group inline-flex items-center gap-1 uppercase tracking-wide hover:text-text transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 rounded"
+                  class="group inline-flex items-center gap-1 uppercase tracking-wide hover:text-text transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 rounded"
                   :class="{ 'text-primary': sortKey === col.key }"
                   @click="toggleSort(col.key)"
                 >
@@ -1299,7 +1303,7 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
                     :data-testid="`copy-sku-${item.sku}`"
                     :aria-label="t('common.a11y.copy_value', { value: item.sku })"
                     :title="item.sku"
-                    class="shrink-0 p-1 -m-0.5 rounded transition-[opacity,color] focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 focus-visible:opacity-100"
+                    class="shrink-0 p-1 -m-0.5 rounded transition-[opacity,color] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:opacity-100"
                     :class="
                       copiedToken === `sku:${item.key}`
                         ? 'text-success opacity-100'
@@ -1364,7 +1368,7 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
                   type="button"
                   :data-testid="`expand-orders-${item.sku}`"
                   :aria-expanded="isRowExpanded(item.key)"
-                  class="inline-flex items-center gap-1.5 text-left hover:text-primary transition-colors group rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 focus-visible:ring-offset-1"
+                  class="inline-flex items-center gap-1.5 text-left hover:text-primary transition-colors group rounded cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-1"
                   @click.stop="toggleExpandRow(item.key)"
                 >
                   <span
@@ -1424,7 +1428,7 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
                     <span class="text-text/40" aria-hidden="true">•</span>
                     <span
                       :data-testid="`blocked-count-${item.sku}`"
-                      class="px-1.5 py-0.2 rounded border border-warning/30 bg-warning/10 text-warning text-[10px] font-medium"
+                      class="px-1.5 py-0.2 rounded border border-warning/30 bg-warning/10 text-warning-ink text-[10px] font-medium"
                     >
                       {{ t('wms.replenishment.blocked_count_badge', { count: n(item.blocked_order_count ?? 0) }) }}
                     </span>
@@ -1448,7 +1452,7 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
                     :disabled="jumpingToSku === blocker.sku"
                     :data-testid="`blocker-chip-${item.sku}-${blocker.sku}`"
                     :title="blockerChipTooltip(blocker)"
-                    class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-mono font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 disabled:opacity-60"
+                    class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-mono font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:opacity-60 disabled:cursor-not-allowed active:scale-[0.98]"
                     :class="blockerChipClass(blocker)"
                     @click.stop="handleJumpToBlocker(blocker.sku, item)"
                   >
@@ -1485,7 +1489,7 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
                     </span>
                     <span
                       v-if="item.status === 'shortage' && item.is_partial"
-                      class="px-1.5 py-0.2 rounded border border-warning/30 bg-warning/10 text-warning text-[10px] font-semibold"
+                      class="px-1.5 py-0.2 rounded border border-warning/30 bg-warning/10 text-warning-ink text-[10px] font-semibold"
                     >
                       {{ t('common.status.partial') }}
                     </span>
@@ -1509,12 +1513,13 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
                 :class="{ 'cursor-default': hasRowAction(item) }"
                 @click="hasRowAction(item) ? $event.stopPropagation() : undefined"
               >
-                <button
+                <BaseButton
                   v-if="item.status === 'anomaly'"
-                  type="button"
-                  :disabled="reconciling"
+                  size="xs"
+                  variant="soft"
+                  tone="warning"
+                  :loading="reconciling"
                   :data-testid="`reconcile-btn-${item.sku}`"
-                  class="px-2.5 py-1 rounded-md border border-warning/40 bg-warning/10 hover:bg-warning/20 text-warning font-semibold text-xs transition-colors disabled:opacity-50"
                   @click="
                     reconcileAnomalies({
                       product_id: item.product_id,
@@ -1523,16 +1528,17 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
                   "
                 >
                   {{ t('wms.replenishment.reconcile_btn') }}
-                </button>
-                <button
+                </BaseButton>
+                <BaseButton
                   v-else-if="item.status !== 'blocked' && !item.is_blocked_only && item.total_storage_qty > 0"
-                  type="button"
+                  size="xs"
+                  variant="solid"
+                  tone="primary"
                   :data-testid="`move-stock-btn-${item.sku}`"
-                  class="px-3 py-1 rounded-md bg-primary hover:bg-primary/90 text-on-primary font-semibold text-xs transition-colors"
                   @click="openTransferDrawer(item)"
                 >
                   {{ t('wms.replenishment.drawer_title') }}
-                </button>
+                </BaseButton>
                 <span v-else :data-testid="`no-action-${item.sku}`" class="text-text/35 select-none" aria-hidden="true">
                   —
                 </span>
@@ -1600,25 +1606,26 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
         {{ reconcileConfirmDescription }}
       </p>
       <template #footer>
-        <button
-          type="button"
+        <BaseButton
+          size="sm"
+          variant="outline"
+          tone="neutral"
           :disabled="reconciling"
           data-testid="cancel-reconcile-confirm-btn"
-          class="px-3 py-1.5 rounded-lg border border-secondary/35 bg-background hover:bg-secondary/15 text-text text-xs font-semibold transition-colors disabled:opacity-50"
           @click="closeReconcileConfirm"
         >
           {{ t('common.btn.cancel') }}
-        </button>
-        <button
-          type="button"
-          :disabled="reconciling"
+        </BaseButton>
+        <BaseButton
+          size="sm"
+          variant="solid"
+          tone="warning"
+          :loading="reconciling"
           data-testid="confirm-reconcile-all-btn"
-          class="px-3.5 py-1.5 rounded-lg bg-warning hover:bg-warning/90 text-on-warning text-xs font-semibold inline-flex items-center gap-1.5 transition-colors disabled:opacity-60"
           @click="confirmReconcileAll"
         >
-          <font-awesome-icon v-if="reconciling" icon="fa-solid fa-spinner" class="animate-spin" />
-          <span>{{ t('wms.replenishment.reconcile_confirm_submit') }}</span>
-        </button>
+          {{ t('wms.replenishment.reconcile_confirm_submit') }}
+        </BaseButton>
       </template>
     </BaseModal>
   </div>

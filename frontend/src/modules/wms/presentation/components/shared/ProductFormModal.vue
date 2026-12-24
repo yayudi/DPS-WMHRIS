@@ -3,11 +3,14 @@ import { ref, computed, watch, onMounted } from 'vue'
 import { useMagicKeys } from '@vueuse/core'
 import { useToast } from '@/core/presentation/composables/useToast'
 import { useI18n } from '@/core/presentation/composables/useI18n'
+import { useMobile } from '@/core/presentation/composables/useMobile'
 import { productApi } from '@/modules/master_data/infrastructure/product.api'
 import { categoryApi } from '@/modules/master_data/infrastructure/category.api'
 import debounce from 'lodash/debounce'
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
 import BaseSelect from '@/core/presentation/components/ui/BaseSelect.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
+import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
 import ProductHistoryList from '@/modules/master_data/presentation/components/products/ProductHistoryList.vue'
 import SegmentedControl from '@/core/presentation/components/ui/SegmentedControl.vue'
 import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
@@ -15,6 +18,7 @@ import { useMasterDataStore } from '@/modules/master_data/application/masterData
 import { createProductSchema } from '@/modules/master_data/domain/product.validator'
 
 const { t } = useI18n()
+const { isMobile } = useMobile()
 const productSchema = computed(() => createProductSchema(t))
 
 const packageTypeOptions = computed(() => [
@@ -446,7 +450,7 @@ watch(Alt_S, pressed => {
                 v-model="form.sku"
                 type="text"
                 :disabled="mode === 'edit'"
-                class="w-full pl-9 pr-3 py-2 bg-secondary/10 border border-secondary/30 rounded-lg font-mono uppercase focus:outline-none focus:border-primary disabled:opacity-50 disabled:cursor-not-allowed text-text transition-all"
+                class="w-full pl-9 pr-3 py-2 bg-secondary/10 border border-border rounded-lg font-mono uppercase focus:outline-none focus:border-primary disabled:opacity-50 disabled:cursor-not-allowed text-text transition-all"
                 placeholder="PPxxxxxxx"
               />
               <font-awesome-icon icon="fa-solid fa-barcode" class="absolute left-3 top-2.5 text-text/40" />
@@ -474,7 +478,7 @@ watch(Alt_S, pressed => {
                 v-model.number="form.price"
                 type="number"
                 min="0"
-                class="w-full pl-8 pr-3 py-2 bg-secondary/10 border border-secondary/30 rounded-lg font-mono focus:outline-none focus:border-primary text-text text-right transition-all"
+                class="w-full pl-8 pr-3 py-2 bg-secondary/10 border border-border rounded-lg font-mono focus:outline-none focus:border-primary text-text text-right transition-all"
               />
             </div>
           </div>
@@ -486,7 +490,7 @@ watch(Alt_S, pressed => {
           <input
             v-model="form.name"
             type="text"
-            class="w-full px-3 py-2 bg-secondary/10 border border-secondary/30 rounded-lg focus:outline-none focus:border-primary text-text transition-all"
+            class="w-full px-3 py-2 bg-secondary/10 border border-border rounded-lg focus:outline-none focus:border-primary text-text transition-all"
             :class="{ 'border-danger focus:border-danger': duplicateStatus.name.exists }"
             :placeholder="t('wms.product_form.name_placeholder')"
           />
@@ -502,7 +506,7 @@ watch(Alt_S, pressed => {
           </div>
           <div
             v-else-if="duplicateStatus.name.similar && duplicateStatus.name.similar.length > 0"
-            class="text-xs text-warning mt-2 bg-warning/10 border border-warning/20 p-2 rounded-lg"
+            class="text-xs text-warning-ink mt-2 bg-warning/10 border border-warning/20 p-2 rounded-lg"
           >
             <div class="font-bold mb-1 text-warning/90">
               <font-awesome-icon icon="fa-solid fa-lightbulb" class="mr-1" />
@@ -534,15 +538,17 @@ watch(Alt_S, pressed => {
             <!-- Add Category Button when searching -->
             <template #afterOptions>
               <li v-if="categorySearchQuery" class="px-2 py-2 border-t border-secondary/10 mt-1">
-                <button
+                <BaseButton
+                  size="xs"
+                  variant="soft"
+                  tone="primary"
+                  icon="fa-solid fa-plus"
+                  :block="true"
+                  :loading="isCreatingCategory"
                   @click.prevent.stop="handleCreateCategory"
-                  :disabled="isCreatingCategory"
-                  class="w-full px-3 py-2 bg-primary/10 text-primary rounded-md text-xs font-bold hover:bg-primary/20 transition-colors flex items-center justify-center gap-2"
                 >
-                  <font-awesome-icon v-if="isCreatingCategory" icon="fa-solid fa-spinner" class="animate-spin" />
-                  <font-awesome-icon v-else icon="fa-solid fa-plus" />
-                  <span>{{ t('wms.product_form.add_category_btn', { name: categorySearchQuery }) }}</span>
-                </button>
+                  {{ t('wms.product_form.add_category_btn', { name: categorySearchQuery }) }}
+                </BaseButton>
               </li>
             </template>
           </BaseSelect>
@@ -561,7 +567,7 @@ watch(Alt_S, pressed => {
                 v-model.number="form.weight"
                 type="number"
                 min="0"
-                class="w-full pl-3 pr-6 py-2 bg-secondary/10 border border-secondary/30 rounded-lg font-mono focus:outline-none focus:border-primary text-text transition-all"
+                class="w-full pl-3 pr-6 py-2 bg-secondary/10 border border-border rounded-lg font-mono focus:outline-none focus:border-primary text-text transition-all"
                 placeholder="0"
               />
             </div>
@@ -574,7 +580,7 @@ watch(Alt_S, pressed => {
                 v-model.number="form.length"
                 type="number"
                 min="0"
-                class="w-full pl-3 pr-6 py-2 bg-secondary/10 border border-secondary/30 rounded-lg font-mono focus:outline-none focus:border-primary text-text transition-all"
+                class="w-full pl-3 pr-6 py-2 bg-secondary/10 border border-border rounded-lg font-mono focus:outline-none focus:border-primary text-text transition-all"
                 placeholder="0"
               />
             </div>
@@ -587,7 +593,7 @@ watch(Alt_S, pressed => {
                 v-model.number="form.width"
                 type="number"
                 min="0"
-                class="w-full pl-3 pr-6 py-2 bg-secondary/10 border border-secondary/30 rounded-lg font-mono focus:outline-none focus:border-primary text-text transition-all"
+                class="w-full pl-3 pr-6 py-2 bg-secondary/10 border border-border rounded-lg font-mono focus:outline-none focus:border-primary text-text transition-all"
                 placeholder="0"
               />
             </div>
@@ -600,7 +606,7 @@ watch(Alt_S, pressed => {
                 v-model.number="form.height"
                 type="number"
                 min="0"
-                class="w-full pl-3 pr-6 py-2 bg-secondary/10 border border-secondary/30 rounded-lg font-mono focus:outline-none focus:border-primary text-text transition-all"
+                class="w-full pl-3 pr-6 py-2 bg-secondary/10 border border-border rounded-lg font-mono focus:outline-none focus:border-primary text-text transition-all"
                 placeholder="0"
               />
             </div>
@@ -641,7 +647,7 @@ watch(Alt_S, pressed => {
                 @input="handleSearch"
                 type="text"
                 :placeholder="t('analytics.timeline.search_product_placeholder')"
-                class="w-full pl-9 pr-4 py-2 bg-background border border-secondary/30 rounded-lg text-sm focus:outline-none focus:border-primary text-text"
+                class="w-full pl-9 pr-4 py-2 bg-surface border border-border rounded-lg text-sm focus:outline-none focus:border-primary text-text"
               />
               <font-awesome-icon
                 v-if="isSearching"
@@ -656,11 +662,13 @@ watch(Alt_S, pressed => {
               v-if="searchResults.length > 0"
               class="absolute z-10 w-full mt-1 bg-background border border-secondary/20 rounded-lg shadow-xl max-h-48 overflow-y-auto custom-scrollbar"
             >
-              <div
+              <button
                 v-for="res in searchResults"
                 :key="res.id"
+                type="button"
+                data-testid="component-search-result"
                 @click="addComponent(res)"
-                class="p-2.5 hover:bg-primary/10 cursor-pointer flex justify-between items-center text-sm border-b border-secondary/10 last:border-0 group transition-colors"
+                class="w-full text-left p-2.5 hover:bg-primary/10 focus-visible:outline-none focus-visible:bg-primary/10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50 cursor-pointer flex justify-between items-center text-sm border-b border-secondary/10 last:border-0 group transition-colors"
               >
                 <div class="flex flex-col">
                   <span class="font-medium text-text group-hover:text-primary">{{ res.name }}</span>
@@ -668,11 +676,11 @@ watch(Alt_S, pressed => {
                 </div>
                 <div
                   class="text-primary text-xs font-bold"
-                  :class="isMobile ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'"
+                  :class="isMobile ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'"
                 >
                   {{ t('wms.product_form.add_component_action') }}
                 </div>
-              </div>
+              </button>
             </div>
           </div>
 
@@ -700,17 +708,20 @@ watch(Alt_S, pressed => {
                   v-model.number="comp.quantity"
                   type="number"
                   min="1"
-                  class="w-full px-1 py-1 text-center bg-secondary/10 rounded border border-secondary/20 text-sm font-bold focus:border-primary focus:outline-none"
+                  class="w-full px-1 py-1 text-center bg-secondary/10 rounded border border-border text-sm font-bold focus:border-primary focus:outline-none"
                 />
               </div>
               <div class="col-span-2 text-right">
-                <button
-                  @click="removeComponent(idx)"
-                  class="w-7 h-7 inline-flex items-center justify-center rounded-full text-danger hover:bg-danger/10 transition-colors"
+                <BaseIconButton
+                  size="xs"
+                  shape="pill"
+                  variant="ghost"
+                  tone="danger"
+                  icon="fa-solid fa-trash-alt"
+                  :aria-label="t('wms.product_form.delete_component_tooltip')"
                   :title="t('wms.product_form.delete_component_tooltip')"
-                >
-                  <font-awesome-icon icon="fa-solid fa-trash-alt" class="text-xs" />
-                </button>
+                  @click="removeComponent(idx)"
+                />
               </div>
             </div>
           </div>
@@ -733,24 +744,20 @@ watch(Alt_S, pressed => {
 
     <!-- Footer -->
     <template #footer>
-      <div class="flex justify-end gap-3">
-        <button
-          @click="$emit('close')"
-          class="px-5 py-2.5 rounded-lg text-text/60 font-bold hover:bg-secondary/10 transition-colors text-sm"
-        >
+      <div class="flex justify-end gap-2">
+        <BaseButton variant="ghost" tone="neutral" @click="$emit('close')">
           {{ t('common.btn.cancel') }}
-        </button>
-        <button
+        </BaseButton>
+        <BaseButton
+          variant="solid"
+          tone="primary"
+          icon="fa-solid fa-save"
+          :loading="loading"
+          :disabled="fetchLoading || duplicateStatus.sku.exists || duplicateStatus.name.exists"
           @click="handleSubmit"
-          :disabled="loading || fetchLoading || duplicateStatus.sku.exists || duplicateStatus.name.exists"
-          class="px-5 py-2.5 rounded-lg bg-primary text-on-primary font-bold hover:bg-primary/90 shadow-lg shadow-primary/30 flex items-center gap-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed transition-all active:scale-95"
         >
-          <font-awesome-icon v-if="loading" icon="fa-solid fa-circle-notch" class="animate-spin" />
-          <span v-else><font-awesome-icon icon="fa-solid fa-save" /></span>
-          <span>{{
-            mode === 'create' ? t('wms.product_form.save_product_btn') : t('common.btn.save_changes')
-          }}</span>
-        </button>
+          {{ mode === 'create' ? t('wms.product_form.save_product_btn') : t('common.btn.save_changes') }}
+        </BaseButton>
       </div>
     </template>
   </BaseModal>

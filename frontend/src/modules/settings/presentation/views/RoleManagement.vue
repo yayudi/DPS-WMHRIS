@@ -3,6 +3,8 @@ import { cue } from '@/core/presentation/composables/useCue'
 import { ref, onMounted, computed, watch } from 'vue'
 import { useMagicKeys } from '@vueuse/core'
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
+import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
 import BaseSelect from '@/core/presentation/components/ui/BaseSelect.vue'
 import SearchInput from '@/core/presentation/components/ui/SearchInput.vue'
 import TriStateSelect from '@/core/presentation/components/ui/TriStateSelect.vue'
@@ -290,13 +292,9 @@ watch(Slash, pressed => {
     <div class="md:col-span-1">
       <div class="flex justify-between items-center mb-3">
         <h3 class="font-semibold text-text">{{ t('settings.roles.list_title') }}</h3>
-        <button
-          @click="openCreateRoleModal"
-          class="px-2 py-1 bg-primary text-on-primary text-xs font-bold rounded-md hover:bg-primary/80 flex items-center gap-1"
-        >
-          <font-awesome-icon icon="fa-solid fa-plus" />
-          <span>{{ t('common.action.new') }}</span>
-        </button>
+        <BaseButton size="xs" variant="solid" tone="primary" icon="fa-solid fa-plus" @click="openCreateRoleModal">
+          {{ t('common.action.new') }}
+        </BaseButton>
       </div>
       <SearchInput v-model="roleSearchQuery" :placeholder="t('settings.roles.search_role_placeholder')" class="mb-3" />
       <div v-if="isLoadingRoles" class="text-center text-text/60">{{ t('settings.roles.loading_roles') }}</div>
@@ -304,47 +302,50 @@ watch(Slash, pressed => {
         {{ t('settings.roles.no_matching_roles') }}
       </div>
       <ul v-else class="space-y-1 max-h-[65vh] overflow-y-auto custom-scrollbar p-1">
-        <li v-for="role in filteredRoles" :key="role.id" class="group">
+        <li
+          v-for="role in filteredRoles"
+          :key="role.id"
+          :class="[
+            'group w-full rounded-md transition-colors text-sm flex justify-between items-center pr-1',
+            selectedRole?.id === role.id
+              ? 'bg-primary/10 text-primary font-semibold ring-1 ring-primary'
+              : 'text-text/80 hover:bg-secondary/20'
+          ]"
+        >
           <button
+            type="button"
             @click="selectRole(role)"
+            class="flex-1 min-w-0 text-left px-3 py-2 rounded-md truncate cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+          >
+            {{ role.name }}
+          </button>
+          <div
             :class="[
-              'w-full text-left px-3 py-2 rounded-md transition-colors text-sm flex justify-between items-center',
-              selectedRole?.id === role.id
-                ? 'bg-primary/10 text-primary font-semibold ring-1 ring-primary'
-                : 'text-text/80 hover:bg-secondary/20'
+              'flex-shrink-0 flex items-center gap-0.5',
+              isMobile || selectedRole?.id === role.id
+                ? 'opacity-100'
+                : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity'
             ]"
           >
-            <span class="flex-1 truncate pr-2">{{ role.name }}</span>
-            <div
-              :class="[
-                'flex-shrink-0 space-x-2',
-                isMobile || selectedRole?.id === role.id
-                  ? 'opacity-100'
-                  : 'opacity-0 group-hover:opacity-100 transition-opacity'
-              ]"
-            >
-              <button
-                @click.stop="openEditRoleModal(role)"
-                class="text-xs font-semibold"
-                :class="
-                  selectedRole?.id === role.id
-                    ? 'text-accent/70 hover:text-accent'
-                    : 'text-primary/70 hover:text-primary'
-                "
-              >
-                <font-awesome-icon icon="fa-solid fa-edit" />
-              </button>
-              <button
-                @click.stop="handleDeleteRole(role)"
-                class="text-xs font-semibold"
-                :class="
-                  selectedRole?.id === role.id ? 'text-danger/70 hover:text-danger' : 'text-danger/70 hover:text-danger'
-                "
-              >
-                <font-awesome-icon icon="fa-solid fa-trash" />
-              </button>
-            </div>
-          </button>
+            <BaseIconButton
+              size="xs"
+              variant="ghost"
+              :tone="selectedRole?.id === role.id ? 'accent' : 'primary'"
+              icon="fa-solid fa-edit"
+              :aria-label="t('settings.roles.edit_title')"
+              :title="t('settings.roles.edit_title')"
+              @click.stop="openEditRoleModal(role)"
+            />
+            <BaseIconButton
+              size="xs"
+              variant="ghost"
+              tone="danger"
+              icon="fa-solid fa-trash"
+              :aria-label="t('common.btn.delete')"
+              :title="t('common.btn.delete')"
+              @click.stop="handleDeleteRole(role)"
+            />
+          </div>
         </li>
       </ul>
     </div>
@@ -364,16 +365,20 @@ watch(Slash, pressed => {
             </h3>
             <p class="text-sm text-text/60">{{ selectedRole.description }}</p>
           </div>
-          <button
-            @click="handleSavePermissions"
-            :disabled="isSaving || !isDirty"
-            class="px-4 py-2 bg-primary text-on-primary text-sm font-semibold rounded-lg disabled:opacity-50 transition-all w-full sm:w-auto flex items-center justify-center gap-2"
+          <BaseButton
+            size="sm"
+            variant="solid"
+            tone="primary"
+            icon="fa-solid fa-save"
+            :loading="isSaving"
+            :loading-text="t('common.status.saving')"
+            :disabled="!isDirty"
+            class="w-full sm:w-auto"
             :class="isDirty ? 'ring-2 ring-primary/50 ring-offset-2' : ''"
+            @click="handleSavePermissions"
           >
-            <font-awesome-icon v-if="isSaving" icon="fa-solid fa-spinner" spin />
-            <font-awesome-icon v-else icon="fa-solid fa-save" />
-            <span>{{ isSaving ? t('common.status.saving') : t('common.btn.save_changes') }}</span>
-          </button>
+            {{ t('common.btn.save_changes') }}
+          </BaseButton>
         </div>
 
         <!-- Toolbar Filter Permission -->
@@ -431,21 +436,25 @@ watch(Slash, pressed => {
               class="bg-secondary/10 px-4 py-2 flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-secondary/20 gap-3"
             >
               <h4 class="font-bold text-text/90">{{ groupName }}</h4>
-              <div class="flex gap-4 text-xs font-semibold">
-                <button
+              <div class="flex gap-2">
+                <BaseButton
+                  size="xs"
+                  variant="ghost"
+                  tone="primary"
+                  icon="fa-solid fa-check-double"
                   @click="toggleGroup(String(groupName), true)"
-                  class="text-primary hover:underline flex items-center gap-1"
                 >
-                  <font-awesome-icon icon="fa-solid fa-check-double" />
-                  <span>{{ t('common.select.select_all') }}</span>
-                </button>
-                <button
+                  {{ t('common.select.select_all') }}
+                </BaseButton>
+                <BaseButton
+                  size="xs"
+                  variant="ghost"
+                  tone="danger"
+                  icon="fa-solid fa-times"
                   @click="toggleGroup(String(groupName), false)"
-                  class="text-danger hover:underline flex items-center gap-1"
                 >
-                  <font-awesome-icon icon="fa-solid fa-times" />
-                  <span>{{ t('settings.roles.deselect_all') }}</span>
-                </button>
+                  {{ t('settings.roles.deselect_all') }}
+                </BaseButton>
               </div>
             </div>
             <div class="p-4 space-y-3">
@@ -516,21 +525,22 @@ watch(Slash, pressed => {
         </div>
       </form>
       <template #footer>
-        <div class="flex gap-4 justify-center pb-6 px-4">
-          <button type="button" @click="isRoleModalOpen = false" class="btn-secondary flex items-center gap-2">
-            <font-awesome-icon icon="fa-solid fa-times" />
-            <span>{{ t('common.btn.cancel') }}</span>
-          </button>
-          <button
+        <div class="flex gap-3 justify-center pb-6 px-4">
+          <BaseButton variant="outline" tone="neutral" icon="fa-solid fa-times" @click="isRoleModalOpen = false">
+            {{ t('common.btn.cancel') }}
+          </BaseButton>
+          <BaseButton
             type="submit"
+            variant="solid"
+            tone="primary"
+            icon="fa-solid fa-save"
+            :loading="isSaving"
+            :loading-text="t('common.status.saving')"
+            :disabled="!roleForm.name || !roleForm.description"
             @click="handleSaveRole"
-            class="btn-primary flex items-center gap-2"
-            :disabled="isSaving || !roleForm.name || !roleForm.description"
           >
-            <font-awesome-icon v-if="isSaving" icon="fa-solid fa-spinner" spin />
-            <font-awesome-icon v-else icon="fa-solid fa-save" />
-            <span>{{ isSaving ? t('common.status.saving') : t('common.btn.save') }}</span>
-          </button>
+            {{ t('common.btn.save') }}
+          </BaseButton>
         </div>
       </template>
     </BaseModal>
@@ -539,14 +549,6 @@ watch(Slash, pressed => {
 
 <style lang="postcss" scoped>
 .input-field {
-  @apply w-full px-3 py-2 bg-background border border-secondary/50 rounded-lg focus:ring-primary focus:border-primary;
-}
-
-.btn-primary {
-  @apply bg-primary text-on-primary px-4 py-2 rounded-lg text-sm font-semibold hover:bg-primary/90 disabled:opacity-50;
-}
-
-.btn-secondary {
-  @apply bg-background border border-secondary/30 px-4 py-2 rounded-lg text-sm font-semibold hover:bg-secondary/20;
+  @apply w-full px-3 py-2 bg-surface border border-border rounded-lg focus:ring-primary focus:border-primary;
 }
 </style>

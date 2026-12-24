@@ -4,6 +4,8 @@ import { onClickOutside } from '@vueuse/core'
 import { useFloating, offset, flip, shift, autoUpdate } from '@floating-ui/vue'
 import 'cropperjs' // This auto-registers the web components (e.g. <cropper-canvas>)
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
+import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 import { useOverlayLayer } from '@/core/presentation/composables/useOverlayStack'
 import { Z_LAYER } from '@/core/presentation/constants/zLayers'
@@ -200,46 +202,52 @@ const closeModal = () => {
     <template #footer>
       <div class="w-full flex flex-wrap gap-4 items-center justify-between">
         <!-- Tool Buttons -->
-        <div class="flex gap-2">
-          <button
-            @click="rotateLeft"
-            class="px-4 py-2 rounded-lg bg-secondary text-text font-medium hover:brightness-95 transition-all flex items-center gap-2"
+        <div class="flex flex-wrap gap-2">
+          <BaseIconButton
+            size="sm"
+            variant="soft"
+            tone="neutral"
+            icon="fa-solid fa-rotate-left"
             :aria-label="t('core.media.cropper_rotate_left')"
             :title="t('core.media.cropper_rotate_left')"
-          >
-            <font-awesome-icon icon="fa-solid fa-rotate-left" />
-          </button>
-          <button
-            @click="rotateRight"
-            class="px-4 py-2 rounded-lg bg-secondary text-text font-medium hover:brightness-95 transition-all flex items-center gap-2"
+            @click="rotateLeft"
+          />
+          <BaseIconButton
+            size="sm"
+            variant="soft"
+            tone="neutral"
+            icon="fa-solid fa-rotate-right"
             :aria-label="t('core.media.cropper_rotate_right')"
             :title="t('core.media.cropper_rotate_right')"
-          >
-            <font-awesome-icon icon="fa-solid fa-rotate-right" />
-          </button>
-          <button
-            @click="flipHorizontal"
-            class="px-4 py-2 rounded-lg bg-secondary text-text font-medium hover:brightness-95 transition-all flex items-center gap-2"
+            @click="rotateRight"
+          />
+          <BaseIconButton
+            size="sm"
+            variant="soft"
+            tone="neutral"
+            icon="fa-solid fa-arrows-left-right"
             :aria-label="t('core.media.cropper_flip_horizontal')"
             :title="t('core.media.cropper_flip_horizontal')"
-          >
-            <font-awesome-icon icon="fa-solid fa-arrows-left-right" />
-          </button>
-          <button
-            @click="flipVertical"
-            class="px-4 py-2 rounded-lg bg-secondary text-text font-medium hover:brightness-95 transition-all flex items-center gap-2"
+            @click="flipHorizontal"
+          />
+          <BaseIconButton
+            size="sm"
+            variant="soft"
+            tone="neutral"
+            icon="fa-solid fa-arrows-up-down"
             :aria-label="t('core.media.cropper_flip_vertical')"
             :title="t('core.media.cropper_flip_vertical')"
-          >
-            <font-awesome-icon icon="fa-solid fa-arrows-up-down" />
-          </button>
+            @click="flipVertical"
+          />
           <!-- Manual Teleported Dropdown -->
           <div class="relative">
             <button
               ref="dropdownBtnRef"
+              type="button"
               @click="toggleRatioDropdown"
-              class="px-4 py-2 rounded-lg bg-secondary text-text font-medium hover:brightness-95 transition-all flex items-center gap-2"
+              class="h-[34px] px-3 rounded-lg bg-secondary/40 text-text text-xs font-semibold hover:bg-secondary/60 transition-all active:scale-[0.98] flex items-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
               :aria-label="t('core.media.cropper_aspect_ratio')"
+              :aria-expanded="isRatioDropdownOpen"
               :title="t('core.media.cropper_aspect_ratio')"
             >
               <font-awesome-icon icon="fa-solid fa-expand" /> {{ t('core.media.cropper_aspect_ratio') }}
@@ -250,65 +258,78 @@ const closeModal = () => {
                 v-if="isRatioDropdownOpen"
                 ref="dropdownRef"
                 :style="[floatingStyles, { zIndex: Z_LAYER.popover }]"
-                class="menu p-2 shadow-2xl bg-background rounded-xl w-44 border border-secondary shadow-black/50 absolute"
+                class="p-1.5 shadow-xl bg-background rounded-xl w-44 border border-secondary/30 absolute flex flex-col gap-0.5"
               >
                 <li>
-                  <a
+                  <button
+                    type="button"
                     @click="setAspectRatio(NaN)"
-                    :class="{ 'bg-primary/20 text-primary font-bold': aspectRatio === undefined }"
-                    >{{ t('core.media.cropper_ratio_free') }}</a
+                    class="w-full text-left px-3 py-1.5 rounded-lg text-sm transition-colors cursor-pointer hover:bg-secondary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                    :class="aspectRatio === undefined ? 'bg-primary/15 text-primary font-bold' : 'text-text'"
                   >
+                    {{ t('core.media.cropper_ratio_free') }}
+                  </button>
                 </li>
                 <li>
-                  <a @click="setAspectRatio(1)" :class="{ 'bg-primary/20 text-primary font-bold': aspectRatio === 1 }"
-                    >1:1</a
+                  <button
+                    type="button"
+                    @click="setAspectRatio(1)"
+                    class="w-full text-left px-3 py-1.5 rounded-lg text-sm transition-colors cursor-pointer hover:bg-secondary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                    :class="aspectRatio === 1 ? 'bg-primary/15 text-primary font-bold' : 'text-text'"
                   >
+                    1:1
+                  </button>
                 </li>
                 <li>
-                  <a
+                  <button
+                    type="button"
                     @click="setAspectRatio(4 / 3)"
-                    :class="{ 'bg-primary/20 text-primary font-bold': aspectRatio === 4 / 3 }"
-                    >4:3</a
+                    class="w-full text-left px-3 py-1.5 rounded-lg text-sm transition-colors cursor-pointer hover:bg-secondary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                    :class="aspectRatio === 4 / 3 ? 'bg-primary/15 text-primary font-bold' : 'text-text'"
                   >
+                    4:3
+                  </button>
                 </li>
                 <li>
-                  <a
+                  <button
+                    type="button"
                     @click="setAspectRatio(16 / 9)"
-                    :class="{ 'bg-primary/20 text-primary font-bold': aspectRatio === 16 / 9 }"
-                    >16:9</a
+                    class="w-full text-left px-3 py-1.5 rounded-lg text-sm transition-colors cursor-pointer hover:bg-secondary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                    :class="aspectRatio === 16 / 9 ? 'bg-primary/15 text-primary font-bold' : 'text-text'"
                   >
+                    16:9
+                  </button>
                 </li>
               </ul>
             </Teleport>
           </div>
-          <button
-            @click="reset"
-            class="px-4 py-2 rounded-lg bg-secondary text-text font-medium hover:brightness-95 transition-all flex items-center gap-2"
+          <BaseButton
+            size="sm"
+            variant="soft"
+            tone="neutral"
+            icon="fa-solid fa-rotate-left"
             :aria-label="t('common.btn.reset')"
             :title="t('common.btn.reset')"
+            @click="reset"
           >
-            <font-awesome-icon icon="fa-solid fa-rotate-left" /> {{ t('common.btn.reset') }}
-          </button>
+            {{ t('common.btn.reset') }}
+          </BaseButton>
         </div>
 
         <!-- Action Buttons -->
         <div class="flex gap-2">
-          <button
-            @click="closeModal"
-            class="px-4 py-2 rounded-lg text-text hover:bg-secondary transition-colors"
-            :disabled="isProcessing"
-          >
+          <BaseButton variant="ghost" tone="neutral" :disabled="isProcessing" @click="closeModal">
             {{ t('common.btn.cancel') }}
-          </button>
-          <button
+          </BaseButton>
+          <BaseButton
+            variant="solid"
+            tone="primary"
+            icon="fa-solid fa-check"
+            :loading="isProcessing"
             @click="save"
-            class="px-6 py-2 rounded-lg bg-primary text-on-primary font-bold hover:bg-accent transition-colors flex items-center gap-2 shadow-lg shadow-primary/20"
-            :disabled="isProcessing"
           >
-            <font-awesome-icon v-if="isProcessing" icon="fa-solid fa-spinner" spin />
-            <font-awesome-icon v-else icon="fa-solid fa-check" />
             {{ t('common.btn.save_changes') }}
-          </button>
+          </BaseButton>
         </div>
       </div>
     </template>

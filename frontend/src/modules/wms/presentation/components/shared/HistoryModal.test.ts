@@ -152,7 +152,7 @@ describe('HistoryModal.vue row context menu', () => {
     expect(stockApi.fetchStockHistory).toHaveBeenLastCalledWith(99, 1, 'TRANSFER', '', '', 'all', '')
 
     // Re-open and trigger Filter by Location (matches DSP-01 -> id 12)
-    await menuBtn.trigger('click')
+    await wrapper.find('[data-testid="history-row-menu-btn"]').trigger('click')
     await nextTick()
     const filterLocationItem = document.body.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')[1]
     filterLocationItem.click()
@@ -162,7 +162,7 @@ describe('HistoryModal.vue row context menu', () => {
     expect(stockApi.fetchStockHistory).toHaveBeenLastCalledWith(99, 1, 'TRANSFER', '', '', 12, '')
 
     // Re-open and trigger Copy Notes
-    await menuBtn.trigger('click')
+    await wrapper.find('[data-testid="history-row-menu-btn"]').trigger('click')
     await nextTick()
     const copyNotesItem = document.body.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')[3]
     copyNotesItem.click()

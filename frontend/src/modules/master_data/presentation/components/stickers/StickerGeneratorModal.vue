@@ -10,6 +10,8 @@ import { useBackdropDismiss } from '@/core/presentation/composables/useBackdropD
 import { useStackedOverlayLayer } from '@/core/presentation/composables/useStackedOverlayLayer'
 import { MODAL_CONTEXT } from '@/core/presentation/components/ui/modalContext'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
+import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
 import DpvStickerTemplate from './DpvStickerTemplate.vue'
 const DynamicStickerRenderer = defineAsyncComponent(() => import('./DynamicStickerRenderer.vue'))
 const StickerTemplateBuilder = defineAsyncComponent(() => import('./StickerTemplateBuilder.vue'))
@@ -471,24 +473,26 @@ const printStickerHeight = computed(() => {
             </div>
           </div>
           <div class="flex items-center gap-2">
-            <button
+            <BaseButton
               v-if="authStore.hasPermission('product.manage') && router"
-              type="button"
+              size="xs"
+              variant="soft"
+              tone="primary"
+              icon="fa-solid fa-book-open"
               data-testid="sticker-guide-link"
               @click="openStickerGuide"
-              class="inline-flex items-center gap-1.5 rounded-lg border border-primary/25 bg-primary/5 px-2.5 py-1.5 text-xs font-semibold text-primary hover:bg-primary/15 transition-colors"
             >
-              <font-awesome-icon icon="fa-solid fa-book-open" class="text-[11px]" aria-hidden="true" />
               <span class="hidden sm:inline">{{ t('master_data.sticker.open_guide') }}</span>
-            </button>
-            <button
-              type="button"
-              @click="closeModal"
+            </BaseButton>
+            <BaseIconButton
+              size="xs"
+              shape="pill"
+              variant="ghost"
+              tone="neutral"
+              icon="fa-solid fa-times"
               :aria-label="t('common.btn.close')"
-              class="text-text/50 hover:text-accent transition-colors w-8 h-8 rounded-full hover:bg-accent/10 flex items-center justify-center"
-            >
-              <font-awesome-icon icon="fa-solid fa-times" />
-            </button>
+              @click="closeModal"
+            />
           </div>
         </div>
 
@@ -502,12 +506,9 @@ const printStickerHeight = computed(() => {
                 <!-- Scanner Mode Toggle -->
                 <ScannerToggle v-model="enableScanner" />
 
-                <button
-                  @click="addSticker"
-                  class="text-xs px-3 py-1 h-7 bg-primary/10 text-primary rounded-lg font-bold hover:bg-primary hover:text-on-primary transition-colors flex items-center"
-                >
-                  <font-awesome-icon icon="fa-solid fa-plus" class="mr-1" /> {{ t('common.btn.add') }}
-                </button>
+                <BaseButton size="xs" variant="soft" tone="primary" icon="fa-solid fa-plus" @click="addSticker">
+                  {{ t('common.btn.add') }}
+                </BaseButton>
               </div>
             </div>
 
@@ -519,13 +520,17 @@ const printStickerHeight = computed(() => {
                 :key="sticker.id"
                 class="bg-background p-4 rounded-xl relative group"
               >
-                <button
+                <BaseIconButton
                   v-if="stickers.length > 1"
+                  size="xs"
+                  shape="pill"
+                  variant="solid"
+                  tone="danger"
+                  icon="fa-solid fa-times"
+                  class="absolute -top-2 -right-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100 transition-opacity"
+                  :aria-label="t('common.btn.delete')"
                   @click="removeSticker(index)"
-                  class="absolute -top-2 -right-2 w-6 h-6 bg-danger text-on-danger rounded-full text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-                >
-                  <font-awesome-icon icon="fa-solid fa-times" />
-                </button>
+                />
 
                 <div class="flex flex-col sm:flex-row gap-4">
                   <div class="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -588,43 +593,53 @@ const printStickerHeight = computed(() => {
               <div class="flex flex-wrap sm:flex-nowrap gap-2">
                 <select
                   v-model="selectedTemplate"
-                  class="flex-1 bg-background border border-primary/20 rounded-lg px-2 py-1.5 text-sm text-text focus:outline-none focus:border-primary"
+                  class="flex-1 bg-surface border border-primary/20 rounded-lg px-2 py-1.5 text-sm text-text focus:outline-none focus:border-primary"
                 >
                   <option :value="null">{{ t('master_data.sticker.template_default') }}</option>
                   <option v-for="t in templates" :key="t.id" :value="t">{{ t.name }}</option>
                 </select>
-                <button
+                <BaseIconButton
                   v-if="selectedTemplate"
-                  @click="handleCopyTemplate"
-                  class="px-2 text-text/60 hover:text-primary hover:bg-primary/10 rounded-lg transition-colors"
+                  size="xs"
+                  variant="ghost"
+                  tone="primary"
+                  icon="fa-solid fa-copy"
+                  :aria-label="t('master_data.sticker.duplicate_template')"
                   :title="t('master_data.sticker.duplicate_template')"
-                >
-                  <font-awesome-icon icon="fa-solid fa-copy" />
-                </button>
-                <button
+                  @click="handleCopyTemplate"
+                />
+                <BaseIconButton
                   v-if="selectedTemplate && authStore.hasPermission('user.manage')"
-                  @click="handleEditTemplate"
-                  class="px-2 text-text/60 hover:text-accent hover:bg-accent/10 rounded-lg transition-colors"
+                  size="xs"
+                  variant="ghost"
+                  tone="accent"
+                  icon="fa-solid fa-pen"
+                  :aria-label="t('master_data.sticker.edit_template')"
                   :title="t('master_data.sticker.edit_template')"
-                >
-                  <font-awesome-icon icon="fa-solid fa-pen" />
-                </button>
-                <button
+                  @click="handleEditTemplate"
+                />
+                <BaseIconButton
                   v-if="selectedTemplate && authStore.hasPermission('user.manage')"
-                  @click="deleteTemplate(selectedTemplate.id)"
-                  class="px-2 text-danger hover:bg-danger/10 rounded-lg transition-colors"
+                  size="xs"
+                  variant="ghost"
+                  tone="danger"
+                  icon="fa-solid fa-trash"
+                  :aria-label="t('master_data.sticker.delete_template')"
                   :title="t('master_data.sticker.delete_template')"
-                >
-                  <font-awesome-icon icon="fa-solid fa-trash" />
-                </button>
+                  @click="deleteTemplate(selectedTemplate.id)"
+                />
               </div>
-              <button
+              <BaseButton
+                size="xs"
+                variant="soft"
+                tone="primary"
+                block
+                icon="fa-solid fa-paint-roller"
+                class="mt-2"
                 @click="openNewBuilder"
-                class="w-full mt-2 text-xs py-1.5 bg-primary/10 text-primary font-bold rounded-lg hover:bg-primary hover:text-on-primary transition-colors"
               >
-                <font-awesome-icon icon="fa-solid fa-paint-roller" class="mr-1" />
                 {{ t('master_data.sticker.new_template_editor') }}
-              </button>
+              </BaseButton>
             </div>
 
             <h4 class="font-bold text-text mt-2">{{ t('master_data.sticker.live_preview') }}</h4>
@@ -688,13 +703,15 @@ const printStickerHeight = computed(() => {
               >
                 <option v-for="size in paperSizes" :key="size.id" :value="size">{{ size.name }}</option>
               </select>
-              <button
-                @click="showPaperSizeManager = true"
-                class="px-2 py-1 bg-primary/10 text-primary rounded hover:bg-primary hover:text-on-primary transition-colors"
+              <BaseIconButton
+                size="xs"
+                variant="soft"
+                tone="primary"
+                icon="fa-solid fa-cog"
+                :aria-label="t('master_data.paper.modal_title')"
                 :title="t('master_data.paper.modal_title')"
-              >
-                <font-awesome-icon icon="fa-solid fa-cog" />
-              </button>
+                @click="showPaperSizeManager = true"
+              />
             </div>
             <div class="flex items-center gap-2">
               <label class="text-sm font-bold text-text/70">{{ t('master_data.sticker.orientation') }}</label>
@@ -718,28 +735,29 @@ const printStickerHeight = computed(() => {
             </div>
           </div>
           <div class="flex flex-wrap sm:flex-nowrap gap-3 w-full lg:w-auto justify-center lg:justify-end mt-4 lg:mt-0">
-            <button
-              @click="$emit('close')"
-              class="flex-1 sm:flex-none px-6 py-2 rounded-xl font-bold text-text bg-secondary border border-primary/20 hover:bg-background transition-colors"
-            >
+            <BaseButton variant="outline" tone="neutral" class="flex-1 sm:flex-none" @click="$emit('close')">
               {{ t('common.btn.cancel') }}
-            </button>
-            <button
-              @click="handleDownloadZip"
+            </BaseButton>
+            <BaseButton
               v-if="selectedTemplate && selectedTemplate.config_json"
-              class="flex-1 sm:flex-none px-4 py-2 rounded-xl font-bold text-accent bg-accent/10 border border-accent/20 hover:bg-accent/20 transition-colors flex justify-center items-center gap-2"
+              variant="soft"
+              tone="accent"
+              icon="fa-solid fa-file-zipper"
+              class="flex-1 sm:flex-none"
               :title="t('master_data.sticker.download_zip_tooltip')"
+              @click="handleDownloadZip"
             >
-              <font-awesome-icon icon="fa-solid fa-file-zipper" />
               {{ t('common.btn.download_zip') }}
-            </button>
-            <button
+            </BaseButton>
+            <BaseButton
+              variant="solid"
+              tone="primary"
+              icon="fa-solid fa-print"
+              class="w-full sm:w-auto"
               @click="handlePrint"
-              class="w-full sm:w-auto px-6 py-2 rounded-xl font-bold text-on-primary bg-primary hover:bg-primary/90 transition-colors shadow-lg shadow-primary/30 flex justify-center items-center gap-2"
             >
-              <font-awesome-icon icon="fa-solid fa-print" />
               {{ t('common.btn.print') }}
-            </button>
+            </BaseButton>
           </div>
           </div>
         </div>

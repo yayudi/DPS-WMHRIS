@@ -61,7 +61,7 @@ const handleClear = () => {
                 type="text"
                 v-model="query"
                 :placeholder="t('analytics.timeline.search_product_placeholder')"
-                class="w-full pl-9 pr-8 py-2.5 bg-background border border-secondary/30 rounded-lg text-sm text-text focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all shadow-sm font-medium placeholder-text/40"
+                class="w-full pl-9 pr-8 py-2.5 bg-surface border border-border rounded-lg text-sm text-text focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all shadow-sm font-medium placeholder-text/40"
               />
               <div class="absolute left-3 top-3 text-text/40 text-xs">
                 <font-awesome-icon v-if="isSearching" icon="fa-solid fa-circle-notch" spin class="text-primary" />
@@ -69,8 +69,10 @@ const handleClear = () => {
               </div>
               <button
                 v-if="query"
+                type="button"
+                :aria-label="t('common.btn.clear_search')"
                 @click="handleClear"
-                class="absolute right-3 top-3 text-text/30 hover:text-danger transition-colors"
+                class="absolute right-3 top-1/2 -translate-y-1/2 text-text/30 hover:text-danger transition-colors rounded p-0.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
               >
                 <font-awesome-icon icon="fa-solid fa-times" />
               </button>
@@ -82,15 +84,16 @@ const handleClear = () => {
               @mousedown.prevent
               class="absolute z-[9999] w-full mt-1 bg-background border border-secondary/20 shadow-xl rounded-lg max-h-60 overflow-y-auto"
             >
-              <div
+              <button
                 v-for="product in results"
                 :key="product.id"
+                type="button"
                 @click="handleSelect(product)"
-                class="w-full text-left px-4 py-3 hover:bg-primary/10 border-b border-secondary/10 last:border-0 cursor-pointer transition-colors group"
+                class="w-full text-left px-4 py-3 hover:bg-primary/10 focus-visible:outline-none focus-visible:bg-primary/10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50 border-b border-secondary/10 last:border-0 cursor-pointer transition-colors group"
               >
                 <div class="font-bold text-sm text-text group-hover:text-primary">{{ product.sku }}</div>
                 <div class="text-xs text-text/60 truncate">{{ product.name }}</div>
-              </div>
+              </button>
             </div>
           </div>
 

@@ -21,6 +21,7 @@ import WmsHistoryModal from '@/modules/wms/presentation/components/shared/Histor
 import WmsProductFormModal from '@/modules/wms/presentation/components/shared/ProductFormModal.vue'
 import ProductImageModal from '@/modules/master_data/presentation/components/products/ProductImageModal.vue'
 import BasePagination from '@/core/presentation/components/ui/BasePagination.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import SlottingModal from '@/modules/wms/presentation/components/slotting/SlottingModal.vue'
 import { defineAsyncComponent } from 'vue'
 
@@ -330,25 +331,27 @@ watch(Slash, pressed => {
         >
           <template #empty-action>
             <div class="flex items-center gap-2 flex-wrap justify-center">
-              <button
+              <BaseButton
                 v-if="stockStatusFilter !== 'all'"
-                type="button"
+                size="xs"
+                variant="soft"
+                tone="primary"
+                icon="fa-solid fa-rotate-right"
                 @click="stockStatusFilter = 'all'"
-                class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-primary/30 text-primary bg-primary/5 hover:bg-primary/10 active:scale-95 transition-all flex items-center gap-1.5"
               >
-                <font-awesome-icon icon="fa-solid fa-rotate-right" />
-                <span>{{ t('wms.dashboard.show_all_stock_status') }}</span>
-              </button>
+                {{ t('wms.dashboard.show_all_stock_status') }}
+              </BaseButton>
 
-              <button
+              <BaseButton
                 v-if="slottingStatusFilter !== 'all'"
-                type="button"
+                size="xs"
+                variant="soft"
+                tone="primary"
+                icon="fa-solid fa-rotate-right"
                 @click="slottingStatusFilter = 'all'"
-                class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-primary/30 text-primary bg-primary/5 hover:bg-primary/10 active:scale-95 transition-all flex items-center gap-1.5"
               >
-                <font-awesome-icon icon="fa-solid fa-rotate-right" />
-                <span>{{ t('wms.dashboard.show_all_slotting_status') }}</span>
-              </button>
+                {{ t('wms.dashboard.show_all_slotting_status') }}
+              </BaseButton>
             </div>
           </template>
           <template #footer>

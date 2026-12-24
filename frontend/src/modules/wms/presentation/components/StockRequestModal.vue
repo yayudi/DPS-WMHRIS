@@ -2,6 +2,7 @@
 import { ref, watch, onMounted } from 'vue'
 import { useLocalStorage } from '@vueuse/core'
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import { useToast } from '@/core/presentation/composables/useToast'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 import { userApi } from '@/modules/settings/infrastructure/user.api'
@@ -240,7 +241,7 @@ async function closeModal(): Promise<void> {
                 <label class="block text-xs font-bold text-text/60 uppercase mb-1.5">{{ t('wms.stock_req.type_label') }}</label>
                 <select
                   v-model="type"
-                  class="w-full p-2.5 bg-background border border-secondary/30 rounded-lg text-sm text-text focus:ring-1 focus:ring-primary outline-none"
+                  class="w-full p-2.5 bg-surface border border-border rounded-lg text-sm text-text focus:ring-1 focus:ring-primary outline-none"
                 >
                   <option value="TRANSFER">{{ t('wms.stock_req.type_transfer') }}</option>
                   <option value="STOCK_OPNAME">{{ t('wms.stock_req.type_stock_opname') }}</option>
@@ -251,7 +252,7 @@ async function closeModal(): Promise<void> {
                 <label class="block text-xs font-bold text-text/60 uppercase mb-1.5">{{ t('wms.stock_req.from_location_label') }}</label>
                 <select
                   v-model="fromLocationId"
-                  class="w-full p-2.5 bg-background border border-secondary/30 rounded-lg text-sm text-text focus:ring-1 focus:ring-primary outline-none"
+                  class="w-full p-2.5 bg-surface border border-border rounded-lg text-sm text-text focus:ring-1 focus:ring-primary outline-none"
                 >
                   <option :value="null" disabled>{{ t('common.label.select_origin_location') }}</option>
                   <option v-for="loc in allLocations" :key="loc.id" :value="loc.id">
@@ -266,7 +267,7 @@ async function closeModal(): Promise<void> {
                 </label>
                 <select
                   v-model="toLocationId"
-                  class="w-full p-2.5 bg-background border border-secondary/30 rounded-lg text-sm text-text focus:ring-1 focus:ring-primary outline-none"
+                  class="w-full p-2.5 bg-surface border border-border rounded-lg text-sm text-text focus:ring-1 focus:ring-primary outline-none"
                 >
                   <option :value="null" disabled>{{ t('common.label.select_location') }}</option>
                   <!-- Untuk opname, operator bebas pilih semua lokasi -->
@@ -282,7 +283,7 @@ async function closeModal(): Promise<void> {
               <textarea
                 v-model="notes"
                 rows="3"
-                class="w-full p-3 bg-background border border-secondary/30 rounded-lg text-sm text-text focus:ring-1 focus:ring-primary outline-none resize-none placeholder:text-text/30"
+                class="w-full p-3 bg-surface border border-border rounded-lg text-sm text-text focus:ring-1 focus:ring-primary outline-none resize-none placeholder:text-muted/75"
                 :placeholder="t('wms.stock_req.notes_placeholder')"
               ></textarea>
             </div>
@@ -309,23 +310,19 @@ async function closeModal(): Promise<void> {
       </div>
 
       <template #footer>
-        <button
-          type="button"
-          @click="closeModal"
-          class="px-5 py-2.5 rounded-lg text-sm font-bold text-text/70 bg-background border border-secondary/30 hover:bg-secondary/10 transition-colors"
-        >
+        <BaseButton variant="outline" tone="neutral" @click="closeModal">
           {{ t('common.btn.cancel') }}
-        </button>
-        <button
-          type="button"
+        </BaseButton>
+        <BaseButton
+          variant="solid"
+          tone="primary"
+          icon="fa-solid fa-paper-plane"
+          :loading="isLoading"
+          :disabled="batchList.length === 0 || !toLocationId || (type === 'TRANSFER' && !fromLocationId)"
           @click="submitRequest"
-          :disabled="isLoading || batchList.length === 0 || !toLocationId || (type === 'TRANSFER' && !fromLocationId)"
-          class="px-5 py-2.5 bg-primary text-on-primary rounded-lg text-sm font-bold disabled:opacity-50 flex items-center gap-2 hover:bg-primary/90 transition-colors"
         >
-          <font-awesome-icon v-if="isLoading" icon="fa-solid fa-spinner" class="animate-spin" />
-          <font-awesome-icon v-else icon="fa-solid fa-paper-plane" />
           {{ t('wms.stock_req.btn_send_request') }}
-        </button>
+        </BaseButton>
       </template>
     </BaseModal>
   </Teleport>

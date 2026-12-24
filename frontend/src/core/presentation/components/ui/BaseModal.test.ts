@@ -29,10 +29,13 @@ describe('BaseModal.vue', () => {
     resetOverlayStack()
   })
 
+  const modalStubs = { FontAwesomeIcon: true }
+
   it('menggunakan z-[7000] sebagai zIndexClass default agar dropdown z-[9999] tampil di atas modal', () => {
     const wrapper = trackWrapper(
       mount(BaseModal, {
-        props: { show: true, title: 'Uji Modal' }
+        props: { show: true, title: 'Uji Modal' },
+        global: { stubs: modalStubs }
       })
     )
 
@@ -45,7 +48,8 @@ describe('BaseModal.vue', () => {
   it('mendukung override prop zIndexClass untuk kebutuhan modal bertumpuk', () => {
     const wrapper = trackWrapper(
       mount(BaseModal, {
-        props: { show: true, title: 'Modal Nested', zIndexClass: 'z-[8000]' }
+        props: { show: true, title: 'Modal Nested', zIndexClass: 'z-[8000]' },
+        global: { stubs: modalStubs }
       })
     )
 
@@ -58,7 +62,8 @@ describe('BaseModal.vue', () => {
   it('supports numeric zIndex prop override without forcing z-[7000] class', () => {
     const wrapper = trackWrapper(
       mount(BaseModal, {
-        props: { show: true, title: 'Numeric Z Modal', zIndex: 8500 }
+        props: { show: true, title: 'Numeric Z Modal', zIndex: 8500 },
+        global: { stubs: modalStubs }
       })
     )
 
@@ -70,7 +75,8 @@ describe('BaseModal.vue', () => {
   it('does not emit close on Escape while a global dialog is open, and closes once dialog settles', async () => {
     const wrapper = trackWrapper(
       mount(BaseModal, {
-        props: { show: true, title: 'Nested Guard' }
+        props: { show: true, title: 'Nested Guard' },
+        global: { stubs: modalStubs }
       })
     )
 
@@ -106,7 +112,7 @@ describe('BaseModal.vue', () => {
       `
     })
 
-    const wrapper = trackWrapper(mount(Host))
+    const wrapper = trackWrapper(mount(Host, { global: { stubs: modalStubs } }))
     await nextTick()
 
     const modals = wrapper.findAllComponents(BaseModal)
@@ -153,7 +159,8 @@ describe('BaseModal.vue', () => {
     const wrapper = trackWrapper(
       mount(BaseModal, {
         props: { show: true, title: 'Backdrop Guard' },
-        slots: { default: ChildProbe }
+        slots: { default: ChildProbe },
+        global: { stubs: modalStubs }
       })
     )
 
@@ -191,7 +198,8 @@ describe('BaseModal.vue', () => {
     const wrapper = trackWrapper(
       mount(BaseModal, {
         props: { show: true, title: 'Context Provider', zIndex: 7400 },
-        slots: { default: ContextConsumer }
+        slots: { default: ContextConsumer },
+        global: { stubs: modalStubs }
       })
     )
     await nextTick()
@@ -231,7 +239,7 @@ describe('BaseModal.vue', () => {
       `
     })
 
-    const wrapper = trackWrapper(mount(Host))
+    const wrapper = trackWrapper(mount(Host, { global: { stubs: modalStubs } }))
     const modals = wrapper.findAllComponents(BaseModal)
     expect(modals).toHaveLength(3)
 

@@ -10,6 +10,8 @@ import SearchInput from '@/core/presentation/components/ui/SearchInput.vue'
 import TriStateSelect from '@/core/presentation/components/ui/TriStateSelect.vue'
 import BaseSelect from '@/core/presentation/components/ui/BaseSelect.vue'
 import BasePagination from '@/core/presentation/components/ui/BasePagination.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
+import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
 import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
 import type {
   TranslationMatrixResponse,
@@ -324,37 +326,42 @@ watch(Slash, pressed => {
       </div>
 
       <div class="flex items-center gap-3">
-        <button
-          @click="fetchMatrix"
+        <BaseButton
+          size="sm"
+          variant="outline"
+          tone="neutral"
+          icon="fa-solid fa-rotate"
+          :icon-class="isLoading ? 'animate-spin' : ''"
           :disabled="isLoading || isSaving"
-          class="px-4 py-2 text-sm font-semibold rounded-xl border border-secondary/20 hover:bg-secondary/10 text-text transition-colors flex items-center gap-2"
+          @click="fetchMatrix"
         >
-          <font-awesome-icon icon="fa-solid fa-rotate" :class="{ 'animate-spin': isLoading }" />
-          <span>{{ t('common.btn.refresh') }}</span>
-        </button>
+          {{ t('common.btn.refresh') }}
+        </BaseButton>
 
-        <button
+        <BaseButton
+          size="sm"
+          variant="soft"
+          tone="neutral"
+          icon="fa-solid fa-plus"
           @click="showAddModal = true"
-          class="px-4 py-2 text-sm font-semibold rounded-xl bg-secondary/15 hover:bg-secondary/25 text-text transition-colors flex items-center gap-2"
         >
-          <font-awesome-icon icon="fa-solid fa-plus" />
-          <span>{{ t('localization.add_key') }}</span>
-        </button>
+          {{ t('localization.add_key') }}
+        </BaseButton>
 
-        <button
+        <BaseButton
+          size="sm"
+          variant="solid"
+          tone="primary"
+          icon="fa-solid fa-floppy-disk"
+          :loading="isSaving"
+          :disabled="totalDirtyCount === 0"
           @click="saveAllChanges"
-          :disabled="totalDirtyCount === 0 || isSaving"
-          class="px-5 py-2 text-sm font-bold rounded-xl bg-primary text-on-primary hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-md flex items-center gap-2"
         >
-          <font-awesome-icon v-if="isSaving" icon="fa-solid fa-spinner" class="animate-spin" />
-          <font-awesome-icon v-else icon="fa-solid fa-floppy-disk" />
-          <span>
-            {{ t('common.btn.save_changes') }}
-            <span v-if="totalDirtyCount > 0" class="ml-1 px-1.5 py-0.5 text-xs rounded-full bg-background/20">
-              ({{ totalDirtyCount }})
-            </span>
+          {{ t('common.btn.save_changes') }}
+          <span v-if="totalDirtyCount > 0" class="ml-1 px-1.5 py-0.5 text-xs rounded-full bg-background/20">
+            ({{ totalDirtyCount }})
           </span>
-        </button>
+        </BaseButton>
       </div>
     </div>
 
@@ -388,7 +395,7 @@ watch(Slash, pressed => {
           </span>
           <span
             class="px-2 py-0.5 text-[11px] font-bold rounded-full"
-            :class="stat.percentage === 100 ? 'bg-success/15 text-success' : 'bg-warning/15 text-warning'"
+            :class="stat.percentage === 100 ? 'bg-success/15 text-success-ink' : 'bg-warning/15 text-warning-ink'"
           >
             {{ stat.percentage }}%
           </span>
@@ -456,15 +463,17 @@ watch(Slash, pressed => {
           {{ filteredRows.length }} / {{ matrixData.total_keys }}
         </span>
 
-        <button
+        <BaseButton
           v-if="hasActiveFilters"
-          type="button"
+          size="md"
+          variant="outline"
+          tone="neutral"
+          icon="fa-solid fa-rotate-left"
+          class="whitespace-nowrap"
           @click="resetFilters"
-          class="px-3 h-[42px] text-xs font-semibold rounded-lg border border-secondary/20 text-text/70 hover:text-text hover:bg-secondary/10 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
         >
-          <font-awesome-icon icon="fa-solid fa-rotate-left" />
-          <span>{{ t('common.btn.reset') }}</span>
-        </button>
+          {{ t('common.btn.reset') }}
+        </BaseButton>
       </div>
     </div>
 
@@ -518,8 +527,8 @@ watch(Slash, pressed => {
                   :value="getCellValue(row, 'id-ID')"
                   @input="e => onCellInput(row, 'id-ID', (e.target as HTMLInputElement).value)"
                   type="text"
-                  class="w-full px-3 py-1.5 text-sm rounded-lg bg-background border transition-all focus:outline-none focus:border-primary"
-                  :class="isCellDirty(row, 'id-ID') ? 'border-primary ring-1 ring-primary/40 bg-primary/5' : 'border-secondary/20'"
+                  class="w-full px-3 py-1.5 text-sm rounded-lg bg-surface border transition-all focus:outline-none focus:border-primary"
+                  :class="isCellDirty(row, 'id-ID') ? 'border-primary ring-1 ring-primary/40 bg-primary/5' : 'border-border'"
                   :placeholder="t('localization.val_id_placeholder')"
                 />
               </td>
@@ -530,9 +539,9 @@ watch(Slash, pressed => {
                   :value="getCellValue(row, 'en-US')"
                   @input="e => onCellInput(row, 'en-US', (e.target as HTMLInputElement).value)"
                   type="text"
-                  class="w-full px-3 py-1.5 text-sm rounded-lg bg-background border transition-all focus:outline-none focus:border-primary"
+                  class="w-full px-3 py-1.5 text-sm rounded-lg bg-surface border transition-all focus:outline-none focus:border-primary"
                   :class="[
-                    isCellDirty(row, 'en-US') ? 'border-primary ring-1 ring-primary/40 bg-primary/5' : 'border-secondary/20',
+                    isCellDirty(row, 'en-US') ? 'border-primary ring-1 ring-primary/40 bg-primary/5' : 'border-border',
                     !row.values['en-US'] && !isCellDirty(row, 'en-US') ? 'bg-warning/5 border-warning/30' : ''
                   ]"
                   :placeholder="t('localization.untranslated_placeholder')"
@@ -543,13 +552,13 @@ watch(Slash, pressed => {
               <td class="py-3 px-4 align-top text-center">
                 <span
                   v-if="row.is_complete"
-                  class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-success/15 text-success whitespace-nowrap"
+                  class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-success/15 text-success-ink whitespace-nowrap"
                 >
                   {{ t('localization.complete') }}
                 </span>
                 <span
                   v-else
-                  class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-warning/15 text-warning whitespace-nowrap"
+                  class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-warning/15 text-warning-ink whitespace-nowrap"
                 >
                   {{ t('localization.incomplete') }}
                 </span>
@@ -580,12 +589,15 @@ watch(Slash, pressed => {
             <font-awesome-icon icon="fa-solid fa-plus" class="text-primary" />
             <span>{{ t('localization.modal_add_title') }}</span>
           </h2>
-          <button
+          <BaseIconButton
+            size="xs"
+            shape="pill"
+            variant="ghost"
+            tone="neutral"
+            icon="fa-solid fa-xmark"
+            :aria-label="t('common.btn.close')"
             @click="showAddModal = false"
-            class="text-text/50 hover:text-text p-1 transition-colors"
-          >
-            <font-awesome-icon icon="fa-solid fa-xmark" />
-          </button>
+          />
         </div>
 
         <div class="space-y-3">
@@ -595,7 +607,7 @@ watch(Slash, pressed => {
               v-model="newModule"
               type="text"
               :placeholder="t('localization.module_placeholder')"
-              class="w-full px-3 py-2 text-sm rounded-xl bg-background border border-secondary/20 text-text focus:outline-none focus:border-primary"
+              class="w-full px-3 py-2 text-sm rounded-xl bg-surface border border-border text-text focus:outline-none focus:border-primary"
             />
           </div>
 
@@ -605,7 +617,7 @@ watch(Slash, pressed => {
               v-model="newKey"
               type="text"
               :placeholder="t('localization.key_placeholder')"
-              class="w-full px-3 py-2 text-sm font-mono rounded-xl bg-background border border-secondary/20 text-text focus:outline-none focus:border-primary"
+              class="w-full px-3 py-2 text-sm font-mono rounded-xl bg-surface border border-border text-text focus:outline-none focus:border-primary"
             />
           </div>
 
@@ -615,7 +627,7 @@ watch(Slash, pressed => {
               v-model="newValues['id-ID']"
               type="text"
               :placeholder="t('localization.val_id_placeholder')"
-              class="w-full px-3 py-2 text-sm rounded-xl bg-background border border-secondary/20 text-text focus:outline-none focus:border-primary"
+              class="w-full px-3 py-2 text-sm rounded-xl bg-surface border border-border text-text focus:outline-none focus:border-primary"
             />
           </div>
 
@@ -625,26 +637,18 @@ watch(Slash, pressed => {
               v-model="newValues['en-US']"
               type="text"
               :placeholder="t('localization.val_en_placeholder')"
-              class="w-full px-3 py-2 text-sm rounded-xl bg-background border border-secondary/20 text-text focus:outline-none focus:border-primary"
+              class="w-full px-3 py-2 text-sm rounded-xl bg-surface border border-border text-text focus:outline-none focus:border-primary"
             />
           </div>
         </div>
 
         <div class="flex items-center justify-end gap-3 pt-3 border-t border-secondary/20">
-          <button
-            @click="showAddModal = false"
-            class="px-4 py-2 text-sm font-semibold rounded-xl border border-secondary/20 text-text/70 hover:bg-secondary/10 transition-colors"
-          >
+          <BaseButton variant="outline" tone="neutral" @click="showAddModal = false">
             {{ t('common.btn.cancel') }}
-          </button>
-          <button
-            @click="handleAddKey"
-            :disabled="isSaving"
-            class="px-5 py-2 text-sm font-bold rounded-xl bg-primary text-on-primary hover:bg-primary/90 disabled:opacity-50 transition-colors flex items-center gap-2"
-          >
-            <font-awesome-icon v-if="isSaving" icon="fa-solid fa-spinner" class="animate-spin" />
-            <span>{{ t('localization.btn_save_key') }}</span>
-          </button>
+          </BaseButton>
+          <BaseButton variant="solid" tone="primary" :loading="isSaving" @click="handleAddKey">
+            {{ t('localization.btn_save_key') }}
+          </BaseButton>
         </div>
       </div>
     </div>

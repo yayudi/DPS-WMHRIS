@@ -2,6 +2,7 @@
 import { ref, watch } from 'vue'
 import { useMagicKeys } from '@vueuse/core'
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import { userApi } from '@/modules/settings/infrastructure/user.api'
 import { useMasterDataStore } from '@/modules/master_data/application/masterData.store'
 import { useToast } from '@/core/presentation/composables/useToast'
@@ -105,20 +106,18 @@ watch(Alt_S, (pressed) => {
     </div>
 
     <template #footer>
-      <button
-        @click="emit('close')"
-        class="px-4 py-2 bg-secondary/20 text-text/80 rounded-lg hover:bg-secondary/30 transition"
-      >
+      <BaseButton variant="soft" tone="neutral" @click="emit('close')">
         {{ t('common.btn.cancel') }}
-      </button>
-      <button
+      </BaseButton>
+      <BaseButton
+        variant="solid"
+        tone="primary"
+        :loading="isLoading"
+        :loading-text="t('common.status.saving')"
         @click="handleSave"
-        :disabled="isLoading"
-        class="px-4 py-2 bg-primary text-on-primary rounded-lg disabled:opacity-50 flex items-center gap-2"
       >
-        <font-awesome-icon v-if="isLoading" icon="fa-solid fa-spinner" class="animate-spin" />
-        <span>{{ isLoading ? t('common.status.saving') : t('common.btn.save_changes') }}</span>
-      </button>
+        {{ t('common.btn.save_changes') }}
+      </BaseButton>
     </template>
   </BaseModal>
 </template>

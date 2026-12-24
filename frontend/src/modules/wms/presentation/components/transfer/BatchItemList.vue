@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, watch } from 'vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
+import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
 import BaseContextMenu, {
   type ContextMenuBoundary,
   type ContextMenuOption
@@ -265,7 +267,7 @@ const handleContextMenuAction = (action: string | undefined): void => {
                   type="number"
                   :min="activeTab === 'ADJUSTMENT' ? undefined : 1"
                   :max="activeTab === 'TRANSFER' && hasFiniteStock(item) ? item.current_stock : undefined"
-                  class="w-20 p-1 border border-secondary/50 rounded bg-background text-center font-bold"
+                  class="w-20 p-1 border border-border rounded bg-surface text-center font-bold"
                   :class="{
                     'text-success': item.quantity > 0 && activeTab === 'ADJUSTMENT',
                     'text-danger': item.quantity < 0
@@ -275,34 +277,39 @@ const handleContextMenuAction = (action: string | undefined): void => {
             </td>
             <td :class="isMobile ? 'pt-3 mt-2 border-t border-secondary/10 block' : 'p-2 text-center'">
               <div class="flex items-center justify-center gap-2">
-                <button
-                  type="button"
-                  @click="emitRemove(index)"
+                <BaseButton
+                  v-if="isMobile"
+                  size="sm"
+                  variant="soft"
+                  tone="danger"
+                  icon="fa-solid fa-trash"
+                  class="flex-1"
                   :title="t('wms.batch_item.delete_item')"
                   :aria-label="t('wms.batch_item.delete_item')"
-                  :class="
-                    isMobile
-                      ? 'text-danger hover:bg-danger/10 flex items-center justify-center gap-2 flex-1 py-2 bg-danger/5 rounded-lg transition-colors'
-                      : 'text-danger hover:text-danger/80 px-2'
-                  "
+                  @click="emitRemove(index)"
                 >
-                  <font-awesome-icon icon="fa-solid fa-trash" />
-                  <span v-if="isMobile" class="text-sm font-semibold">{{ t('wms.batch_item.delete_item') }}</span>
-                </button>
-                <button
-                  type="button"
+                  {{ t('wms.batch_item.delete_item') }}
+                </BaseButton>
+                <BaseIconButton
+                  v-else
+                  size="xs"
+                  variant="ghost"
+                  tone="danger"
+                  icon="fa-solid fa-trash"
+                  :title="t('wms.batch_item.delete_item')"
+                  :aria-label="t('wms.batch_item.delete_item')"
+                  @click="emitRemove(index)"
+                />
+                <BaseIconButton
                   data-testid="batch-item-menu-btn"
-                  @click.stop="openItemMenu($event, item)"
+                  :size="isMobile ? 'md' : 'xs'"
+                  :variant="isMobile ? 'soft' : 'ghost'"
+                  tone="neutral"
+                  icon="fa-solid fa-ellipsis-vertical"
                   :title="t('common.label.actions')"
                   :aria-label="t('common.label.actions')"
-                  :class="
-                    isMobile
-                      ? 'w-10 h-10 shrink-0 rounded-lg bg-secondary/15 hover:bg-secondary/30 text-text/70 hover:text-text flex items-center justify-center transition-colors'
-                      : 'w-7 h-7 rounded hover:bg-secondary/30 text-text/50 hover:text-text inline-flex items-center justify-center transition-colors text-xs'
-                  "
-                >
-                  <font-awesome-icon icon="fa-solid fa-ellipsis-vertical" />
-                </button>
+                  @click.stop="openItemMenu($event, item)"
+                />
               </div>
             </td>
           </tr>

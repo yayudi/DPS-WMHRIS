@@ -27,7 +27,12 @@ export default {
         'on-accent': 'hsl(var(--color-on-accent) / <alpha-value>)',
         'on-success': 'hsl(var(--color-on-success) / <alpha-value>)',
         'on-warning': 'hsl(var(--color-on-warning) / <alpha-value>)',
-        'on-danger': 'hsl(var(--color-on-danger) / <alpha-value>)'
+        'on-danger': 'hsl(var(--color-on-danger) / <alpha-value>)',
+        'primary-ink': 'hsl(var(--color-primary-ink) / <alpha-value>)',
+        'accent-ink': 'hsl(var(--color-accent-ink) / <alpha-value>)',
+        'success-ink': 'hsl(var(--color-success-ink) / <alpha-value>)',
+        'warning-ink': 'hsl(var(--color-warning-ink) / <alpha-value>)',
+        'danger-ink': 'hsl(var(--color-danger-ink) / <alpha-value>)'
       },
       keyframes: {
         'fade-in-down': {

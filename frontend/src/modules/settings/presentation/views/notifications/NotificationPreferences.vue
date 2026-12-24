@@ -1,9 +1,9 @@
 <template>
   <div class="p-6 max-w-2xl mx-auto">
     <div class="mb-6">
-      <button @click="router.back()" class="text-muted hover:text-text mb-4 inline-flex items-center">
-        <font-awesome-icon icon="fa-solid fa-arrow-left" class="mr-2" /> {{ t('common.btn.back') }}
-      </button>
+      <BaseButton size="sm" variant="ghost" tone="neutral" icon="fa-solid fa-arrow-left" class="mb-4" @click="router.back()">
+        {{ t('common.btn.back') }}
+      </BaseButton>
       <h1 class="text-2xl font-bold text-text">{{ t('settings.notifications.pref_title') }}</h1>
       <p class="text-muted mt-1 text-sm">{{ t('settings.notifications.pref_subtitle') }}</p>
     </div>
@@ -33,40 +33,34 @@
           </div>
 
           <div class="flex-shrink-0">
-            <!-- Toggle Switch -->
-            <button
-              @click="togglePreference(index)"
-              class="relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out"
-              :class="pref.is_enabled ? 'bg-primary' : 'bg-secondary'"
-              role="switch"
-              :aria-checked="pref.is_enabled"
-            >
-              <span class="sr-only">{{ t('settings.notifications.use_setting') }}</span>
-              <span
-                aria-hidden="true"
-                class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out"
-                :class="pref.is_enabled ? 'translate-x-5' : 'translate-x-0'"
-              ></span>
-            </button>
+            <BaseSwitch
+              :model-value="Boolean(pref.is_enabled)"
+              :aria-label="t('settings.notifications.use_setting')"
+              tone="primary"
+              @update:model-value="() => togglePreference(index)"
+            />
           </div>
         </div>
       </div>
 
       <div class="p-5 border-t border-secondary bg-secondary/30 flex justify-end">
-        <button
+        <BaseButton
+          variant="solid"
+          tone="primary"
+          :loading="saving"
+          :loading-text="t('common.status.saving')"
           @click="savePreferences"
-          :disabled="saving"
-          class="px-6 py-2 bg-primary text-on-primary font-medium rounded hover:opacity-90 transition-opacity disabled:opacity-50"
         >
-          <font-awesome-icon v-if="saving" icon="fa-solid fa-spinner" class="fa-spin mr-2" />
-          {{ saving ? t('common.status.saving') : t('common.btn.save_changes') }}
-        </button>
+          {{ t('common.btn.save_changes') }}
+        </BaseButton>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
+import BaseSwitch from '@/core/presentation/components/ui/BaseSwitch.vue'
 import { notificationApi } from '../../../infrastructure/notification.api'
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'

@@ -8,6 +8,7 @@ import BaseSelect from '@/core/presentation/components/ui/BaseSelect.vue'
 import FilterBar from '@/core/presentation/components/ui/FilterBar.vue'
 import FilterToggle from '@/core/presentation/components/ui/FilterToggle.vue'
 import BasePagination from '@/core/presentation/components/ui/BasePagination.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import { useReturnManager } from '@/modules/wms/application/useReturnManager'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 
@@ -141,8 +142,8 @@ function goToManualPage() {
 
 const getSourceClass = source => {
   const s = (source || '').toLowerCase()
-  if (s.includes('tokopedia')) return 'bg-success/10 text-success border-success/20'
-  if (s.includes('shopee')) return 'bg-warning/10 text-warning border-warning/20'
+  if (s.includes('tokopedia')) return 'bg-success/10 text-success-ink border-success/20'
+  if (s.includes('shopee')) return 'bg-warning/10 text-warning-ink border-warning/20'
   if (s === 'manual') return 'bg-primary/10 text-primary border-primary/20'
   if (s === 'system') return 'bg-accent/10 text-accent border-accent/20'
   return 'bg-secondary/10 text-text/60 border-secondary/20'
@@ -182,20 +183,19 @@ watch(Slash, pressed => {
       class="px-6 pb-4 flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4 border-b border-secondary/20"
     >
       <!-- Tabs (Left) -->
-      <div class="flex gap-2 w-full xl:w-auto overflow-x-auto pb-2 xl:pb-0 shrink-0 custom-scrollbar">
-        <button
+      <div role="tablist" class="flex gap-2 w-full xl:w-auto overflow-x-auto pb-2 xl:pb-0 shrink-0 custom-scrollbar">
+        <BaseButton
           v-for="tab in tabList"
           :key="tab.value"
+          size="md"
+          :variant="activeTab === tab.value ? 'solid' : 'soft'"
+          :tone="activeTab === tab.value ? 'primary' : 'neutral'"
+          role="tab"
+          :aria-selected="activeTab === tab.value"
           @click="activeTab = tab.value"
-          class="px-4 py-2 rounded-lg text-sm font-bold transition-colors whitespace-nowrap"
-          :class="
-            activeTab === tab.value
-              ? 'bg-primary text-on-primary shadow-md'
-              : 'bg-secondary/10 hover:bg-secondary/20 text-text/60'
-          "
         >
           {{ tab.label }}
-        </button>
+        </BaseButton>
       </div>
 
       <!-- Controls (Right) -->
@@ -209,17 +209,20 @@ watch(Slash, pressed => {
             v-model="searchQuery"
             type="text"
             :placeholder="t('wms.return.search_placeholder')"
-            class="w-full h-[42px] pl-9 pr-4 py-2 bg-background border border-secondary/20 rounded-lg text-sm focus:outline-none focus:border-primary transition-colors text-text shadow-sm"
+            class="w-full h-[42px] pl-9 pr-4 py-2 bg-surface border border-border rounded-lg text-sm focus:outline-none focus:border-primary transition-colors text-text shadow-sm"
           />
         </div>
         <FilterToggle v-model="showFilters" class="shrink-0" />
-        <button
+        <BaseButton
+          size="md"
+          variant="solid"
+          tone="accent"
+          icon="fa-solid fa-plus"
+          class="w-full sm:w-auto shrink-0"
           @click="goToManualPage"
-          class="w-full h-[42px] sm:w-auto bg-accent text-on-accent px-4 py-2 rounded-lg text-sm font-bold hover:bg-accent/90 transition-all flex items-center justify-center gap-2 shadow-sm shrink-0"
         >
-          <font-awesome-icon icon="fa-solid fa-plus" />
-          <span>{{ t('wms.return.manual_return') }}</span>
-        </button>
+          {{ t('wms.return.manual_return') }}
+        </BaseButton>
       </div>
     </div>
 
@@ -363,15 +366,18 @@ watch(Slash, pressed => {
               </div>
             </div>
             <div class="col-span-12 md:col-span-1 flex justify-end items-start mt-2 md:mt-0">
-              <button
+              <BaseButton
                 v-if="activeTab === 'pending'"
-                @click="openProcessModal(item)"
-                class="w-full md:w-auto bg-primary text-on-primary p-2 md:px-3 md:py-1.5 rounded-lg text-xs font-bold hover:bg-primary/90 shadow-lg shadow-primary/20 flex items-center justify-center gap-2 transition-transform active:scale-95 group-hover:scale-105"
+                size="xs"
+                variant="solid"
+                tone="primary"
+                icon="fa-solid fa-check"
+                class="w-full md:w-auto"
                 :title="t('wms.return.process_title')"
+                @click="openProcessModal(item)"
               >
-                <font-awesome-icon icon="fa-solid fa-check" />
-                <span>{{ t('wms.return.btn_process') }}</span>
-              </button>
+                {{ t('wms.return.btn_process') }}
+              </BaseButton>
               <div v-else class="flex flex-col items-end gap-1 w-full md:w-auto">
                 <span
                   v-if="item.condition === 'BAD'"
@@ -381,7 +387,7 @@ watch(Slash, pressed => {
                 </span>
                 <span
                   v-else-if="item.condition === 'GOOD'"
-                  class="w-full md:w-auto justify-center inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold border bg-success/10 text-success border-success/20"
+                  class="w-full md:w-auto justify-center inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold border bg-success/10 text-success-ink border-success/20"
                 >
                   <font-awesome-icon icon="fa-solid fa-thumbs-up" /> {{ t('wms.manual_return.condition_good') }}
                 </span>
@@ -427,7 +433,7 @@ watch(Slash, pressed => {
                         ? 'bg-danger text-on-danger border-danger'
                         : remainingQty === 0
                           ? 'bg-success text-on-success border-success'
-                          : 'bg-warning/10 text-warning border-warning'
+                          : 'bg-warning/10 text-warning-ink border-warning'
                     "
                   >
                     {{ t('wms.return.remaining_label') }}: {{ remainingQty }}
@@ -517,20 +523,25 @@ watch(Slash, pressed => {
             ></textarea>
           </div>
 
-          <button
+          <BaseButton
+            size="lg"
+            variant="solid"
+            tone="primary"
+            :block="true"
+            :loading="isLoading"
+            :loading-text="t('common.processing')"
+            :disabled="isOverLimit || (processForm.good.qty === 0 && processForm.bad.qty === 0)"
+            class="mt-2 group"
             @click="submitProcess"
-            :disabled="isOverLimit || isLoading || (processForm.good.qty === 0 && processForm.bad.qty === 0)"
-            class="w-full bg-primary text-on-primary py-3 rounded-xl font-bold hover:bg-primary/90 mt-2 shadow-lg shadow-primary/20 transition-all active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed group"
           >
-            <font-awesome-icon v-if="isLoading" icon="fa-solid fa-circle-notch" spin />
-            <font-awesome-icon v-else icon="fa-solid fa-save" />
-            <span>{{ isLoading ? t('common.processing') : t('wms.return.submit_process') }}</span>
+            <font-awesome-icon icon="fa-solid fa-save" aria-hidden="true" />
+            <span>{{ t('wms.return.submit_process') }}</span>
             <kbd
               v-if="!isLoading"
               class="hidden md:inline-block ml-1 px-1.5 py-0.5 text-[10px] bg-on-primary/20 text-on-primary border border-on-primary/30 rounded font-mono shadow-sm group-hover:bg-on-primary/30 transition-colors"
               >Alt+S</kbd
             >
-          </button>
+          </BaseButton>
         </div>
       </BaseModal>
     </Teleport>
@@ -548,11 +559,11 @@ watch(Slash, pressed => {
 }
 
 .input-filter {
-  @apply w-full px-3 py-2 text-xs rounded-lg bg-secondary/10 border border-secondary/20 focus:bg-background focus:border-primary/50 focus:ring-1 focus:ring-primary/20 outline-none transition-all text-text placeholder-text/30;
+  @apply w-full px-3 py-2 text-xs rounded-lg bg-surface border border-border focus:bg-surface focus:border-primary/50 focus:ring-1 focus:ring-primary/20 outline-none transition-all text-text placeholder:text-muted/75;
 }
 
 .input-field {
-  @apply w-full px-3 py-2 bg-background border border-secondary/30 rounded-lg outline-none focus:border-primary transition-colors text-sm text-text placeholder-text/30 focus:ring-1 focus:ring-primary/20;
+  @apply w-full px-3 py-2 bg-surface border border-border rounded-lg outline-none focus:border-primary transition-colors text-sm text-text placeholder:text-muted/75 focus:ring-1 focus:ring-primary/20;
 }
 
 /* List Transitions */

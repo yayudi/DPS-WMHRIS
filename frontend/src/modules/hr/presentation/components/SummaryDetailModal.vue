@@ -109,13 +109,16 @@ watch(weeklyDetails, (newDetails) => {
 
         <section>
           <!-- Navigasi Tab Mingguan -->
-          <div class="border-b border-secondary/20 flex space-x-4">
+          <div class="border-b border-secondary/20 flex space-x-4" role="tablist">
             <button
               v-for="weekNumber in Object.keys(weeklyDetails)"
               :key="weekNumber"
+              type="button"
+              role="tab"
+              :aria-selected="activeWeek === weekNumber"
               @click="selectWeek(weekNumber)"
               :class="[
-                'pb-2 text-sm font-semibold border-b-2 transition-colors',
+                'pb-2 text-sm font-semibold border-b-2 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50',
                 activeWeek === weekNumber
                   ? 'border-primary text-primary'
                   : 'border-transparent text-text/60 hover:border-secondary hover:text-text'

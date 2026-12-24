@@ -14,6 +14,8 @@ import MediaActionBar from '@/core/presentation/components/common/MediaActionBar
 import MediaLightbox, { type MediaLightboxItem } from '@/core/presentation/components/common/MediaLightbox.vue'
 import { autoCropCenter } from '@/modules/media/application/utils/imageCropper'
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
+import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
 import BaseContextMenu, { type ContextMenuOption } from '@/core/presentation/components/ui/BaseContextMenu.vue'
 import { useContextMenu } from '@/core/presentation/composables/useContextMenu'
 import {
@@ -802,16 +804,17 @@ const handleContextMenuAction = (action: string | undefined): void => {
               <span class="text-xs text-text/50"
                 >{{ existingImages.length }} {{ t('media.images_count') }}</span
               >
-              <button
-                type="button"
+              <BaseIconButton
                 data-testid="surface-menu-trigger"
-                @click.stop="openSurfaceMenuFromButton"
-                class="w-7 h-7 rounded-full border border-secondary/30 bg-background/80 text-text/60 hover:text-primary hover:border-primary/40 flex items-center justify-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                size="xs"
+                shape="pill"
+                variant="outline"
+                tone="neutral"
+                icon="fa-solid fa-ellipsis-vertical"
                 :title="t('common.table.advanced_options')"
                 :aria-label="t('common.table.advanced_options')"
-              >
-                <font-awesome-icon icon="fa-solid fa-ellipsis-vertical" class="text-xs" />
-              </button>
+                @click.stop="openSurfaceMenuFromButton"
+              />
             </div>
           </div>
           <p data-testid="product-image-hint" class="text-[11px] text-text/65 mb-3 flex items-center gap-1.5">
@@ -848,7 +851,7 @@ const handleContextMenuAction = (action: string | undefined): void => {
                   type="button"
                   data-testid="saved-image-menu-trigger"
                   @click.stop="openSavedContextMenu($event, img, index)"
-                  class="absolute top-2 right-2 z-20 w-8 h-8 sm:w-7 sm:h-7 rounded-full bg-background/85 backdrop-blur-sm border border-secondary/30 text-text/70 hover:text-primary hover:bg-background flex items-center justify-center shadow-sm transition-opacity opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                  class="absolute top-2 right-2 z-20 w-8 h-8 sm:w-7 sm:h-7 rounded-full bg-background/85 backdrop-blur-sm border border-secondary/30 text-text/70 hover:text-primary hover:bg-background flex items-center justify-center shadow-sm transition-opacity opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 cursor-pointer"
                   :title="t('common.table.advanced_options')"
                   :aria-label="t('common.table.advanced_options')"
                 >
@@ -858,26 +861,28 @@ const handleContextMenuAction = (action: string | undefined): void => {
 
               <template #actions>
                 <MediaActionBar :image-url="getImageUrl(img.image_path || img.main_path)" :filename="img.title">
-                  <button
+                  <BaseIconButton
                     v-if="!img.is_primary && canUpload"
-                    type="button"
-                    @click.stop="setPrimary(img.id)"
+                    size="xs"
+                    variant="solid"
+                    tone="accent"
+                    icon="fa-solid fa-star"
                     :disabled="loading"
-                    class="px-2 py-1 md:py-3 align-center items-center justify-center rounded-md bg-accent text-on-accent hover:backdrop-brightness-75 transition-transform hover:scale-110 shadow-md"
                     :title="t('media.set_primary_title')"
-                  >
-                    <font-awesome-icon icon="fa-solid fa-star" />
-                  </button>
-                  <button
+                    :aria-label="t('media.set_primary_title')"
+                    @click.stop="setPrimary(img.id)"
+                  />
+                  <BaseIconButton
                     v-if="canDelete"
-                    type="button"
-                    @click.stop="deleteImage(img.id)"
+                    size="xs"
+                    variant="solid"
+                    tone="danger"
+                    icon="fa-solid fa-trash"
                     :disabled="loading"
-                    class="px-2 py-1 md:py-3 align-center items-center justify-center rounded-md bg-danger text-on-danger hover:backdrop-brightness-75 transition-transform hover:scale-110 shadow-md"
                     :title="t('media.delete_image_title')"
-                  >
-                    <font-awesome-icon icon="fa-solid fa-trash" />
-                  </button>
+                    :aria-label="t('media.delete_image_title')"
+                    @click.stop="deleteImage(img.id)"
+                  />
                 </MediaActionBar>
               </template>
             </MediaCard>
@@ -888,17 +893,17 @@ const handleContextMenuAction = (action: string | undefined): void => {
             <h4 class="font-bold text-text/80 text-sm uppercase tracking-wide">
               {{ t('media.upload_new') }}
             </h4>
-            <button
+            <BaseButton
               v-if="selectedImages.length > 0"
-              type="button"
+              size="xs"
+              variant="soft"
+              tone="primary"
+              icon="fa-solid fa-crop-simple"
+              :loading="autoCropAllProcessing"
               @click="autoCropAll"
-              :disabled="autoCropAllProcessing"
-              class="px-3 py-1 text-xs rounded-lg bg-primary/10 text-primary hover:bg-primary/20 transition-colors flex items-center gap-2 font-medium"
             >
-              <font-awesome-icon v-if="autoCropAllProcessing" icon="fa-solid fa-spinner" spin />
-              <font-awesome-icon v-else icon="fa-solid fa-crop-simple" />
               {{ t('media.auto_crop_all') }}
-            </button>
+            </BaseButton>
           </div>
           <div class="flex flex-col sm:flex-row gap-4">
             <label
@@ -924,12 +929,13 @@ const handleContextMenuAction = (action: string | undefined): void => {
                 :disabled="loading"
               />
             </label>
-            <div
+            <button
+              type="button"
               @click="isMediaPickerOpen = true"
-              class="flex-1 flex flex-col items-center justify-center h-32 border-2 border-dashed border-primary/30 rounded-xl cursor-pointer bg-primary/5 hover:bg-primary/10 transition-colors group"
+              class="flex-1 flex flex-col items-center justify-center h-32 border-2 border-dashed border-primary/30 rounded-xl cursor-pointer bg-primary/5 hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 transition-colors group"
             >
               <div
-                class="flex flex-col items-center justify-center pt-5 pb-6 text-primary group-hover:scale-105 transition-transform text-center px-4"
+                class="flex flex-col items-center justify-center pt-5 pb-6 text-primary transition-transform text-center px-4"
               >
                 <font-awesome-icon icon="fa-solid fa-images" class="text-3xl mb-2" />
                 <p class="text-sm font-bold">{{ t('media.from_gallery') }}</p>
@@ -937,7 +943,7 @@ const handleContextMenuAction = (action: string | undefined): void => {
                   {{ t('media.pick_existing_hint') }}
                 </p>
               </div>
-            </div>
+            </button>
             <div v-if="selectedImages.length > 0" class="flex flex-col gap-3 animate-slide-up">
               <!-- File Item List with Title Edit -->
               <div class="flex flex-col gap-2">
@@ -957,14 +963,16 @@ const handleContextMenuAction = (action: string | undefined): void => {
                       <div
                         class="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1 backdrop-blur-[2px]"
                       >
-                        <button
-                          type="button"
-                          @click.prevent="openCropper(idx)"
-                          class="w-6 h-6 rounded-full bg-primary text-on-primary flex items-center justify-center hover:scale-110 transition-transform shadow-lg"
+                        <BaseIconButton
+                          size="xs"
+                          shape="pill"
+                          variant="solid"
+                          tone="primary"
+                          icon="fa-solid fa-crop-simple"
                           :title="t('media.crop_image')"
-                        >
-                          <font-awesome-icon icon="fa-solid fa-crop-simple" class="text-[10px]" />
-                        </button>
+                          :aria-label="t('media.crop_image')"
+                          @click.prevent="openCropper(idx)"
+                        />
                       </div>
                     </div>
                     <div class="flex flex-col flex-1 min-w-0">
@@ -984,28 +992,33 @@ const handleContextMenuAction = (action: string | undefined): void => {
                         type="text"
                         :ref="el => setQueuedTitleInputRef(idx, el)"
                         v-model="fileTitles[idx]"
-                        class="w-full bg-background border border-secondary/20 rounded pl-8 pr-3 py-1.5 text-xs text-text focus:border-primary focus:ring-1 focus:ring-primary outline-none"
+                        class="w-full bg-surface border border-border rounded pl-8 pr-3 py-1.5 text-xs text-text focus:border-primary focus:ring-1 focus:ring-primary outline-none"
                         :placeholder="t('media.edit_title_placeholder')"
                       />
                     </div>
-                    <button
-                      type="button"
+                    <BaseIconButton
                       data-testid="queued-image-menu-trigger"
-                      @click.stop.prevent="openQueuedContextMenu($event, file, idx)"
-                      class="shrink-0 w-8 h-8 rounded-full bg-secondary/15 text-text/60 flex items-center justify-center hover:bg-primary/15 hover:text-primary transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                      size="xs"
+                      shape="pill"
+                      variant="soft"
+                      tone="neutral"
+                      icon="fa-solid fa-ellipsis-vertical"
+                      class="shrink-0"
                       :title="t('common.table.advanced_options')"
                       :aria-label="t('common.table.advanced_options')"
-                    >
-                      <font-awesome-icon icon="fa-solid fa-ellipsis-vertical" class="text-xs" />
-                    </button>
-                    <button
-                      type="button"
-                      @click.prevent="removeSelectedImage(idx)"
-                      class="shrink-0 w-8 h-8 rounded-full bg-danger/10 text-danger flex items-center justify-center hover:bg-danger hover:text-on-danger transition-colors"
+                      @click.stop.prevent="openQueuedContextMenu($event, file, idx)"
+                    />
+                    <BaseIconButton
+                      size="xs"
+                      shape="pill"
+                      variant="soft"
+                      tone="danger"
+                      icon="fa-solid fa-times"
+                      class="shrink-0"
                       :title="t('core.media.cancel_upload')"
-                    >
-                      <font-awesome-icon icon="fa-solid fa-times" />
-                    </button>
+                      :aria-label="t('core.media.cancel_upload')"
+                      @click.prevent="removeSelectedImage(idx)"
+                    />
                   </div>
                 </div>
               </div>
@@ -1016,32 +1029,29 @@ const handleContextMenuAction = (action: string | undefined): void => {
                 <input
                   type="text"
                   v-model="uploadTagsStr"
-                  class="flex-1 bg-background border border-secondary/20 rounded px-3 py-1.5 text-xs text-text focus:border-primary focus:ring-1 focus:ring-primary outline-none"
+                  class="flex-1 bg-surface border border-border rounded px-3 py-1.5 text-xs text-text focus:border-primary focus:ring-1 focus:ring-primary outline-none"
                   :placeholder="t('media.tags_placeholder')"
                 />
               </div>
 
               <div class="flex justify-end gap-3 mt-4 border-t border-secondary/10 pt-4">
-                <button
-                  type="button"
-                  @click="clearSelectedImages"
+                <BaseButton
+                  variant="ghost"
+                  tone="neutral"
                   :disabled="loading"
-                  class="px-4 py-2 text-text/60 font-bold hover:bg-secondary/10 rounded-lg text-sm transition-colors disabled:opacity-50"
+                  @click="clearSelectedImages"
                 >
                   {{ t('common.btn.cancel') }}
-                </button>
-                <button
-                  type="button"
+                </BaseButton>
+                <BaseButton
+                  variant="solid"
+                  tone="primary"
+                  :loading="loading"
+                  :loading-text="uploadPercent > 0 ? `${uploadPercent}%` : undefined"
                   @click="saveNewImages"
-                  :disabled="loading"
-                  class="px-6 py-2 bg-primary hover:bg-primary/90 text-on-primary font-bold rounded-lg shadow-lg flex items-center gap-2 transition-all active:scale-95"
                 >
-                  <template v-if="loading">
-                    <font-awesome-icon icon="fa-solid fa-spinner" class="animate-spin" />
-                    <span v-if="uploadPercent > 0">{{ uploadPercent }}%</span>
-                  </template>
-                  <span v-else>{{ t('common.btn.save') }} ({{ selectedImages.length }})</span>
-                </button>
+                  {{ t('common.btn.save') }} ({{ selectedImages.length }})
+                </BaseButton>
               </div>
             </div>
           </div>

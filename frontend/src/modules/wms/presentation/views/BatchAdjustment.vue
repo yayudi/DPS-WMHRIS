@@ -2,6 +2,9 @@
 import { ref, onMounted, computed, watch, defineAsyncComponent } from 'vue'
 import { useMagicKeys, useLocalStorage } from '@vueuse/core'
 import { useToast } from '@/core/presentation/composables/useToast'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
+import BaseSwitch from '@/core/presentation/components/ui/BaseSwitch.vue'
+import BaseTabs from '@/core/presentation/components/ui/BaseTabs.vue'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 import { userApi } from '@/modules/settings/infrastructure/user.api'
 import { stockApi } from '@/modules/wms/infrastructure/stock.api'
@@ -269,31 +272,14 @@ watch(Alt_S, pressed => {
 
 <template>
   <div class="animate-fade-in text-text">
-    <div class="flex justify-center p-1 bg-secondary/10 rounded-lg max-w-md mx-auto">
-      <button
-        @click="inputMode = 'manual'"
-        class="flex-1 py-2 px-4 rounded-md text-sm font-bold transition-all duration-200"
-        :class="
-          inputMode === 'manual'
-            ? 'bg-primary text-on-primary shadow-md'
-            : 'text-text/60 hover:bg-secondary/20 hover:text-text'
-        "
-      >
-        <font-awesome-icon icon="fa-solid fa-pencil" class="mr-2" />
-        {{ t('wms.batch_adj_view.tab_manual') }}
-      </button>
-      <button
-        @click="inputMode = 'upload'"
-        class="flex-1 py-2 px-4 rounded-md text-sm font-bold transition-all duration-200"
-        :class="
-          inputMode === 'upload'
-            ? 'bg-primary text-on-primary shadow-md'
-            : 'text-text/60 hover:bg-secondary/20 hover:text-text'
-        "
-      >
-        <font-awesome-icon icon="fa-solid fa-file-excel" class="mr-2" />
-        {{ t('wms.batch_adj_view.tab_upload') }}
-      </button>
+    <div class="flex justify-center">
+      <BaseTabs
+        v-model="inputMode"
+        :tabs="[
+          { value: 'manual', label: t('wms.batch_adj_view.tab_manual'), icon: 'fa-solid fa-pencil' },
+          { value: 'upload', label: t('wms.batch_adj_view.tab_upload'), icon: 'fa-solid fa-file-excel' }
+        ]"
+      />
     </div>
 
     <div v-if="inputMode === 'manual'" class="space-y-6 animate-fade-in">
@@ -328,20 +314,24 @@ watch(Alt_S, pressed => {
       />
 
       <div class="flex justify-end pt-6 border-t border-secondary/20">
-        <button
+        <BaseButton
+          size="lg"
+          variant="solid"
+          tone="primary"
+          :loading="isLoading"
+          :loading-text="t('common.processing')"
+          :disabled="!isBatchLocationSelected || batchList.length === 0"
+          class="group"
           @click="submitBatch"
-          :disabled="!isBatchLocationSelected || batchList.length === 0 || isLoading"
-          class="px-6 py-3 bg-primary text-on-primary rounded-xl font-bold disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 hover:bg-primary/90 shadow-lg shadow-primary/20 transition-all active:scale-[0.98] group"
         >
-          <font-awesome-icon v-if="isLoading" icon="fa-solid fa-spinner" class="animate-spin" />
-          <font-awesome-icon v-else icon="fa-solid fa-paper-plane" />
-          <span>{{ isLoading ? t('common.processing') : t('wms.batch_adj_view.btn_submit_adjustment') }}</span>
+          <font-awesome-icon icon="fa-solid fa-paper-plane" aria-hidden="true" />
+          <span>{{ t('wms.batch_adj_view.btn_submit_adjustment') }}</span>
           <kbd
             v-if="!isLoading"
             class="hidden md:inline-block ml-1 px-1.5 py-0.5 text-[10px] bg-on-primary/20 text-on-primary border border-on-primary/30 rounded font-mono shadow-sm group-hover:bg-on-primary/30 transition-colors"
             >Alt+S</kbd
           >
-        </button>
+        </BaseButton>
       </div>
     </div>
 
@@ -358,15 +348,17 @@ watch(Alt_S, pressed => {
           </span>
         </div>
 
-        <button
+        <BaseButton
+          size="sm"
+          variant="solid"
+          tone="primary"
+          icon="fa-solid fa-download"
+          :loading="isDownloading"
+          :loading-text="t('wms.batch_adj_view.btn_downloading')"
           @click="downloadTemplate"
-          :disabled="isDownloading"
-          class="px-4 py-2 bg-primary text-on-primary rounded-lg text-sm font-bold hover:bg-primary/90 flex items-center gap-2 disabled:opacity-50 transition-all whitespace-nowrap shadow-sm"
         >
-          <font-awesome-icon v-if="isDownloading" icon="fa-solid fa-spinner" class="animate-spin" />
-          <font-awesome-icon v-else icon="fa-solid fa-download" />
-          <span>{{ isDownloading ? t('wms.batch_adj_view.btn_downloading') : t('wms.batch_adj_view.btn_download_template') }}</span>
-        </button>
+          {{ t('wms.batch_adj_view.btn_download_template') }}
+        </BaseButton>
       </div>
 
       <div class="space-y-5 p-6 bg-secondary/5 border border-secondary/20 rounded-xl">
@@ -378,7 +370,7 @@ watch(Alt_S, pressed => {
             id="upload-notes"
             v-model="notes"
             rows="2"
-            class="w-full p-3 border border-secondary/30 rounded-lg bg-background text-sm focus:ring-1 focus:ring-primary/50 focus:border-primary outline-none transition-colors placeholder:text-text/30"
+            class="w-full p-3 border border-border rounded-lg bg-surface text-sm focus:ring-1 focus:ring-primary/50 focus:border-primary outline-none transition-colors placeholder:text-muted/75"
             :placeholder="t('wms.batch_adj_view.notes_placeholder')"
           ></textarea>
         </div>
@@ -408,28 +400,33 @@ watch(Alt_S, pressed => {
             <div class="font-bold text-text text-xs">{{ t('wms.batch_adj_view.dry_run_title') }}</div>
             <div class="text-[11px] text-text/50">{{ t('wms.batch_adj_view.dry_run_desc') }}</div>
           </div>
-          <label class="relative inline-flex items-center cursor-pointer">
-            <input type="checkbox" v-model="isDryRun" class="sr-only peer" />
-            <div
-              class="w-11 h-6 bg-secondary peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-secondary after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-primary after:border-primary after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary peer-checked:after:bg-secondary"
-            ></div>
-          </label>
+          <BaseSwitch
+            v-model="isDryRun"
+            :aria-label="t('wms.batch_adj_view.dry_run_title')"
+            tone="primary"
+            class="shrink-0"
+          />
         </div>
 
-        <button
+        <BaseButton
+          size="lg"
+          variant="solid"
+          tone="primary"
+          :block="true"
+          :loading="isUploading"
+          :loading-text="t('common.status.uploading')"
+          :disabled="!selectedFile || !notes.trim()"
+          class="mt-2 group"
           @click="handleUploadAdjustment"
-          :disabled="isUploading || !selectedFile || !notes.trim()"
-          class="w-full px-4 py-3 bg-primary text-on-primary rounded-xl font-bold text-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 hover:bg-primary/90 shadow-lg shadow-primary/20 transition-all active:scale-[0.98] mt-2 group"
         >
-          <font-awesome-icon v-if="isUploading" icon="fa-solid fa-spinner" class="animate-spin" />
-          <font-awesome-icon v-else icon="fa-solid fa-cloud-arrow-up" />
-          <span>{{ isUploading ? t('common.status.uploading') : t('wms.batch_adj_view.btn_upload') }}</span>
+          <font-awesome-icon icon="fa-solid fa-cloud-arrow-up" aria-hidden="true" />
+          <span>{{ t('wms.batch_adj_view.btn_upload') }}</span>
           <kbd
             v-if="!isUploading"
             class="hidden md:inline-block ml-1 px-1.5 py-0.5 text-[10px] bg-on-primary/20 text-on-primary border border-on-primary/30 rounded font-mono shadow-sm group-hover:bg-on-primary/30 transition-colors"
             >Alt+S</kbd
           >
-        </button>
+        </BaseButton>
       </div>
 
       <div class="mt-8">
@@ -531,7 +528,7 @@ watch(Alt_S, pressed => {
                   <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">{{ t('common.label.status') }}</span>
                   <span
                     v-if="job.status === 'COMPLETED'"
-                    class="inline-flex items-center gap-1.5 px-2 py-1 rounded text-[10px] font-bold bg-success/10 text-success border border-success/20"
+                    class="inline-flex items-center gap-1.5 px-2 py-1 rounded text-[10px] font-bold bg-success/10 text-success-ink border border-success/20"
                   >
                     <font-awesome-icon icon="fa-solid fa-check" /> {{ t('common.status.completed') }}
                   </span>
@@ -543,7 +540,7 @@ watch(Alt_S, pressed => {
                   </span>
                   <span
                     v-else-if="job.status === 'COMPLETED_WITH_ERRORS'"
-                    class="inline-flex items-center gap-1.5 px-2 py-1 rounded text-[10px] font-bold bg-warning/10 text-warning border border-warning/20"
+                    class="inline-flex items-center gap-1.5 px-2 py-1 rounded text-[10px] font-bold bg-warning/10 text-warning-ink border border-warning/20"
                   >
                     <font-awesome-icon icon="fa-solid fa-triangle-exclamation" /> {{ t('wms.batch_adj_view.status_completed_errors') }}
                   </span>

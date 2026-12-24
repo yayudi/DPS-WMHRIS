@@ -349,14 +349,18 @@ onUnmounted(() => {
     <!-- TRIGGER AREA -->
     <div
       ref="triggerRef"
+      role="combobox"
+      aria-haspopup="listbox"
+      :aria-expanded="isOpen"
+      :aria-disabled="disabled || undefined"
       @click="toggle"
       @keydown="handleKeydown"
       :tabindex="disabled ? -1 : 0"
-      class="w-full min-h-[42px] px-2 bg-background border rounded-lg cursor-pointer flex gap-1 items-center transition-all shadow-sm focus:outline-none"
+      class="w-full min-h-[42px] px-2 bg-surface border rounded-lg cursor-pointer flex gap-1 items-center transition-all shadow-sm focus:outline-none"
       :class="[
         multiple ? 'flex-wrap' : 'flex-nowrap',
-        isOpen ? 'border-primary ring-1 ring-primary' : 'border-secondary/50 hover:border-primary/50',
-        disabled ? 'opacity-50 cursor-not-allowed bg-secondary/10' : 'focus:ring-2 focus:ring-primary/50'
+        isOpen ? 'border-primary ring-1 ring-primary' : 'border-border hover:border-primary/50',
+        disabled ? 'opacity-50 cursor-not-allowed bg-secondary/10' : 'focus-visible:ring-2 focus-visible:ring-primary/50'
       ]"
     >
       <!-- Loading Indicator -->
@@ -378,7 +382,14 @@ onUnmounted(() => {
                 ? options.find(o => (typeof o === 'object' ? o[trackBy] == item : o == item))?.[label] || item
                 : item
           }}</span>
-          <span @click="e => removeTag(item, e)" class="cursor-pointer hover:text-primary/70 font-bold">&times;</span>
+          <button
+            type="button"
+            :aria-label="t('common.btn.clear')"
+            @click.stop="e => removeTag(item, e)"
+            class="inline-flex items-center justify-center w-4 h-4 rounded hover:bg-primary/20 hover:text-primary-ink focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary cursor-pointer font-bold leading-none transition-colors"
+          >
+            &times;
+          </button>
         </div>
       </template>
 
@@ -386,7 +397,7 @@ onUnmounted(() => {
       <span
         v-else-if="!multiple"
         class="text-sm truncate pr-1 flex-1 min-w-0 select-none"
-        :class="isPlaceholderState ? 'text-text/40 font-normal' : 'text-text font-medium'"
+        :class="isPlaceholderState ? 'text-muted/75 font-normal' : 'text-text font-medium'"
         :title="
           isPlaceholderState && preferPlaceholder
             ? resolvedPlaceholder
@@ -395,7 +406,7 @@ onUnmounted(() => {
               : String(displayValue || resolvedPlaceholder)
         "
       >
-        <span v-if="labelPrefix && !isPlaceholderState" class="text-text/50 font-normal mr-1">{{ labelPrefix }}:</span>{{
+        <span v-if="labelPrefix && !isPlaceholderState" class="text-muted font-normal mr-1">{{ labelPrefix }}:</span>{{
           isPlaceholderState && (preferPlaceholder || !displayValue || displayValue === modelValue)
             ? resolvedPlaceholder
             : displayValue || resolvedPlaceholder
@@ -410,19 +421,23 @@ onUnmounted(() => {
       <!-- Action Icons -->
       <div class="ml-auto pl-1 flex items-center gap-1">
         <!-- Clear Button -->
-        <font-awesome-icon
+        <button
           v-if="clearable && !isPlaceholderState && !disabled"
-          icon="fa-solid fa-xmark"
-          class="text-[13px] text-text/40 hover:text-danger cursor-pointer transition-colors py-1"
-          @click.stop="handleClear"
+          type="button"
+          :aria-label="t('common.btn.clear')"
           :title="t('common.btn.clear')"
-        />
+          class="w-6 h-6 inline-flex items-center justify-center rounded-md text-muted hover:text-danger-ink hover:bg-danger/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 cursor-pointer transition-colors"
+          @click.stop="handleClear"
+        >
+          <font-awesome-icon icon="fa-solid fa-xmark" class="text-xs" aria-hidden="true" />
+        </button>
         <!-- Icon Chevron -->
         <font-awesome-icon
           v-else
           icon="fa-solid fa-chevron-down"
           class="text-xs text-text/40 transition-transform duration-200"
           :class="{ 'rotate-180': isOpen }"
+          aria-hidden="true"
         />
       </div>
     </div>
@@ -441,10 +456,10 @@ onUnmounted(() => {
           v-if="isOpen"
           ref="dropdownRef"
           :style="[floatingStyles, { zIndex }]"
-          class="bg-background border border-secondary/20 rounded-lg shadow-xl overflow-hidden text-sm"
+          class="bg-surface border border-border rounded-lg shadow-xl overflow-hidden text-sm"
         >
           <!-- Search Input -->
-          <div v-if="searchable" class="p-2 border-b border-secondary/10 bg-secondary/5">
+          <div v-if="searchable" class="p-2 border-b border-border/60 bg-secondary/5">
             <div class="relative">
               <font-awesome-icon
                 icon="fa-solid fa-magnifying-glass"
@@ -455,7 +470,7 @@ onUnmounted(() => {
                 v-model="searchQuery"
                 type="text"
                 :placeholder="t('common.btn.search') + '...'"
-                class="w-full pl-8 pr-3 py-1.5 text-xs bg-background border border-secondary/20 rounded-md focus:outline-none focus:border-primary text-text placeholder:text-text/30"
+                class="w-full pl-8 pr-3 py-1.5 text-xs bg-surface border border-border rounded-md focus:outline-none focus:border-primary text-text placeholder:text-muted/75"
                 @keydown="handleKeydown"
               />
             </div>
@@ -464,28 +479,30 @@ onUnmounted(() => {
           <!-- Multiple Selection Action Buttons -->
           <div
             v-if="multiple"
-            class="p-2 border-b border-secondary/10 bg-background flex flex-wrap gap-1 justify-between items-center text-xs"
+            class="p-2 border-b border-border/60 bg-surface flex flex-wrap gap-1 justify-between items-center text-xs"
           >
             <button
+              type="button"
               @click.stop="selectAll"
-              class="text-primary hover:text-primary/80 font-semibold px-2 py-1 rounded hover:bg-primary/10 transition-colors"
+              class="text-primary-ink hover:bg-primary/10 font-semibold px-2 py-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 cursor-pointer transition-colors"
             >
-              <font-awesome-icon icon="fa-solid fa-check-double" class="mr-1" /> {{ t('common.select.select_all') }}
+              <font-awesome-icon icon="fa-solid fa-check-double" class="mr-1" aria-hidden="true" /> {{ t('common.select.select_all') }}
             </button>
             <button
+              type="button"
               @click.stop="clearSelection"
-              class="text-danger hover:text-danger/80 font-semibold px-2 py-1 rounded hover:bg-danger/10 transition-colors"
+              class="text-danger-ink hover:bg-danger/10 font-semibold px-2 py-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger/50 cursor-pointer transition-colors"
             >
-              <font-awesome-icon icon="fa-solid fa-eraser" class="mr-1" /> {{ t('common.btn.clear') }}
+              <font-awesome-icon icon="fa-solid fa-eraser" class="mr-1" aria-hidden="true" /> {{ t('common.btn.clear') }}
             </button>
           </div>
 
           <!-- Options List (Multiple as Chip Cloud) -->
           <div
             v-if="multiple"
-            class="max-h-[300px] overflow-y-auto custom-scrollbar p-3 flex flex-wrap gap-1 items-start content-start"
+            class="max-h-[300px] overflow-y-auto custom-scrollbar p-3 flex flex-wrap gap-1.5 items-start content-start"
           >
-            <div v-if="loading" class="w-full text-center text-text/60 italic text-xs py-2">{{ t('common.status.loading') }}</div>
+            <div v-if="loading" class="w-full text-center text-muted italic text-xs py-2">{{ t('common.status.loading') }}</div>
             <div v-else-if="filteredOptions.length === 0" class="w-full text-center text-text/40 italic text-xs py-2">
               <slot name="noResult">{{ t('common.select.no_options') }}</slot>
             </div>
@@ -493,13 +510,15 @@ onUnmounted(() => {
               v-else
               v-for="(option, index) in filteredOptions"
               :key="typeof option === 'object' ? option[trackBy] : index"
+              type="button"
+              :aria-pressed="isSelected(option)"
               @click.stop="select(option)"
               @mouseover="selectedIndex = index"
-              class="select-option px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all shadow-sm flex items-center gap-1 focus:outline-none focus:ring-2 focus:ring-primary/50"
+              class="select-option px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-colors shadow-sm flex items-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 active:scale-[0.97]"
               :class="[
                 isSelected(option)
-                  ? 'bg-primary text-on-primary border border-transparent hover:brightness-110'
-                  : 'bg-secondary/10 text-text border border-secondary/30 hover:bg-secondary/20',
+                  ? 'bg-primary text-on-primary border border-transparent hover:bg-primary/90'
+                  : 'bg-secondary/35 text-text border border-border/70 hover:bg-secondary/60',
                 selectedIndex === index ? 'ring-2 ring-primary/50' : ''
               ]"
             >
@@ -515,7 +534,7 @@ onUnmounted(() => {
 
           <!-- Options List (Single mode) -->
           <ul v-else class="max-h-60 overflow-y-auto custom-scrollbar p-1">
-            <li v-if="loading" class="px-3 py-4 text-center text-text/60 italic text-xs">{{ t('common.status.loading') }}</li>
+            <li v-if="loading" class="px-3 py-4 text-center text-muted italic text-xs">{{ t('common.status.loading') }}</li>
             <li v-else-if="filteredOptions.length === 0" class="px-3 py-4 text-center text-text/40 italic text-xs">
               <slot name="noResult">{{ t('common.select.no_options') }}</slot>
             </li>

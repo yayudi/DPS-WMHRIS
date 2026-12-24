@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
+import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
 import BaseContextMenu, { type ContextMenuOption } from '@/core/presentation/components/ui/BaseContextMenu.vue'
 import { useContextMenu } from '@/core/presentation/composables/useContextMenu'
 import BasePagination from '@/core/presentation/components/ui/BasePagination.vue'
@@ -261,7 +262,7 @@ const handleContextMenuSelect = (action: string | undefined): void => {
     >
       <select
         v-model="movementType"
-        class="w-full bg-background border border-secondary rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-shadow"
+        class="w-full bg-surface border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-shadow"
       >
         <option v-for="type in movementTypes" :key="type.value" :value="type.value">
           {{ type.label }}
@@ -269,7 +270,7 @@ const handleContextMenuSelect = (action: string | undefined): void => {
       </select>
       <select
         v-model="locationId"
-        class="w-full bg-background border border-secondary rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-shadow"
+        class="w-full bg-surface border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-shadow"
       >
         <option value="all">{{ t('common.label.all_locations') }}</option>
         <option v-for="loc in locations" :key="loc.id" :value="loc.id">
@@ -280,7 +281,7 @@ const handleContextMenuSelect = (action: string | undefined): void => {
         type="text"
         v-model="userFilter"
         :placeholder="t('common.placeholder.search_user')"
-        class="w-full bg-background border border-secondary rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-shadow"
+        class="w-full bg-surface border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-shadow"
       />
       <DateRangeFilter
         v-model:startDate="startDate"
@@ -368,15 +369,15 @@ const handleContextMenuSelect = (action: string | undefined): void => {
               <span class="text-xs text-text/80">{{ item.notes }}</span>
             </td>
             <td :class="isMobile ? 'flex justify-end pt-2' : 'p-2 text-right'">
-              <button
-                type="button"
+              <BaseIconButton
                 data-testid="history-row-menu-btn"
-                @click.stop="openMovementMenu($event, item)"
+                size="xs"
+                variant="ghost"
+                tone="neutral"
+                icon="fa-solid fa-ellipsis-vertical"
                 :aria-label="t('common.label.actions')"
-                class="w-7 h-7 rounded hover:bg-secondary/30 text-text/50 hover:text-text transition-colors inline-flex items-center justify-center text-xs"
-              >
-                <font-awesome-icon icon="fa-solid fa-ellipsis-vertical" />
-              </button>
+                @click.stop="openMovementMenu($event, item)"
+              />
             </td>
           </tr>
         </tbody>

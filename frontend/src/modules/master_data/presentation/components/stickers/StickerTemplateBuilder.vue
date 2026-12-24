@@ -6,6 +6,9 @@ import { useMobile } from '@/core/presentation/composables/useMobile'
 import { useStackedOverlayLayer } from '@/core/presentation/composables/useStackedOverlayLayer'
 import { MODAL_CONTEXT } from '@/core/presentation/components/ui/modalContext'
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
+import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
+import BaseSwitch from '@/core/presentation/components/ui/BaseSwitch.vue'
 import { stickerApi } from '@/modules/master_data/infrastructure/sticker.api'
 import MediaPickerModal from '@/core/presentation/components/shared/MediaPickerModal.vue'
 import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
@@ -342,14 +345,15 @@ const saveTemplate = async () => {
                 <code class="px-1.5 py-0.5 rounded bg-background border border-secondary/20 text-primary">&#123;&#123;tanggal&#125;&#125;</code>
               </div>
             </div>
-            <button
-              type="button"
-              @click="closeBuilder"
+            <BaseIconButton
+              size="xs"
+              shape="pill"
+              variant="ghost"
+              tone="neutral"
+              icon="fa-solid fa-times"
               :aria-label="t('common.btn.close')"
-              class="text-text/50 hover:text-accent transition-colors w-8 h-8 rounded-full hover:bg-accent/10 flex items-center justify-center"
-            >
-              <font-awesome-icon icon="fa-solid fa-times" />
-            </button>
+              @click="closeBuilder"
+            />
           </div>
 
           <!-- Toolbar & Canvas Area -->
@@ -377,7 +381,7 @@ const saveTemplate = async () => {
                         type="number"
                         v-model.number="activeObjLeft"
                         @input="updateTransformProperty('left', activeObjLeft)"
-                        class="w-full bg-background border border-primary/20 rounded-lg px-2 py-1.5 text-sm text-text focus:outline-none focus:border-primary transition-colors"
+                        class="w-full bg-surface border border-primary/20 rounded-lg px-2 py-1.5 text-sm text-text focus:outline-none focus:border-primary transition-colors"
                       />
                     </div>
                     <div class="flex-1">
@@ -386,7 +390,7 @@ const saveTemplate = async () => {
                         type="number"
                         v-model.number="activeObjTop"
                         @input="updateTransformProperty('top', activeObjTop)"
-                        class="w-full bg-background border border-primary/20 rounded-lg px-2 py-1.5 text-sm text-text focus:outline-none focus:border-primary transition-colors"
+                        class="w-full bg-surface border border-primary/20 rounded-lg px-2 py-1.5 text-sm text-text focus:outline-none focus:border-primary transition-colors"
                       />
                     </div>
                   </div>
@@ -398,7 +402,7 @@ const saveTemplate = async () => {
                         type="number"
                         v-model.number="activeObjWidth"
                         @input="updateTransformProperty('width', activeObjWidth)"
-                        class="w-full bg-background border border-primary/20 rounded-lg px-2 py-1.5 text-sm text-text focus:outline-none focus:border-primary transition-colors"
+                        class="w-full bg-surface border border-primary/20 rounded-lg px-2 py-1.5 text-sm text-text focus:outline-none focus:border-primary transition-colors"
                         min="1"
                       />
                     </div>
@@ -408,7 +412,7 @@ const saveTemplate = async () => {
                         type="number"
                         v-model.number="activeObjHeight"
                         @input="updateTransformProperty('height', activeObjHeight)"
-                        class="w-full bg-background border border-primary/20 rounded-lg px-2 py-1.5 text-sm text-text focus:outline-none focus:border-primary transition-colors"
+                        class="w-full bg-surface border border-primary/20 rounded-lg px-2 py-1.5 text-sm text-text focus:outline-none focus:border-primary transition-colors"
                         min="1"
                       />
                     </div>
@@ -423,15 +427,18 @@ const saveTemplate = async () => {
                         type="number"
                         v-model.number="activeObjAngle"
                         @input="updateTransformProperty('angle', activeObjAngle)"
-                        class="w-full bg-background border border-primary/20 rounded-lg px-2 py-1.5 text-sm text-text focus:outline-none focus:border-primary transition-colors"
+                        class="w-full bg-surface border border-primary/20 rounded-lg px-2 py-1.5 text-sm text-text focus:outline-none focus:border-primary transition-colors"
                       />
                     </div>
                     <div class="flex-1 flex gap-2">
                       <div class="flex-1">
                         <label class="block text-[10px] font-bold text-text/70 mb-1">{{ t('master_data.sticker.flip_x') }}</label>
                         <button
+                          type="button"
+                          :aria-label="t('master_data.sticker.flip_x')"
+                          :aria-pressed="Boolean(activeObjFlipX)"
                           @click="updateTransformProperty('flipX', !activeObjFlipX)"
-                          class="w-full py-1.5 rounded-lg border text-sm transition-all flex items-center justify-center"
+                          class="w-full py-1.5 rounded-lg border text-sm transition-all flex items-center justify-center cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                           :class="
                             activeObjFlipX
                               ? 'bg-primary/10 border-primary text-primary'
@@ -444,8 +451,11 @@ const saveTemplate = async () => {
                       <div class="flex-1">
                         <label class="block text-[10px] font-bold text-text/70 mb-1">{{ t('master_data.sticker.flip_y') }}</label>
                         <button
+                          type="button"
+                          :aria-label="t('master_data.sticker.flip_y')"
+                          :aria-pressed="Boolean(activeObjFlipY)"
                           @click="updateTransformProperty('flipY', !activeObjFlipY)"
-                          class="w-full py-1.5 rounded-lg border text-sm transition-all flex items-center justify-center"
+                          class="w-full py-1.5 rounded-lg border text-sm transition-all flex items-center justify-center cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                           :class="
                             activeObjFlipY
                               ? 'bg-primary/10 border-primary text-primary'
@@ -473,44 +483,56 @@ const saveTemplate = async () => {
                   </label>
                   <div class="grid grid-cols-6 gap-2">
                     <button
+                      type="button"
                       @click="alignObjects('left')"
-                      class="py-2 rounded-lg border bg-background border-secondary text-text/70 hover:border-primary hover:text-primary transition-all flex items-center justify-center"
+                      class="py-2 rounded-lg border bg-background border-secondary text-text/70 hover:border-primary hover:text-primary transition-all flex items-center justify-center cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                       :title="t('master_data.sticker.align_left')"
+                      :aria-label="t('master_data.sticker.align_left')"
                     >
                       <font-awesome-icon icon="fa-solid fa-arrow-left" />
                     </button>
                     <button
+                      type="button"
                       @click="alignObjects('center')"
-                      class="py-2 rounded-lg border bg-background border-secondary text-text/70 hover:border-primary hover:text-primary transition-all flex items-center justify-center"
+                      class="py-2 rounded-lg border bg-background border-secondary text-text/70 hover:border-primary hover:text-primary transition-all flex items-center justify-center cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                       :title="t('master_data.sticker.align_center_h')"
+                      :aria-label="t('master_data.sticker.align_center_h')"
                     >
                       <font-awesome-icon icon="fa-solid fa-arrows-left-right" />
                     </button>
                     <button
+                      type="button"
                       @click="alignObjects('right')"
-                      class="py-2 rounded-lg border bg-background border-secondary text-text/70 hover:border-primary hover:text-primary transition-all flex items-center justify-center"
+                      class="py-2 rounded-lg border bg-background border-secondary text-text/70 hover:border-primary hover:text-primary transition-all flex items-center justify-center cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                       :title="t('master_data.sticker.align_right')"
+                      :aria-label="t('master_data.sticker.align_right')"
                     >
                       <font-awesome-icon icon="fa-solid fa-arrow-right" />
                     </button>
                     <button
+                      type="button"
                       @click="alignObjects('top')"
-                      class="py-2 rounded-lg border bg-background border-secondary text-text/70 hover:border-primary hover:text-primary transition-all flex items-center justify-center"
+                      class="py-2 rounded-lg border bg-background border-secondary text-text/70 hover:border-primary hover:text-primary transition-all flex items-center justify-center cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                       :title="t('master_data.sticker.align_top')"
+                      :aria-label="t('master_data.sticker.align_top')"
                     >
                       <font-awesome-icon icon="fa-solid fa-arrow-up" />
                     </button>
                     <button
+                      type="button"
                       @click="alignObjects('middle')"
-                      class="py-2 rounded-lg border bg-background border-secondary text-text/70 hover:border-primary hover:text-primary transition-all flex items-center justify-center"
+                      class="py-2 rounded-lg border bg-background border-secondary text-text/70 hover:border-primary hover:text-primary transition-all flex items-center justify-center cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                       :title="t('master_data.sticker.align_center_v')"
+                      :aria-label="t('master_data.sticker.align_center_v')"
                     >
                       <font-awesome-icon icon="fa-solid fa-arrows-up-down" />
                     </button>
                     <button
+                      type="button"
                       @click="alignObjects('bottom')"
-                      class="py-2 rounded-lg border bg-background border-secondary text-text/70 hover:border-primary hover:text-primary transition-all flex items-center justify-center"
+                      class="py-2 rounded-lg border bg-background border-secondary text-text/70 hover:border-primary hover:text-primary transition-all flex items-center justify-center cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                       :title="t('master_data.sticker.align_bottom')"
+                      :aria-label="t('master_data.sticker.align_bottom')"
                     >
                       <font-awesome-icon icon="fa-solid fa-arrow-down" />
                     </button>
@@ -545,8 +567,11 @@ const saveTemplate = async () => {
                   <div class="flex gap-2">
                     <!-- Bold Toggle -->
                     <button
+                      type="button"
+                      aria-label="Bold"
+                      :aria-pressed="activeObjFontWeight === 'bold'"
                       @click="updateProperty('fontWeight', activeObjFontWeight === 'bold' ? 'normal' : 'bold')"
-                      class="flex-1 py-2 rounded-lg border text-sm font-bold transition-all flex items-center justify-center gap-2"
+                      class="flex-1 py-2 rounded-lg border text-sm font-bold transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                       :class="
                         activeObjFontWeight === 'bold'
                           ? 'bg-primary/10 border-primary text-primary'
@@ -558,8 +583,11 @@ const saveTemplate = async () => {
 
                     <!-- Italic Toggle -->
                     <button
+                      type="button"
+                      aria-label="Italic"
+                      :aria-pressed="activeObjFontStyle === 'italic'"
                       @click="updateProperty('fontStyle', activeObjFontStyle === 'italic' ? 'normal' : 'italic')"
-                      class="flex-1 py-2 rounded-lg border text-sm font-bold transition-all flex items-center justify-center gap-2"
+                      class="flex-1 py-2 rounded-lg border text-sm font-bold transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                       :class="
                         activeObjFontStyle === 'italic'
                           ? 'bg-primary/10 border-primary text-primary'
@@ -571,8 +599,11 @@ const saveTemplate = async () => {
 
                     <!-- Underline Toggle -->
                     <button
+                      type="button"
+                      aria-label="Underline"
+                      :aria-pressed="Boolean(activeObjUnderline)"
                       @click="updateProperty('underline', !activeObjUnderline)"
-                      class="flex-1 py-2 rounded-lg border text-sm font-bold transition-all flex items-center justify-center gap-2"
+                      class="flex-1 py-2 rounded-lg border text-sm font-bold transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                       :class="
                         activeObjUnderline
                           ? 'bg-primary/10 border-primary text-primary'
@@ -584,8 +615,11 @@ const saveTemplate = async () => {
 
                     <!-- Strikethrough Toggle -->
                     <button
+                      type="button"
+                      aria-label="Strikethrough"
+                      :aria-pressed="Boolean(activeObjLinethrough)"
                       @click="updateProperty('linethrough', !activeObjLinethrough)"
-                      class="flex-1 py-2 rounded-lg border text-sm font-bold transition-all flex items-center justify-center gap-2"
+                      class="flex-1 py-2 rounded-lg border text-sm font-bold transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                       :class="
                         activeObjLinethrough
                           ? 'bg-primary/10 border-primary text-primary'
@@ -600,8 +634,11 @@ const saveTemplate = async () => {
                     <!-- Alignment Group -->
                     <div class="flex rounded-lg border border-secondary overflow-hidden flex-1">
                       <button
+                        type="button"
+                        aria-label="Align left"
+                        :aria-pressed="activeObjTextAlign === 'left'"
                         @click="updateProperty('textAlign', 'left')"
-                        class="flex-1 py-2 text-sm transition-all flex items-center justify-center hover:bg-secondary/50"
+                        class="flex-1 py-2 text-sm transition-all flex items-center justify-center hover:bg-secondary/50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50"
                         :class="
                           activeObjTextAlign === 'left' ? 'bg-secondary text-primary' : 'bg-background text-text/70'
                         "
@@ -609,8 +646,11 @@ const saveTemplate = async () => {
                         <font-awesome-icon icon="fa-solid fa-align-left" />
                       </button>
                       <button
+                        type="button"
+                        aria-label="Align center"
+                        :aria-pressed="activeObjTextAlign === 'center'"
                         @click="updateProperty('textAlign', 'center')"
-                        class="flex-1 py-2 text-sm transition-all border-x border-secondary flex items-center justify-center hover:bg-secondary/50"
+                        class="flex-1 py-2 text-sm transition-all border-x border-secondary flex items-center justify-center hover:bg-secondary/50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50"
                         :class="
                           activeObjTextAlign === 'center' ? 'bg-secondary text-primary' : 'bg-background text-text/70'
                         "
@@ -618,8 +658,11 @@ const saveTemplate = async () => {
                         <font-awesome-icon icon="fa-solid fa-align-center" />
                       </button>
                       <button
+                        type="button"
+                        aria-label="Align right"
+                        :aria-pressed="activeObjTextAlign === 'right'"
                         @click="updateProperty('textAlign', 'right')"
-                        class="flex-1 py-2 text-sm transition-all flex items-center justify-center hover:bg-secondary/50"
+                        class="flex-1 py-2 text-sm transition-all flex items-center justify-center hover:bg-secondary/50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50"
                         :class="
                           activeObjTextAlign === 'right' ? 'bg-secondary text-primary' : 'bg-background text-text/70'
                         "
@@ -638,8 +681,11 @@ const saveTemplate = async () => {
                       "
                     >
                       <button
+                        type="button"
+                        :aria-label="t('master_data.sticker.align_v_top_grow')"
+                        :aria-pressed="activeObject.originY === 'top' || !activeObject.originY"
                         @click="setVerticalAlign('top')"
-                        class="flex-1 py-2 text-sm transition-all flex items-center justify-center hover:bg-secondary/50"
+                        class="flex-1 py-2 text-sm transition-all flex items-center justify-center hover:bg-secondary/50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50"
                         :class="
                           activeObject.originY === 'top' || !activeObject.originY
                             ? 'bg-secondary text-primary'
@@ -650,8 +696,11 @@ const saveTemplate = async () => {
                         <font-awesome-icon icon="fa-solid fa-align-left" class="rotate-90" />
                       </button>
                       <button
+                        type="button"
+                        :aria-label="t('master_data.sticker.align_v_center_grow')"
+                        :aria-pressed="activeObject.originY === 'center'"
                         @click="setVerticalAlign('center')"
-                        class="flex-1 py-2 text-sm transition-all border-x border-secondary flex items-center justify-center hover:bg-secondary/50"
+                        class="flex-1 py-2 text-sm transition-all border-x border-secondary flex items-center justify-center hover:bg-secondary/50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50"
                         :class="
                           activeObject.originY === 'center' ? 'bg-secondary text-primary' : 'bg-background text-text/70'
                         "
@@ -660,8 +709,11 @@ const saveTemplate = async () => {
                         <font-awesome-icon icon="fa-solid fa-align-center" class="rotate-90" />
                       </button>
                       <button
+                        type="button"
+                        :aria-label="t('master_data.sticker.align_v_bottom_grow')"
+                        :aria-pressed="activeObject.originY === 'bottom'"
                         @click="setVerticalAlign('bottom')"
-                        class="flex-1 py-2 text-sm transition-all flex items-center justify-center hover:bg-secondary/50"
+                        class="flex-1 py-2 text-sm transition-all flex items-center justify-center hover:bg-secondary/50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50"
                         :class="
                           activeObject.originY === 'bottom' ? 'bg-secondary text-primary' : 'bg-background text-text/70'
                         "
@@ -680,7 +732,7 @@ const saveTemplate = async () => {
                     <div class="flex-1 min-w-0">
                       <label class="flex justify-between items-center text-[10px] font-bold text-text/70 mb-1">
                         <span>{{ t('master_data.sticker.main_color') }}</span>
-                        <button @click="updateProperty('fill', 'transparent')" class="text-primary hover:underline font-normal text-[9px]">{{ t('master_data.sticker.transparent') }}</button>
+                        <button type="button" @click="updateProperty('fill', 'transparent')" class="text-primary hover:underline font-normal text-[9px] rounded px-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50">{{ t('master_data.sticker.transparent') }}</button>
                       </label>
                       <div class="flex items-center gap-1">
                         <input
@@ -701,7 +753,7 @@ const saveTemplate = async () => {
                     <div class="flex-1 min-w-0">
                       <label class="flex justify-between items-center text-[10px] font-bold text-text/70 mb-1">
                         <span>{{ t('master_data.sticker.stroke_color') }}</span>
-                        <button @click="updateProperty('stroke', 'transparent')" class="text-primary hover:underline font-normal text-[9px]">{{ t('master_data.sticker.transparent') }}</button>
+                        <button type="button" @click="updateProperty('stroke', 'transparent')" class="text-primary hover:underline font-normal text-[9px] rounded px-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50">{{ t('master_data.sticker.transparent') }}</button>
                       </label>
                       <div class="flex items-center gap-1">
                         <input
@@ -752,7 +804,7 @@ const saveTemplate = async () => {
             </div>
 
             <!-- Canvas Area -->
-            <div class="flex-1 p-0 flex relative bg-gray-100 overflow-hidden" ref="canvasWrapper">
+            <div class="flex-1 p-0 flex relative bg-secondary/35 overflow-hidden" ref="canvasWrapper">
               <canvas ref="canvasEl" class="absolute inset-0"></canvas>
 
               <!-- FLOATING TOOLBAR: TAMBAH ELEMEN -->
@@ -760,8 +812,9 @@ const saveTemplate = async () => {
                 class="absolute bottom-6 left-1/2 -translate-x-1/2 bg-secondary/90 backdrop-blur-md border border-primary/20 p-2 rounded-2xl shadow-xl flex gap-2 z-10 hover:bg-secondary transition-colors"
               >
                 <button
+                  type="button"
                   @click="addText"
-                  class="p-3 bg-background border border-secondary rounded-xl hover:border-primary/40 hover:text-primary hover:bg-primary/5 transition-all shadow-sm group w-12 h-12 flex items-center justify-center"
+                  class="p-3 bg-background border border-secondary rounded-xl hover:border-primary/40 hover:text-primary hover:bg-primary/5 transition-all shadow-sm group w-12 h-12 flex items-center justify-center cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                   :title="t('master_data.sticker.tool_static_text')"
                   :aria-label="t('master_data.sticker.tool_static_text')"
                 >
@@ -770,8 +823,10 @@ const saveTemplate = async () => {
 
                 <div class="relative group">
                   <button
+                    type="button"
                     @click="toggleDynamicMenu"
-                    class="p-3 bg-background border border-secondary rounded-xl hover:border-primary/40 hover:text-primary hover:bg-primary/5 transition-all shadow-sm group w-12 h-12 flex items-center justify-center"
+                    class="p-3 bg-background border border-secondary rounded-xl hover:border-primary/40 hover:text-primary hover:bg-primary/5 transition-all shadow-sm group w-12 h-12 flex items-center justify-center cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                    :aria-expanded="isDynamicMenuOpen"
                     :title="t('master_data.sticker.tool_dynamic_data')"
                     :aria-label="t('master_data.sticker.tool_dynamic_data')"
                   >
@@ -798,29 +853,33 @@ const saveTemplate = async () => {
                       </div>
 
                       <button
+                        type="button"
                         @click="addSpecificText('produk')"
-                        class="px-4 py-2.5 text-sm text-left hover:bg-primary/10 hover:text-primary transition-colors flex items-center gap-3 text-text/80"
+                        class="px-4 py-2.5 text-sm text-left hover:bg-primary/10 hover:text-primary transition-colors flex items-center gap-3 text-text/80 cursor-pointer focus-visible:outline-none focus-visible:bg-primary/10 focus-visible:text-primary"
                       >
                         <font-awesome-icon icon="fa-solid fa-box" class="w-4 opacity-70" /> {{ t('common.label.product_name') }}
                       </button>
 
                       <button
+                        type="button"
                         @click="addSpecificText('sku')"
-                        class="px-4 py-2.5 text-sm text-left hover:bg-primary/10 hover:text-primary transition-colors flex items-center gap-3 text-text/80"
+                        class="px-4 py-2.5 text-sm text-left hover:bg-primary/10 hover:text-primary transition-colors flex items-center gap-3 text-text/80 cursor-pointer focus-visible:outline-none focus-visible:bg-primary/10 focus-visible:text-primary"
                       >
                         <font-awesome-icon icon="fa-solid fa-barcode" class="w-4 opacity-70" /> {{ t('master_data.sticker.var_product_sku') }}
                       </button>
 
                       <button
+                        type="button"
                         @click="addSpecificText('harga_rp')"
-                        class="px-4 py-2.5 text-sm text-left hover:bg-primary/10 hover:text-primary transition-colors flex items-center gap-3 text-text/80"
+                        class="px-4 py-2.5 text-sm text-left hover:bg-primary/10 hover:text-primary transition-colors flex items-center gap-3 text-text/80 cursor-pointer focus-visible:outline-none focus-visible:bg-primary/10 focus-visible:text-primary"
                       >
                         <font-awesome-icon icon="fa-solid fa-money-bill" class="w-4 opacity-70" /> {{ t('master_data.sticker.var_price_rp') }}
                       </button>
 
                       <button
+                        type="button"
                         @click="addSpecificText('tanggal')"
-                        class="px-4 py-2.5 text-sm text-left hover:bg-primary/10 hover:text-primary transition-colors flex items-center gap-3 text-text/80"
+                        class="px-4 py-2.5 text-sm text-left hover:bg-primary/10 hover:text-primary transition-colors flex items-center gap-3 text-text/80 cursor-pointer focus-visible:outline-none focus-visible:bg-primary/10 focus-visible:text-primary"
                       >
                         <font-awesome-icon icon="fa-solid fa-calendar-day" class="w-4 opacity-70" /> {{ t('master_data.sticker.var_print_date') }}
                       </button>
@@ -828,8 +887,9 @@ const saveTemplate = async () => {
                       <div class="h-px bg-primary/10 my-1 mx-2"></div>
 
                       <button
+                        type="button"
                         @click="addDynamicText"
-                        class="px-4 py-2.5 text-sm text-left hover:bg-primary/10 hover:text-primary transition-colors flex items-center gap-3 text-text/80"
+                        class="px-4 py-2.5 text-sm text-left hover:bg-primary/10 hover:text-primary transition-colors flex items-center gap-3 text-text/80 cursor-pointer focus-visible:outline-none focus-visible:bg-primary/10 focus-visible:text-primary"
                       >
                         <font-awesome-icon icon="fa-solid fa-plus" class="w-4 opacity-70" /> {{ t('master_data.sticker.var_custom_data') }}
                       </button>
@@ -837,38 +897,48 @@ const saveTemplate = async () => {
                   </transition>
                 </div>
                 <button
+                  type="button"
                   @click="openMediaPicker"
-                  class="p-3 bg-background border border-secondary rounded-xl hover:border-primary/40 hover:text-primary hover:bg-primary/5 transition-all shadow-sm group w-12 h-12 flex items-center justify-center"
+                  class="p-3 bg-background border border-secondary rounded-xl hover:border-primary/40 hover:text-primary hover:bg-primary/5 transition-all shadow-sm group w-12 h-12 flex items-center justify-center cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                   :title="t('master_data.sticker.select_image')"
+                  :aria-label="t('master_data.sticker.select_image')"
                 >
                   <font-awesome-icon icon="fa-solid fa-image" class="text-lg text-text/50 group-hover:text-primary" />
                 </button>
                 <div class="w-px h-8 bg-primary/20 mx-1 self-center"></div>
                 <button
+                  type="button"
                   @click="addRectangle"
-                  class="p-3 bg-background border border-secondary rounded-xl hover:border-primary/40 hover:text-primary hover:bg-primary/5 transition-all shadow-sm group w-12 h-12 flex items-center justify-center"
+                  class="p-3 bg-background border border-secondary rounded-xl hover:border-primary/40 hover:text-primary hover:bg-primary/5 transition-all shadow-sm group w-12 h-12 flex items-center justify-center cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                   :title="t('master_data.sticker.layer_rect')"
+                  :aria-label="t('master_data.sticker.layer_rect')"
                 >
                   <font-awesome-icon icon="fa-solid fa-square" class="text-lg text-text/50 group-hover:text-primary" />
                 </button>
                 <button
+                  type="button"
                   @click="addCircle"
-                  class="p-3 bg-background border border-secondary rounded-xl hover:border-primary/40 hover:text-primary hover:bg-primary/5 transition-all shadow-sm group w-12 h-12 flex items-center justify-center"
+                  class="p-3 bg-background border border-secondary rounded-xl hover:border-primary/40 hover:text-primary hover:bg-primary/5 transition-all shadow-sm group w-12 h-12 flex items-center justify-center cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                   :title="t('master_data.sticker.shape_circle')"
+                  :aria-label="t('master_data.sticker.shape_circle')"
                 >
                   <font-awesome-icon icon="fa-solid fa-circle" class="text-lg text-text/50 group-hover:text-primary" />
                 </button>
                 <button
+                  type="button"
                   @click="addTriangle"
-                  class="p-3 bg-background border border-secondary rounded-xl hover:border-primary/40 hover:text-primary hover:bg-primary/5 transition-all shadow-sm group w-12 h-12 flex items-center justify-center"
+                  class="p-3 bg-background border border-secondary rounded-xl hover:border-primary/40 hover:text-primary hover:bg-primary/5 transition-all shadow-sm group w-12 h-12 flex items-center justify-center cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                   :title="t('master_data.sticker.layer_triangle')"
+                  :aria-label="t('master_data.sticker.layer_triangle')"
                 >
                   <font-awesome-icon icon="fa-solid fa-caret-up" class="text-[26px] mb-[-4px] text-text/50 group-hover:text-primary" />
                 </button>
                 <button
+                  type="button"
                   @click="addLine"
-                  class="p-3 bg-background border border-secondary rounded-xl hover:border-primary/40 hover:text-primary hover:bg-primary/5 transition-all shadow-sm group w-12 h-12 flex items-center justify-center"
+                  class="p-3 bg-background border border-secondary rounded-xl hover:border-primary/40 hover:text-primary hover:bg-primary/5 transition-all shadow-sm group w-12 h-12 flex items-center justify-center cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                   :title="t('master_data.sticker.layer_line')"
+                  :aria-label="t('master_data.sticker.layer_line')"
                 >
                   <font-awesome-icon icon="fa-solid fa-minus" class="text-lg text-text/50 group-hover:text-primary" />
                 </button>
@@ -876,20 +946,24 @@ const saveTemplate = async () => {
                 <div class="w-px h-8 bg-primary/20 mx-1 self-center"></div>
 
                 <button
+                  type="button"
                   @click="openBarcodeModal"
-                  class="p-3 bg-background border border-secondary rounded-xl hover:border-primary/40 hover:text-primary hover:bg-primary/5 transition-all shadow-sm group w-12 h-12 flex items-center justify-center"
+                  class="p-3 bg-background border border-secondary rounded-xl hover:border-primary/40 hover:text-primary hover:bg-primary/5 transition-all shadow-sm group w-12 h-12 flex items-center justify-center cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                   :title="t('master_data.sticker.tool_barcode_qr')"
+                  :aria-label="t('master_data.sticker.tool_barcode_qr')"
                 >
                   <font-awesome-icon icon="fa-solid fa-qrcode" class="text-lg text-text/50 group-hover:text-primary" />
                 </button>
 
                 <!-- Undo / Redo Buttons -->
                 <button
+                  type="button"
                   @click="undo"
                   :disabled="historyIndex <= 0"
-                  class="p-3 bg-background border border-secondary rounded-xl transition-all shadow-sm group w-12 h-12 flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
+                  class="p-3 bg-background border border-secondary rounded-xl transition-all shadow-sm group w-12 h-12 flex items-center justify-center cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:opacity-50 disabled:cursor-not-allowed"
                   :class="historyIndex > 0 ? 'hover:border-primary/40 hover:text-primary hover:bg-primary/5' : ''"
                   :title="t('master_data.sticker.tool_undo')"
+                  :aria-label="t('master_data.sticker.tool_undo')"
                 >
                   <font-awesome-icon
                     icon="fa-solid fa-rotate-left"
@@ -898,15 +972,17 @@ const saveTemplate = async () => {
                   />
                 </button>
                 <button
+                  type="button"
                   @click="redo"
                   :disabled="historyIndex >= historyStack.length - 1"
-                  class="p-3 bg-background border border-secondary rounded-xl transition-all shadow-sm group w-12 h-12 flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
+                  class="p-3 bg-background border border-secondary rounded-xl transition-all shadow-sm group w-12 h-12 flex items-center justify-center cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:opacity-50 disabled:cursor-not-allowed"
                   :class="
                     historyIndex < historyStack.length - 1
                       ? 'hover:border-primary/40 hover:text-primary hover:bg-primary/5'
                       : ''
                   "
                   :title="t('master_data.sticker.tool_redo')"
+                  :aria-label="t('master_data.sticker.tool_redo')"
                 >
                   <font-awesome-icon
                     icon="fa-solid fa-rotate-right"
@@ -936,13 +1012,18 @@ const saveTemplate = async () => {
                 <div
                   v-for="(layer, index) in canvasLayers"
                   :key="layer.id"
+                  role="button"
+                  tabindex="0"
+                  :aria-pressed="Boolean(layer.isActive)"
                   draggable="true"
                   @dragstart="e => onDragStart(e, index)"
                   @dragover="e => onDragOver(e, index)"
                   @drop="e => onDrop(e, index)"
                   @dragend="onDragEnd"
                   @click="e => selectLayer(layer, e)"
-                  class="flex items-center justify-between p-1.5 rounded border cursor-pointer transition-all"
+                  @keydown.enter.self.prevent="e => selectLayer(layer, e)"
+                  @keydown.space.self.prevent="e => selectLayer(layer, e)"
+                  class="flex items-center justify-between p-1.5 rounded border cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50"
                   :class="[
                     layer.isActive
                       ? 'bg-primary/10 border-primary shadow-sm'
@@ -954,14 +1035,16 @@ const saveTemplate = async () => {
                   <!-- Layer Info -->
                   <div class="flex items-center gap-2 overflow-hidden flex-1">
                     <button
+                      type="button"
                       @click.stop="toggleVisibilityLayer(layer)"
-                      class="w-5 h-5 shrink-0 rounded flex items-center justify-center transition-colors"
+                      class="w-5 h-5 shrink-0 rounded flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                       :class="
                         !layer.isVisible
                           ? 'text-text/30 bg-secondary hover:text-text/50'
                           : 'text-primary/70 hover:text-primary'
                       "
                       :title="layer.isVisible ? t('master_data.sticker.hide_layer') : t('master_data.sticker.show_layer')"
+                      :aria-label="layer.isVisible ? t('master_data.sticker.hide_layer') : t('master_data.sticker.show_layer')"
                     >
                       <font-awesome-icon
                         :icon="layer.isVisible ? 'fa-solid fa-eye' : 'fa-solid fa-eye-slash'"
@@ -1018,7 +1101,7 @@ const saveTemplate = async () => {
                       @keyup.enter="saveLayerName(layer)"
                       @click.stop
                       ref="editingInput"
-                      class="w-full text-[11px] font-semibold bg-background border border-primary px-1 py-0.5 rounded outline-none text-text flex-1"
+                      class="w-full text-[11px] font-semibold bg-surface border border-primary px-1 py-0.5 rounded outline-none text-text flex-1"
                       :placeholder="t('master_data.sticker.layer_name_placeholder')"
                       autofocus
                     />
@@ -1036,14 +1119,16 @@ const saveTemplate = async () => {
                   <!-- Layer Actions -->
                   <div class="flex items-center gap-1 shrink-0 ml-2">
                     <button
+                      type="button"
                       @click.stop="toggleLockLayer(layer)"
-                      class="w-5 h-5 rounded flex items-center justify-center transition-colors"
+                      class="w-5 h-5 rounded flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                       :class="
                         layer.isLocked
                           ? 'text-primary bg-primary/10 hover:bg-primary/20'
                           : 'text-text/30 hover:text-primary hover:bg-primary/5'
                       "
                       :title="layer.isLocked ? t('master_data.sticker.unlock_layer') : t('master_data.sticker.lock_layer')"
+                      :aria-label="layer.isLocked ? t('master_data.sticker.unlock_layer') : t('master_data.sticker.lock_layer')"
                     >
                       <font-awesome-icon
                         :icon="layer.isLocked ? 'fa-solid fa-lock' : 'fa-solid fa-unlock'"
@@ -1096,34 +1181,42 @@ const saveTemplate = async () => {
                 </div>
                 <div class="flex items-center gap-1 border-l border-primary/10 pl-2 ml-1 shrink-0">
                   <button
+                    type="button"
                     @click="groupSelected"
                     :disabled="!activeObject || activeObject.type !== 'activeselection'"
-                    class="w-6 h-6 rounded flex items-center justify-center text-text/50 hover:bg-primary/10 hover:text-primary disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                    class="w-6 h-6 rounded flex items-center justify-center text-text/50 hover:bg-primary/10 hover:text-primary cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                     :title="t('master_data.sticker.group_objects')"
+                    :aria-label="t('master_data.sticker.group_objects')"
                   >
                     <font-awesome-icon icon="fa-solid fa-object-group" class="text-[10px]" />
                   </button>
                   <button
+                    type="button"
                     @click="ungroupSelected"
                     :disabled="!activeObject || activeObject.type !== 'group'"
-                    class="w-6 h-6 rounded flex items-center justify-center text-text/50 hover:bg-primary/10 hover:text-primary disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                    class="w-6 h-6 rounded flex items-center justify-center text-text/50 hover:bg-primary/10 hover:text-primary cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                     :title="t('master_data.sticker.ungroup_objects')"
+                    :aria-label="t('master_data.sticker.ungroup_objects')"
                   >
                     <font-awesome-icon icon="fa-solid fa-object-ungroup" class="text-[10px]" />
                   </button>
                   <button
+                    type="button"
                     @click="duplicateSelected"
                     :disabled="!activeObject"
-                    class="w-6 h-6 rounded flex items-center justify-center text-text/50 hover:bg-primary/10 hover:text-primary disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                    class="w-6 h-6 rounded flex items-center justify-center text-text/50 hover:bg-primary/10 hover:text-primary cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                     :title="t('master_data.sticker.duplicate_layer')"
+                    :aria-label="t('master_data.sticker.duplicate_layer')"
                   >
                     <font-awesome-icon icon="fa-solid fa-copy" class="text-[10px]" />
                   </button>
                   <button
+                    type="button"
                     @click="deleteSelected"
                     :disabled="!activeObject"
-                    class="w-6 h-6 rounded flex items-center justify-center text-text/50 hover:bg-danger/10 hover:text-danger disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                    class="w-6 h-6 rounded flex items-center justify-center text-text/50 hover:bg-danger/10 hover:text-danger cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger/50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                     :title="t('master_data.sticker.delete_layer')"
+                    :aria-label="t('master_data.sticker.delete_layer')"
                   >
                     <font-awesome-icon icon="fa-solid fa-trash" class="text-[10px]" />
                   </button>
@@ -1140,9 +1233,11 @@ const saveTemplate = async () => {
                   >
                   <div class="flex items-center gap-2">
                     <button
+                      type="button"
                       @click="centerCanvas"
-                      class="text-primary hover:bg-primary/10 w-5 h-5 rounded flex items-center justify-center transition-colors"
+                      class="text-primary hover:bg-primary/10 w-5 h-5 rounded flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                       :title="t('master_data.sticker.center_canvas')"
+                      :aria-label="t('master_data.sticker.center_canvas')"
                     >
                       <font-awesome-icon icon="fa-solid fa-compress" />
                     </button>
@@ -1158,7 +1253,7 @@ const saveTemplate = async () => {
                   class="w-full h-32 bg-secondary rounded-xl border border-primary/20 relative flex items-center justify-center"
                 >
                   <div
-                    class="relative shadow-sm bg-white overflow-hidden border border-gray-300"
+                    class="relative shadow-sm bg-white overflow-hidden border border-border"
                     :style="{ width: minimapImgWidth + 'px', height: minimapImgHeight + 'px' }"
                   >
                     <img v-if="minimapUrl" :src="minimapUrl" class="w-full h-full object-contain pointer-events-none" />
@@ -1195,7 +1290,7 @@ const saveTemplate = async () => {
               </span>
               <select
                 v-model="selectedPaperSize"
-                class="bg-background border border-primary/20 rounded-md px-2 py-1 text-xs font-bold text-text focus:outline-none focus:border-primary transition-colors min-w-[120px]"
+                class="bg-surface border border-primary/20 rounded-md px-2 py-1 text-xs font-bold text-text focus:outline-none focus:border-primary transition-colors min-w-[120px]"
               >
                 <option :value="null">{{ t('master_data.sticker.custom_mm') }}</option>
                 <option v-for="ps in paperSizes" :key="ps.id" :value="ps">
@@ -1209,7 +1304,7 @@ const saveTemplate = async () => {
                   @change="applyPaperSize"
                   type="number"
                   min="10"
-                  class="w-14 bg-background border border-primary/20 rounded-md px-2 py-1 text-sm font-bold text-text focus:outline-none focus:border-primary text-center"
+                  class="w-14 bg-surface border border-primary/20 rounded-md px-2 py-1 text-sm font-bold text-text focus:outline-none focus:border-primary text-center"
                   :title="t('common.label.width')"
                 />
                 <span class="text-text/50 text-xs font-bold">x</span>
@@ -1218,7 +1313,7 @@ const saveTemplate = async () => {
                   @change="applyPaperSize"
                   type="number"
                   min="10"
-                  class="w-14 bg-background border border-primary/20 rounded-md px-2 py-1 text-sm font-bold text-text focus:outline-none focus:border-primary text-center"
+                  class="w-14 bg-surface border border-primary/20 rounded-md px-2 py-1 text-sm font-bold text-text focus:outline-none focus:border-primary text-center"
                   :title="t('common.label.height')"
                 />
               </template>
@@ -1241,21 +1336,19 @@ const saveTemplate = async () => {
             </div>
 
             <div class="flex gap-3">
-              <button
-                @click="$emit('close')"
-                class="px-6 py-2.5 rounded-xl font-bold text-text bg-secondary border border-primary/20 hover:bg-background transition-colors"
-              >
+              <BaseButton variant="outline" tone="neutral" @click="$emit('close')">
                 {{ t('common.btn.cancel') }}
-              </button>
-              <button
+              </BaseButton>
+              <BaseButton
+                variant="solid"
+                tone="primary"
+                icon="fa-solid fa-save"
+                :loading="isSaving"
+                :loading-text="t('common.status.saving')"
                 @click="saveTemplate"
-                :disabled="isSaving"
-                class="px-8 py-2.5 rounded-xl font-bold text-on-primary bg-primary hover:bg-primary/90 transition-all shadow-lg shadow-primary/30 flex items-center gap-2 disabled:opacity-50"
               >
-                <font-awesome-icon v-if="isSaving" icon="fa-solid fa-spinner" class="animate-spin" />
-                <font-awesome-icon v-else icon="fa-solid fa-save" />
-                {{ isSaving ? t('common.status.saving') : t('common.btn.save') }}
-              </button>
+                {{ t('common.btn.save') }}
+              </BaseButton>
             </div>
           </div>
         </div>
@@ -1280,8 +1373,9 @@ const saveTemplate = async () => {
           <div class="grid grid-cols-2 gap-3">
             <button
               type="button"
+              :aria-pressed="barcodeConfig.type === 'barcode'"
               @click="barcodeConfig.type = 'barcode'"
-              class="py-3 px-4 rounded-xl border flex flex-col items-center justify-center gap-2 transition-all"
+              class="py-3 px-4 rounded-xl border flex flex-col items-center justify-center gap-2 transition-all cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
               :class="
                 barcodeConfig.type === 'barcode'
                   ? 'bg-primary/10 border-primary text-primary'
@@ -1293,8 +1387,9 @@ const saveTemplate = async () => {
             </button>
             <button
               type="button"
+              :aria-pressed="barcodeConfig.type === 'qrcode'"
               @click="barcodeConfig.type = 'qrcode'"
-              class="py-3 px-4 rounded-xl border flex flex-col items-center justify-center gap-2 transition-all"
+              class="py-3 px-4 rounded-xl border flex flex-col items-center justify-center gap-2 transition-all cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
               :class="
                 barcodeConfig.type === 'qrcode'
                   ? 'bg-primary/10 border-primary text-primary'
@@ -1313,7 +1408,7 @@ const saveTemplate = async () => {
             type="text"
             v-model="barcodeConfig.value"
             :placeholder="t('master_data.sticker.barcode_value_placeholder')"
-            class="w-full bg-background border border-primary/20 rounded-xl px-4 py-2.5 text-text focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
+            class="w-full bg-surface border border-primary/20 rounded-xl px-4 py-2.5 text-text focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
           />
           <p class="text-xs text-text/50 mt-2">
             {{ t('master_data.sticker.barcode_value_hint_prefix') }}
@@ -1322,32 +1417,20 @@ const saveTemplate = async () => {
           </p>
         </div>
 
-        <div v-if="barcodeConfig.type === 'barcode'" class="flex items-center gap-3 pt-2">
-          <label class="relative inline-flex items-center cursor-pointer">
-            <input type="checkbox" v-model="barcodeConfig.displayValue" class="sr-only peer" />
-            <div
-              class="w-11 h-6 bg-secondary peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"
-            ></div>
-          </label>
-          <span class="text-sm font-bold text-text/80">{{ t('master_data.sticker.barcode_show_text') }}</span>
+        <div v-if="barcodeConfig.type === 'barcode'" class="flex items-center pt-2">
+          <BaseSwitch v-model="barcodeConfig.displayValue" tone="primary">
+            <span class="font-bold text-text/80">{{ t('master_data.sticker.barcode_show_text') }}</span>
+          </BaseSwitch>
         </div>
       </div>
 
       <template #footer>
-        <button
-          type="button"
-          @click="closeBarcodeModal"
-          class="px-4 py-2 text-sm font-bold text-text/70 hover:text-text transition-colors"
-        >
+        <BaseButton variant="ghost" tone="neutral" @click="closeBarcodeModal">
           {{ t('common.btn.cancel') }}
-        </button>
-        <button
-          type="button"
-          @click="addBarcode"
-          class="px-6 py-2 bg-primary text-on-primary rounded-xl font-bold text-sm shadow-md hover:bg-primary/90 hover:shadow-lg transition-all flex items-center gap-2"
-        >
-          <font-awesome-icon icon="fa-solid fa-check" /> {{ t('master_data.sticker.barcode_add_to_canvas') }}
-        </button>
+        </BaseButton>
+        <BaseButton variant="solid" tone="primary" icon="fa-solid fa-check" @click="addBarcode">
+          {{ t('master_data.sticker.barcode_add_to_canvas') }}
+        </BaseButton>
       </template>
     </BaseModal>
   </Teleport>

@@ -245,7 +245,7 @@ watch(
               </span>
               <span
                 v-else-if="row.late_pardon_minutes > 0"
-                class="text-xs font-bold text-success bg-success/10 px-2 py-1 rounded whitespace-nowrap"
+                class="text-xs font-bold text-success-ink bg-success/10 px-2 py-1 rounded whitespace-nowrap"
               >
                 {{ t('hris.pardon.pardoned_minutes', { minutes: row.late_pardon_minutes }) }}
               </span>
@@ -261,7 +261,7 @@ watch(
                 class="inline-flex items-center px-2 py-1 rounded-md text-xs font-semibold"
                 :class="{
                   'bg-danger/10 text-danger': row.status === 1,
-                  'bg-warning/10 text-warning': row.status === 3,
+                  'bg-warning/10 text-warning-ink': row.status === 3,
                   'bg-secondary/20 text-text/70': row.status === 2,
                   'bg-accent/10 text-accent': [4, 5].includes(row.status)
                 }"

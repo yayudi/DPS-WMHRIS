@@ -483,7 +483,7 @@ const userOvertimeChartOptions = computed(() => ({
             type="text"
             v-model="tableSearch"
             :placeholder="t('analytics.attendance.search_employee_placeholder')"
-            class="bg-secondary/80 border border-secondary/20 rounded-lg px-3 py-1 text-sm text-text focus:outline-none focus:ring-1 focus:ring-primary"
+            class="bg-secondary/80 border border-border rounded-lg px-3 py-1 text-sm text-text focus:outline-none focus:ring-1 focus:ring-primary"
           />
         </div>
         <div class="overflow-x-auto custom-scrollbar">
@@ -525,7 +525,7 @@ const userOvertimeChartOptions = computed(() => ({
                   <span class="md:hidden text-text/60 text-xs uppercase font-semibold">{{
                     t('hris.attendance.present')
                   }}</span>
-                  <span class="inline-block px-2 py-0.5 rounded-md bg-success/10 text-success font-bold text-xs">
+                  <span class="inline-block px-2 py-0.5 rounded-md bg-success/10 text-success-ink font-bold text-xs">
                     {{ u.stats.hadirDays }} {{ t('analytics.attendance.days') }}
                   </span>
                 </td>

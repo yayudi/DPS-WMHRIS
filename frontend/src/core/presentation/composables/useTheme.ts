@@ -42,6 +42,11 @@ export interface ThemeColors {
   onSuccess: string
   onWarning: string
   onDanger: string
+  primaryInk: string
+  accentInk: string
+  successInk: string
+  warningInk: string
+  dangerInk: string
 }
 
 const isValidTheme = (value: string | null): value is ThemeName =>
@@ -75,7 +80,12 @@ const themeColors = ref<ThemeColors>({
   onAccent: '#ffffff',
   onSuccess: '#ffffff',
   onWarning: '#0f172a',
-  onDanger: '#ffffff'
+  onDanger: '#ffffff',
+  primaryInk: '#1843c3',
+  accentInk: '#5c19e6',
+  successInk: '#067450',
+  warningInk: '#914808',
+  dangerInk: '#bf1717'
 })
 
 let observer: MutationObserver | null = null
@@ -134,7 +144,12 @@ const updateThemeColors = (): void => {
       onAccent: getHex('--color-on-accent', cur.onAccent),
       onSuccess: getHex('--color-on-success', cur.onSuccess),
       onWarning: getHex('--color-on-warning', cur.onWarning),
-      onDanger: getHex('--color-on-danger', cur.onDanger)
+      onDanger: getHex('--color-on-danger', cur.onDanger),
+      primaryInk: getHex('--color-primary-ink', cur.primaryInk),
+      accentInk: getHex('--color-accent-ink', cur.accentInk),
+      successInk: getHex('--color-success-ink', cur.successInk),
+      warningInk: getHex('--color-warning-ink', cur.warningInk),
+      dangerInk: getHex('--color-danger-ink', cur.dangerInk)
     }
 
     const keys = Object.keys(newColors) as (keyof ThemeColors)[]

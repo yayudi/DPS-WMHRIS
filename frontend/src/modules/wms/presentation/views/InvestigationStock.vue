@@ -17,7 +17,7 @@
             <input
               type="date"
               v-model="filters.startDate"
-              class="w-full px-3 py-2 bg-background border border-secondary/30 text-text rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
+              class="w-full px-3 py-2 bg-surface border border-border text-text rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
             />
           </div>
 
@@ -27,7 +27,7 @@
             <input
               type="date"
               v-model="filters.endDate"
-              class="w-full px-3 py-2 bg-background border border-secondary/30 text-text rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
+              class="w-full px-3 py-2 bg-surface border border-border text-text rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
             />
           </div>
 
@@ -59,25 +59,16 @@
               type="text"
               v-model="filters.includeNotes"
               :placeholder="t('wms.investigation.ref_placeholder')"
-              class="w-full px-3 py-2 bg-background border border-secondary/30 text-text rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
+              class="w-full px-3 py-2 bg-surface border border-border text-text rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
             />
             <div class="mt-2 flex flex-wrap gap-2">
               <span class="text-xs text-text/60 mt-0.5">{{ t('wms.investigation.preset_label') }}</span>
-              <button
-                type="button"
-                @click="filters.includeNotes = 'Sale Ref'"
-                class="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded hover:bg-primary/20"
-              >
+              <BaseButton size="xs" variant="soft" tone="primary" @click="filters.includeNotes = 'Sale Ref'">
                 Sale Ref
-              </button>
-
-              <button
-                type="button"
-                @click="filters.includeNotes = 'Opname'"
-                class="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded hover:bg-primary/20"
-              >
+              </BaseButton>
+              <BaseButton size="xs" variant="soft" tone="primary" @click="filters.includeNotes = 'Opname'">
                 Opname
-              </button>
+              </BaseButton>
             </div>
             <p class="text-xs text-text/50 mt-1">
               {{ t('wms.investigation.regex_hint_prefix') }}
@@ -92,24 +83,16 @@
               type="text"
               v-model="filters.excludeNotes"
               :placeholder="t('wms.investigation.search_placeholder')"
-              class="w-full px-3 py-2 bg-background border border-secondary/30 text-text rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
+              class="w-full px-3 py-2 bg-surface border border-border text-text rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
             />
             <div class="mt-2 flex flex-wrap gap-2">
               <span class="text-xs text-text/60 mt-0.5">{{ t('wms.investigation.preset_label') }}</span>
-              <button
-                type="button"
-                @click="filters.excludeNotes = 'Cancelled'"
-                class="text-xs bg-accent/10 text-accent px-2 py-0.5 rounded hover:bg-accent/20"
-              >
+              <BaseButton size="xs" variant="soft" tone="accent" @click="filters.excludeNotes = 'Cancelled'">
                 Cancelled
-              </button>
-              <button
-                type="button"
-                @click="filters.excludeNotes = 'Void'"
-                class="text-xs bg-accent/10 text-accent px-2 py-0.5 rounded hover:bg-accent/20"
-              >
+              </BaseButton>
+              <BaseButton size="xs" variant="soft" tone="accent" @click="filters.excludeNotes = 'Void'">
                 Void
-              </button>
+              </BaseButton>
             </div>
           </div>
 
@@ -118,7 +101,7 @@
             <label class="block text-sm font-medium text-text/80 mb-1">{{ t('wms.investigation.source_loc') }}</label>
             <select
               v-model="filters.location"
-              class="w-full px-3 py-2 bg-background border border-secondary/30 text-text rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
+              class="w-full px-3 py-2 bg-surface border border-border text-text rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
             >
               <option value="">{{ t('common.label.all_locations') }}</option>
               <option v-for="loc in locationOptions" :key="loc.id" :value="loc.code">
@@ -134,7 +117,7 @@
               type="text"
               v-model="filters.productName"
               :placeholder="t('wms.investigation.sku_placeholder')"
-              class="w-full px-3 py-2 bg-background border border-secondary/30 text-text rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
+              class="w-full px-3 py-2 bg-surface border border-border text-text rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
             />
           </div>
 
@@ -145,7 +128,7 @@
               type="text"
               v-model="filters.username"
               :placeholder="t('wms.investigation.user_placeholder')"
-              class="w-full px-3 py-2 bg-background border border-secondary/30 text-text rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
+              class="w-full px-3 py-2 bg-surface border border-border text-text rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
             />
           </div>
 
@@ -201,7 +184,7 @@
               type="text"
               v-model="filters.plMarketplaceStatus"
               :placeholder="t('wms.investigation.marketplace_placeholder')"
-              class="w-full px-3 py-2 bg-background border border-secondary/30 text-text rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
+              class="w-full px-3 py-2 bg-surface border border-border text-text rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
             />
           </div>
 
@@ -212,7 +195,7 @@
               type="text"
               v-model="filters.plCustomer"
               :placeholder="t('wms.investigation.buyer_placeholder')"
-              class="w-full px-3 py-2 bg-background border border-secondary/30 text-text rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
+              class="w-full px-3 py-2 bg-surface border border-border text-text rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
             />
           </div>
 
@@ -243,14 +226,14 @@
                 v-model="filters.minOccurrences"
                 :placeholder="t('common.label.min')"
                 min="1"
-                class="w-1/2 px-3 py-2 bg-background border border-secondary/30 text-text rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
+                class="w-1/2 px-3 py-2 bg-surface border border-border text-text rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
               />
               <input
                 type="number"
                 v-model="filters.maxOccurrences"
                 :placeholder="t('common.label.max')"
                 min="1"
-                class="w-1/2 px-3 py-2 bg-background border border-secondary/30 text-text rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
+                class="w-1/2 px-3 py-2 bg-surface border border-border text-text rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
               />
             </div>
           </div>
@@ -264,14 +247,14 @@
                 v-model="filters.minSku"
                 :placeholder="t('common.label.min')"
                 min="1"
-                class="w-1/2 px-3 py-2 bg-background border border-secondary/30 text-text rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
+                class="w-1/2 px-3 py-2 bg-surface border border-border text-text rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
               />
               <input
                 type="number"
                 v-model="filters.maxSku"
                 :placeholder="t('common.label.max')"
                 min="1"
-                class="w-1/2 px-3 py-2 bg-background border border-secondary/30 text-text rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
+                class="w-1/2 px-3 py-2 bg-surface border border-border text-text rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
               />
             </div>
           </div>
@@ -317,7 +300,7 @@
               v-model="filters.maxTimeGap"
               :placeholder="t('wms.investigation.max_time_gap_placeholder')"
               min="1"
-              class="w-full md:w-1/2 px-3 py-2 bg-background border border-secondary/30 text-text rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
+              class="w-full md:w-1/2 px-3 py-2 bg-surface border border-border text-text rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
             />
             <p class="text-xs text-text/50 mt-1">
               {{ t('wms.investigation.max_time_gap_hint') }}
@@ -325,31 +308,34 @@
           </div>
 
           <!-- Buttons -->
-          <div class="col-span-full flex justify-end space-x-3 mt-2 border-t border-secondary/20 pt-4">
-            <button
-              type="button"
-              @click="exportToCSV"
+          <div class="col-span-full flex flex-wrap justify-end gap-2 mt-2 border-t border-secondary/20 pt-4">
+            <BaseButton
+              size="sm"
+              variant="outline"
+              tone="neutral"
+              icon="fa-solid fa-file-csv"
               :disabled="loading || results.length === 0"
-              class="px-4 py-2 border border-secondary/50 text-text rounded-lg hover:bg-secondary/20 transition-colors flex items-center disabled:opacity-50"
+              @click="exportToCSV"
             >
-              <font-awesome-icon icon="fa-solid fa-file-csv" class="mr-2" />
               {{ t('wms.investigation.btn_export') }}
-            </button>
-            <button
-              type="button"
+            </BaseButton>
+            <BaseButton
+              size="sm"
+              variant="outline"
+              tone="neutral"
               @click="resetFilters"
-              class="px-4 py-2 border border-secondary/50 text-text rounded-lg hover:bg-secondary/20 transition-colors"
             >
               {{ t('common.action.reset_filter') }}
-            </button>
-            <button
+            </BaseButton>
+            <BaseButton
+              size="sm"
+              variant="solid"
+              tone="primary"
               type="submit"
-              class="px-4 py-2 bg-primary text-on-primary rounded-lg hover:bg-primary/90 transition-colors flex items-center"
-              :disabled="loading"
+              :loading="loading"
             >
-              <font-awesome-icon v-if="loading" icon="fa-solid fa-spinner" class="animate-spin -ml-1 mr-2 h-4 w-4" />
               {{ t('wms.investigation.btn_search') }}
-            </button>
+            </BaseButton>
           </div>
         </form>
       </div>
@@ -376,8 +362,13 @@
         <div v-else class="overflow-x-auto">
           <div v-for="(group, idx) in results" :key="idx" class="border-b border-secondary/20 last:border-b-0">
             <div
+              role="button"
+              tabindex="0"
+              :aria-expanded="openGroups.includes(idx)"
               @click="toggleGroup(idx)"
-              class="p-4 flex flex-col sm:flex-row sm:items-center justify-between cursor-pointer hover:bg-accent/10 transition-colors"
+              @keydown.enter.prevent="toggleGroup(idx)"
+              @keydown.space.prevent="toggleGroup(idx)"
+              class="p-4 flex flex-col sm:flex-row sm:items-center justify-between cursor-pointer hover:bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50 transition-colors"
               :class="{ 'bg-accent/10': openGroups.includes(idx) }"
             >
               <div class="flex-1">
@@ -453,7 +444,7 @@
                           </div>
                           <div
                             v-else-if="skuGroup.issueFlag === 'CART_BUG'"
-                            class="px-2 py-0.5 text-[10px] font-bold rounded bg-warning/10 text-warning border border-warning/20 flex items-center"
+                            class="px-2 py-0.5 text-[10px] font-bold rounded bg-warning/10 text-warning-ink border border-warning/20 flex items-center"
                             :title="t('wms.investigation.root_cause_basket')"
                           >
                             <font-awesome-icon icon="fa-solid fa-cart-arrow-down" class="mr-1.5" />
@@ -520,23 +511,20 @@
 
                             <!-- Revert Action -->
                             <div class="ml-4 flex-shrink-0 self-center">
-                              <button
-                                @click="confirmRevert(trx)"
+                              <BaseButton
+                                size="xs"
+                                :variant="isTrxReverted(trx) ? 'outline' : 'soft'"
+                                :tone="isTrxReverted(trx) ? 'neutral' : 'accent'"
+                                icon="fa-solid fa-rotate-left"
                                 :disabled="isTrxReverted(trx)"
-                                :class="[
-                                  'px-3 py-1.5 rounded border text-xs font-semibold transition-colors flex items-center',
-                                  isTrxReverted(trx)
-                                    ? 'bg-secondary/20 text-text/40 border-secondary/20 cursor-not-allowed'
-                                    : 'bg-accent/10 text-accent hover:bg-accent hover:text-on-accent border-accent/30'
-                                ]"
+                                @click="confirmRevert(trx)"
                               >
-                                <font-awesome-icon icon="fa-solid fa-rotate-left" class="mr-1.5" />
                                 {{
                                   isTrxReverted(trx)
                                     ? t('wms.investigation.already_reverted')
                                     : t('wms.investigation.btn_revert')
                                 }}
-                              </button>
+                              </BaseButton>
                             </div>
                           </div>
                         </td>
@@ -567,6 +555,7 @@ import { useI18n } from '@/core/presentation/composables/useI18n'
 import { investigationApi } from '../../infrastructure/investigation.api'
 import { useToast } from '@/core/presentation/composables/useToast'
 import BasePagination from '@/core/presentation/components/ui/BasePagination.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import TriStateSelect from '@/core/presentation/components/ui/TriStateSelect.vue'
 import SegmentedControl from '@/core/presentation/components/ui/SegmentedControl.vue'
 import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'

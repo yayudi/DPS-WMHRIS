@@ -16,6 +16,7 @@
     "test:unit": "vitest",
     "test:run": "vitest run",
     "audit:bundle": "node scripts/audit-bundle.mjs",
+    "audit:buttons": "node scripts/audit-buttons.mjs",
     "i18n:check": "go -C ../backend run scripts/seed_localization.go -check"
   },
   "dependencies": {

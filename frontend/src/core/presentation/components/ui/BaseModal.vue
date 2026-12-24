@@ -6,6 +6,7 @@ import { useBackdropDismiss } from '@/core/presentation/composables/useBackdropD
 import { useStackedOverlayLayer } from '@/core/presentation/composables/useStackedOverlayLayer'
 import { Z_LAYER, parseTailwindZIndex } from '@/core/presentation/constants/zLayers'
 import { MODAL_CONTEXT } from './modalContext'
+import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
 
 export interface BaseModalProps {
   show?: boolean
@@ -99,23 +100,25 @@ provide(MODAL_CONTEXT, {
         ref="panelRef"
         role="dialog"
         aria-modal="true"
-        class="bg-background shadow-xl w-full flex flex-col transition-all duration-300 max-h-[90vh]"
+        class="bg-surface border border-border/70 shadow-xl w-full flex flex-col transition-all duration-300 max-h-[90vh]"
         :class="isMobile ? 'max-w-full rounded-t-2xl rounded-b-none mb-0' : [height, maxWidth, 'rounded-xl']"
       >
         <!-- Header Modal -->
-        <div class="p-4 flex justify-between items-center shrink-0">
-          <h3 class="font-bold text-text text-lg">
+        <div class="px-4 py-3 flex justify-between items-center gap-3 shrink-0">
+          <h3 class="font-bold text-text text-lg min-w-0 truncate">
             <!-- Slot untuk judul kustom jika diperlukan -->
             <slot name="title">{{ title === 'Judul Modal' ? t('common.modal.title') : title }}</slot>
           </h3>
-          <button
-            type="button"
-            @click="closeModal"
+          <BaseIconButton
+            size="sm"
+            variant="ghost"
+            tone="neutral"
+            icon="fa-solid fa-xmark"
             :aria-label="t('common.btn.close')"
-            class="text-text/50 hover:text-primary transition-colors text-2xl font-light align-top mt-[-10px]"
-          >
-            &times;
-          </button>
+            :title="t('common.btn.close')"
+            class="shrink-0 -mr-1"
+            @click="closeModal"
+          />
         </div>
 
         <!-- Konten Utama Modal -->
@@ -127,7 +130,7 @@ provide(MODAL_CONTEXT, {
         <!-- Footer Modal (opsional) -->
         <div
           v-if="$slots.footer"
-          class="py-3 px-4 bg-secondary flex justify-end gap-2 shrink-0"
+          class="py-3 px-4 bg-secondary/35 border-t border-border/60 flex justify-end gap-2 shrink-0"
           :class="isMobile ? 'rounded-none justify-center' : 'rounded-b-xl'"
         >
           <slot name="footer" />

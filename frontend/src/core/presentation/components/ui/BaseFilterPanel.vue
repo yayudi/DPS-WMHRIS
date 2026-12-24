@@ -76,12 +76,14 @@ const hasBottomRow = computed(() => !!(slots.filters || slots['filter-actions'])
       <!-- Full-width Toggle Button -->
       <button
         v-if="hasCollapsibleContent"
+        type="button"
+        :aria-expanded="isExpanded"
         @click="isExpanded = !isExpanded"
-        class="w-full py-1.5 mt-1 rounded-lg border transition-all flex justify-center items-center gap-2"
+        class="w-full h-[34px] mt-1 rounded-lg border transition-colors flex justify-center items-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 active:scale-[0.99]"
         :class="
           isExpanded || activeFilterCount > 0
-            ? 'bg-primary/10 border-primary text-primary'
-            : 'bg-secondary/5 border-secondary/20 text-text/60 hover:bg-secondary/10'
+            ? 'bg-primary/10 border-primary/50 text-primary-ink'
+            : 'bg-surface border-border text-muted hover:bg-secondary/40 hover:text-text'
         "
       >
         <span class="text-xs font-bold uppercase tracking-wider">{{
@@ -116,7 +118,7 @@ const hasBottomRow = computed(() => !!(slots.filters || slots['filter-actions'])
       </div>
 
       <!-- DIVIDER -->
-      <div v-if="hasTopRow && hasBottomRow" class="h-px w-full bg-secondary/10 hidden lg:block"></div>
+      <div v-if="hasTopRow && hasBottomRow" class="h-px w-full bg-border/60 hidden lg:block"></div>
 
       <!-- BOTTOM ROW (Filters) -->
       <div v-if="hasBottomRow" class="flex flex-col lg:flex-row gap-4 items-end justify-between">

@@ -2,6 +2,8 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from '@/core/presentation/composables/useI18n'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
+import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
 import BaseQrScanner from '@/core/presentation/components/ui/BaseQrScanner.vue'
 
 const router = useRouter()
@@ -28,12 +30,15 @@ const handleBack = () => {
   <div class="min-h-screen bg-background flex flex-col md:max-w-md md:mx-auto border-x border-secondary/30 relative">
     <!-- Header Mobile -->
     <header class="sticky top-0 z-50 bg-background/90 backdrop-blur-md border-b border-secondary/50 p-4 flex items-center gap-3">
-      <button
+      <BaseIconButton
+        variant="ghost"
+        tone="neutral"
+        shape="pill"
+        size="md"
+        icon="fa-solid fa-arrow-left"
+        :aria-label="t('common.btn.back')"
         @click="handleBack"
-        class="w-10 h-10 flex items-center justify-center rounded-full hover:bg-secondary/20 transition-colors text-text"
-      >
-        <i class="fa-solid fa-arrow-left"></i>
-      </button>
+      />
       <h1 class="text-lg font-bold text-text">{{ t('wms.scanner_test.title') }}</h1>
     </header>
 
@@ -58,7 +63,7 @@ const handleBack = () => {
       >
         <div class="bg-background border border-primary/20 p-5 rounded-2xl shadow-[0_-4px_20px_rgba(0,0,0,0.1)]">
           <div class="flex items-center gap-3 text-success mb-3">
-            <i class="fa-solid fa-circle-check text-2xl"></i>
+            <font-awesome-icon icon="fa-solid fa-circle-check" class="text-2xl" />
             <span class="font-bold text-lg">{{ t('wms.scanner_test.scanned_success') }}</span>
           </div>
 
@@ -66,13 +71,16 @@ const handleBack = () => {
             {{ scanResult }}
           </div>
 
-          <button
+          <BaseButton
+            variant="solid"
+            tone="primary"
+            size="lg"
+            block
+            icon="fa-solid fa-qrcode"
             @click="handleReset"
-            class="w-full py-3.5 bg-primary text-on-primary rounded-xl font-bold hover:bg-primary/90 transition-all active:scale-[0.98] flex justify-center items-center gap-2"
           >
-            <i class="fa-solid fa-qrcode"></i>
-            <span>{{ t('wms.scanner_test.scan_another') }}</span>
-          </button>
+            {{ t('wms.scanner_test.scan_another') }}
+          </BaseButton>
         </div>
       </div>
 

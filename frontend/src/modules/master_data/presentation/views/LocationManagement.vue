@@ -6,6 +6,9 @@ import { useFirebaseSync } from '@/core/presentation/composables/useFirebaseSync
 import { useMagicKeys } from '@vueuse/core'
 import { useToast } from '@/core/presentation/composables/useToast'
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
+import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
+import BaseSwitch from '@/core/presentation/components/ui/BaseSwitch.vue'
 import BaseSkeleton from '@/core/presentation/components/ui/BaseSkeleton.vue'
 import BasePagination from '@/core/presentation/components/ui/BasePagination.vue'
 import BaseSelect from '@/core/presentation/components/ui/BaseSelect.vue'
@@ -281,13 +284,16 @@ watch(Slash, pressed => {
       </div>
     </div>
 
-    <button
+    <BaseButton
+      variant="solid"
+      tone="primary"
+      size="md"
+      icon="fa-solid fa-plus"
+      class="shrink-0 whitespace-nowrap sm:ml-auto"
       @click="openCreateModal"
-      class="bg-primary text-on-primary text-sm font-semibold px-4 h-[42px] rounded-lg hover:bg-primary/90 transition-colors flex items-center justify-center gap-2 shadow-md shadow-primary/20 shrink-0 whitespace-nowrap sm:ml-auto"
     >
-      <font-awesome-icon icon="fa-solid fa-plus" />
-      <span>{{ t('master_data.location.add_btn') }}</span>
-    </button>
+      {{ t('master_data.location.add_btn') }}
+    </BaseButton>
   </div>
 
   <div class="flex flex-col gap-4">
@@ -464,12 +470,12 @@ watch(Slash, pressed => {
                 t('master_data.location.fulfillment_source')
               }}</span>
               <div class="inline-flex items-center gap-1.5 justify-center">
-                <button
-                  type="button"
+                <BaseSwitch
+                  :model-value="Boolean(loc.is_fulfillment_source)"
+                  :aria-label="t('master_data.location.fulfillment_source')"
                   :disabled="isDisallowedFulfillmentPurpose(loc.purpose)"
-                  @click="handleToggleFulfillment(loc)"
-                  class="relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1 disabled:opacity-30 disabled:cursor-not-allowed"
-                  :class="loc.is_fulfillment_source ? 'bg-primary' : 'bg-secondary/30'"
+                  size="sm"
+                  tone="primary"
                   :title="
                     isDisallowedFulfillmentPurpose(loc.purpose)
                       ? t('master_data.location.fulfillment_disallowed_tooltip')
@@ -477,12 +483,8 @@ watch(Slash, pressed => {
                         ? t('master_data.location.fulfillment_active_tooltip')
                         : t('master_data.location.fulfillment_inactive_tooltip')
                   "
-                >
-                  <span
-                    class="pointer-events-none inline-block h-4 w-4 transform rounded-full bg-background shadow ring-0 transition duration-200 ease-in-out"
-                    :class="loc.is_fulfillment_source ? 'translate-x-4' : 'translate-x-0'"
-                  />
-                </button>
+                  @update:model-value="() => handleToggleFulfillment(loc)"
+                />
                 <span v-if="loc.is_fulfillment_source" class="text-[11px] font-semibold text-primary uppercase ml-0.5">
                   {{ t('common.status.active') }}
                 </span>
@@ -495,15 +497,16 @@ watch(Slash, pressed => {
               <div
                 class="flex items-center justify-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100 transition-opacity"
               >
-                <button
-                  type="button"
-                  @click.stop="openContextMenu($event, loc)"
-                  class="w-9 h-9 sm:w-8 sm:h-8 flex items-center justify-center rounded-full hover:bg-primary/10 text-text/50 hover:text-primary transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                <BaseIconButton
+                  variant="ghost"
+                  tone="primary"
+                  shape="pill"
+                  size="xs"
+                  icon="fa-solid fa-ellipsis-vertical"
                   :title="t('common.table.advanced_options')"
                   :aria-label="t('common.table.advanced_options')"
-                >
-                  <font-awesome-icon icon="fa-solid fa-ellipsis-vertical" />
-                </button>
+                  @click.stop="openContextMenu($event, loc)"
+                />
               </div>
             </td>
           </tr>
@@ -621,8 +624,12 @@ watch(Slash, pressed => {
         </div>
       </form>
       <template #footer>
-        <button type="button" @click="isModalOpen = false" class="btn-secondary">{{ t('common.btn.cancel') }}</button>
-        <button type="submit" @click="handleSave" class="btn-primary">{{ t('common.btn.save') }}</button>
+        <BaseButton variant="outline" tone="neutral" @click="isModalOpen = false">
+          {{ t('common.btn.cancel') }}
+        </BaseButton>
+        <BaseButton type="submit" variant="solid" tone="primary" @click="handleSave">
+          {{ t('common.btn.save') }}
+        </BaseButton>
       </template>
     </BaseModal>
   </Teleport>
@@ -630,15 +637,7 @@ watch(Slash, pressed => {
 
 <style lang="postcss" scoped>
 .input-field {
-  @apply w-full px-3 py-2 bg-background border border-secondary/50 rounded-lg focus:ring-primary focus:border-primary;
-}
-
-.btn-primary {
-  @apply bg-primary text-on-primary px-4 py-2 rounded-lg text-sm font-semibold hover:bg-primary/90 disabled:opacity-50;
-}
-
-.btn-secondary {
-  @apply bg-background border border-secondary/30 px-4 py-2 rounded-lg text-sm font-semibold hover:bg-secondary/20;
+  @apply w-full px-3 py-2 bg-surface border border-border rounded-lg focus:ring-primary focus:border-primary;
 }
 
 /* List Transitions */

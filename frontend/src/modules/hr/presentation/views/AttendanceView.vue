@@ -8,6 +8,8 @@ import { useMasterDataStore } from '@/modules/master_data/application/masterData
 import { useMobile } from '@/core/presentation/composables/useMobile'
 import { calculateSummaryForUser } from '@/modules/hr/application/utils/summary'
 import BaseTabs from '@/core/presentation/components/ui/BaseTabs.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
+import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
 import FilterBar from '@/core/presentation/components/ui/FilterBar.vue'
 import FilterToggle from '@/core/presentation/components/ui/FilterToggle.vue'
 import DateRangeFilter from '@/core/presentation/components/ui/DateRangeFilter.vue'
@@ -252,26 +254,30 @@ async function handleExportExcel() {
 
             <div class="flex flex-row items-center justify-end gap-3 shrink-0 w-full md:w-auto">
               <FilterToggle v-model="showFilters" />
-              <button
+              <BaseButton
                 v-if="canViewAll"
-                @click="handleExportExcel"
+                size="md"
+                variant="soft"
+                tone="primary"
+                icon="fa-solid fa-file-export"
+                class="whitespace-nowrap flex-1 md:flex-none"
                 :title="t('common.btn.export')"
                 :aria-label="t('common.btn.export')"
-                class="h-[42px] px-4 flex items-center justify-center gap-2 border border-primary/30 rounded-lg text-sm font-semibold text-primary hover:bg-primary/10 transition-all bg-primary/5 active:scale-[0.98] whitespace-nowrap flex-1 md:flex-none shadow-sm"
+                @click="handleExportExcel"
               >
-                <font-awesome-icon icon="fa-solid fa-file-export" />
                 <span class="hidden md:inline">{{ t('common.btn.export') }}</span>
-              </button>
+              </BaseButton>
 
-              <button
+              <BaseIconButton
                 v-if="canViewAll"
-                @click="isExclusionsModalOpen = true"
+                size="md"
+                variant="soft"
+                tone="accent"
+                icon="fa-solid fa-user-shield"
                 :title="t('hris.attendance.exclusion_title')"
                 :aria-label="t('hris.attendance.exclusion_title')"
-                class="bg-accent/10 border border-accent/30 text-accent hover:bg-accent/30 text-sm font-semibold px-4 py-2 rounded-lg transition-colors flex items-center justify-center gap-2 whitespace-nowrap flex-1 md:flex-none shadow-sm"
-              >
-                <font-awesome-icon icon="fa-solid fa-user-shield" />
-              </button>
+                @click="isExclusionsModalOpen = true"
+              />
             </div>
           </div>
 
@@ -307,8 +313,10 @@ async function handleExportExcel() {
                   class="flex items-center bg-secondary/20 rounded-lg p-1 border border-secondary/20 lg:hidden shrink-0 h-[42px]"
                 >
                   <button
+                    type="button"
+                    :aria-pressed="mobileLayout === 'card'"
                     @click="mobileLayout = 'card'"
-                    class="p-2 rounded-md transition-all duration-200 flex items-center justify-center w-8 h-8"
+                    class="p-2 rounded-md transition-all duration-200 flex items-center justify-center w-8 h-8 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                     :class="
                       mobileLayout === 'card'
                         ? 'bg-primary text-on-primary shadow-sm'
@@ -320,8 +328,10 @@ async function handleExportExcel() {
                     <font-awesome-icon icon="fa-solid fa-grip" />
                   </button>
                   <button
+                    type="button"
+                    :aria-pressed="mobileLayout === 'compact'"
                     @click="mobileLayout = 'compact'"
-                    class="p-2 rounded-md transition-all duration-200 flex items-center justify-center w-8 h-8"
+                    class="p-2 rounded-md transition-all duration-200 flex items-center justify-center w-8 h-8 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                     :class="
                       mobileLayout === 'compact'
                         ? 'bg-primary text-on-primary shadow-sm'
@@ -344,7 +354,7 @@ async function handleExportExcel() {
     <button
       type="button"
       @click="isHeaderExpanded = !isHeaderExpanded"
-      class="w-full lg:hidden flex justify-center items-center py-1 cursor-pointer hover:bg-secondary/10 text-text/40 hover:text-primary transition-colors border-t border-secondary/10"
+      class="w-full lg:hidden flex justify-center items-center py-1 cursor-pointer hover:bg-secondary/10 text-text/40 hover:text-primary transition-colors border-t border-secondary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50"
       :title="t('hris.attendance.toggle_header')"
       :aria-label="t('hris.attendance.toggle_header')"
       :aria-expanded="isHeaderExpanded"

@@ -2,29 +2,26 @@
   <div class="p-6 max-w-4xl mx-auto">
     <div class="flex justify-between items-center mb-6">
       <h1 class="text-2xl font-bold text-text">{{ t('settings.notifications.center_title') }}</h1>
-      <div class="flex gap-3">
-        <button
-          @click="markAllAsDone"
-          class="px-4 py-2 bg-secondary text-primary rounded-md hover:bg-secondary/80 font-medium text-sm transition-colors border border-secondary"
-        >
+      <div class="flex gap-2">
+        <BaseButton size="sm" variant="soft" tone="primary" @click="markAllAsDone">
           {{ t('settings.notifications.mark_all_done') }}
-        </button>
-        <router-link
-          to="/notifications/preferences"
-          class="px-4 py-2 bg-background border border-secondary text-text rounded-md hover:bg-secondary transition-colors font-medium text-sm flex items-center"
-        >
-          <font-awesome-icon icon="fa-solid fa-gear" class="mr-2" /> {{ t('common.btn.settings') }}
-        </router-link>
+        </BaseButton>
+        <BaseButton size="sm" variant="outline" tone="neutral" icon="fa-solid fa-gear" to="/notifications/preferences">
+          {{ t('common.btn.settings') }}
+        </BaseButton>
       </div>
     </div>
 
     <!-- Tabs -->
-    <div class="border-b border-secondary mb-6 flex overflow-x-auto">
+    <div class="border-b border-secondary mb-6 flex overflow-x-auto" role="tablist">
       <button
         v-for="tab in tabs"
         :key="tab.value"
+        type="button"
+        role="tab"
+        :aria-selected="activeTab === tab.value"
         @click="activeTab = tab.value"
-        class="px-6 py-3 font-medium text-sm border-b-2 whitespace-nowrap transition-colors"
+        class="px-6 py-3 font-medium text-sm border-b-2 whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50"
         :class="
           activeTab === tab.value
             ? 'border-primary text-primary'
@@ -85,7 +82,7 @@
 
             <div
               v-if="!notif.is_done && notif.claimed_by && notif.claimed_by !== currentUser?.id"
-              class="mb-3 text-xs text-warning bg-warning/10 inline-block px-2 py-1 rounded border border-warning/20"
+              class="mb-3 text-xs text-warning-ink bg-warning/10 inline-block px-2 py-1 rounded border border-warning/20"
             >
               <font-awesome-icon icon="fa-solid fa-hourglass-half" class="mr-1" />
               {{ t('settings.notifications.claimed_by_user', { name: notif.claimed_by_name }) }}
@@ -95,21 +92,27 @@
               class="flex flex-wrap gap-2"
               v-if="!notif.is_done && (!notif.claimed_by || notif.claimed_by === currentUser?.id)"
             >
-              <button
+              <BaseButton
                 v-if="!notif.claimed_by && notif.target_permission"
+                size="xs"
+                variant="solid"
+                tone="warning"
+                icon="fa-solid fa-hand-paper"
                 @click="claimTask(notif.id)"
-                class="px-3 py-1.5 bg-warning text-on-warning text-xs font-medium rounded hover:opacity-90 transition-opacity"
               >
-                <font-awesome-icon icon="fa-solid fa-hand-paper" class="mr-1" /> {{ t('settings.notifications.claim_task') }}
-              </button>
+                {{ t('settings.notifications.claim_task') }}
+              </BaseButton>
 
-              <button
+              <BaseButton
                 v-if="notif.action_payload && (!notif.target_permission || notif.claimed_by === currentUser?.id)"
+                size="xs"
+                variant="solid"
+                tone="primary"
+                icon="fa-solid fa-arrow-right"
                 @click="handleAction(notif)"
-                class="px-3 py-1.5 bg-primary text-on-primary text-xs font-medium rounded hover:opacity-90 transition-opacity"
               >
-                <font-awesome-icon icon="fa-solid fa-arrow-right" class="mr-1" /> {{ t('settings.notifications.follow_up') }}
-              </button>
+                {{ t('settings.notifications.follow_up') }}
+              </BaseButton>
             </div>
           </div>
 
@@ -117,14 +120,16 @@
             class="flex-shrink-0 flex items-center sm:items-start mt-2 sm:mt-0"
             v-if="!notif.is_done && (!notif.claimed_by || notif.claimed_by === currentUser?.id)"
           >
-            <button
+            <BaseIconButton
               v-if="!notif.target_permission || notif.claimed_by === currentUser?.id"
-              @click="markAsDone(notif.id)"
-              class="text-muted hover:text-primary p-2"
+              size="xs"
+              variant="ghost"
+              tone="primary"
+              icon="fa-solid fa-check"
               :title="t('settings.notifications.mark_done')"
-            >
-              <font-awesome-icon icon="fa-solid fa-check" />
-            </button>
+              :aria-label="t('settings.notifications.mark_done')"
+              @click="markAsDone(notif.id)"
+            />
           </div>
         </div>
       </div>
@@ -134,6 +139,8 @@
 
 <script setup>
 import { ref, computed, watch, onMounted } from 'vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
+import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
 import { useRouter } from 'vue-router'
 import { notificationApi } from '../../../infrastructure/notification.api'
 import { useAuthStore } from '@/modules/auth/application/auth.store'

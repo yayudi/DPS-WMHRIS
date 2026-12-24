@@ -34,7 +34,7 @@ const notes = defineModel('notes')
       <div class="flex-grow">
         <label class="block text-sm font-medium text-text mb-2">{{ t('wms.batch_adj.notes_label') }}</label>
         <input v-model="notes" type="text" :placeholder="t('wms.batch_adj.notes_placeholder')"
-          class="w-full p-2 border border-secondary/50 rounded-lg bg-background" />
+          class="w-full p-2 border border-border rounded-lg bg-surface" />
       </div>
     </div>
   </div>

@@ -6,6 +6,7 @@ import { useI18n } from '@/core/presentation/composables/useI18n'
 import { useMobile } from '@/core/presentation/composables/useMobile'
 import { useBackdropDismiss } from '@/core/presentation/composables/useBackdropDismiss'
 import { useScopedPopover } from '@/core/presentation/composables/useScopedPopover'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 
 export type ContextMenuBoundary = 'viewport' | 'modal'
 
@@ -453,7 +454,7 @@ onUnmounted(() => {
   <DefineMenuBody>
     <slot :isSheetMode="isSheetMode" :close="closeMenu" :options="options">
       <template v-for="(item, index) in options" :key="index">
-        <div v-if="item.divider" role="separator" class="h-px bg-secondary/10 my-1.5"></div>
+        <div v-if="item.divider" role="separator" class="h-px bg-border/60 my-1.5"></div>
         <button
           v-else
           type="button"
@@ -504,7 +505,7 @@ onUnmounted(() => {
           aria-orientation="vertical"
           :aria-label="title || t('common.label.actions')"
           tabindex="-1"
-          class="sheet-panel w-full bg-background border-t border-secondary/20 rounded-t-2xl shadow-2xl pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col max-h-[80vh] focus:outline-none"
+          class="sheet-panel w-full bg-surface border-t border-border rounded-t-2xl shadow-2xl pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col max-h-[80vh] focus:outline-none"
           @click.stop
           @contextmenu.prevent
           @keydown="handleMenuKeydown"
@@ -513,7 +514,7 @@ onUnmounted(() => {
           <div
             v-if="$slots.header || title"
             data-testid="context-menu-header"
-            class="px-4 pb-2 border-b border-secondary/15 shrink-0"
+            class="px-4 pb-2 border-b border-border/60 shrink-0"
           >
             <slot name="header" :isSheetMode="isSheetMode" :close="closeMenu">
               <div data-testid="context-menu-title" class="text-sm font-bold text-text truncate">
@@ -524,15 +525,17 @@ onUnmounted(() => {
           <div class="overflow-y-auto custom-scrollbar flex-1 py-1">
             <ReuseMenuBody />
           </div>
-          <div class="border-t border-secondary/15 pt-1 mt-1 px-2 shrink-0">
-            <button
-              type="button"
+          <div class="border-t border-border/60 pt-1.5 mt-1 px-2 shrink-0">
+            <BaseButton
+              size="lg"
+              variant="ghost"
+              tone="neutral"
+              :block="true"
               data-testid="context-menu-cancel"
-              class="w-full min-h-[44px] px-4 py-2.5 rounded-xl text-center text-sm font-semibold text-text/80 hover:bg-secondary/10 transition-colors cursor-pointer"
               @click="closeMenu"
             >
               {{ t('common.btn.cancel') }}
-            </button>
+            </BaseButton>
           </div>
         </div>
       </div>
@@ -545,7 +548,7 @@ onUnmounted(() => {
         aria-orientation="vertical"
         :aria-label="title || t('common.label.actions')"
         tabindex="-1"
-        class="fixed bg-background/95 backdrop-blur-md border border-secondary/20 shadow-xl rounded-lg py-1.5 min-w-[200px] max-w-[calc(100vw-16px)] max-h-[calc(100vh-16px)] overflow-y-auto text-sm focus:outline-none"
+        class="fixed bg-surface/95 backdrop-blur-md border border-border shadow-xl rounded-lg py-1.5 min-w-[200px] max-w-[calc(100vw-16px)] max-h-[calc(100vh-16px)] overflow-y-auto text-sm focus:outline-none"
         :class="{ 'invisible pointer-events-none': !isPositioned }"
         :style="{
           top: `${adjustedY}px`,
@@ -562,7 +565,7 @@ onUnmounted(() => {
         <div
           v-if="$slots.header"
           data-testid="context-menu-header"
-          class="px-3.5 pt-1 pb-2 mb-1 border-b border-secondary/15"
+          class="px-3.5 pt-1 pb-2 mb-1 border-b border-border/60"
         >
           <slot name="header" :isSheetMode="isSheetMode" :close="closeMenu" />
         </div>

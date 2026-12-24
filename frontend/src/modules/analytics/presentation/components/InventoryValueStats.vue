@@ -3,6 +3,7 @@ import { ref, onMounted, computed, defineAsyncComponent } from 'vue'
 import { useI18n } from '@/core/infrastructure/localization'
 import BaseSelect from '@/core/presentation/components/ui/BaseSelect.vue'
 import BaseTabs from '@/core/presentation/components/ui/BaseTabs.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import { useTheme } from '@/core/presentation/composables/useTheme'
 import { analyticsApi } from '@/modules/analytics/infrastructure/analytics.api'
 import { serializeFilterParams } from '@/core/utils/filterParams'
@@ -489,16 +490,18 @@ const chartTopAssetProportionOptions = computed(() => {
                   <td colspan="6" class="text-center py-16 text-text/60">
                     <font-awesome-icon icon="fa-solid fa-folder-open" class="text-3xl mb-4 opacity-50" />
                     <p class="font-medium">{{ t('common.empty.no_filter_data') }}</p>
-                    <button
+                    <BaseButton
                       v-if="hasActiveFilters"
-                      type="button"
                       data-testid="inventory-reset-filters"
-                      class="mt-4 inline-flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/10 px-4 py-2 text-xs font-bold text-primary hover:bg-primary/20 transition-colors"
+                      size="sm"
+                      variant="soft"
+                      tone="primary"
+                      icon="fa-solid fa-rotate-left"
+                      class="mt-4"
                       @click="resetFilters"
                     >
-                      <font-awesome-icon icon="fa-solid fa-rotate-left" aria-hidden="true" />
                       {{ t('analytics.movement.reset_filters') }}
-                    </button>
+                    </BaseButton>
                   </td>
                 </tr>
               </template>
@@ -571,13 +574,15 @@ const chartTopAssetProportionOptions = computed(() => {
                               <font-awesome-icon icon="fa-solid fa-building" class="text-primary/60" />
                               {{ t('analytics.inventory.building_dist_title') }}
                             </h5>
-                            <button
+                            <BaseButton
+                              size="sm"
+                              variant="soft"
+                              tone="primary"
+                              icon="fa-solid fa-clock-rotate-left"
                               @click.stop="openTimelineInvestigation(item.product_id)"
-                              class="inline-flex items-center justify-end gap-2 px-4 py-2 rounded-lg bg-primary/10 text-primary text-sm font-semibold hover:bg-primary/20 transition-colors"
                             >
-                              <font-awesome-icon icon="fa-solid fa-clock-rotate-left" />
                               {{ t('analytics.inventory.investigate_timeline') }}
-                            </button>
+                            </BaseButton>
                           </div>
                           <div
                             v-if="breakdownLoading[item.product_id]"
@@ -714,15 +719,17 @@ const chartTopAssetProportionOptions = computed(() => {
           <font-awesome-icon icon="fa-solid fa-chart-pie" class="text-4xl mb-4 text-text/30" />
           <h4 class="font-bold text-text text-lg">{{ t('analytics.inventory.no_visualization') }}</h4>
           <p class="text-text/60 mt-2 text-sm max-w-sm">{{ t('analytics.inventory.no_visualization_desc') }}</p>
-          <button
+          <BaseButton
             v-if="hasActiveFilters"
-            type="button"
-            class="mt-4 inline-flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/10 px-4 py-2 text-xs font-bold text-primary hover:bg-primary/20 transition-colors"
+            size="sm"
+            variant="soft"
+            tone="primary"
+            icon="fa-solid fa-rotate-left"
+            class="mt-4"
             @click="resetFilters"
           >
-            <font-awesome-icon icon="fa-solid fa-rotate-left" aria-hidden="true" />
             {{ t('analytics.movement.reset_filters') }}
-          </button>
+          </BaseButton>
         </div>
       </main>
     </div>

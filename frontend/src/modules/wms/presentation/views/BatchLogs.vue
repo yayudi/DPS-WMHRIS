@@ -15,6 +15,7 @@ import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { usePagination } from '@/core/presentation/composables/usePagination'
 import { generateDynamicExportName } from '@/core/utils/formatters'
 import ExportDropdown from '@/core/presentation/components/ui/ExportDropdown.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
 
 const masterData = useMasterDataStore()
@@ -223,7 +224,7 @@ async function handleExport() {
                 v-model="searchProduct"
                 type="text"
                 :placeholder="t('wms.batch_logs.product_placeholder')"
-                class="w-full h-[42px] pl-9 pr-3 bg-background border border-secondary rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none transition-all placeholder:text-text/30"
+                class="w-full h-[42px] pl-9 pr-3 bg-surface border border-border rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none transition-all placeholder:text-muted/75"
                 @keyup.enter="
                   () => {
                     pagination.page = 1
@@ -288,7 +289,7 @@ async function handleExport() {
                 v-model="searchUser"
                 type="text"
                 :placeholder="t('common.placeholder.search_user')"
-                class="w-full h-[42px] pl-9 pr-3 bg-background border border-secondary rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none transition-all placeholder:text-text/30"
+                class="w-full h-[42px] pl-9 pr-3 bg-surface border border-border rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none transition-all placeholder:text-muted/75"
                 @keyup.enter="
                   () => {
                     pagination.page = 1
@@ -313,7 +314,7 @@ async function handleExport() {
                 v-model="searchNotes"
                 type="text"
                 :placeholder="t('wms.batch_logs.notes_placeholder')"
-                class="w-full h-[42px] pl-9 pr-3 bg-background border border-secondary rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none transition-all placeholder:text-text/30"
+                class="w-full h-[42px] pl-9 pr-3 bg-surface border border-border rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none transition-all placeholder:text-muted/75"
                 @keyup.enter="
                   () => {
                     pagination.page = 1
@@ -343,31 +344,36 @@ async function handleExport() {
                 :loading="exportLoading"
                 :options="[{ key: 'xlsx', label: 'Excel (.xlsx)', icon: 'fa-file-excel', iconClass: 'text-success' }]"
                 class="w-full"
-                buttonClass="w-full h-[42px] inline-flex items-center justify-center rounded-md bg-success/5 px-4 py-2 text-sm font-semibold text-success shadow-sm ring-1 ring-inset ring-success/30 hover:bg-success/10 transition-color"
+                buttonClass="w-full h-[42px] inline-flex items-center justify-center rounded-md bg-success/5 px-4 py-2 text-sm font-semibold text-success-ink shadow-sm ring-1 ring-inset ring-success/30 hover:bg-success/10 transition-color"
               />
             </div>
-            <button
-              @click="handleReset"
+            <BaseButton
+              size="md"
+              variant="soft"
+              tone="danger"
+              icon="fa-solid fa-rotate-right"
               :aria-label="t('common.btn.reset')"
-              class="h-[42px] px-4 flex items-center justify-center gap-2 border border-danger/30 rounded-lg text-sm font-semibold text-danger hover:bg-danger/10 transition-all bg-danger/5 active:scale-[0.98] flex-1 xl:flex-none"
+              class="flex-1 xl:flex-none"
+              @click="handleReset"
             >
-              <font-awesome-icon icon="fa-solid fa-rotate-right" aria-hidden="true" />
               <span class="hidden xl:inline">{{ t('common.btn.reset') }}</span>
-            </button>
-            <button
+            </BaseButton>
+            <BaseButton
+              size="md"
+              variant="solid"
+              tone="primary"
+              :loading="loading"
+              :aria-label="t('common.btn.search')"
+              class="flex-[2] xl:flex-1"
               @click="
                 () => {
                   pagination.page = 1
                   handleSearch()
                 }
               "
-              :disabled="loading"
-              :aria-label="t('common.btn.search')"
-              class="h-[42px] px-6 bg-primary text-on-primary rounded-lg text-sm font-bold shadow-lg shadow-primary/20 hover:bg-primary/90 hover:scale-[1.02] disabled:opacity-50 disabled:hover:scale-100 transition-all flex items-center justify-center gap-2 flex-[2] xl:flex-1"
             >
-              <font-awesome-icon v-if="loading" icon="fa-solid fa-spinner" spin />
-              <span>{{ loading ? '...' : t('common.btn.search') }}</span>
-            </button>
+              {{ t('common.btn.search') }}
+            </BaseButton>
           </div>
         </div>
       </template>
@@ -480,8 +486,8 @@ async function handleExport() {
                   class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider"
                   :class="{
                     'bg-primary/10 text-primary': log.movement_type === 'TRANSFER',
-                    'bg-success/10 text-success': log.movement_type === 'INBOUND' || log.movement_type === 'RETURN',
-                    'bg-warning/10 text-warning': log.movement_type === 'ADJUSTMENT' || log.movement_type === 'OPNAME'
+                    'bg-success/10 text-success-ink': log.movement_type === 'INBOUND' || log.movement_type === 'RETURN',
+                    'bg-warning/10 text-warning-ink': log.movement_type === 'ADJUSTMENT' || log.movement_type === 'OPNAME'
                   }"
                 >
                   {{ log.movement_type }}
@@ -512,7 +518,7 @@ async function handleExport() {
                     </span>
                     <font-awesome-icon icon="fa-solid fa-arrow-right" class="text-text/30 text-[10px]" />
                     <span
-                      class="px-1.5 py-0.5 rounded border border-primary/20 bg-primary/10 text-primary font-mono font-bold text-[10px] shadow-sm flex items-center gap-1"
+                      class="px-1.5 py-0.5 rounded border border-primary/20 bg-primary/10 text-primary-ink font-mono font-bold text-[10px] shadow-sm flex items-center gap-1"
                     >
                       <font-awesome-icon icon="fa-solid fa-download" class="text-[9px] opacity-70" />
                       {{ log.to_location }}
@@ -526,7 +532,7 @@ async function handleExport() {
                     :class="isMobile ? 'justify-end' : ''"
                   >
                     <span
-                      class="px-1.5 py-0.5 rounded border border-warning/30 bg-warning/10 text-warning font-mono text-[10px] shadow-sm flex items-center gap-1"
+                      class="px-1.5 py-0.5 rounded border border-warning/30 bg-warning/10 text-warning-ink font-mono text-[10px] shadow-sm flex items-center gap-1"
                     >
                       <font-awesome-icon icon="fa-solid fa-arrow-up-right-from-square" class="text-[10px]" />
                       {{ log.from_location }}
@@ -540,7 +546,7 @@ async function handleExport() {
                     :class="isMobile ? 'justify-end' : ''"
                   >
                     <span
-                      class="px-1.5 py-0.5 rounded border border-success/30 bg-success/10 text-success font-mono font-bold text-[10px] shadow-sm flex items-center gap-1"
+                      class="px-1.5 py-0.5 rounded border border-success/30 bg-success/10 text-success-ink font-mono font-bold text-[10px] shadow-sm flex items-center gap-1"
                     >
                       <font-awesome-icon icon="fa-solid fa-arrow-right-to-bracket" class="text-[10px]" />
                       {{ log.to_location }}

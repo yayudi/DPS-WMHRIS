@@ -1,5 +1,6 @@
 <script setup>
 import { useI18n } from '@/core/presentation/composables/useI18n'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 
 const { t } = useI18n()
 
@@ -14,16 +15,14 @@ defineEmits(['update:modelValue'])
 </script>
 
 <template>
-  <button
+  <BaseButton
+    variant="outline"
+    tone="neutral"
+    size="md"
+    :active="modelValue"
+    :icon="modelValue ? 'fa-solid fa-filter-circle-xmark' : 'fa-solid fa-filter'"
     @click="$emit('update:modelValue', !modelValue)"
-    class="h-[42px] px-3 py-1.5 text-sm font-medium rounded-lg border transition-colors flex items-center gap-2"
-    :class="
-      modelValue
-        ? 'bg-primary text-on-primary border-primary'
-        : 'bg-background text-text/70 border-secondary hover:bg-secondary/20'
-    "
   >
-    <font-awesome-icon :icon="modelValue ? 'fa-solid fa-filter-circle-xmark' : 'fa-solid fa-filter'" />
     <slot>{{ t('common.filter.toggle') }}</slot>
-  </button>
+  </BaseButton>
 </template>

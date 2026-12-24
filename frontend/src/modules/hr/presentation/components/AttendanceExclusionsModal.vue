@@ -1,6 +1,8 @@
 <script setup>
 import { ref, watch, computed } from 'vue'
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
+import BaseSwitch from '@/core/presentation/components/ui/BaseSwitch.vue'
 import { useMasterDataStore } from '@/modules/master_data/application/masterData.store'
 import { userApi } from '@/modules/settings/infrastructure/user.api'
 import { useToast } from '@/core/presentation/composables/useToast'
@@ -100,7 +102,7 @@ async function toggleExclusion(user) {
           v-model="searchQuery"
           type="text"
           :placeholder="t('hris.attendance.exclusion_search_placeholder')"
-          class="w-full pl-9 pr-4 py-2 bg-background border border-secondary/30 rounded-lg text-sm focus:outline-none focus:border-primary transition-colors text-text"
+          class="w-full pl-9 pr-4 py-2 bg-surface border border-border rounded-lg text-sm focus:outline-none focus:border-primary transition-colors text-text"
         />
       </div>
 
@@ -134,17 +136,13 @@ async function toggleExclusion(user) {
                   <div class="text-xs text-text/50 font-mono">{{ user.username }} • {{ user.role_name }}</div>
                 </td>
                 <td class="px-4 py-3 text-center">
-                  <button
-                    @click="toggleExclusion(user)"
+                  <BaseSwitch
+                    :model-value="Boolean(user.exclude_from_attendance)"
+                    :aria-label="user.nickname || user.username"
                     :disabled="updatingId !== null"
-                    class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-background"
-                    :class="user.exclude_from_attendance ? 'bg-danger' : 'bg-secondary'"
-                  >
-                    <span
-                      class="inline-block h-4 w-4 transform rounded-full bg-background transition-transform"
-                      :class="user.exclude_from_attendance ? 'translate-x-6' : 'translate-x-1'"
-                    />
-                  </button>
+                    tone="danger"
+                    @update:model-value="() => toggleExclusion(user)"
+                  />
                 </td>
               </tr>
             </tbody>
@@ -154,12 +152,9 @@ async function toggleExclusion(user) {
     </div>
 
     <template #footer>
-      <button
-        @click="$emit('close')"
-        class="bg-background border border-secondary/30 text-text/80 hover:bg-secondary/20 text-sm font-semibold px-4 py-2 rounded-lg transition-colors"
-      >
+      <BaseButton variant="outline" tone="neutral" @click="$emit('close')">
         {{ t('common.btn.close') }}
-      </button>
+      </BaseButton>
     </template>
   </BaseModal>
 </template>

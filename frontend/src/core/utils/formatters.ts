@@ -207,12 +207,11 @@ export { formatDate } from './time'
  * @type {string[]}
  */
 const DYNAMIC_COLOR_PALETTE = [
-  'bg-primary/10 text-primary ring-primary/20',
-  'bg-accent/10 text-accent ring-accent/20',
-  'bg-info/10 text-info ring-info/20',
-  'bg-success/10 text-success ring-success/20',
-  'bg-warning/10 text-warning ring-warning/20',
-  'bg-danger/10 text-danger ring-danger/20'
+  'bg-primary/10 text-primary-ink ring-primary/20',
+  'bg-accent/10 text-accent-ink ring-accent/20',
+  'bg-success/10 text-success-ink ring-success/20',
+  'bg-warning/10 text-warning-ink ring-warning/20',
+  'bg-danger/10 text-danger-ink ring-danger/20'
 ]
 
 const FALLBACK_COLOR = 'bg-secondary/10 text-text/60 ring-secondary/20'

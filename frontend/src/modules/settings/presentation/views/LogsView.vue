@@ -4,6 +4,7 @@ import { useMagicKeys } from '@vueuse/core'
 import DateRangeFilter from '@/core/presentation/components/ui/DateRangeFilter.vue'
 import SearchInput from '@/core/presentation/components/ui/SearchInput.vue'
 import BaseSkeleton from '@/core/presentation/components/ui/BaseSkeleton.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import BasePagination from '@/core/presentation/components/ui/BasePagination.vue'
 import TriStateSelect from '@/core/presentation/components/ui/TriStateSelect.vue'
 import { useMobile } from '@/core/presentation/composables/useMobile'
@@ -173,13 +174,17 @@ watch(Slash, pressed => {
         </div>
       </div>
 
-      <button
+      <BaseButton
+        size="md"
+        variant="soft"
+        tone="primary"
+        icon="fa-solid fa-rotate-right"
+        :icon-class="isLoading ? 'animate-spin' : ''"
+        class="shrink-0 whitespace-nowrap sm:ml-auto"
         @click="loadLogs"
-        class="bg-primary/10 text-primary text-sm font-semibold px-4 h-[42px] rounded-lg hover:bg-primary/20 transition-colors flex items-center justify-center gap-2 shrink-0 whitespace-nowrap sm:ml-auto"
       >
-        <font-awesome-icon icon="fa-solid fa-rotate-right" :spin="isLoading" />
-        <span>{{ t('common.btn.refresh') }}</span>
-      </button>
+        {{ t('common.btn.refresh') }}
+      </BaseButton>
     </div>
 
     <!-- Table & Pagination Card -->
@@ -260,8 +265,8 @@ watch(Slash, pressed => {
                 <span
                   class="px-2 py-1 rounded text-[10px] font-bold uppercase tracking-wide border"
                   :class="{
-                    'bg-success/10 text-success border-success/20': log.action === 'CREATE',
-                    'bg-warning/10 text-warning border-warning/20': log.action === 'UPDATE',
+                    'bg-success/10 text-success-ink border-success/20': log.action === 'CREATE',
+                    'bg-warning/10 text-warning-ink border-warning/20': log.action === 'UPDATE',
                     'bg-danger/10 text-danger border-danger/20': log.action === 'DELETE',
                     'bg-accent/10 text-accent border-accent/20': log.action === 'LOGIN',
                     'bg-secondary/15 text-text/80 border-secondary/30': !['CREATE', 'UPDATE', 'DELETE', 'LOGIN'].includes(log.action)
@@ -311,7 +316,7 @@ watch(Slash, pressed => {
                         >{{ val.old !== undefined ? val.old : 'NULL' }}</span
                       >
                       <font-awesome-icon icon="fa-solid fa-arrow-right" class="text-text/20 text-[10px]" />
-                      <span class="bg-success/5 text-success px-1.5 py-0.5 rounded font-bold break-all">{{
+                      <span class="bg-success/5 text-success-ink px-1.5 py-0.5 rounded font-bold break-all">{{
                         val.new !== undefined ? val.new : 'NULL'
                       }}</span>
                     </div>

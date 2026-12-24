@@ -16,6 +16,8 @@ import BulkEditTagsModal from '../components/BulkEditTagsModal.vue'
 import SegmentedControl from '@/core/presentation/components/ui/SegmentedControl.vue'
 import SearchInput from '@/core/presentation/components/ui/SearchInput.vue'
 import BasePagination from '@/core/presentation/components/ui/BasePagination.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
+import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
 import { autoCropCenter } from '@/modules/media/application/utils/imageCropper'
 import DetailPopover from '@/core/presentation/components/ui/DetailPopover.vue'
@@ -676,40 +678,55 @@ onUnmounted(() => {
           class="flex items-center gap-2"
           :class="{ 'opacity-50 grayscale pointer-events-none': selectedMediaIds.size === 0 }"
         >
-          <button
-            @click="bulkCopyLinks"
-            class="px-3 py-1.5 rounded-lg hover:bg-primary/10 hover:text-primary text-text text-sm font-semibold transition-colors flex items-center whitespace-nowrap"
+          <BaseButton
+            size="xs"
+            variant="ghost"
+            tone="neutral"
+            icon="fa-solid fa-link"
             :title="t('media.copy_all_links_tooltip')"
+            @click="bulkCopyLinks"
           >
-            <font-awesome-icon icon="fa-solid fa-link" class="mr-2" /> {{ t('core.media.copy_link') }}
-          </button>
-          <button
-            @click="bulkDownloadImages"
-            class="px-3 py-1.5 rounded-lg hover:bg-primary/10 hover:text-primary text-text text-sm font-semibold transition-colors flex items-center whitespace-nowrap"
+            {{ t('core.media.copy_link') }}
+          </BaseButton>
+          <BaseButton
+            size="xs"
+            variant="ghost"
+            tone="neutral"
+            icon="fa-solid fa-download"
             :title="t('media.download_selected_tooltip')"
+            @click="bulkDownloadImages"
           >
-            <font-awesome-icon icon="fa-solid fa-download" class="mr-2" /> {{ t('common.btn.download') }}
-          </button>
+            {{ t('common.btn.download') }}
+          </BaseButton>
           <div class="w-px h-6 bg-secondary/30"></div>
-          <button
+          <BaseButton
+            size="xs"
+            variant="ghost"
+            tone="primary"
+            icon="fa-solid fa-chart-diagram"
             @click="isLinkProductModalOpen = true"
-            class="px-3 py-1.5 rounded-lg hover:bg-primary/10 hover:text-primary text-text text-sm font-semibold transition-colors flex items-center whitespace-nowrap"
           >
-            <font-awesome-icon icon="fa-solid fa-chart-diagram" class="mr-2" /> {{ t('core.media.link_product_title') }}
-          </button>
-          <button
+            {{ t('core.media.link_product_title') }}
+          </BaseButton>
+          <BaseButton
+            size="xs"
+            variant="ghost"
+            tone="accent"
+            icon="fa-solid fa-tags"
             @click="isBulkEditTagsModalOpen = true"
-            class="px-3 py-1.5 rounded-lg hover:bg-accent/10 hover:text-accent text-text text-sm font-semibold transition-colors flex items-center whitespace-nowrap"
           >
-            <font-awesome-icon icon="fa-solid fa-tags" class="mr-2" /> {{ t('core.media.tag_bulk_title') }}
-          </button>
-          <button
+            {{ t('core.media.tag_bulk_title') }}
+          </BaseButton>
+          <BaseButton
             v-if="canDelete"
+            size="xs"
+            variant="soft"
+            tone="danger"
+            icon="fa-solid fa-trash"
             @click="confirmBulkDelete"
-            class="px-3 py-1.5 rounded-lg bg-danger/10 hover:bg-danger hover:text-on-danger text-danger text-sm font-bold transition-colors flex items-center whitespace-nowrap"
           >
-            <font-awesome-icon icon="fa-solid fa-trash" class="mr-2" /> {{ t('common.btn.delete') }}
-          </button>
+            {{ t('common.btn.delete') }}
+          </BaseButton>
         </div>
       </div>
       <input type="file" ref="uploaderInput" class="hidden" multiple accept="image/*" @change="handleMultipleFiles" />
@@ -754,47 +771,50 @@ onUnmounted(() => {
 
         <!-- Cluster 3: Actions -->
         <div class="order-3 md:order-2 xl:order-3 w-full md:w-auto flex items-center gap-2 shrink-0">
-          <button
-            @click="fetchMedia(pagination.page)"
-            class="flex items-center justify-center w-[42px] h-[42px] shrink-0 rounded-lg bg-background border border-secondary text-text hover:border-primary transition-colors"
+          <BaseIconButton
+            size="md"
+            variant="outline"
+            tone="neutral"
+            icon="fa-solid fa-sync"
+            :icon-class="isLoading ? 'animate-spin' : ''"
+            class="shrink-0"
             :title="t('common.btn.refresh')"
             :aria-label="t('common.btn.refresh')"
-          >
-            <font-awesome-icon icon="fa-solid fa-sync" :spin="isLoading" />
-          </button>
-          <button
+            @click="fetchMedia(pagination.page)"
+          />
+          <BaseButton
+            size="md"
+            :variant="isSelectionMode ? 'soft' : 'outline'"
+            :tone="isSelectionMode ? 'primary' : 'neutral'"
+            :active="isSelectionMode"
+            icon="fa-solid fa-check-double"
+            class="flex-1 md:flex-none whitespace-nowrap"
             @click="toggleSelectionMode"
-            class="flex-1 md:flex-none px-4 h-[42px] rounded-lg font-medium transition-colors flex items-center justify-center whitespace-nowrap"
-            :class="
-              isSelectionMode
-                ? 'bg-secondary text-text border border-secondary hover:brightness-95'
-                : 'bg-background border border-secondary text-text hover:border-primary'
-            "
           >
-            <font-awesome-icon icon="fa-solid fa-check-double" class="mr-2" />
-            <span>{{ isSelectionMode ? t('common.btn.cancel') : t('core.media.select_media') }}</span>
-          </button>
-          <button
-            @click="triggerExcelUpload"
-            class="w-[42px] h-[42px] shrink-0 rounded-lg bg-accent text-on-accent font-medium hover:brightness-110 transition-colors flex items-center justify-center"
+            {{ isSelectionMode ? t('common.btn.cancel') : t('core.media.select_media') }}
+          </BaseButton>
+          <BaseIconButton
+            size="md"
+            variant="solid"
+            tone="accent"
+            icon="fa-solid fa-file-excel"
+            class="shrink-0"
             :disabled="isUploading || isLoading"
             :title="t('media.bulk_link_excel')"
             :aria-label="t('media.bulk_link_excel')"
-          >
-            <font-awesome-icon icon="fa-solid fa-file-excel" />
-          </button>
-          <button
-            @click="triggerUpload"
-            class="w-[42px] h-[42px] shrink-0 rounded-lg bg-primary text-on-primary font-medium hover:bg-accent transition-colors flex items-center justify-center"
-            :disabled="isUploading"
+            @click="triggerExcelUpload"
+          />
+          <BaseIconButton
+            size="md"
+            variant="solid"
+            tone="primary"
+            icon="fa-solid fa-upload"
+            class="shrink-0"
+            :loading="isUploading"
             :title="isUploading ? t('common.status.uploading') : t('media.upload_new')"
             :aria-label="isUploading ? t('common.status.uploading') : t('media.upload_new')"
-          >
-            <font-awesome-icon
-              :icon="isUploading ? 'fa-solid fa-spinner' : 'fa-solid fa-upload'"
-              :spin="isUploading"
-            />
-          </button>
+            @click="triggerUpload"
+          />
         </div>
       </div>
     </div>
@@ -887,7 +907,11 @@ onUnmounted(() => {
         <template v-else>
           <!-- Grid & Compact Mode Layout -->
           <div
-            class="relative overflow-hidden cursor-pointer rounded-xl h-full flex flex-col"
+            role="button"
+            tabindex="0"
+            :aria-label="item.title || t('common.label.image')"
+            :aria-pressed="isSelectionMode ? selectedMediaIds.has(item.id) : undefined"
+            class="relative overflow-hidden cursor-pointer rounded-xl h-full flex flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
             :class="[
               selectedMediaIds.has(item.id)
                 ? 'bg-primary/10 border border-transparent'
@@ -895,6 +919,20 @@ onUnmounted(() => {
               viewMode === 'compact' ? 'p-0.5' : 'p-2'
             ]"
             @click="
+              isSelectionMode
+                ? toggleSelection(item)
+                : item.status === 'COMPLETED'
+                  ? ((isLightboxOpen = true), (lightboxIndex = index))
+                  : null
+            "
+            @keydown.enter.self.prevent="
+              isSelectionMode
+                ? toggleSelection(item)
+                : item.status === 'COMPLETED'
+                  ? ((isLightboxOpen = true), (lightboxIndex = index))
+                  : null
+            "
+            @keydown.space.self.prevent="
               isSelectionMode
                 ? toggleSelection(item)
                 : item.status === 'COMPLETED'
@@ -910,6 +948,7 @@ onUnmounted(() => {
               :selected="selectedMediaIds.has(item.id)"
               :selectable="isSelectionMode && item.status === 'COMPLETED'"
               :show-overlay="!isSelectionMode && viewMode !== 'compact'"
+              :interactive="false"
               class="w-full flex-1 !rounded-none !border-0 !shadow-none bg-transparent"
             >
               <template #actions>
@@ -945,7 +984,7 @@ onUnmounted(() => {
                     @mouseenter="!isMobile && handleTooltipOpen($event, item)"
                     @mouseleave="!isMobile && handleTooltipClose()"
                     @click.stop="handleTooltipToggle($event, item)"
-                    class="badge text-xs shadow-sm bg-background/80 px-2 py-1 rounded-lg border border-secondary font-bold transition-colors"
+                    class="badge text-xs shadow-sm bg-background/80 px-2 py-1 rounded-lg border border-secondary font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                     :class="[
                       item.usage_count > 0
                         ? 'bg-primary/90 text-on-primary hover:bg-primary cursor-pointer'
@@ -1047,16 +1086,19 @@ onUnmounted(() => {
           <span class="font-bold text-xl font-display text-text">{{
             t('media.upload_assets_title', { count: selectedFiles.length })
           }}</span>
-          <button
-            @click="autoCropAll"
-            :disabled="autoCropAllProcessing || isUploading"
+          <BaseButton
+            size="xs"
+            variant="soft"
+            tone="primary"
+            icon="fa-solid fa-crop-simple"
+            class="ml-4"
+            :loading="autoCropAllProcessing"
+            :disabled="isUploading"
             :title="t('media.auto_crop_all_tooltip')"
-            class="px-3 py-1 ml-4 text-sm rounded-lg bg-primary/10 text-primary hover:bg-primary/20 transition-colors flex items-center gap-2 font-medium disabled:opacity-50"
+            @click="autoCropAll"
           >
-            <font-awesome-icon v-if="autoCropAllProcessing" icon="fa-solid fa-spinner" spin />
-            <font-awesome-icon v-else icon="fa-solid fa-crop-simple" />
             <span class="hidden sm:inline">{{ t('media.auto_crop_all') }}</span>
-          </button>
+          </BaseButton>
         </div>
       </template>
 
@@ -1076,20 +1118,26 @@ onUnmounted(() => {
               v-if="!isUploading"
               class="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-2 backdrop-blur-[2px]"
             >
-              <button
-                @click="openCropper(index)"
-                class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center hover:scale-110 transition-transform shadow-lg"
+              <BaseIconButton
+                size="xs"
+                shape="pill"
+                variant="solid"
+                tone="primary"
+                icon="fa-solid fa-crop-simple"
+                :aria-label="t('core.media.cropper_title')"
                 :title="t('core.media.cropper_title')"
-              >
-                <font-awesome-icon icon="fa-solid fa-crop-simple" />
-              </button>
-              <button
-                @click="removeSelectedFile(index)"
-                class="w-8 h-8 rounded-full bg-danger text-on-danger flex items-center justify-center hover:scale-110 transition-transform shadow-lg"
+                @click="openCropper(index)"
+              />
+              <BaseIconButton
+                size="xs"
+                shape="pill"
+                variant="solid"
+                tone="danger"
+                icon="fa-solid fa-trash-can"
+                :aria-label="t('common.btn.delete')"
                 :title="t('common.btn.delete')"
-              >
-                <font-awesome-icon icon="fa-solid fa-trash-can" />
-              </button>
+                @click="removeSelectedFile(index)"
+              />
             </div>
 
             <!-- Size indicator -->
@@ -1117,7 +1165,7 @@ onUnmounted(() => {
               type="text"
               v-model="fileTitles[index]"
               :disabled="isUploading"
-              class="flex-1 bg-background border border-secondary/30 rounded px-2 py-1 text-xs text-text focus:border-primary/50 focus:ring-1 focus:ring-primary/50 outline-none disabled:opacity-60"
+              class="flex-1 bg-surface border border-border rounded px-2 py-1 text-xs text-text focus:border-primary/50 focus:ring-1 focus:ring-primary/50 outline-none disabled:opacity-60"
               :placeholder="file.name"
             />
           </div>
@@ -1139,9 +1187,11 @@ onUnmounted(() => {
           >
             <span class="max-w-[150px] truncate text-xs font-bold">{{ prod.sku }}</span>
             <button
+              type="button"
+              :aria-label="t('common.btn.remove')"
               @click="removeBulkProduct(prod.id)"
               :disabled="isUploading"
-              class="text-primary hover:text-danger ml-1 transition-colors disabled:opacity-50"
+              class="text-primary hover:text-danger ml-1 rounded transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:opacity-50"
             >
               <font-awesome-icon icon="fa-solid fa-times" />
             </button>
@@ -1154,7 +1204,7 @@ onUnmounted(() => {
             type="text"
             v-model="bulkProductSearchQuery"
             :disabled="isUploading"
-            class="input input-bordered border border-secondary bg-background rounded-md px-2 py-1 text-text w-full disabled:opacity-60"
+            class="input input-bordered border border-border bg-surface rounded-md px-2 py-1 text-text w-full disabled:opacity-60"
             :placeholder="t('core.media.link_search_placeholder')"
           />
           <font-awesome-icon
@@ -1177,8 +1227,9 @@ onUnmounted(() => {
             <button
               v-for="prod in bulkProductSearchResults"
               :key="prod.id"
+              type="button"
               @click="selectBulkProduct(prod)"
-              class="w-full text-left p-3 hover:bg-primary/10 border-b border-secondary/20 last:border-b-0 flex flex-col transition-colors"
+              class="w-full text-left p-3 hover:bg-primary/10 focus-visible:outline-none focus-visible:bg-primary/10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50 border-b border-secondary/20 last:border-b-0 flex flex-col transition-colors cursor-pointer"
             >
               <div class="flex justify-between items-center w-full mb-1">
                 <span class="font-bold text-sm text-text">{{ prod.sku }}</span>
@@ -1212,7 +1263,7 @@ onUnmounted(() => {
           type="text"
           v-model="bulkTagsStr"
           :disabled="isUploading"
-          class="input input-bordered border border-secondary bg-background rounded-md px-2 py-1 text-text w-full disabled:opacity-60"
+          class="input input-bordered border border-border bg-surface rounded-md px-2 py-1 text-text w-full disabled:opacity-60"
           :placeholder="t('core.media.tag_input_placeholder')"
         />
         <label class="label">
@@ -1234,23 +1285,18 @@ onUnmounted(() => {
               ></div>
             </div>
           </div>
-          <button
-            @click="closeBulkModal"
-            class="px-4 py-2 rounded-lg bg-secondary text-text font-medium hover:brightness-95 transition-all text-center disabled:opacity-50"
-            :disabled="isUploading"
-          >
+          <BaseButton variant="soft" tone="neutral" :disabled="isUploading" @click="closeBulkModal">
             {{ t('common.btn.cancel') }}
-          </button>
-          <button
+          </BaseButton>
+          <BaseButton
+            variant="solid"
+            tone="primary"
+            icon="fa-solid fa-cloud-upload-alt"
+            :loading="isUploading"
             @click="executeBulkUpload"
-            class="px-4 py-2 rounded-lg bg-primary text-on-primary font-medium hover:bg-accent transition-colors min-w-[120px] text-center"
-            :disabled="isUploading"
           >
-            <font-awesome-icon v-if="isUploading" icon="fa-solid fa-spinner" spin />
-            <span v-else>
-              <font-awesome-icon icon="fa-solid fa-cloud-upload-alt" class="mr-2" /> {{ t('common.btn.apply') }}
-            </span>
-          </button>
+            {{ t('common.btn.apply') }}
+          </BaseButton>
         </div>
       </template>
     </BaseModal>

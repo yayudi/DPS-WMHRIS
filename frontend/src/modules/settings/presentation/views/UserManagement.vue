@@ -6,6 +6,8 @@ import { useMasterDataStore } from '@/modules/master_data/application/masterData
 import UserLocationModal from '@/modules/settings/presentation/components/users/locationModal.vue'
 import UserEditModal from '@/modules/settings/presentation/components/users/EditModal.vue'
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
+import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
 import BaseSelect from '@/core/presentation/components/ui/BaseSelect.vue'
 import TriStateSelect from '@/core/presentation/components/ui/TriStateSelect.vue'
 import SearchInput from '@/core/presentation/components/ui/SearchInput.vue'
@@ -257,13 +259,16 @@ onMounted(fetchData)
       </div>
     </div>
 
-    <button
+    <BaseButton
+      size="md"
+      variant="solid"
+      tone="primary"
+      icon="fa-solid fa-plus"
+      class="shrink-0 whitespace-nowrap sm:ml-auto"
       @click="isCreateModalOpen = true"
-      class="bg-primary text-on-primary text-sm font-semibold px-4 h-[42px] rounded-lg hover:bg-primary/90 hover:shadow-sm transition-colors flex items-center justify-center gap-2 shrink-0 whitespace-nowrap sm:ml-auto"
     >
-      <font-awesome-icon icon="fa-solid fa-plus" />
-      <span>{{ t('settings.user.add_btn') }}</span>
-    </button>
+      {{ t('settings.user.add_btn') }}
+    </BaseButton>
   </div>
 
   <div
@@ -360,7 +365,7 @@ onMounted(fetchData)
               t('settings.user.role')
             }}</span>
             <select
-              class="bg-primary/10 text-primary border border-primary/20 px-2 py-1 rounded text-xs font-semibold outline-none focus:ring-2 focus:ring-primary focus:bg-background/80 cursor-pointer"
+              class="bg-primary/10 text-primary border border-primary/20 px-2 py-1 rounded text-xs font-semibold outline-none focus:ring-2 focus:ring-primary focus:bg-surface/80 cursor-pointer"
               :value="user.role_id || ''"
               @change="
                 handleDropdownChange(
@@ -387,7 +392,7 @@ onMounted(fetchData)
             <div class="flex items-center gap-1.5 w-full md:w-auto">
               <font-awesome-icon icon="fa-solid fa-clock" class="text-text/40 text-xs" />
               <select
-                class="bg-transparent outline-none focus:ring-2 focus:ring-primary focus:bg-background/80 px-1 -mx-1 rounded text-xs cursor-pointer truncate max-w-[150px]"
+                class="bg-transparent outline-none focus:ring-2 focus:ring-primary focus:bg-surface/80 px-1 -mx-1 rounded text-xs cursor-pointer truncate max-w-[150px]"
                 :value="(user as any).shift_id || ''"
                 @change="
                   handleDropdownChange(
@@ -417,15 +422,16 @@ onMounted(fetchData)
             <div
               class="flex items-center justify-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100 transition-opacity"
             >
-              <button
-                type="button"
-                @click.stop="openContextMenu($event, user)"
-                class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-primary/10 text-text/40 hover:text-primary transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+              <BaseIconButton
+                size="xs"
+                shape="pill"
+                variant="ghost"
+                tone="primary"
+                icon="fa-solid fa-ellipsis-vertical"
                 :title="t('common.table.advanced_options')"
                 :aria-label="t('common.table.advanced_options')"
-              >
-                <font-awesome-icon icon="fa-solid fa-ellipsis-vertical" />
-              </button>
+                @click.stop="openContextMenu($event, user)"
+              />
             </div>
           </td>
         </tr>
@@ -472,7 +478,7 @@ onMounted(fetchData)
             id="username"
             type="text"
             required
-            class="w-full px-3 py-2 bg-background border border-secondary/50 rounded-lg"
+            class="w-full px-3 py-2 bg-surface border border-border rounded-lg"
           />
         </div>
         <div>
@@ -483,7 +489,7 @@ onMounted(fetchData)
             v-model="newUser.nickname"
             id="nickname"
             type="text"
-            class="w-full px-3 py-2 bg-background border border-secondary/50 rounded-lg"
+            class="w-full px-3 py-2 bg-surface border border-border rounded-lg"
           />
         </div>
         <div>
@@ -495,7 +501,7 @@ onMounted(fetchData)
             id="password"
             type="password"
             required
-            class="w-full px-3 py-2 bg-background border border-secondary/50 rounded-lg"
+            class="w-full px-3 py-2 bg-surface border border-border rounded-lg"
           />
         </div>
         <div>
@@ -523,22 +529,12 @@ onMounted(fetchData)
         </div>
       </form>
       <template #footer>
-        <button
-          type="button"
-          @click="isCreateModalOpen = false"
-          class="bg-danger text-on-danger border border-secondary/30 px-4 py-2 rounded-lg text-sm font-semibold hover:bg-danger/90 flex items-center gap-2"
-        >
-          <font-awesome-icon icon="fa-solid fa-times" />
-          <span>{{ t('common.btn.cancel') }}</span>
-        </button>
-        <button
-          type="submit"
-          @click="handleCreateUser"
-          class="bg-primary text-on-primary px-4 py-2 rounded-lg text-sm font-semibold hover:bg-primary/90 flex items-center gap-2"
-        >
-          <font-awesome-icon icon="fa-solid fa-save" />
-          <span>{{ t('common.btn.save') }}</span>
-        </button>
+        <BaseButton variant="outline" tone="neutral" icon="fa-solid fa-times" @click="isCreateModalOpen = false">
+          {{ t('common.btn.cancel') }}
+        </BaseButton>
+        <BaseButton type="submit" variant="solid" tone="primary" icon="fa-solid fa-save" @click="handleCreateUser">
+          {{ t('common.btn.save') }}
+        </BaseButton>
       </template>
     </BaseModal>
   </Teleport>

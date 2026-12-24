@@ -6,6 +6,7 @@ import type { HelpMetricId, HelpPlacement } from '@/core/domain/contextualHelp.t
 import { useI18n } from '@/core/presentation/composables/useI18n'
 import { useMobile } from '@/core/presentation/composables/useMobile'
 import { useScopedPopover } from '@/core/presentation/composables/useScopedPopover'
+import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
 
 defineOptions({
   inheritAttrs: false
@@ -173,8 +174,8 @@ onBeforeUnmount(() => {
     <button
       ref="triggerRef"
       type="button"
-      class="inline-flex items-center justify-center rounded-full p-0.5 text-text/45 hover:text-primary focus:text-primary focus:outline-none focus:ring-2 focus:ring-primary/40 transition-colors cursor-pointer"
-      :class="isOpen ? 'text-primary' : ''"
+      class="inline-flex items-center justify-center rounded-full p-0.5 text-muted hover:text-primary-ink focus-visible:text-primary-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 active:scale-95 transition-colors cursor-pointer"
+      :class="isOpen ? 'text-primary-ink' : ''"
       :aria-expanded="isOpen"
       :aria-controls="isOpen ? popoverId : undefined"
       aria-haspopup="dialog"
@@ -199,7 +200,7 @@ onBeforeUnmount(() => {
           :aria-label="resolvedTitle || triggerLabel"
           v-bind="$attrs"
           :style="[floatingStyles, { zIndex }]"
-          class="fixed w-[min(18rem,calc(100vw-1.5rem))] rounded-xl border border-secondary/50 bg-background text-left text-xs font-normal normal-case tracking-normal text-text shadow-xl whitespace-normal"
+          class="fixed w-[min(18rem,calc(100vw-1.5rem))] rounded-xl border border-border bg-surface text-left text-xs font-normal normal-case tracking-normal text-text shadow-xl whitespace-normal"
           @click.stop
           @mouseenter="handlePointerEnter"
           @mouseleave="handlePointerLeave"
@@ -209,14 +210,15 @@ onBeforeUnmount(() => {
               <h4 v-if="resolvedTitle" class="text-xs font-bold text-primary leading-snug">
                 {{ resolvedTitle }}
               </h4>
-              <button
-                type="button"
-                class="shrink-0 text-text/40 hover:text-text transition-colors p-0.5 -mt-0.5 -mr-0.5 rounded"
+              <BaseIconButton
+                size="xs"
+                variant="ghost"
+                tone="neutral"
+                icon="fa-solid fa-xmark"
                 :aria-label="t('common.btn.close')"
+                class="shrink-0 -mt-1 -mr-1"
                 @click.stop="close"
-              >
-                <font-awesome-icon icon="fa-solid fa-xmark" class="text-xs" aria-hidden="true" />
-              </button>
+              />
             </div>
 
             <div v-if="metric" class="space-y-2.5 leading-relaxed">
@@ -224,7 +226,7 @@ onBeforeUnmount(() => {
 
               <div
                 v-if="metric.formulaKey"
-                class="rounded-lg border border-secondary/30 bg-secondary/10 px-2.5 py-2 text-[11px] font-mono text-text/90 flex items-start gap-2"
+                class="rounded-lg border border-border/70 bg-secondary/10 px-2.5 py-2 text-[11px] font-mono text-text/90 flex items-start gap-2"
               >
                 <font-awesome-icon icon="fa-solid fa-calculator" class="text-primary mt-0.5 shrink-0" aria-hidden="true" />
                 <span>{{ t(metric.formulaKey) }}</span>
@@ -246,7 +248,7 @@ onBeforeUnmount(() => {
 
           <div
             ref="floatingArrowRef"
-            class="absolute h-2.5 w-2.5 rotate-45 border border-secondary/50 bg-background pointer-events-none"
+            class="absolute h-2.5 w-2.5 rotate-45 border border-border bg-surface pointer-events-none"
             :style="arrowStyle"
             aria-hidden="true"
           />

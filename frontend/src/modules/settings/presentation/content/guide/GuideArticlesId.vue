@@ -694,7 +694,7 @@ defineProps<{
         </div>
       </div>
 
-      <h3 class="font-bold text-text mt-8 mb-3 text-lg border-l-4 border-info pl-3">
+      <h3 class="font-bold text-text mt-8 mb-3 text-lg border-l-4 border-accent pl-3">
         6. Panel Properti Objek (Sidebar Kiri)
       </h3>
       <p class="mb-4 text-sm text-text/80 leading-relaxed">

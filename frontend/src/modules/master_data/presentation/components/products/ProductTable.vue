@@ -5,6 +5,7 @@ import { useSortIcon } from '@/core/presentation/composables/useSortIcon'
 import { resolveProductImageUrl } from '@/modules/media/presentation/composables/useImageUrl'
 import ProductThumbnail from '@/core/presentation/components/common/ProductThumbnail.vue'
 import BaseSkeleton from '@/core/presentation/components/ui/BaseSkeleton.vue'
+import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
 import BaseSelect from '@/core/presentation/components/ui/BaseSelect.vue'
 import BaseContextMenu from '@/core/presentation/components/ui/BaseContextMenu.vue'
 import { formatCurrency, formatNumber } from '@/core/utils/formatters'
@@ -484,17 +485,19 @@ const getValidationClass = product => {
 
                   <!-- DISPLAY MODE -->
                   <template v-else>
-                    <div
-                      class="w-full h-full px-1 -mx-1 py-1 rounded border border-transparent flex items-center justify-between group"
+                    <button
+                      type="button"
+                      class="w-full h-full px-1 -mx-1 py-1 rounded border border-transparent flex items-center justify-between group text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                       :class="[
                         col.meta?.editable && !isArchived(getRow(virtualRow.index)) && !isSaving
                           ? 'cursor-pointer hover:border-secondary/20 hover:bg-secondary/5'
-                          : '',
+                          : 'cursor-default',
                         dirtyProducts?.has(getRow(virtualRow.index).id) &&
                         dirtyProducts.get(getRow(virtualRow.index).id).category_id
                           ? 'text-primary font-medium'
                           : 'text-text'
                       ]"
+                      :disabled="!(col.meta?.editable && !isArchived(getRow(virtualRow.index)) && !isSaving)"
                       @click="
                         col.meta?.editable &&
                         !isArchived(getRow(virtualRow.index)) &&
@@ -517,9 +520,9 @@ const getValidationClass = product => {
                       <font-awesome-icon
                         v-if="col.meta?.editable && !isArchived(getRow(virtualRow.index)) && !isSaving"
                         icon="fa-solid fa-chevron-down"
-                        class="text-[10px] text-text/30 opacity-0 group-hover:opacity-100 transition-opacity"
+                        class="text-[10px] text-text/30 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity"
                       />
-                    </div>
+                    </button>
                   </template>
                 </div>
 
@@ -534,7 +537,7 @@ const getValidationClass = product => {
                   </span>
                   <span
                     v-else
-                    class="px-2 py-1 text-[10px] font-bold rounded-full bg-success/10 text-success border border-success/20 flex items-center justify-center gap-1 mx-auto w-fit"
+                    class="px-2 py-1 text-[10px] font-bold rounded-full bg-success/10 text-success-ink border border-success/20 flex items-center justify-center gap-1 mx-auto w-fit"
                   >
                     <font-awesome-icon icon="fa-solid fa-check" />
                     {{ t('common.status.active') }}
@@ -564,15 +567,18 @@ const getValidationClass = product => {
                 <!-- ACTIONS -->
                 <div
                   v-else-if="col.id === 'actions'"
-                  class="flex items-center justify-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity"
+                  class="flex items-center justify-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100 transition-opacity"
                 >
-                  <button
-                    @click.stop="openContextMenu($event, getRow(virtualRow.index), col.id)"
-                    class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-primary/10 text-text/40 hover:text-primary transition-colors"
+                  <BaseIconButton
+                    variant="ghost"
+                    tone="primary"
+                    shape="pill"
+                    size="xs"
+                    icon="fa-solid fa-ellipsis-vertical"
+                    :aria-label="t('master_data.product.more_options')"
                     :title="t('master_data.product.more_options')"
-                  >
-                    <font-awesome-icon icon="fa-solid fa-ellipsis-vertical" />
-                  </button>
+                    @click.stop="openContextMenu($event, getRow(virtualRow.index), col.id)"
+                  />
                 </div>
 
                 <!-- DEFAULT & EDITABLE CELLS (Weight, Price) -->

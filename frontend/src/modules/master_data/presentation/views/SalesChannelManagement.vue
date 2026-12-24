@@ -4,6 +4,9 @@ import { useFirebaseSync } from '@/core/presentation/composables/useFirebaseSync
 import { useToast } from '@/core/presentation/composables/useToast'
 import { cue } from '@/core/presentation/composables/useCue'
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
+import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
+import BaseSwitch from '@/core/presentation/components/ui/BaseSwitch.vue'
 import BasePagination from '@/core/presentation/components/ui/BasePagination.vue'
 import BaseSkeleton from '@/core/presentation/components/ui/BaseSkeleton.vue'
 import { useMobile } from '@/core/presentation/composables/useMobile'
@@ -176,13 +179,9 @@ const handleContextAction = (action?: string) => {
   <div class="space-y-6 animate-fade-in">
     <!-- Header -->
     <div class="flex flex-col sm:flex-row items-center justify-end gap-4 w-full mb-4">
-      <button
-        @click="openModal('add')"
-        class="bg-primary text-on-primary text-sm font-semibold px-4 py-2 rounded-lg hover:bg-primary/90 transition-colors flex items-center gap-2 shadow-md shadow-primary/20"
-      >
-        <font-awesome-icon icon="fa-solid fa-plus" />
-        <span>{{ t('master_data.channel.add_btn') }}</span>
-      </button>
+      <BaseButton variant="solid" tone="primary" size="md" icon="fa-solid fa-plus" @click="openModal('add')">
+        {{ t('master_data.channel.add_btn') }}
+      </BaseButton>
     </div>
 
     <!-- Table Content -->
@@ -248,7 +247,7 @@ const handleContextAction = (action?: string) => {
               >
                 <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">{{ t('master_data.channel.col_platform') }}</span>
                 <select
-                  class="outline-none focus:ring-2 focus:ring-primary focus:bg-background/80 px-1 -mx-1 rounded text-xs text-background font-bold cursor-pointer"
+                  class="outline-none focus:ring-2 focus:ring-primary focus:bg-surface/80 px-1 -mx-1 rounded text-xs text-background font-bold cursor-pointer"
                   :class="
                     item.platform === 'Shopee'
                       ? 'bg-warning'
@@ -297,7 +296,7 @@ const handleContextAction = (action?: string) => {
               >
                 <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">{{ t('common.label.status') }}</span>
                 <select
-                  class="text-background outline-none focus:ring-2 focus:ring-primary focus:bg-background/80 px-1 -mx-1 rounded text-xs font-bold cursor-pointer"
+                  class="text-background outline-none focus:ring-2 focus:ring-primary focus:bg-surface/80 px-1 -mx-1 rounded text-xs font-bold cursor-pointer"
                   :class="item.is_active === 1 || item.is_active === true ? 'bg-success' : 'bg-danger'"
                   :value="item.is_active === 1 || item.is_active === true"
                   @change="handleDropdownChange(item, 'is_active', ($event.target as HTMLSelectElement).value === 'true')"
@@ -310,15 +309,16 @@ const handleContextAction = (action?: string) => {
                 <div
                   class="flex items-center justify-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100 transition-opacity"
                 >
-                  <button
-                    type="button"
-                    @click.stop="openContextMenu($event, item)"
-                    class="w-9 h-9 sm:w-8 sm:h-8 flex items-center justify-center rounded-full hover:bg-primary/10 text-text/50 hover:text-primary transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                  <BaseIconButton
+                    variant="ghost"
+                    tone="primary"
+                    shape="pill"
+                    size="xs"
+                    icon="fa-solid fa-ellipsis-vertical"
                     :title="t('common.table.advanced_options')"
                     :aria-label="t('common.table.advanced_options')"
-                  >
-                    <font-awesome-icon icon="fa-solid fa-ellipsis-vertical" />
-                  </button>
+                    @click.stop="openContextMenu($event, item)"
+                  />
                 </div>
               </td>
             </tr>
@@ -368,7 +368,7 @@ const handleContextAction = (action?: string) => {
             <label class="block text-xs font-bold text-text/70 mb-1">{{ t('master_data.channel.col_platform') }} <span class="text-danger">*</span></label>
             <select
               v-model="formData.platform"
-              class="w-full bg-background border border-secondary/30 rounded-lg px-3 py-2 text-sm text-text focus:border-primary/50 focus:ring-1 focus:ring-primary/50 outline-none"
+              class="w-full bg-surface border border-border rounded-lg px-3 py-2 text-sm text-text focus:border-primary/50 focus:ring-1 focus:ring-primary/50 outline-none"
             >
               <option v-for="opt in platformOptions" :key="opt" :value="opt">{{ opt }}</option>
             </select>
@@ -382,7 +382,7 @@ const handleContextAction = (action?: string) => {
               v-model="formData.name"
               type="text"
               :placeholder="t('master_data.channel.store_name_placeholder')"
-              class="w-full bg-background border border-secondary/30 rounded-lg px-3 py-2 text-sm text-text focus:border-primary/50 focus:ring-1 focus:ring-primary/50 outline-none"
+              class="w-full bg-surface border border-border rounded-lg px-3 py-2 text-sm text-text focus:border-primary/50 focus:ring-1 focus:ring-primary/50 outline-none"
             />
           </div>
 
@@ -392,47 +392,30 @@ const handleContextAction = (action?: string) => {
               v-model="formData.description"
               rows="2"
               :placeholder="t('master_data.channel.notes_placeholder')"
-              class="w-full bg-background border border-secondary/30 rounded-lg px-3 py-2 text-sm text-text focus:border-primary/50 focus:ring-1 focus:ring-primary/50 outline-none resize-none"
+              class="w-full bg-surface border border-border rounded-lg px-3 py-2 text-sm text-text focus:border-primary/50 focus:ring-1 focus:ring-primary/50 outline-none resize-none"
             ></textarea>
           </div>
 
           <div class="pt-2">
-            <label class="flex items-center gap-3 cursor-pointer group">
-              <div class="relative flex items-center">
-                <input type="checkbox" v-model="formData.isActive" class="peer sr-only" />
-                <div
-                  class="w-10 h-5 bg-secondary/30 rounded-full peer-checked:bg-success transition-colors duration-200"
-                ></div>
-                <div
-                  class="absolute left-1 top-1 w-3 h-3 bg-secondary rounded-full transition-transform duration-200 peer-checked:translate-x-5 shadow-sm"
-                ></div>
-              </div>
-              <div>
-                <span class="text-sm font-bold text-text group-hover:text-primary transition-colors"
-                  >{{ t('master_data.channel.active_label') }}</span
-                >
-                <p class="text-[10px] text-text/50">{{ t('master_data.channel.active_hint') }}</p>
-              </div>
-            </label>
+            <BaseSwitch v-model="formData.isActive" size="sm" tone="success" class="group">
+              <span class="block text-sm font-bold text-text group-hover:text-primary transition-colors">
+                {{ t('master_data.channel.active_label') }}
+              </span>
+              <span class="block text-[10px] font-normal text-text/50">
+                {{ t('master_data.channel.active_hint') }}
+              </span>
+            </BaseSwitch>
           </div>
         </div>
 
         <template #footer>
           <div class="flex justify-end gap-3 w-full">
-            <button
-              @click="closeModal"
-              class="px-4 py-2 text-sm font-bold text-text/60 hover:text-text transition-colors"
-            >
+            <BaseButton variant="ghost" tone="neutral" @click="closeModal">
               {{ t('common.btn.cancel') }}
-            </button>
-            <button
-              @click="saveChannel"
-              :disabled="isSaving"
-              class="px-6 py-2 bg-primary text-on-primary text-sm font-bold rounded-lg hover:bg-primary/90 transition-colors disabled:opacity-50 flex items-center gap-2"
-            >
-              <font-awesome-icon v-if="isSaving" icon="fa-solid fa-spinner" spin />
+            </BaseButton>
+            <BaseButton variant="solid" tone="primary" :loading="isSaving" @click="saveChannel">
               {{ t('common.btn.save') }}
-            </button>
+            </BaseButton>
           </div>
         </template>
       </BaseModal>

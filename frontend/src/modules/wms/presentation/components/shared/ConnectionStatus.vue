@@ -2,6 +2,7 @@
 import { ref, onMounted, onUnmounted } from 'vue'
 import { productApi } from '@/modules/master_data/infrastructure/product.api'
 import { useOfflineSync } from '../../../application/useOfflineSync'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 
 const { t } = useI18n()
@@ -72,7 +73,7 @@ onUnmounted(() => {
     <div>
       <h4
         class="font-bold text-sm"
-        :class="!isOnline || !isBackendReachable ? 'text-danger' : 'text-warning'"
+        :class="!isOnline || !isBackendReachable ? 'text-danger-ink' : 'text-warning-ink'"
       >
         <span v-if="!isOnline || !isBackendReachable">{{ t('wms.offline.disconnected') }}</span>
         <span v-else>{{ t('wms.offline.buffer_active') }}</span>
@@ -85,13 +86,16 @@ onUnmounted(() => {
     </div>
 
     <div v-if="isOnline && isBackendReachable && pendingCount > 0" class="ml-2">
-      <button
+      <BaseButton
+        size="xs"
+        variant="solid"
+        tone="warning"
+        :loading="isSyncing"
+        :loading-text="t('wms.offline.syncing_btn')"
         @click="syncPendingScans"
-        :disabled="isSyncing"
-        class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-warning hover:bg-warning/90 text-on-warning transition-all disabled:opacity-50"
       >
-        {{ isSyncing ? t('wms.offline.syncing_btn') : t('wms.offline.btn_sync') }}
-      </button>
+        {{ t('wms.offline.btn_sync') }}
+      </BaseButton>
     </div>
   </div>
 </template>

@@ -140,11 +140,11 @@ const formatStatus = (status) => {
 
 const getStatusClass = (status) => {
   const map = {
-    PENDING: 'bg-warning/10 text-warning',
-    PROCESSING: 'bg-accent/10 text-accent animate-pulse',
-    COMPLETED: 'bg-success/10 text-success',
-    COMPLETED_WITH_ERRORS: 'bg-warning/10 text-warning',
-    FAILED: 'bg-danger/10 text-danger',
+    PENDING: 'bg-warning/10 text-warning-ink',
+    PROCESSING: 'bg-accent/10 text-accent-ink animate-pulse',
+    COMPLETED: 'bg-success/10 text-success-ink',
+    COMPLETED_WITH_ERRORS: 'bg-warning/10 text-warning-ink',
+    FAILED: 'bg-danger/10 text-danger-ink',
     CANCELLED: 'bg-secondary/20 text-text/60',
   }
   return map[status] || 'bg-secondary/10 text-text/60'

@@ -5,6 +5,7 @@ import { useI18n } from '@/core/infrastructure/localization'
 import FilterBar from '@/core/presentation/components/ui/FilterBar.vue'
 import FilterToggle from '@/core/presentation/components/ui/FilterToggle.vue'
 import BasePagination from '@/core/presentation/components/ui/BasePagination.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import { usePagination } from '@/core/presentation/composables/usePagination'
 import { analyticsApi } from '@/modules/analytics/infrastructure/analytics.api'
 import { serializeFilterParams } from '@/core/utils/filterParams'
@@ -227,8 +228,8 @@ const {
   initialLimit: 25
 })
 const getStatusBadge = status => {
-  if (status === 'SAFE') return 'bg-success/10 text-success border-success/20'
-  if (status === 'WARNING') return 'bg-warning/10 text-warning border-warning/20'
+  if (status === 'SAFE') return 'bg-success/10 text-success-ink border-success/20'
+  if (status === 'WARNING') return 'bg-warning/10 text-warning-ink border-warning/20'
   if (status === 'DEFICIT') return 'bg-danger/10 text-danger border-danger/20'
   return 'bg-secondary/10 text-text/50 border-secondary/20'
 }
@@ -325,16 +326,18 @@ const packageStatusSummary = computed(() => {
       <p class="text-text/60 mt-2 text-sm max-w-sm">
         {{ t('analytics.package.empty_desc') }}
       </p>
-      <button
+      <BaseButton
         v-if="hasActiveFilters"
-        type="button"
         data-testid="package-reset-filters"
-        class="mt-4 inline-flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/10 px-4 py-2 text-xs font-bold text-primary hover:bg-primary/20 transition-colors"
+        size="sm"
+        variant="soft"
+        tone="primary"
+        icon="fa-solid fa-rotate-left"
+        class="mt-4"
         @click="resetFilters"
       >
-        <font-awesome-icon icon="fa-solid fa-rotate-left" aria-hidden="true" />
         {{ t('analytics.movement.reset_filters') }}
-      </button>
+      </BaseButton>
     </main>
 
     <!-- Data Table -->

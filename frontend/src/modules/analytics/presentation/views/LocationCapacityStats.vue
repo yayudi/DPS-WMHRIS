@@ -8,6 +8,9 @@ import { formatNumber, getLocationPurposeColorClass, getLocationBuildingColorCla
 import { useMasterDataStore } from '@/modules/master_data/application/masterData.store'
 import ProductSearchSelector from '@/modules/wms/presentation/components/transfer/ProductSearchSelector.vue'
 import ExportDropdown from '@/core/presentation/components/ui/ExportDropdown.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
+import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
+import BaseSwitch from '@/core/presentation/components/ui/BaseSwitch.vue'
 import { useDownloadStore } from '@/core/presentation/stores/downloadStore'
 import { useLocationHierarchyFilter } from '../composables/useLocationHierarchyFilter'
 import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
@@ -310,16 +313,17 @@ onMounted(async () => {
           :options="exportOptions"
         />
 
-        <button
-          @click="fetchData"
-          type="button"
-          class="inline-flex items-center rounded-md bg-background px-3 py-2 text-sm font-semibold text-text shadow-sm border border-secondary/30 hover:bg-secondary/5"
+        <BaseButton
+          size="sm"
+          variant="outline"
+          tone="neutral"
+          icon="fa-solid fa-rotate"
+          :icon-class="loading ? 'animate-spin' : ''"
           :disabled="loading"
+          @click="fetchData"
         >
-          <font-awesome-icon v-if="loading" icon="fa-solid fa-spinner" class="animate-spin -ml-1 mr-2 text-text/50" />
-          <font-awesome-icon v-else icon="fa-solid fa-rotate" class="-ml-0.5 mr-1.5 text-text/40" />
           {{ t('common.btn.refresh') }}
-        </button>
+        </BaseButton>
       </div>
     </div>
 
@@ -331,20 +335,21 @@ onMounted(async () => {
     >
       <button
         type="button"
-        class="inline-flex items-center gap-2 font-semibold text-primary hover:underline text-left"
+        class="inline-flex items-center gap-2 font-semibold text-primary hover:underline text-left rounded cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
         @click="startTour('location_capacity')"
       >
         <font-awesome-icon icon="fa-solid fa-play-circle" class="text-sm shrink-0" aria-hidden="true" />
         <span>{{ t('analytics.capacity.tour_prompt') }}</span>
       </button>
-      <button
-        type="button"
-        class="shrink-0 rounded-lg p-1 text-text/45 hover:bg-secondary/20 hover:text-text transition-colors"
+      <BaseIconButton
+        size="xs"
+        variant="ghost"
+        tone="neutral"
+        icon="fa-solid fa-xmark"
+        class="shrink-0"
         :aria-label="t('common.btn.close')"
         @click="dismissPrompt('location_capacity')"
-      >
-        <font-awesome-icon icon="fa-solid fa-xmark" class="text-xs" aria-hidden="true" />
-      </button>
+      />
     </div>
 
     <!-- Filters -->
@@ -399,13 +404,9 @@ onMounted(async () => {
           <ProductSearchSelector v-model="selectedProduct" :placeholder="t('analytics.capacity.search_placeholder')" />
         </div>
         <div class="flex items-center gap-3 ml-2 pt-4">
-          <label class="relative inline-flex items-center cursor-pointer">
-            <input type="checkbox" v-model="filters.hideEmpty" class="sr-only peer" />
-            <div
-              class="w-9 h-5 bg-secondary/30 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary"
-            ></div>
-            <span class="ml-3 text-sm font-medium text-text/80">{{ t('analytics.capacity.hide_empty') }}</span>
-          </label>
+          <BaseSwitch v-model="filters.hideEmpty" size="sm" tone="primary">
+            {{ t('analytics.capacity.hide_empty') }}
+          </BaseSwitch>
         </div>
       </div>
     </div>

@@ -3,6 +3,7 @@ import { ref, watch, computed } from 'vue'
 import { useMagicKeys } from '@vueuse/core'
 import { useToast } from '@/core/presentation/composables/useToast'
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import { useShift } from '@/modules/hr/application/useShift'
 import { createShiftSchema } from '@/modules/hr/domain/shift.validator'
 import { useI18n } from '@/core/presentation/composables/useI18n'
@@ -153,27 +154,18 @@ watch(Alt_S, (pressed) => {
     </div>
 
     <template #footer>
-      <button @click="emit('close')" class="btn-secondary">
+      <BaseButton variant="outline" tone="neutral" @click="emit('close')">
         {{ t('common.btn.cancel') }}
-      </button>
-      <button @click="handleSave" :disabled="isLoading" class="btn-primary flex items-center gap-2">
-        <font-awesome-icon v-if="isLoading" icon="fa-solid fa-spinner" spin />
-        <span>{{ t('common.btn.save') }}</span>
-      </button>
+      </BaseButton>
+      <BaseButton variant="solid" tone="primary" :loading="isLoading" @click="handleSave">
+        {{ t('common.btn.save') }}
+      </BaseButton>
     </template>
   </BaseModal>
 </template>
 
 <style lang="postcss" scoped>
 .input-field {
-  @apply w-full px-3 py-2 bg-background border border-secondary/50 rounded-lg focus:ring-primary focus:border-primary text-text;
-}
-
-.btn-primary {
-  @apply bg-primary text-on-primary px-4 py-2 rounded-lg text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 transition-colors;
-}
-
-.btn-secondary {
-  @apply bg-background border border-secondary/30 px-4 py-2 rounded-lg text-sm font-semibold hover:bg-secondary/20 transition-colors text-text/80;
+  @apply w-full px-3 py-2 bg-surface border border-border rounded-lg focus:ring-primary focus:border-primary text-text;
 }
 </style>

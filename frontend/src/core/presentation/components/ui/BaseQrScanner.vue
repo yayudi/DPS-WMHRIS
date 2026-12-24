@@ -201,19 +201,21 @@ onUnmounted(() => {
       <!-- Camera Switcher -->
       <button
         v-if="hasMultipleCameras"
+        type="button"
+        :aria-label="t('common.scanner.switch_camera')"
         @click.stop.prevent="switchCamera"
-        class="flex items-center justify-center w-12 h-12 rounded-full bg-black/60 hover:bg-black/80 text-white backdrop-blur-sm transition-all border border-white/10 active:scale-95"
+        class="flex items-center justify-center w-12 h-12 rounded-full bg-black/60 hover:bg-black/80 text-white backdrop-blur-sm transition-colors border border-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 active:scale-95 cursor-pointer"
         :title="t('common.scanner.switch_camera')"
       >
-        <i class="fa-solid fa-camera-rotate"></i>
+        <font-awesome-icon icon="fa-solid fa-camera-rotate" aria-hidden="true" />
       </button>
 
       <!-- Pause Indicator -->
       <div
         v-if="paused"
-        class="flex items-center gap-2 px-4 h-12 rounded-full bg-amber-500/90 text-white font-medium backdrop-blur-sm shadow-lg shadow-amber-500/20"
+        class="flex items-center gap-2 px-4 h-12 rounded-full bg-warning/90 text-on-warning font-medium backdrop-blur-sm shadow-lg"
       >
-        <i class="fa-solid fa-pause"></i>
+        <font-awesome-icon icon="fa-solid fa-pause" aria-hidden="true" />
         <span>{{ t('common.scanner.paused') }}</span>
       </div>
     </div>

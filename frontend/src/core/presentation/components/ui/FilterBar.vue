@@ -5,6 +5,7 @@ import DateRangeFilter from '@/core/presentation/components/ui/DateRangeFilter.v
 import BaseSelect from '@/core/presentation/components/ui/BaseSelect.vue'
 import TriStateSelect from '@/core/presentation/components/ui/TriStateSelect.vue'
 import SegmentedControl from '@/core/presentation/components/ui/SegmentedControl.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 
 const { t } = useI18n()
@@ -72,7 +73,7 @@ function emitClear() {
             <label
               v-if="filter.label"
               :for="filter.key"
-              class="text-[10px] font-bold text-text/50 uppercase tracking-wide"
+              class="text-[10px] font-bold text-muted uppercase tracking-wide"
             >
               {{ filter.label }}
             </label>
@@ -135,7 +136,7 @@ function emitClear() {
                 v-model="localValues[filter.key]"
                 type="text"
                 :placeholder="filter.placeholder || filter.label"
-                class="min-w-[250px] w-full h-[42px] rounded-lg bg-background border border-secondary/50 focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none transition-all text-sm text-text placeholder:text-text/30 shadow-sm"
+                class="min-w-[250px] w-full h-[42px] rounded-lg bg-surface border border-border focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none transition-all text-sm text-text placeholder:text-muted/75 shadow-sm"
                 :class="filter.icon !== false ? 'pl-9 pr-3' : 'px-3'"
                 @input="emitChange"
               />
@@ -147,14 +148,15 @@ function emitClear() {
 
     <template #filter-actions>
       <!-- Clear Button -->
-      <button
-        type="button"
-        class="h-[42px] px-4 flex items-center justify-center gap-2 border border-danger/30 rounded-lg text-sm font-semibold text-danger hover:bg-danger/10 transition-all bg-danger/5 active:scale-[0.98]"
+      <BaseButton
+        variant="soft"
+        tone="danger"
+        size="md"
+        icon="fa-solid fa-rotate-right"
         @click="emitClear"
       >
-        <font-awesome-icon icon="fa-solid fa-rotate-right" />
         <span class="hidden lg:inline">{{ t('common.btn.reset') }}</span>
-      </button>
+      </BaseButton>
 
       <slot name="filter-actions"></slot>
     </template>

@@ -3,6 +3,7 @@ import { ref, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import notFoundGif from '@/assets/img/404.gif'
 import { useI18n } from '@/core/presentation/composables/useI18n'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -52,7 +53,7 @@ const goBack = () => {
       <div class="space-y-3">
         <h1 class="text-6xl font-black text-primary tracking-tight">404</h1>
         <h2 class="text-xl font-bold text-text">{{ t('common.not_found.title') }}</h2>
-        <p class="text-sm text-text/50 leading-relaxed max-w-sm mx-auto">
+        <p class="text-sm text-muted leading-relaxed max-w-sm mx-auto">
           {{ t('common.not_found.description') }}
         </p>
       </div>
@@ -65,20 +66,16 @@ const goBack = () => {
 
       <!-- Action Buttons -->
       <div class="flex items-center justify-center gap-3 pt-2">
-        <button @click="goBack"
-          class="px-5 py-2.5 bg-secondary/20 hover:bg-secondary/40 text-text rounded-xl text-sm font-bold transition-all flex items-center gap-2 border border-secondary/20">
-          <font-awesome-icon icon="fa-solid fa-arrow-left" />
+        <BaseButton variant="outline" tone="neutral" icon="fa-solid fa-arrow-left" @click="goBack">
           {{ t('common.btn.back') }}
-        </button>
-        <button @click="goHome"
-          class="px-5 py-2.5 bg-primary hover:bg-primary/90 text-on-primary rounded-xl text-sm font-bold transition-all flex items-center gap-2 shadow-lg shadow-primary/20">
-          <font-awesome-icon icon="fa-solid fa-house" />
+        </BaseButton>
+        <BaseButton variant="solid" tone="primary" icon="fa-solid fa-home" @click="goHome">
           {{ t('common.btn.home') }}
-        </button>
+        </BaseButton>
       </div>
 
       <!-- Path Info -->
-      <div class="pt-4 border-t border-secondary/10">
+      <div class="pt-4 border-t border-border/60">
         <p class="text-[10px] text-text/30 font-mono truncate">
           {{ t('common.not_found.requested_path') }} {{ $route.fullPath }}
         </p>

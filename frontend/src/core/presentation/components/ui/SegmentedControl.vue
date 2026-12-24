@@ -48,7 +48,7 @@ const setRef = (el, val) => {
       class="block mb-1"
       :class="
         labelVariant === 'compact'
-          ? 'text-center text-[10px] font-bold text-text/60 uppercase tracking-wider px-1'
+          ? 'text-center text-[10px] font-bold text-muted uppercase tracking-wider px-1'
           : 'text-sm font-medium text-text/80'
       "
     >
@@ -60,13 +60,14 @@ const setRef = (el, val) => {
         :key="option.value"
         :ref="el => setRef(el, option.value)"
         type="button"
+        :aria-pressed="modelValue === option.value"
         @mouseenter="hoveredOption = option.value"
         @click="$emit('update:modelValue', option.value)"
         :class="[
-          'flex-1 flex items-center justify-center px-2 py-1.5 text-[11px] sm:text-xs font-bold rounded-md transition-all duration-200 outline-none',
+          'flex-1 flex items-center justify-center px-2 py-1.5 text-[11px] sm:text-xs font-bold rounded-md transition-[background-color,color,box-shadow,transform] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 active:scale-[0.98]',
           modelValue === option.value
-            ? 'bg-background text-text shadow-sm ring-1 ring-secondary/20'
-            : 'text-text/60 hover:text-text hover:bg-secondary/10 focus-visible:bg-secondary/10'
+            ? 'bg-surface text-text shadow-sm ring-1 ring-border/70'
+            : 'text-muted hover:text-text hover:bg-surface/50'
         ]"
       >
         <div class="flex items-center justify-center gap-2 whitespace-nowrap">

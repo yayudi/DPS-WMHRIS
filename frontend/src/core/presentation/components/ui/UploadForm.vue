@@ -2,6 +2,8 @@
 import { ref } from 'vue'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 import { useToast } from '@/core/presentation/composables/useToast'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
+import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
 
 const { t } = useI18n()
 const { toast } = useToast()
@@ -170,27 +172,32 @@ function handleSubmit() {
 <template>
   <div class="w-full space-y-4">
     <!-- Dropzone Area -->
+    <input
+      ref="fileInputRef"
+      type="file"
+      :accept="accept"
+      :multiple="multiple"
+      :disabled="loading"
+      class="hidden"
+      @change="handleFileChange"
+    />
     <div
+      role="button"
+      tabindex="0"
+      :aria-disabled="loading || undefined"
       @click="triggerFileSelect"
+      @keydown.enter.prevent="triggerFileSelect"
+      @keydown.space.prevent="triggerFileSelect"
       @dragover.prevent="isDragging = true"
       @dragleave.prevent="isDragging = false"
       @drop.prevent="onDrop"
       :class="[
-        'relative border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-all duration-200 group',
+        'relative border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-all duration-200 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50',
         isDragging
           ? 'border-primary bg-primary/5 scale-[1.01]'
-          : 'border-secondary/30 hover:border-primary/50 hover:bg-secondary/5 bg-background'
+          : 'border-border hover:border-primary/50 hover:bg-secondary/5 bg-surface'
       ]"
     >
-      <input
-        ref="fileInputRef"
-        type="file"
-        :accept="accept"
-        :multiple="multiple"
-        :disabled="loading"
-        class="hidden"
-        @change="handleFileChange"
-      />
 
       <div class="flex flex-col items-center justify-center gap-3 py-2">
         <!-- Icon -->
@@ -221,7 +228,7 @@ function handleSubmit() {
       <div
         v-for="(f, i) in files"
         :key="i"
-        class="flex items-center gap-3 p-2 bg-secondary/5 border border-secondary/10 rounded-lg text-xs group hover:bg-secondary/10 transition-colors"
+        class="flex items-center gap-3 p-2 bg-secondary/5 border border-border/60 rounded-lg text-xs group hover:bg-secondary/10 transition-colors"
       >
         <font-awesome-icon
           :icon="f.name.endsWith('.csv') ? 'fa-solid fa-file-csv' : 'fa-solid fa-file-excel'"
@@ -231,15 +238,16 @@ function handleSubmit() {
           <div class="font-semibold text-text/80 truncate">{{ f.name }}</div>
           <div class="text-[10px] text-text/40 font-mono">{{ (f.size / 1024).toFixed(0) }} KB</div>
         </div>
-        <button
-          @click.stop="removeFile(i)"
+        <BaseIconButton
+          size="xs"
+          variant="ghost"
+          tone="danger"
+          icon="fa-solid fa-xmark"
           :disabled="loading"
-          class="p-1.5 hover:bg-danger/10 text-text/30 hover:text-danger rounded transition-colors disabled:opacity-40"
+          :aria-label="t('common.btn.delete')"
           :title="t('common.btn.delete')"
-          type="button"
-        >
-          <font-awesome-icon icon="fa-solid fa-xmark" />
-        </button>
+          @click.stop="removeFile(i)"
+        />
       </div>
     </div>
 
@@ -252,7 +260,7 @@ function handleSubmit() {
         v-model="userNotes"
         rows="2"
         :placeholder="t('core.import.notes_placeholder')"
-        class="w-full px-3 py-2 border border-secondary/30 rounded-lg bg-background text-text text-sm outline-none focus:border-primary transition-colors resize-none placeholder:text-text/30"
+        class="w-full px-3 py-2 border border-border rounded-lg bg-surface text-text text-sm outline-none focus:border-primary transition-colors resize-none placeholder:text-muted/75"
       ></textarea>
     </div>
 
@@ -265,7 +273,7 @@ function handleSubmit() {
             type="checkbox"
             id="dryRunCheckGeneric"
             v-model="isDryRun"
-            class="peer h-4 w-4 cursor-pointer appearance-none rounded border border-secondary/40 checked:bg-primary checked:border-primary transition-all"
+            class="peer h-4 w-4 cursor-pointer appearance-none rounded border border-border checked:bg-primary checked:border-primary transition-all"
           />
           <font-awesome-icon
             icon="fa-solid fa-check"
@@ -278,22 +286,18 @@ function handleSubmit() {
       </div>
 
       <!-- Submit Button -->
-      <button
-        type="button"
+      <BaseButton
+        size="lg"
+        :variant="isDryRun ? 'outline' : 'solid'"
+        :tone="isDryRun ? 'neutral' : 'primary'"
+        :block="true"
+        :loading="loading"
+        :loading-text="isDryRun ? t('core.import.simulating') : t('common.status.uploading')"
+        :disabled="files.length === 0"
         @click="handleSubmit"
-        :disabled="loading || files.length === 0"
-        :class="[
-          'w-full px-6 py-3.5 rounded-xl font-bold shadow-lg hover:-translate-y-0.5 active:translate-y-0 active:shadow-sm disabled:opacity-50 disabled:shadow-none disabled:translate-y-0 disabled:cursor-not-allowed transition-all duration-200 flex items-center justify-center gap-3',
-          isDryRun
-            ? 'bg-secondary text-text hover:bg-secondary/80 shadow-secondary/20'
-            : 'bg-primary text-on-primary hover:bg-primary/90 shadow-primary/20 hover:shadow-primary/40'
-        ]"
       >
-        <font-awesome-icon v-if="loading" icon="fa-solid fa-circle-notch" class="animate-spin text-lg" />
-        <span class="text-sm tracking-wide">{{
-          loading ? (isDryRun ? t('core.import.simulating') : t('common.status.uploading')) : isDryRun ? t('core.import.check_validation') : submitLabel
-        }}</span>
-      </button>
+        {{ isDryRun ? t('core.import.check_validation') : submitLabel }}
+      </BaseButton>
     </div>
   </div>
 </template>

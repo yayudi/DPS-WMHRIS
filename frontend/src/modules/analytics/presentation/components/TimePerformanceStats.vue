@@ -6,6 +6,7 @@ import { useI18n } from '@/core/presentation/composables/useI18n'
 import DateRangeFilter from '@/core/presentation/components/ui/DateRangeFilter.vue'
 import SearchInput from '@/core/presentation/components/ui/SearchInput.vue'
 import BaseSelect from '@/core/presentation/components/ui/BaseSelect.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import { analyticsApi } from '@/modules/analytics/infrastructure/analytics.api'
 import { serializeFilterParams } from '@/core/utils/filterParams'
 import { useMasterDataStore } from '@/modules/master_data/application/masterData.store'
@@ -302,14 +303,16 @@ const resetFilters = (): void => {
         </div>
 
         <div class="flex items-start pt-6">
-          <button
+          <BaseButton
+            size="md"
+            variant="solid"
+            tone="primary"
+            block
+            :loading="isDataLoading"
             @click="applyFilters"
-            :disabled="isDataLoading"
-            class="h-[42px] w-full px-8 bg-primary text-on-primary font-bold rounded-lg hover:bg-primary/90 transition-colors disabled:opacity-50 flex justify-center items-center text-sm"
           >
-            <font-awesome-icon v-if="isDataLoading" icon="fa-solid fa-spinner" spin class="mr-2" />
             {{ t('analytics.time_perf.btn_apply') }}
-          </button>
+          </BaseButton>
         </div>
       </div>
     </div>
@@ -408,7 +411,7 @@ const resetFilters = (): void => {
                       : item.date
                   }}
                 </td>
-                <td class="px-6 py-3 text-success font-medium text-center bg-success/5">
+                <td class="px-6 py-3 text-success-ink font-medium text-center bg-success/5">
                   <span v-if="item.total_in > 0">+ {{ item.total_in }}</span>
                   <span v-else class="text-text/30">-</span>
                 </td>
@@ -444,16 +447,18 @@ const resetFilters = (): void => {
       <p class="text-text/60 mt-2 text-sm max-w-sm">
         {{ t('analytics.time_perf.empty_desc') }}
       </p>
-      <button
+      <BaseButton
         v-if="hasActiveFilters"
-        type="button"
         data-testid="time-perf-reset-filters"
-        class="mt-4 inline-flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/10 px-4 py-2 text-xs font-bold text-primary hover:bg-primary/20 transition-colors"
+        size="sm"
+        variant="soft"
+        tone="primary"
+        icon="fa-solid fa-rotate-left"
+        class="mt-4"
         @click="resetFilters"
       >
-        <font-awesome-icon icon="fa-solid fa-rotate-left" aria-hidden="true" />
         {{ t('analytics.movement.reset_filters') }}
-      </button>
+      </BaseButton>
     </main>
   </div>
 </template>

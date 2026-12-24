@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed } from 'vue'
 import { formatFileName, isZipArchiveFile } from '@/core/utils/formatters'
 import { useDownload } from '@/core/presentation/composables/useDownload'
 import { useI18n } from '@/core/presentation/composables/useI18n'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 
 const { t, dt } = useI18n()
 
@@ -26,7 +26,7 @@ export interface JobItem {
   [key: string]: unknown
 }
 
-const props = withDefaults(
+withDefaults(
   defineProps<{
     jobs: JobItem[]
     loading?: boolean
@@ -70,15 +70,15 @@ const formatStatus = (status?: string): string => {
 const getStatusClass = (status?: string): string => {
   switch (status) {
     case 'PENDING':
-      return 'bg-warning/10 text-warning border-warning/20'
+      return 'bg-warning/10 text-warning-ink border-warning/25'
     case 'PROCESSING':
-      return 'bg-accent/10 text-accent border-accent/20 animate-pulse'
+      return 'bg-accent/10 text-accent-ink border-accent/25 animate-pulse'
     case 'COMPLETED':
-      return 'bg-success/10 text-success border-success/20'
+      return 'bg-success/10 text-success-ink border-success/25'
     case 'FAILED':
-      return 'bg-danger/10 text-danger border-danger/20'
+      return 'bg-danger/10 text-danger-ink border-danger/25'
     default:
-      return 'bg-secondary/10 text-text/60 border-secondary/20'
+      return 'bg-secondary/10 text-muted border-border/60'
   }
 }
 
@@ -144,7 +144,7 @@ const handleDownload = (job: JobItem) => {
       <div class="w-14 h-14 bg-secondary/10 rounded-full flex items-center justify-center mb-3 text-text/30 text-2xl">
         <font-awesome-icon icon="fa-solid fa-folder-open" />
       </div>
-      <p class="text-xs text-text/60 font-medium">{{ emptyText === 'Belum ada riwayat file.' ? t('core.import.no_history') : emptyText }}</p>
+      <p class="text-xs text-muted font-medium">{{ emptyText === 'Belum ada riwayat file.' ? t('core.import.no_history') : emptyText }}</p>
     </div>
 
     <!-- List Layout -->
@@ -152,7 +152,7 @@ const handleDownload = (job: JobItem) => {
       <div
         v-for="job in jobs"
         :key="job.id"
-        class="flex items-center justify-between p-3.5 border border-secondary/20 rounded-xl bg-background hover:border-primary/30 transition-colors shadow-sm group"
+        class="flex items-center justify-between p-3.5 border border-border/70 rounded-xl bg-surface hover:border-primary/30 transition-colors shadow-sm group"
       >
         <div class="min-w-0 pr-3">
           <div class="flex items-center gap-2 mb-1.5 flex-wrap">
@@ -164,7 +164,7 @@ const handleDownload = (job: JobItem) => {
             </span>
             <span
               v-if="showDryRunBadge && isDryRun(job)"
-              class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-secondary/20 text-text/60"
+              class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-secondary/20 text-muted"
             >
               {{ t('core.import.badge_dry_run') }}
             </span>
@@ -180,7 +180,7 @@ const handleDownload = (job: JobItem) => {
             </p>
             <span
               v-if="isZipJob(job)"
-              class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-info/10 text-info border border-info/20 shrink-0"
+              class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-primary/10 text-primary-ink border border-primary/25 shrink-0"
             >
               ZIP
             </span>
@@ -196,7 +196,7 @@ const handleDownload = (job: JobItem) => {
           </p>
           <p
             v-else-if="showType && (job.type || job.job_type)"
-            class="text-[10px] text-text/50 uppercase tracking-wider"
+            class="text-[10px] text-muted uppercase tracking-wider"
           >
             {{ String(job.type || job.job_type).replace(/_/g, ' ') }}
           </p>
@@ -204,15 +204,16 @@ const handleDownload = (job: JobItem) => {
 
         <!-- Action / Download -->
         <div v-if="showDownload" class="shrink-0">
-          <button
+          <BaseButton
             v-if="job.status === 'COMPLETED' && getDownloadUrl(job)"
-            type="button"
+            size="xs"
+            variant="soft"
+            tone="primary"
+            icon="fa-solid fa-download"
             @click.prevent="handleDownload(job)"
-            class="px-3 py-1.5 bg-primary/10 text-primary hover:bg-primary hover:text-on-primary rounded-lg text-xs font-bold transition-all flex items-center gap-1.5"
           >
-            <font-awesome-icon icon="fa-solid fa-download" />
-            <span>{{ t('common.btn.download') }}</span>
-          </button>
+            {{ t('common.btn.download') }}
+          </BaseButton>
           <span
             v-else-if="job.status === 'PROCESSING' || job.status === 'PENDING'"
             class="text-xs text-text/40 flex items-center gap-1"
@@ -224,17 +225,17 @@ const handleDownload = (job: JobItem) => {
     </div>
 
     <!-- Table Layout -->
-    <div v-else class="w-full overflow-x-auto rounded-xl border border-secondary/20 bg-background">
+    <div v-else class="w-full overflow-x-auto rounded-xl border border-border/70 bg-surface">
       <table class="w-full text-left border-collapse">
         <thead>
-          <tr class="border-b border-secondary/20 bg-secondary/5 text-[11px] font-bold uppercase text-text/60">
+          <tr class="border-b border-border/70 bg-secondary/5 text-[11px] font-bold uppercase text-muted">
             <th class="p-3">{{ t('core.import.col_file_type') }}</th>
             <th class="p-3">{{ t('common.label.time') }}</th>
             <th class="p-3">{{ t('common.label.status') }}</th>
             <th v-if="showDownload" class="p-3 text-right">{{ t('common.label.action') }}</th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-secondary/10 text-xs">
+        <tbody class="divide-y divide-border/50 text-xs">
           <tr v-for="job in jobs" :key="job.id" class="hover:bg-secondary/5 transition-colors">
             <td class="p-3">
               <div class="flex items-center gap-1.5 max-w-xs">
@@ -243,7 +244,7 @@ const handleDownload = (job: JobItem) => {
                 </div>
                 <span
                   v-if="isZipJob(job)"
-                  class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-info/10 text-info border border-info/20 shrink-0"
+                  class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-primary/10 text-primary-ink border border-primary/25 shrink-0"
                 >
                   ZIP
                 </span>
@@ -251,11 +252,11 @@ const handleDownload = (job: JobItem) => {
               <div v-if="job.error_message || job.errorMessage" class="text-[11px] text-danger mt-0.5">
                 {{ job.error_message || job.errorMessage }}
               </div>
-              <div v-else-if="showType && (job.type || job.job_type)" class="text-[10px] text-text/50 uppercase">
+              <div v-else-if="showType && (job.type || job.job_type)" class="text-[10px] text-muted uppercase">
                 {{ String(job.type || job.job_type).replace(/_/g, ' ') }}
               </div>
             </td>
-            <td class="p-3 whitespace-nowrap text-text/60">
+            <td class="p-3 whitespace-nowrap text-muted">
               {{ getJobDate(job) }}
             </td>
             <td class="p-3 whitespace-nowrap">
@@ -268,21 +269,22 @@ const handleDownload = (job: JobItem) => {
               </span>
               <span
                 v-if="showDryRunBadge && isDryRun(job)"
-                class="ml-1.5 px-1.5 py-0.5 rounded text-[9px] font-bold bg-secondary/20 text-text/60"
+                class="ml-1.5 px-1.5 py-0.5 rounded text-[9px] font-bold bg-secondary/20 text-muted"
               >
                 {{ t('core.import.badge_dry_run') }}
               </span>
             </td>
             <td v-if="showDownload" class="p-3 text-right whitespace-nowrap">
-              <button
+              <BaseButton
                 v-if="job.status === 'COMPLETED' && getDownloadUrl(job)"
-                type="button"
+                size="xs"
+                variant="soft"
+                tone="primary"
+                icon="fa-solid fa-download"
                 @click.prevent="handleDownload(job)"
-                class="px-2.5 py-1 bg-primary/10 text-primary hover:bg-primary hover:text-on-primary rounded-lg font-bold text-xs transition-colors inline-flex items-center gap-1.5"
               >
-                <font-awesome-icon icon="fa-solid fa-download" />
-                <span>{{ t('common.btn.download') }}</span>
-              </button>
+                {{ t('common.btn.download') }}
+              </BaseButton>
               <span v-else-if="job.status === 'FAILED'" class="text-danger font-medium text-xs">
                 {{ t('common.status.failed') }}
               </span>

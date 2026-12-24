@@ -155,11 +155,11 @@ onUnmounted(() => {
       <button
         type="button"
         @click="close"
-        class="absolute top-4 right-4 w-12 h-12 flex items-center justify-center rounded-full bg-black/50 text-white hover:bg-white hover:text-black transition-colors"
+        class="absolute top-4 right-4 w-11 h-11 inline-flex items-center justify-center rounded-full bg-black/55 border border-white/15 text-white hover:bg-white hover:text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 active:scale-95 transition-colors cursor-pointer"
         :title="t('core.media.close_esc')"
         :aria-label="t('core.media.close_esc')"
       >
-        <font-awesome-icon icon="fa-solid fa-times" class="text-xl" />
+        <font-awesome-icon icon="fa-solid fa-xmark" class="text-xl" aria-hidden="true" />
       </button>
 
       <!-- Left Navigation -->
@@ -167,11 +167,11 @@ onUnmounted(() => {
         v-if="images.length > 1"
         type="button"
         @click.stop="prev"
-        class="absolute left-4 top-1/2 -translate-y-1/2 w-14 h-14 flex items-center justify-center text-white bg-black/50 hover:bg-white/20 rounded-full transition-colors opacity-70 hover:opacity-100 z-10"
+        class="absolute left-4 top-1/2 -translate-y-1/2 w-12 h-12 inline-flex items-center justify-center text-white bg-black/55 border border-white/15 hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 active:scale-95 rounded-full transition-colors opacity-80 hover:opacity-100 cursor-pointer z-10"
         :title="t('core.media.prev_arrow')"
         :aria-label="t('core.media.prev_arrow')"
       >
-        <font-awesome-icon icon="fa-solid fa-chevron-left" class="text-2xl" />
+        <font-awesome-icon icon="fa-solid fa-chevron-left" class="text-xl" aria-hidden="true" />
       </button>
 
       <!-- Right Navigation -->
@@ -179,11 +179,11 @@ onUnmounted(() => {
         v-if="images.length > 1"
         type="button"
         @click.stop="next"
-        class="absolute right-4 top-1/2 -translate-y-1/2 w-14 h-14 flex items-center justify-center text-white bg-black/50 hover:bg-white/20 rounded-full transition-colors opacity-70 hover:opacity-100 z-10"
+        class="absolute right-4 top-1/2 -translate-y-1/2 w-12 h-12 inline-flex items-center justify-center text-white bg-black/55 border border-white/15 hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 active:scale-95 rounded-full transition-colors opacity-80 hover:opacity-100 cursor-pointer z-10"
         :title="t('core.media.next_arrow')"
         :aria-label="t('core.media.next_arrow')"
       >
-        <font-awesome-icon icon="fa-solid fa-chevron-right" class="text-2xl" />
+        <font-awesome-icon icon="fa-solid fa-chevron-right" class="text-xl" aria-hidden="true" />
       </button>
 
       <!-- Image Container -->

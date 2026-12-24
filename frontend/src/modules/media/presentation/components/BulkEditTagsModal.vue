@@ -3,6 +3,7 @@ import { cue } from '@/core/presentation/composables/useCue'
 import { ref, watch } from 'vue'
 import { mediaApi } from '@/modules/media/infrastructure/media.api'
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import { useToast } from '@/core/presentation/composables/useToast'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 
@@ -90,28 +91,19 @@ const close = () => {
         v-model="tagsInput"
         rows="3"
         :placeholder="t('core.media.tag_input_placeholder')"
-        class="textarea textarea-bordered w-full bg-background text-text border-secondary focus:border-primary"
+        class="textarea textarea-bordered w-full bg-surface text-text border-border focus:border-primary"
       ></textarea>
     </div>
 
     <!-- Footer -->
     <template #footer>
       <div class="flex justify-end gap-3">
-        <button
-          @click="close"
-          class="px-4 py-2 font-semibold text-text hover:bg-secondary/20 rounded-lg transition-colors"
-          :disabled="isSubmitting"
-        >
+        <BaseButton variant="ghost" tone="neutral" :disabled="isSubmitting" @click="close">
           {{ t('common.btn.cancel') }}
-        </button>
-        <button
-          @click="submitTags"
-          class="px-5 py-2 font-bold text-on-primary bg-primary hover:bg-accent rounded-lg transition-colors flex items-center gap-2"
-          :disabled="isSubmitting"
-        >
-          <font-awesome-icon v-if="isSubmitting" icon="fa-solid fa-spinner" spin />
+        </BaseButton>
+        <BaseButton variant="solid" tone="primary" :loading="isSubmitting" @click="submitTags">
           {{ t('core.media.tag_apply_btn') }}
-        </button>
+        </BaseButton>
       </div>
     </template>
   </BaseModal>

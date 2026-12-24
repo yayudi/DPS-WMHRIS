@@ -12,6 +12,8 @@ import { cue } from '@/core/presentation/composables/useCue'
 import { productApi } from '@/modules/master_data/infrastructure/product.api'
 import { stockApi } from '@/modules/wms/infrastructure/stock.api'
 import BaseSelect from '@/core/presentation/components/ui/BaseSelect.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
+import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
 import { useMobile } from '@/core/presentation/composables/useMobile'
 import { useBatchClipboard } from '@/modules/wms/presentation/composables/useBatchClipboard'
 import ProductSearchSelector from '@/modules/wms/presentation/components/transfer/ProductSearchSelector.vue'
@@ -570,21 +572,22 @@ defineExpose({ submitDetailedBatch, hasData, resetData })
       <div>
         <div class="flex justify-between items-center mb-2">
           <label class="block text-sm font-medium text-text/90">{{ t('common.label.to_location') }}</label>
-          <button
-            type="button"
-            @click="isLocationLocked = !isLocationLocked"
-            class="text-[10px] flex items-center gap-1 px-1.5 py-0.5 rounded transition-colors"
-            :class="isLocationLocked ? 'bg-primary/10 text-primary font-bold' : 'text-text/40 hover:bg-secondary/20'"
+          <BaseButton
+            size="xs"
+            :variant="isLocationLocked ? 'soft' : 'ghost'"
+            :tone="isLocationLocked ? 'primary' : 'neutral'"
+            :active="isLocationLocked"
+            :icon="isLocationLocked ? 'fa-solid fa-lock' : 'fa-solid fa-lock-open'"
             :title="
               isLocationLocked ? t('wms.multi_transfer.lock_title_locked') : t('wms.multi_transfer.lock_title_unlocked')
             "
             :aria-label="
               isLocationLocked ? t('wms.multi_transfer.lock_title_locked') : t('wms.multi_transfer.lock_title_unlocked')
             "
+            @click="isLocationLocked = !isLocationLocked"
           >
-            <font-awesome-icon :icon="isLocationLocked ? 'fa-solid fa-lock' : 'fa-solid fa-lock-open'" />
-            <span>{{ t('wms.multi_transfer.lock_btn') }}</span>
-          </button>
+            {{ t('wms.multi_transfer.lock_btn') }}
+          </BaseButton>
         </div>
         <BaseSelect
           v-model="toLocation"
@@ -607,7 +610,7 @@ defineExpose({ submitDetailedBatch, hasData, resetData })
               type="number"
               min="1"
               :max="fromLocation ? fromLocation.quantity : undefined"
-              class="w-full p-2 border border-secondary/50 rounded-lg bg-background"
+              class="w-full p-2 border border-border rounded-lg bg-surface"
               :disabled="!fromLocation"
             />
             <span v-if="fromLocation" class="text-sm text-text/60 whitespace-nowrap"
@@ -616,15 +619,17 @@ defineExpose({ submitDetailedBatch, hasData, resetData })
           </div>
         </div>
 
-        <button
-          type="button"
-          @click="addItemToBatch"
-          class="px-4 py-2 bg-primary text-on-primary rounded-lg font-semibold h-[42px] disabled:opacity-50"
+        <BaseIconButton
+          size="md"
+          variant="solid"
+          tone="primary"
+          icon="fa-solid fa-plus"
           :disabled="!selectedProduct || !fromLocation || !toLocation || quantity < 1"
           :aria-label="t('common.btn.add')"
-        >
-          <font-awesome-icon icon="fa-solid fa-plus" />
-        </button>
+          :title="t('common.btn.add')"
+          class="shrink-0"
+          @click="addItemToBatch"
+        />
       </div>
     </div>
 
@@ -679,7 +684,7 @@ defineExpose({ submitDetailedBatch, hasData, resetData })
                 <select
                   v-model="item.fromLocationId"
                   @change="onBatchItemLocationChange(item)"
-                  class="p-1 border border-secondary/50 rounded bg-background text-sm font-mono max-w-[120px] outline-none focus:border-primary"
+                  class="p-1 border border-border rounded bg-surface text-sm font-mono max-w-[120px] outline-none focus:border-primary"
                   :class="{ 'border-danger text-danger': item.fromLocationId === item.toLocationId }"
                 >
                   <option v-for="loc in item.availableStocks" :key="loc.location_id" :value="loc.location_id">
@@ -696,7 +701,7 @@ defineExpose({ submitDetailedBatch, hasData, resetData })
                 <select
                   v-model="item.toLocationId"
                   @change="onBatchItemToLocationChange(item)"
-                  class="p-1 border border-secondary/50 rounded bg-background text-sm font-mono max-w-[120px] outline-none focus:border-primary"
+                  class="p-1 border border-border rounded bg-surface text-sm font-mono max-w-[120px] outline-none focus:border-primary"
                   :class="{ 'border-danger text-danger': item.fromLocationId === item.toLocationId }"
                 >
                   <option v-for="loc in allLocations" :key="loc.id" :value="loc.id">
@@ -717,8 +722,8 @@ defineExpose({ submitDetailedBatch, hasData, resetData })
                     type="number"
                     min="1"
                     :max="item.maxQuantity"
-                    class="w-20 p-1 border rounded bg-background text-center font-bold"
-                    :class="isRowPoolExceeded(item) ? 'border-danger text-danger ring-1 ring-danger/40' : 'border-secondary/50'"
+                    class="w-20 p-1 border rounded bg-surface text-center font-bold"
+                    :class="isRowPoolExceeded(item) ? 'border-danger text-danger ring-1 ring-danger/40' : 'border-border'"
                   />
                   <span
                     class="text-xs whitespace-nowrap select-none"
@@ -728,47 +733,54 @@ defineExpose({ submitDetailedBatch, hasData, resetData })
                 </div>
               </td>
               <td :class="isMobile ? 'pt-3 mt-2 border-t border-secondary/10 block' : 'p-2 text-center'">
-                <div class="flex items-center justify-center gap-2">
-                  <button
+                <div class="flex items-center justify-center gap-1.5">
+                  <BaseIconButton
                     v-if="!isMobile"
-                    type="button"
+                    size="xs"
+                    variant="ghost"
+                    tone="primary"
+                    icon="fa-solid fa-copy"
                     data-testid="multi-transfer-duplicate-btn"
-                    @click="duplicateBatchItem(item.id)"
-                    class="text-primary hover:text-primary/80 px-2"
                     :title="t('wms.batch_item.duplicate')"
                     :aria-label="t('wms.batch_item.duplicate')"
-                  >
-                    <font-awesome-icon icon="fa-solid fa-copy" />
-                  </button>
-                  <button
-                    type="button"
+                    @click="duplicateBatchItem(item.id)"
+                  />
+                  <BaseButton
+                    v-if="isMobile"
+                    size="sm"
+                    variant="soft"
+                    tone="accent"
+                    icon="fa-solid fa-trash"
                     data-testid="multi-transfer-delete-btn"
-                    @click="removeFromBatch(item.id)"
                     :title="t('wms.batch_item.delete_item')"
                     :aria-label="t('wms.batch_item.delete_item')"
-                    :class="
-                      isMobile
-                        ? 'text-accent hover:bg-accent/10 flex items-center justify-center gap-2 flex-1 py-2 bg-accent/5 rounded-lg transition-colors'
-                        : 'text-accent hover:text-accent/80 px-2'
-                    "
+                    class="flex-1"
+                    @click="removeFromBatch(item.id)"
                   >
-                    <font-awesome-icon icon="fa-solid fa-trash" />
-                    <span v-if="isMobile" class="text-sm font-semibold">{{ t('wms.batch_item.delete_item') }}</span>
-                  </button>
-                  <button
-                    type="button"
+                    {{ t('wms.batch_item.delete_item') }}
+                  </BaseButton>
+                  <BaseIconButton
+                    v-else
+                    size="xs"
+                    variant="ghost"
+                    tone="accent"
+                    icon="fa-solid fa-trash"
+                    data-testid="multi-transfer-delete-btn"
+                    :title="t('wms.batch_item.delete_item')"
+                    :aria-label="t('wms.batch_item.delete_item')"
+                    @click="removeFromBatch(item.id)"
+                  />
+                  <BaseIconButton
+                    :size="isMobile ? 'sm' : 'xs'"
+                    :variant="isMobile ? 'soft' : 'ghost'"
+                    tone="neutral"
+                    icon="fa-solid fa-ellipsis-vertical"
                     data-testid="multi-transfer-menu-btn"
-                    @click.stop="openContextMenu($event, item)"
                     :title="t('common.label.actions')"
                     :aria-label="t('common.label.actions')"
-                    :class="
-                      isMobile
-                        ? 'w-10 h-10 shrink-0 rounded-lg bg-secondary/15 hover:bg-secondary/30 text-text/70 hover:text-text flex items-center justify-center transition-colors'
-                        : 'w-7 h-7 rounded hover:bg-secondary/30 text-text/50 hover:text-text inline-flex items-center justify-center transition-colors text-xs'
-                    "
-                  >
-                    <font-awesome-icon icon="fa-solid fa-ellipsis-vertical" />
-                  </button>
+                    class="shrink-0"
+                    @click.stop="openContextMenu($event, item)"
+                  />
                 </div>
               </td>
             </tr>
@@ -789,47 +801,52 @@ defineExpose({ submitDetailedBatch, hasData, resetData })
           v-model="notes"
           type="text"
           :placeholder="t('wms.multi_transfer.notes_placeholder')"
-          class="w-full p-2 border border-secondary rounded-lg bg-secondary/20 h-[42px]"
+          class="w-full p-2 border border-border rounded-lg bg-secondary/20 h-[42px]"
         />
       </div>
 
       <!-- Tombol Aksi -->
-      <div class="flex gap-2">
+      <div class="flex flex-wrap gap-2">
         <!-- Salin daftar transfer -->
-        <button
-          type="button"
+        <BaseButton
+          size="md"
+          variant="solid"
+          tone="accent"
+          icon="fa-solid fa-copy"
+          :disabled="isSubmitting || batchList.length === 0"
           @click="copyFromSku()"
-          :disabled="isSubmitting || batchList.length === 0"
-          class="px-6 py-3 bg-accent text-on-accent rounded-lg font-bold disabled:opacity-50"
         >
-          <font-awesome-icon icon="fa-solid fa-copy" />
           {{ t('wms.batch_move_view.btn_copy_list') }}
-        </button>
-        <button
-          type="button"
+        </BaseButton>
+        <BaseButton
+          size="md"
+          variant="solid"
+          tone="danger"
+          icon="fa-solid fa-trash"
           data-testid="multi-transfer-clear-btn"
+          :disabled="isSubmitting || batchList.length === 0"
           @click="handleClearBatch"
-          :disabled="isSubmitting || batchList.length === 0"
-          class="px-6 py-3 bg-danger text-on-danger rounded-lg font-bold disabled:opacity-50"
         >
-          <font-awesome-icon icon="fa-solid fa-trash" />
           {{ t('common.btn.cancel') }}
-        </button>
-        <button
-          type="button"
+        </BaseButton>
+        <BaseButton
+          size="md"
+          variant="solid"
+          tone="primary"
           data-testid="multi-transfer-submit-btn"
+          :loading="isSubmitting"
+          :loading-text="t('common.processing')"
+          :disabled="batchList.length === 0"
+          class="group"
           @click="submitDetailedBatch"
-          :disabled="isSubmitting || batchList.length === 0"
-          class="px-6 py-3 bg-primary text-on-primary rounded-lg font-bold disabled:opacity-50 flex items-center gap-3 group"
         >
-          <font-awesome-icon v-if="isSubmitting" icon="fa-solid fa-spinner" class="animate-spin" />
-          <span>{{ isSubmitting ? t('common.processing') : t('wms.multi_transfer.btn_submit') }}</span>
+          <span>{{ t('wms.multi_transfer.btn_submit') }}</span>
           <kbd
             v-if="!isSubmitting"
             class="hidden md:inline-block ml-1 px-1.5 py-0.5 text-[10px] bg-on-primary/20 text-on-primary border border-on-primary/30 rounded font-mono shadow-sm group-hover:bg-on-primary/30 transition-colors"
             >Alt+S</kbd
           >
-        </button>
+        </BaseButton>
       </div>
     </div>
 

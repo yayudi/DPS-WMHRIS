@@ -1,6 +1,7 @@
 <script setup>
 import { useI18n } from '@/core/presentation/composables/useI18n'
 import { useImageActions } from '@/modules/media/presentation/composables/useImageActions'
+import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
 
 defineProps({
   imageUrl: { type: String, default: null },
@@ -16,48 +17,58 @@ const { t } = useI18n()
 const { copyLinkToClipboard, copyImageToClipboard, downloadImage } = useImageActions()
 </script>
 <template>
-  <div class="grid grid-cols-3 items-center justify-center flex-wrap gap-1">
-    <button
+  <div class="grid grid-cols-3 items-center justify-items-center gap-1.5">
+    <BaseIconButton
       v-if="showDelete"
-      @click.stop="$emit('delete')"
-      class="p-1 md:px-4 md:py-3 items-center justify-center rounded-md md:text-base lg:text-lg xl:text-xl bg-danger/20 border border-danger hover:bg-danger text-danger hover:text-on-danger hover:backdrop-brightness-75 transition-transform hover:scale-110 disabled:opacity-50 disabled:cursor-not-allowed"
+      size="sm"
+      variant="soft"
+      tone="danger"
+      icon="fa-solid fa-trash"
+      :aria-label="t('core.media.delete_media')"
       :title="t('core.media.delete_media')"
       :disabled="disableDelete"
-    >
-      <font-awesome-icon icon="fa-solid fa-trash" class="text-xs" />
-    </button>
-    <button
+      @click.stop="$emit('delete')"
+    />
+    <BaseIconButton
       v-if="showInfo"
-      @click.stop="$emit('info')"
-      class="p-1 md:px-4 md:py-3 items-center justify-center rounded-md md:text-base lg:text-lg xl:text-xl bg-accent/20 border border-accent hover:bg-accent text-accent hover:text-on-accent hover:backdrop-brightness-75 transition-transform hover:scale-110"
+      size="sm"
+      variant="soft"
+      tone="accent"
+      icon="fa-solid fa-tags"
+      :aria-label="t('core.media.tag_editor')"
       :title="t('core.media.tag_editor')"
-    >
-      <font-awesome-icon icon="fa-solid fa-tags" class="text-xs" />
-    </button>
-    <button
+      @click.stop="$emit('info')"
+    />
+    <BaseIconButton
       v-if="imageUrl"
-      @click.stop="downloadImage(imageUrl, filename)"
-      class="p-1 md:px-4 md:py-3 items-center justify-center rounded-md md:text-base lg:text-lg xl:text-xl bg-primary/20 border border-primary hover:bg-primary text-primary hover:text-on-primary hover:backdrop-brightness-75 transition-transform hover:scale-110"
+      size="sm"
+      variant="soft"
+      tone="primary"
+      icon="fa-solid fa-download"
+      :aria-label="t('core.media.download_image')"
       :title="t('core.media.download_image')"
-    >
-      <font-awesome-icon icon="fa-solid fa-download" class="text-xs" />
-    </button>
-    <button
+      @click.stop="downloadImage(imageUrl, filename)"
+    />
+    <BaseIconButton
       v-if="imageUrl"
-      @click.stop="copyLinkToClipboard(imageUrl)"
-      class="p-1 md:px-4 md:py-3 items-center justify-center rounded-md md:text-base lg:text-lg xl:text-xl bg-success/20 border border-success hover:bg-success text-success hover:text-on-success hover:backdrop-brightness-75 transition-transform hover:scale-110"
+      size="sm"
+      variant="soft"
+      tone="success"
+      icon="fa-solid fa-link"
+      :aria-label="t('core.media.copy_link')"
       :title="t('core.media.copy_link')"
-    >
-      <font-awesome-icon icon="fa-solid fa-link" class="text-xs" />
-    </button>
-    <button
+      @click.stop="copyLinkToClipboard(imageUrl)"
+    />
+    <BaseIconButton
       v-if="imageUrl"
-      @click.stop="copyImageToClipboard(imageUrl)"
-      class="p-1 md:px-4 md:py-3 items-center justify-center rounded-md md:text-base lg:text-lg xl:text-xl bg-warning/20 border border-warning hover:bg-warning text-warning hover:text-on-warning hover:backdrop-brightness-75 transition-transform hover:scale-110"
+      size="sm"
+      variant="soft"
+      tone="warning"
+      icon="fa-solid fa-copy"
+      :aria-label="t('core.media.copy_image')"
       :title="t('core.media.copy_image')"
-    >
-      <font-awesome-icon icon="fa-solid fa-copy" class="text-xs" />
-    </button>
+      @click.stop="copyImageToClipboard(imageUrl)"
+    />
     <!-- Extra actions from parent -->
     <slot />
   </div>

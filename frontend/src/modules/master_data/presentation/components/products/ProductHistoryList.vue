@@ -1,5 +1,6 @@
 <script setup>
 import { ref, watch } from 'vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import { productApi } from '@/modules/master_data/infrastructure/product.api'
 import { formatCurrency } from '@/core/utils/formatters'
 import { useI18n } from '@/core/presentation/composables/useI18n'
@@ -37,10 +38,10 @@ function formatValue(field, val) {
 
 // Warna Badge dinamis sesuai tema
 function getBadgeColor(action) {
-  if (action === 'CREATE') return 'bg-success/15 text-success border border-success/20'
+  if (action === 'CREATE') return 'bg-success/15 text-success-ink border border-success/20'
   if (action === 'UPDATE') return 'bg-primary/15 text-primary border border-primary/20'
   if (action === 'DELETE') return 'bg-danger/15 text-danger border border-danger/20'
-  if (action === 'RESTORE') return 'bg-warning/15 text-warning border border-warning/20'
+  if (action === 'RESTORE') return 'bg-warning/15 text-warning-ink border border-warning/20'
   return 'bg-secondary/15 text-text/70'
 }
 </script>
@@ -51,9 +52,9 @@ function getBadgeColor(action) {
     <div
       class="px-4 py-3 bg-secondary/5 border-b border-secondary/20 font-bold text-sm text-text flex justify-between items-center">
       <span>{{ t('master_data.product.history_title') }}</span>
-      <button @click="fetchHistory" class="text-xs text-primary hover:underline font-medium">
+      <BaseButton size="xs" variant="ghost" tone="primary" @click="fetchHistory">
         {{ t('common.btn.refresh') }}
-      </button>
+      </BaseButton>
     </div>
 
     <!-- Loading State -->

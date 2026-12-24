@@ -5,6 +5,7 @@ import { useTheme } from '@/core/presentation/composables/useTheme'
 import { useI18n } from '@/core/infrastructure/localization'
 import FilterBar from '@/core/presentation/components/ui/FilterBar.vue'
 import FilterToggle from '@/core/presentation/components/ui/FilterToggle.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
 import { analyticsApi } from '@/modules/analytics/infrastructure/analytics.api'
 import { salesChannelApi } from '@/modules/master_data/infrastructure/sales_channel.api'
@@ -464,12 +465,15 @@ const periodLabel = computed(() => {
     </div>
 
     <!-- Tabs -->
-    <div class="flex gap-1 bg-secondary/10 p-1 rounded-xl overflow-x-auto">
+    <div class="flex gap-1 bg-secondary/10 p-1 rounded-xl overflow-x-auto" role="tablist">
       <button
         v-for="tab in tabs"
         :key="tab.id"
+        type="button"
+        role="tab"
+        :aria-selected="activeTab === tab.id"
         @click="activeTab = tab.id"
-        class="px-4 py-2.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap flex items-center gap-2"
+        class="px-4 py-2.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap flex items-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
         :class="
           activeTab === tab.id
             ? 'bg-background text-primary shadow-sm'
@@ -500,16 +504,18 @@ const periodLabel = computed(() => {
       <p class="text-text/60 mt-2 text-sm max-w-sm">
         {{ t('analytics.shop.empty_desc') }}
       </p>
-      <button
+      <BaseButton
         v-if="hasActiveFilters"
-        type="button"
         data-testid="shop-reset-filters"
-        class="mt-4 inline-flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/10 px-4 py-2 text-xs font-bold text-primary hover:bg-primary/20 transition-colors"
+        size="sm"
+        variant="soft"
+        tone="primary"
+        icon="fa-solid fa-rotate-left"
+        class="mt-4"
         @click="resetFilters"
       >
-        <font-awesome-icon icon="fa-solid fa-rotate-left" aria-hidden="true" />
         {{ t('analytics.movement.reset_filters') }}
-      </button>
+      </BaseButton>
     </main>
 
     <!-- ====== TAB: RINGKASAN ====== -->
@@ -695,7 +701,7 @@ const periodLabel = computed(() => {
             <label class="text-xs font-semibold text-text/70">{{ t('analytics.shop.display_label') }}</label>
             <select
               v-model="trendMetric"
-              class="px-3 py-1.5 bg-background border border-secondary rounded-lg text-sm font-medium text-text focus:outline-none focus:ring-2 focus:ring-primary/50 cursor-pointer"
+              class="px-3 py-1.5 bg-surface border border-border rounded-lg text-sm font-medium text-text focus:outline-none focus:ring-2 focus:ring-primary/50 cursor-pointer"
             >
               <option value="omset">{{ t('analytics.shop.col_revenue') }}</option>
               <option value="qty">{{ t('analytics.shop.col_qty_sold') }}</option>
@@ -820,7 +826,7 @@ const periodLabel = computed(() => {
                 class="text-xs font-bold px-2 py-0.5 rounded-full"
                 :class="
                   metric.delta > 0
-                    ? 'bg-success/10 text-success'
+                    ? 'bg-success/10 text-success-ink'
                     : metric.delta < 0
                       ? 'bg-danger/10 text-danger'
                       : 'bg-secondary/20 text-text/50'

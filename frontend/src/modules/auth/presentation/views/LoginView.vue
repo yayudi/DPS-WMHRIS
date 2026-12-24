@@ -6,6 +6,7 @@ import { useI18n } from '@/core/presentation/composables/useI18n'
 import { useAuthStore } from '@/modules/auth/application/auth.store'
 import { authApi } from '@/modules/auth/infrastructure/auth.api'
 import { createLoginSchema } from '@/modules/auth/domain/auth.validator'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import LanguageSwitcher from '@/core/presentation/components/ui/LanguageSwitcher.vue'
 
 // --- Variabel untuk Form Login ---
@@ -110,7 +111,13 @@ onMounted(() => {
           <font-awesome-icon icon="fa-solid fa-triangle-exclamation" class="mr-1" />
           {{ t('auth.login.server_offline') }}
         </span>
-        <button @click="runTest" class="underline hover:text-text/80">{{ t('common.btn.retry') }}</button>
+        <button
+          type="button"
+          @click="runTest"
+          class="underline hover:text-text/80 cursor-pointer rounded px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-danger/60"
+        >
+          {{ t('common.btn.retry') }}
+        </button>
       </div>
 
       <div class="text-center mb-6">
@@ -137,25 +144,30 @@ onMounted(() => {
           v-model="username"
           type="text"
           :placeholder="t('auth.login.username')"
-          class="w-full px-3 py-2 bg-secondary/20 border-2 border-secondary/50 text-text rounded-lg focus:ring-2 focus:ring-primary focus:border-primary transition"
+          class="w-full px-3 py-2 bg-secondary/20 border-2 border-border text-text rounded-lg focus:ring-2 focus:ring-primary focus:border-primary transition"
           required
         />
         <input
           v-model="password"
           type="password"
           :placeholder="t('auth.login.password')"
-          class="w-full px-3 py-2 bg-secondary/20 border-2 border-secondary/50 text-text rounded-lg focus:ring-2 focus:ring-primary focus:border-primary transition"
+          class="w-full px-3 py-2 bg-secondary/20 border-2 border-border text-text rounded-lg focus:ring-2 focus:ring-primary focus:border-primary transition"
           required
         />
         <!-- Tombol Login -->
-        <button
+        <BaseButton
           type="submit"
-          :disabled="loading || isTestLoading || testResult === false"
-          class="w-full bg-primary text-on-primary py-3 rounded-lg font-bold hover:bg-primary/90 transition-all flex justify-center items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed mt-2 shadow-lg shadow-primary/20"
+          size="lg"
+          variant="solid"
+          tone="primary"
+          block
+          :loading="loading"
+          :loading-text="t('common.status.loading')"
+          :disabled="isTestLoading || testResult === false"
+          class="mt-2"
         >
-          <font-awesome-icon v-if="loading" icon="fa-solid fa-spinner" class="animate-spin" />
-          <span>{{ loading ? t('common.status.loading') : testResult === false ? t('auth.login.server_offline') : t('auth.login.btn_submit') }}</span>
-        </button>
+          {{ testResult === false ? t('auth.login.server_offline') : t('auth.login.btn_submit') }}
+        </BaseButton>
       </form>
 
       <p v-if="error" class="text-accent mt-4 text-center text-sm">{{ error }}</p>

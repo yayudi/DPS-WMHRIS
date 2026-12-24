@@ -4,6 +4,7 @@ import { useMagicKeys } from '@vueuse/core'
 import { attendanceApi } from '@/modules/hr/infrastructure/attendance.api'
 import BaseSelect from '@/core/presentation/components/ui/BaseSelect.vue'
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 
 const { t } = useI18n()
@@ -159,7 +160,7 @@ watch(Alt_S, pressed => {
           <input
             type="time"
             v-model="form.timeIn"
-            class="w-full bg-background border border-secondary/20 rounded-lg px-3 py-2 text-text focus:outline-none focus:border-primary"
+            class="w-full bg-surface border border-border rounded-lg px-3 py-2 text-text focus:outline-none focus:border-primary"
           />
         </div>
         <div>
@@ -167,7 +168,7 @@ watch(Alt_S, pressed => {
           <input
             type="time"
             v-model="form.timeOut"
-            class="w-full bg-background border border-secondary/20 rounded-lg px-3 py-2 text-text focus:outline-none focus:border-primary"
+            class="w-full bg-surface border border-border rounded-lg px-3 py-2 text-text focus:outline-none focus:border-primary"
           />
         </div>
         <div class="flex flex-col">
@@ -184,7 +185,7 @@ watch(Alt_S, pressed => {
               type="number"
               v-model.number="form.latePardonMinutes"
               min="0"
-              class="w-full bg-background border border-secondary/20 rounded-lg px-3 py-2 text-text focus:outline-none focus:border-primary text-sm"
+              class="w-full bg-surface border border-border rounded-lg px-3 py-2 text-text focus:outline-none focus:border-primary text-sm"
               :placeholder="t('hris.pardon.partial_placeholder')"
             />
           </div>
@@ -198,7 +199,7 @@ watch(Alt_S, pressed => {
           v-model="form.notes"
           rows="3"
           :placeholder="t('hris.attendance.notes_placeholder')"
-          class="w-full bg-background border border-secondary/20 rounded-lg px-3 py-2 text-text focus:outline-none focus:border-primary"
+          class="w-full bg-surface border border-border rounded-lg px-3 py-2 text-text focus:outline-none focus:border-primary"
         ></textarea>
       </div>
 
@@ -209,22 +210,18 @@ watch(Alt_S, pressed => {
 
     <template #footer>
       <div class="flex justify-end gap-3 w-full">
-        <button
-          @click="$emit('close')"
-          class="px-4 py-2 text-sm font-bold text-text/60 hover:text-text hover:bg-secondary/10 rounded-lg transition-colors"
-        >
+        <BaseButton variant="ghost" tone="neutral" @click="$emit('close')">
           {{ t('common.btn.cancel') }}
-        </button>
-        <button
+        </BaseButton>
+        <BaseButton
+          variant="solid"
+          tone="primary"
+          :loading="isLoading"
+          :disabled="!canSave"
           @click="handleSave"
-          :disabled="isLoading || !canSave"
-          class="px-4 py-2 text-sm font-bold text-on-primary bg-primary hover:bg-primary/90 rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-3"
         >
-          <span v-if="isLoading" class="animate-spin text-background">
-            <font-awesome-icon icon="fa-solid fa-spinner" />
-          </span>
-          <span>{{ t('common.btn.save_changes') }}</span>
-        </button>
+          {{ t('common.btn.save_changes') }}
+        </BaseButton>
       </div>
     </template>
   </BaseModal>

@@ -14,22 +14,27 @@ const REQUIRED_TOKENS = [
   'border',
   'primary',
   'on-primary',
+  'primary-ink',
   'accent',
   'on-accent',
+  'accent-ink',
   'success',
   'on-success',
+  'success-ink',
   'warning',
   'on-warning',
+  'warning-ink',
   'danger',
-  'on-danger'
+  'on-danger',
+  'danger-ink'
 ] as const
 
-const SEMANTIC_PAIRS: ReadonlyArray<readonly [string, string]> = [
-  ['primary', 'on-primary'],
-  ['accent', 'on-accent'],
-  ['success', 'on-success'],
-  ['warning', 'on-warning'],
-  ['danger', 'on-danger']
+const SEMANTIC_TRIPLETS: ReadonlyArray<readonly [string, string, string]> = [
+  ['primary', 'on-primary', 'primary-ink'],
+  ['accent', 'on-accent', 'accent-ink'],
+  ['success', 'on-success', 'success-ink'],
+  ['warning', 'on-warning', 'warning-ink'],
+  ['danger', 'on-danger', 'danger-ink']
 ]
 
 function hslToRgb(h: number, s: number, l: number): RGB {
@@ -39,6 +44,14 @@ function hslToRgb(h: number, s: number, l: number): RGB {
   const a = sn * Math.min(ln, 1 - ln)
   const f = (n: number): number => ln - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1))
   return [f(0), f(8), f(4)]
+}
+
+function alphaBlend(fg: RGB, bg: RGB, alpha: number): RGB {
+  return [
+    fg[0] * alpha + bg[0] * (1 - alpha),
+    fg[1] * alpha + bg[1] * (1 - alpha),
+    fg[2] * alpha + bg[2] * (1 - alpha)
+  ]
 }
 
 function relativeLuminance([r, g, b]: RGB): number {
@@ -87,7 +100,7 @@ function parseMainCssThemes(): Record<string, ParsedTheme> {
 describe('Theme palette contract (main.css & useTheme.ts)', () => {
   const parsedThemes = parseMainCssThemes()
 
-  it('defines every registered theme in main.css with matching color-scheme and all 16 tokens', () => {
+  it('defines every registered theme in main.css with matching color-scheme and all 21 tokens', () => {
     for (const themeName of THEMES) {
       const entry = parsedThemes[themeName]
       expect(entry, `Missing theme block for "${themeName}" in main.css`).toBeDefined()
@@ -101,7 +114,7 @@ describe('Theme palette contract (main.css & useTheme.ts)', () => {
     }
   })
 
-  it('meets WCAG 2.1 contrast across text, muted, semantic roles, and on-* foregrounds for all 11 themes', () => {
+  it('meets WCAG 2.1 contrast across text, muted, semantic roles, on-* solid fills, and *-ink soft/ghost/outline tokens', () => {
     for (const themeName of THEMES) {
       const { tokens, scheme } = parsedThemes[themeName]
       const isDark = scheme === 'dark'
@@ -113,10 +126,29 @@ describe('Theme palette contract (main.css & useTheme.ts)', () => {
       expect(contrastRatio(tokens.muted, tokens.surface), `${themeName}: muted/surface`).toBeGreaterThanOrEqual(4.5)
       expect(contrastRatio(tokens.border, tokens.background), `${themeName}: border/background`).toBeGreaterThanOrEqual(1.3)
 
-      for (const [role, onRole] of SEMANTIC_PAIRS) {
+      for (const [role, onRole, inkRole] of SEMANTIC_TRIPLETS) {
+        const softSurface = alphaBlend(tokens[role], tokens.surface, 0.15)
+        const softBackground = alphaBlend(tokens[role], tokens.background, 0.15)
+
+        // Symmetric *-ink contract: >= 4.5:1 AA on background, surface, AND 15% soft tints across ALL 11 themes
+        expect(
+          contrastRatio(tokens[inkRole], tokens.background),
+          `${themeName}: ${inkRole}/background`
+        ).toBeGreaterThanOrEqual(4.5)
+        expect(
+          contrastRatio(tokens[inkRole], tokens.surface),
+          `${themeName}: ${inkRole}/surface`
+        ).toBeGreaterThanOrEqual(4.5)
+        expect(
+          contrastRatio(tokens[inkRole], softSurface),
+          `${themeName}: ${inkRole}/soft15-surface`
+        ).toBeGreaterThanOrEqual(4.5)
+        expect(
+          contrastRatio(tokens[inkRole], softBackground),
+          `${themeName}: ${inkRole}/soft15-background`
+        ).toBeGreaterThanOrEqual(4.5)
+
         if (isDark) {
-          // True deep blood red (`darah` primary, H:0 L:48%) intentionally stays below pastel-pink lightness
-          // while maintaining >= 3.4:1 on dark surfaces and >= 4.9:1 with white on-primary foreground.
           const isDeepBloodPrimary = themeName === 'darah' && role === 'primary'
           const minBg = isDeepBloodPrimary ? 3.7 : 4.5
           const minSurf = isDeepBloodPrimary ? 3.3 : 4.4
@@ -134,19 +166,15 @@ describe('Theme palette contract (main.css & useTheme.ts)', () => {
             `${themeName}: ${onRole}/${role}`
           ).toBeGreaterThanOrEqual(4.5)
         } else {
-          // Light themes keep vibrant amber warning (paired with dark on-warning >= 5.5:1)
-          // and fresh emerald success (>= 3.0:1 UI/bold contrast) instead of darkening into brown/mud.
-          const minOnBg = role === 'warning' ? 1.9 : role === 'danger' ? 4.1 : 3.2
-          const minOnFg = role === 'warning' ? 5.5 : role === 'danger' ? 4.5 : 3.5
+          // Light themes: primary, accent, and danger base roles clear >= 4.5:1 on surface;
+          // warning and success base fills stay vibrant while warning-ink/success-ink handle text legibility.
+          const minOnSurf = role === 'warning' ? 2.0 : role === 'success' ? 3.5 : 4.5
+          const minOnFg = role === 'warning' ? 5.5 : role === 'success' ? 3.5 : 4.5
 
-          expect(
-            contrastRatio(tokens[role], tokens.background),
-            `${themeName}: ${role}/background`
-          ).toBeGreaterThanOrEqual(minOnBg)
           expect(
             contrastRatio(tokens[role], tokens.surface),
             `${themeName}: ${role}/surface`
-          ).toBeGreaterThanOrEqual(minOnBg)
+          ).toBeGreaterThanOrEqual(minOnSurf)
           expect(
             contrastRatio(tokens[onRole], tokens[role]),
             `${themeName}: ${onRole}/${role}`

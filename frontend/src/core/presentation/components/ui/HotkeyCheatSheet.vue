@@ -46,19 +46,19 @@ function close() {
 
     <div class="space-y-8 text-text">
       <section>
-        <h3 class="text-lg font-semibold mb-4 text-text/90 border-b border-secondary/20 pb-2">{{ t('common.hotkey.section_global') }}</h3>
+        <h3 class="text-lg font-semibold mb-4 text-text/90 border-b border-border/70 pb-2">{{ t('common.hotkey.section_global') }}</h3>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div
             v-for="hk in globalHotkeys"
             :key="hk.desc"
-            class="flex justify-between items-center bg-secondary/25 p-3 rounded-lg border border-secondary/10"
+            class="flex justify-between items-center bg-secondary/25 p-3 rounded-lg border border-border/60"
           >
             <span class="text-sm font-medium">{{ hk.desc }}</span>
             <div class="flex gap-1">
               <kbd
                 v-for="k in hk.keys"
                 :key="k"
-                class="bg-background border border-secondary/40 text-text/80 rounded px-2 py-1 text-xs font-mono shadow-sm"
+                class="bg-surface border border-border text-text/80 rounded px-2 py-1 text-xs font-mono shadow-sm"
               >
                 {{ k }}
               </kbd>
@@ -68,19 +68,19 @@ function close() {
       </section>
 
       <section>
-        <h3 class="text-lg font-semibold mb-4 text-text/90 border-b border-secondary/20 pb-2">{{ t('common.hotkey.section_form') }}</h3>
+        <h3 class="text-lg font-semibold mb-4 text-text/90 border-b border-border/70 pb-2">{{ t('common.hotkey.section_form') }}</h3>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div
             v-for="hk in localHotkeys"
             :key="hk.desc"
-            class="flex justify-between items-center bg-secondary/25 p-3 rounded-lg border border-secondary/10"
+            class="flex justify-between items-center bg-secondary/25 p-3 rounded-lg border border-border/60"
           >
             <span class="text-sm font-medium">{{ hk.desc }}</span>
             <div class="flex gap-1">
               <kbd
                 v-for="k in hk.keys"
                 :key="k"
-                class="bg-background border border-secondary/40 text-text/80 rounded px-2 py-1 text-xs font-mono shadow-sm"
+                class="bg-surface border border-border text-text/80 rounded px-2 py-1 text-xs font-mono shadow-sm"
               >
                 {{ k }}
               </kbd>

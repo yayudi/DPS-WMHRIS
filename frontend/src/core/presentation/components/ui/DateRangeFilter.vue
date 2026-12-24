@@ -3,6 +3,7 @@ import { ref, computed, nextTick } from 'vue'
 import { dayjs } from '@/core/utils/time'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 import { useScopedPopover } from '@/core/presentation/composables/useScopedPopover'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 
 const { t, d } = useI18n()
 
@@ -120,13 +121,15 @@ onClickOutside(
     <!-- Trigger Button -->
     <button
       type="button"
+      :aria-expanded="isOpen"
+      aria-haspopup="dialog"
       @click="toggleDropdown"
-      class="w-full flex items-center gap-2 px-4 h-[42px] bg-background border border-secondary rounded-lg hover:border-primary/50 hover:bg-secondary/5 transition-all text-sm font-medium text-text group focus:outline-none focus:ring-2 focus:ring-primary/50"
-      :class="{ 'border-primary ring-1 ring-primary/20': isOpen || startDate }"
+      class="w-full flex items-center gap-2 px-3.5 h-[42px] bg-surface border border-border rounded-lg shadow-sm hover:border-primary/50 hover:bg-secondary/20 transition-[background-color,border-color,color,transform] duration-150 text-sm font-medium text-text group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-1 focus-visible:ring-offset-background active:scale-[0.99]"
+      :class="{ 'border-primary ring-1 ring-primary/25': isOpen || startDate }"
     >
       <font-awesome-icon
         icon="fa-solid fa-calendar"
-        class="text-text/50 group-hover:text-primary transition-colors shrink-0"
+        class="text-muted group-hover:text-primary transition-colors shrink-0"
       />
       <span class="truncate w-full text-left">{{ displayLabel }}</span>
       <font-awesome-icon
@@ -141,18 +144,19 @@ onClickOutside(
       <div
         v-if="isOpen"
         ref="dropdownRef"
-        class="date-range-popover fixed w-auto min-w-[320px] max-w-[calc(100vw-32px)] md:max-w-[600px] bg-background border border-secondary/20 shadow-xl rounded-xl overflow-hidden flex flex-col md:flex-row ml-[-5vw] md:m-0"
+        class="date-range-popover fixed w-auto min-w-[320px] max-w-[calc(100vw-32px)] md:max-w-[600px] bg-surface border border-border shadow-xl rounded-xl overflow-hidden flex flex-col md:flex-row ml-[-5vw] md:m-0"
         :style="[floatingStyles, { zIndex }]"
       >
         <!-- Sidebar / Presets -->
         <div
-          class="bg-secondary/5 border-b md:border-b-0 md:border-r border-secondary/20 p-2 grid grid-cols-2 gap-1 md:flex md:justify-start md:flex-col w-full md:w-[140px] overflow-x-auto md:overflow-visible"
+          class="bg-secondary/5 border-b md:border-b-0 md:border-r border-border/60 p-2 grid grid-cols-2 gap-1 md:flex md:justify-start md:flex-col w-full md:w-[140px] overflow-x-auto md:overflow-visible"
         >
           <button
             v-for="(preset, idx) in presets"
             :key="idx"
+            type="button"
             @click="selectPreset(preset)"
-            class="px-3 py-2 text-left text-primary text-xs font-medium rounded hover:bg-primary/10 hover:text-primary transition-colors whitespace-nowrap"
+            class="px-3 py-2 text-left text-primary-ink text-xs font-medium rounded-md hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50 active:scale-[0.98] transition-colors whitespace-nowrap cursor-pointer"
           >
             {{ preset.label }}
           </button>
@@ -163,19 +167,19 @@ onClickOutside(
           <div class="flex flex-col gap-3 mb-4">
             <div class="flex flex-col gap-1">
               <div class="flex items-center justify-between">
-                <label class="text-[10px] uppercase text-text/60 font-semibold tracking-wider"
+                <label class="text-[10px] uppercase text-muted font-semibold tracking-wider"
                   >{{ t('common.time.from') }}</label
                 >
               </div>
               <input
                 type="date"
                 v-model="tempStart"
-                class="w-full px-3 py-2 bg-background border border-secondary/30 rounded-lg text-xs focus:ring-2 focus:ring-primary focus:border-primary placeholder:text-text/30 text-text"
+                class="w-full px-3 py-2 bg-surface border border-border rounded-lg text-xs focus:ring-2 focus:ring-primary focus:border-primary placeholder:text-muted/75 text-text"
               />
             </div>
             <div class="flex flex-col gap-1">
               <div class="flex items-center justify-between">
-                <label class="text-[10px] uppercase text-text/60 font-semibold tracking-wider"
+                <label class="text-[10px] uppercase text-muted font-semibold tracking-wider"
                   >{{ t('common.time.to') }}</label
                 >
               </div>
@@ -183,32 +187,23 @@ onClickOutside(
                 type="date"
                 v-model="tempEnd"
                 :min="tempStart"
-                class="w-full px-3 py-2 bg-background border border-secondary/30 rounded-lg text-xs focus:ring-2 focus:ring-primary focus:border-primary placeholder:text-text/30 text-text"
+                class="w-full px-3 py-2 bg-surface border border-border rounded-lg text-xs focus:ring-2 focus:ring-primary focus:border-primary placeholder:text-muted/75 text-text"
               />
             </div>
           </div>
 
           <!-- Action Buttons -->
-          <div class="flex justify-between items-center pt-3 border-t border-secondary/10">
-            <button
-              @click="clearFilter"
-              class="text-xs text-danger/80 hover:text-danger font-medium px-2 py-1 rounded hover:bg-danger/5 transition-colors"
-            >
+          <div class="flex justify-between items-center pt-3 border-t border-border/60">
+            <BaseButton size="xs" variant="ghost" tone="danger" @click="clearFilter">
               {{ t('common.btn.reset') }}
-            </button>
+            </BaseButton>
             <div class="flex gap-2">
-              <button
-                @click="closeDropdown"
-                class="px-3 py-1.5 text-xs font-medium text-text/70 hover:bg-secondary/10 rounded-lg transition-colors border border-transparent"
-              >
+              <BaseButton size="xs" variant="ghost" tone="neutral" @click="closeDropdown">
                 {{ t('common.btn.cancel') }}
-              </button>
-              <button
-                @click="applyFilter"
-                class="px-3 py-1.5 text-xs font-bold text-on-primary bg-primary hover:bg-primary/90 rounded-lg shadow-sm shadow-primary/30 transition-all hover:scale-[1.02]"
-              >
+              </BaseButton>
+              <BaseButton size="xs" variant="solid" tone="primary" @click="applyFilter">
                 {{ t('common.btn.apply') }}
-              </button>
+              </BaseButton>
             </div>
           </div>
         </div>

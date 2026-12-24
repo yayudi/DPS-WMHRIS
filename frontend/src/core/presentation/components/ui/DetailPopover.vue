@@ -4,6 +4,7 @@ import { arrow, autoUpdate, flip, offset, shift, useFloating } from '@floating-u
 import type { HelpPlacement } from '@/core/domain/contextualHelp.types'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 import { Z_LAYER } from '@/core/presentation/constants/zLayers'
+import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
 
 defineOptions({
   inheritAttrs: false
@@ -95,7 +96,7 @@ const arrowStyle = computed<Record<string, string>>(() => {
         :aria-label="title || undefined"
         :style="[floatingStyles, { zIndex }]"
         v-bind="$attrs"
-        class="fixed min-w-[180px] max-w-[min(22rem,calc(100vw-1.5rem))] rounded-xl border border-secondary/50 bg-background text-xs text-text shadow-xl backdrop-blur-md"
+        class="fixed min-w-[180px] max-w-[min(22rem,calc(100vw-1.5rem))] rounded-xl border border-border bg-surface text-xs text-text shadow-xl backdrop-blur-md"
         :class="!interactive ? 'pointer-events-none' : ''"
         @click.stop
       >
@@ -107,15 +108,16 @@ const arrowStyle = computed<Record<string, string>>(() => {
             <div v-if="title" class="text-[10px] font-bold uppercase tracking-wider text-primary truncate">
               {{ title }}
             </div>
-            <button
+            <BaseIconButton
               v-if="interactive && closable"
-              type="button"
-              class="shrink-0 rounded p-0.5 text-text/45 hover:bg-secondary/20 hover:text-text transition-colors"
+              size="xs"
+              variant="ghost"
+              tone="neutral"
+              icon="fa-solid fa-xmark"
               :aria-label="t('common.btn.close')"
+              class="shrink-0 -mr-1"
               @click.stop="emit('close')"
-            >
-              <font-awesome-icon icon="fa-solid fa-xmark" class="text-xs" aria-hidden="true" />
-            </button>
+            />
           </div>
 
           <div v-if="loading" class="flex items-center justify-center py-2">
@@ -128,7 +130,7 @@ const arrowStyle = computed<Record<string, string>>(() => {
         <div
           v-if="showArrow"
           ref="floatingArrowRef"
-          class="pointer-events-none absolute h-2.5 w-2.5 rotate-45 border border-secondary/50 bg-background"
+          class="pointer-events-none absolute h-2.5 w-2.5 rotate-45 border border-border bg-surface"
           :style="arrowStyle"
           aria-hidden="true"
         />

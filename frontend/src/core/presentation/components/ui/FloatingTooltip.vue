@@ -50,7 +50,7 @@ const {
           !interactive ? 'pointer-events-none' : '',
           variant === 'compact'
             ? 'px-2 py-1 bg-text text-background text-[11px] font-medium border border-transparent'
-            : 'min-w-[150px] p-3 bg-background text-text text-xs border border-secondary/50'
+            : 'min-w-[150px] p-3 bg-surface text-text text-xs border border-border'
         ]">
         <div v-if="title"
           class="font-bold text-primary mb-2 uppercase text-[10px] tracking-wider text-center border-b border-primary/50 pb-1">
@@ -66,7 +66,7 @@ const {
         <!-- Arrow -->
         <div v-if="showArrow" ref="floatingArrow"
           class="absolute w-2.5 h-2.5 rotate-45 pointer-events-none z-[-1]"
-          :class="variant === 'compact' ? 'bg-text' : 'bg-background'"
+          :class="variant === 'compact' ? 'bg-text' : 'bg-surface'"
           :style="{
             left: middlewareData.arrow?.x != null ? `${middlewareData.arrow.x}px` : '',
             top: middlewareData.arrow?.y != null ? `${middlewareData.arrow.y}px` : '',

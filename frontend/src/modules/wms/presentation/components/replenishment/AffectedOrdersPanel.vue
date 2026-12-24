@@ -96,8 +96,8 @@ function orderCardAccentClass(item: ReplenishmentSKUItem, ord: AffectedOrderSumm
 }
 
 function orderSlaClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
-  if (level === 'CRITICAL') return 'text-danger font-semibold'
-  if (level === 'WARNING') return 'text-warning font-semibold'
+  if (level === 'CRITICAL') return 'text-danger-ink font-semibold'
+  if (level === 'WARNING') return 'text-warning-ink font-semibold'
   return 'text-text/60'
 }
 
@@ -121,7 +121,7 @@ function hasDistinctTransactionNo(ord: AffectedOrderSummary): boolean {
         <span class="font-semibold text-text/80">{{ n(getExpandedOrdersSummary(props.item).totalQty) }} pcs</span>
         <span
           v-if="getExpandedOrdersSummary(props.item).releasableCount > 0"
-          class="px-1.5 py-0.5 rounded bg-success/10 text-success font-semibold text-[10px]"
+          class="px-1.5 py-0.5 rounded bg-success/10 text-success-ink font-semibold text-[10px]"
         >
           {{
             t('wms.replenishment.releasable_count_label', {
@@ -131,7 +131,7 @@ function hasDistinctTransactionNo(ord: AffectedOrderSummary): boolean {
         </span>
         <span
           v-if="getExpandedOrdersSummary(props.item).blockedCount > 0"
-          class="px-1.5 py-0.5 rounded bg-warning/10 text-warning font-semibold text-[10px]"
+          class="px-1.5 py-0.5 rounded bg-warning/10 text-warning-ink font-semibold text-[10px]"
         >
           {{
             t('wms.replenishment.blocked_count_badge', {
@@ -165,7 +165,7 @@ function hasDistinctTransactionNo(ord: AffectedOrderSummary): boolean {
               :data-testid="`copy-invoice-${ord.transaction_id}`"
               :aria-label="t('common.a11y.copy_value', { value: ord.reference_id || ord.transaction_no })"
               :title="ord.reference_id || ord.transaction_no"
-              class="shrink-0 p-1 -m-0.5 rounded transition-[opacity,color] focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 focus-visible:opacity-100"
+              class="shrink-0 p-1 -m-0.5 rounded transition-[opacity,color] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:opacity-100"
               :class="
                 props.copiedToken === `inv:${ord.transaction_id}`
                   ? 'text-success opacity-100'
@@ -226,7 +226,7 @@ function hasDistinctTransactionNo(ord: AffectedOrderSummary): boolean {
                 :disabled="props.jumpingToSku === blocker.sku"
                 :data-testid="`order-blocker-chip-${ord.transaction_id}-${blocker.sku}`"
                 :title="props.blockerChipTooltip(blocker)"
-                class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-mono font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 disabled:opacity-60"
+                class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-mono font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:opacity-60 disabled:cursor-not-allowed active:scale-[0.98]"
                 :class="props.blockerChipClass(blocker)"
                 @click.stop="emit('jumpToBlocker', blocker.sku, props.item)"
               >
@@ -242,7 +242,7 @@ function hasDistinctTransactionNo(ord: AffectedOrderSummary): boolean {
             <span
               v-else-if="getOrderCardState(props.item, ord) === 'releasable'"
               :data-testid="`order-status-releasable-${ord.transaction_id}`"
-              class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-success/10 text-success text-[10px] font-semibold whitespace-nowrap"
+              class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-success/10 text-success-ink text-[10px] font-semibold whitespace-nowrap"
             >
               <span class="w-1.5 h-1.5 rounded-full bg-success shrink-0" />
               <span>{{ t('wms.replenishment.order_status_releasable') }}</span>

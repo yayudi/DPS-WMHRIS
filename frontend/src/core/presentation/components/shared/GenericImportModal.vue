@@ -12,20 +12,24 @@
           </ul>
         </slot>
         <div v-if="templateUrl" class="mt-3 pt-3 border-t border-primary/20">
-          <button @click="downloadTemplate" class="font-bold hover:underline inline-flex items-center gap-1">
-            <font-awesome-icon icon="fa-solid fa-download" /> {{ t('core.import.download_template') }}
-          </button>
+          <BaseButton size="xs" variant="link" tone="primary" icon="fa-solid fa-download" @click="downloadTemplate">
+            {{ t('core.import.download_template') }}
+          </BaseButton>
         </div>
       </div>
 
       <!-- File Input -->
+      <input type="file" ref="fileInput" class="hidden" :accept="accept" @change="handleFileSelect" />
       <div
-        class="border-2 border-dashed border-secondary/40 rounded-3xl flex flex-col items-center justify-center py-6 px-8 text-center cursor-pointer hover:border-primary/50 hover:bg-primary/5 transition-all group relative"
+        role="button"
+        tabindex="0"
+        class="border-2 border-dashed border-secondary/40 rounded-3xl flex flex-col items-center justify-center py-6 px-8 text-center cursor-pointer hover:border-primary/50 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 transition-all group relative"
         @click="$refs.fileInput.click()"
+        @keydown.enter.prevent="$refs.fileInput.click()"
+        @keydown.space.prevent="$refs.fileInput.click()"
         @dragover.prevent
         @drop.prevent="handleDrop"
       >
-        <input type="file" ref="fileInput" class="hidden" :accept="accept" @change="handleFileSelect" />
 
         <div v-if="selectedFile" class="z-10 flex flex-col items-center">
           <div
@@ -68,7 +72,7 @@
           v-model="userNotes"
           rows="2"
           :placeholder="t('core.import.notes_placeholder')"
-          class="w-full px-3 py-2 border border-secondary/30 rounded-lg bg-background text-text text-sm outline-none focus:border-primary transition-colors resize-none placeholder:text-text/30"
+          class="w-full px-3 py-2 border border-border rounded-lg bg-surface text-text text-sm outline-none focus:border-primary transition-colors resize-none placeholder:text-muted/75"
         ></textarea>
       </div>
 
@@ -128,21 +132,21 @@
                 </span>
                 <span
                   v-else-if="job.status === 'COMPLETED'"
-                  class="px-2 py-1 text-[10px] font-bold uppercase tracking-wider rounded-md bg-success/10 text-success border border-success/30 flex items-center gap-1.5"
+                  class="px-2 py-1 text-[10px] font-bold uppercase tracking-wider rounded-md bg-success/10 text-success-ink border border-success/30 flex items-center gap-1.5"
                 >
                   <font-awesome-icon icon="fa-solid fa-check-circle" />
                   {{ t('common.status.completed') }}
                 </span>
                 <span
                   v-else-if="job.status === 'COMPLETED_WITH_ERRORS'"
-                  class="px-2 py-1 text-[10px] font-bold uppercase tracking-wider rounded-md bg-warning/10 text-warning border border-warning/30 flex items-center gap-1.5"
+                  class="px-2 py-1 text-[10px] font-bold uppercase tracking-wider rounded-md bg-warning/10 text-warning-ink border border-warning/30 flex items-center gap-1.5"
                 >
                   <font-awesome-icon icon="fa-solid fa-triangle-exclamation" />
                   {{ t('common.status.partial') }}
                 </span>
                 <span
                   v-else-if="['ERROR', 'FAILED'].includes(job.status)"
-                  class="px-2 py-1 text-[10px] font-bold uppercase tracking-wider rounded-md bg-danger/10 text-danger border border-danger/30 flex items-center gap-1.5"
+                  class="px-2 py-1 text-[10px] font-bold uppercase tracking-wider rounded-md bg-danger/10 text-danger-ink border border-danger/30 flex items-center gap-1.5"
                 >
                   <font-awesome-icon icon="fa-solid fa-circle-exclamation" />
                   {{ t('common.status.failed') }}
@@ -178,22 +182,21 @@
 
     <!-- Footer -->
     <template #footer>
-      <div class="flex justify-end gap-3 w-full">
-        <button
-          @click="close"
-          class="px-4 py-2 rounded-lg font-medium text-text opacity-70 hover:opacity-100 hover:bg-secondary/10 transition-all"
-        >
+      <div class="flex justify-end gap-2 w-full">
+        <BaseButton variant="outline" tone="neutral" @click="close">
           {{ t('common.btn.cancel') }}
-        </button>
-        <button
+        </BaseButton>
+        <BaseButton
+          variant="solid"
+          tone="primary"
+          icon="fa-solid fa-file-import"
+          :loading="isUploading"
+          :loading-text="t('common.status.uploading')"
+          :disabled="!selectedFile"
           @click="upload"
-          :disabled="!selectedFile || isUploading"
-          class="px-5 py-2 bg-primary text-on-primary rounded-lg shadow-lg shadow-primary/30 font-bold hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center gap-2"
         >
-          <font-awesome-icon v-if="isUploading" icon="fa-solid fa-spinner" spin />
-          <font-awesome-icon v-else icon="fa-solid fa-file-import" />
-          <span>{{ isUploading ? t('common.status.uploading') : t('core.import.start_import') }}</span>
-        </button>
+          {{ t('core.import.start_import') }}
+        </BaseButton>
       </div>
     </template>
   </BaseModal>
@@ -202,6 +205,7 @@
 <script setup>
 import { ref, watch, computed } from 'vue'
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
+import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
 import { useUploadStore } from '@/core/presentation/stores/uploadStore'
 import { useToast } from '@/core/presentation/composables/useToast'
