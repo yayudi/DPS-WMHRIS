@@ -22,6 +22,8 @@ import WmsProductFormModal from '@/modules/wms/presentation/components/shared/Pr
 import ProductImageModal from '@/modules/master_data/presentation/components/products/ProductImageModal.vue'
 import BasePagination from '@/core/presentation/components/ui/BasePagination.vue'
 import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
+import PageContainer from '@/core/presentation/components/ui/PageContainer.vue'
+import SurfaceCard from '@/core/presentation/components/ui/SurfaceCard.vue'
 import SlottingModal from '@/modules/wms/presentation/components/slotting/SlottingModal.vue'
 import { defineAsyncComponent } from 'vue'
 
@@ -252,63 +254,62 @@ watch(Slash, pressed => {
 </script>
 
 <template>
-  <div class="flex flex-col h-full overflow-hidden">
+  <PageContainer mode="viewport" :animate="false">
     <!-- Panel Kontrol Utama -->
-    <div
-      class="bg-secondary/35 rounded-xl shadow-lg border border-secondary/20 p-2 lg:px-6 lg:pb-6 flex flex-col flex-1 min-h-0 w-full overflow-hidden"
-    >
-      <WmsControlPanel
-        class="shrink-0 z-20 mb-2"
-        :search-placeholder="searchPlaceholder"
-        :search-tabs="searchTabs"
-        :warehouse-views="warehouseViews"
-        :building-filter-options="buildingFilterOptions"
-        :floor-filter-options="floorFilterOptions"
-        :category-filter-options="categoryOptions"
-        :is-auto-refetching="isAutoRefetching"
-        @search="handleSearchInput"
-        @toggle-refetch="toggleAutoRefetch"
-        v-model:search-by="searchBy"
-        v-model:searchValue="searchTerm"
-        :active-view="activeView"
-        @update:active-view="
-          val => {
-            activeView = val
-            selectedBuilding = { include: [], exclude: [] }
-            selectedFloor = { include: [], exclude: [] }
-          }
-        "
-        v-model:stock-status-filter="stockStatusFilter"
-        v-model:slotting-status-filter="slottingStatusFilter"
-        v-model:product-type-filter="productTypeFilter"
-        :selected-building="selectedBuilding"
-        @update:selected-building="
-          val => {
-            selectedBuilding = val
-            selectedFloor = { include: [], exclude: [] }
-          }
-        "
-        v-model:selected-floor="selectedFloor"
-        v-model:selected-category="selectedCategory"
-        v-model:mobileLayout="mobileLayout"
-        v-model:viewMode="viewMode"
-        :available-columns="availableColumns"
-        :visible-columns="visibleColumns"
-        @toggle-column="toggleColumn"
-      />
+    <SurfaceCard variant="table" fill-height overflow="visible" toolbar-class="z-20" body-class="flex flex-col flex-1 min-h-0">
+      <template #toolbar>
+        <WmsControlPanel
+          :search-placeholder="searchPlaceholder"
+          :search-tabs="searchTabs"
+          :warehouse-views="warehouseViews"
+          :building-filter-options="buildingFilterOptions"
+          :floor-filter-options="floorFilterOptions"
+          :category-filter-options="categoryOptions"
+          :is-auto-refetching="isAutoRefetching"
+          @search="handleSearchInput"
+          @toggle-refetch="toggleAutoRefetch"
+          v-model:search-by="searchBy"
+          v-model:searchValue="searchTerm"
+          :active-view="activeView"
+          @update:active-view="
+            val => {
+              activeView = val
+              selectedBuilding = { include: [], exclude: [] }
+              selectedFloor = { include: [], exclude: [] }
+            }
+          "
+          v-model:stock-status-filter="stockStatusFilter"
+          v-model:slotting-status-filter="slottingStatusFilter"
+          v-model:product-type-filter="productTypeFilter"
+          :selected-building="selectedBuilding"
+          @update:selected-building="
+            val => {
+              selectedBuilding = val
+              selectedFloor = { include: [], exclude: [] }
+            }
+          "
+          v-model:selected-floor="selectedFloor"
+          v-model:selected-category="selectedCategory"
+          v-model:mobileLayout="mobileLayout"
+          v-model:viewMode="viewMode"
+          :available-columns="availableColumns"
+          :visible-columns="visibleColumns"
+          @toggle-column="toggleColumn"
+        />
+      </template>
 
-      <div v-if="loading" class="text-center py-16">
-        <font-awesome-icon icon="fa-solid fa-spinner" class="animate-spin text-primary text-3xl" />
-        <p class="text-text/70 text-sm">{{ t('wms.dashboard.loading_products') }}</p>
+      <div v-if="loading" class="flex-1 flex flex-col items-center justify-center text-center py-16">
+        <font-awesome-icon icon="fa-solid fa-spinner" class="animate-spin text-primary text-3xl mb-2" />
+        <p class="text-muted text-sm">{{ t('wms.dashboard.loading_products') }}</p>
       </div>
 
-      <div v-else-if="error" class="text-center py-16">
-        <font-awesome-icon icon="fa-solid fa-exclamation-triangle" class="text-accent text-3xl" />
+      <div v-else-if="error" class="flex-1 flex flex-col items-center justify-center text-center py-16">
+        <font-awesome-icon icon="fa-solid fa-exclamation-triangle" class="text-accent text-3xl mb-2" />
         <p class="font-semibold text-text">{{ t('wms.dashboard.load_failed') }}</p>
-        <p class="text-sm text-text/70">{{ error }}</p>
+        <p class="text-sm text-muted">{{ error }}</p>
       </div>
 
-      <div v-else class="flex-1 overflow-x-auto overflow-y-auto custom-scrollbar">
+      <div v-else class="flex-1 min-h-0 overflow-auto custom-scrollbar">
         <WmsProductTable
           :products="displayedProducts"
           :active-view="activeView"
@@ -355,42 +356,41 @@ watch(Slash, pressed => {
             </div>
           </template>
           <template #footer>
-            <div
-              v-if="viewMode === 'pagination'"
-              class="border-t border-secondary/20 bg-background sticky bottom-0 z-40 left-0 min-w-max md:min-w-full"
-            >
-              <BasePagination
-                :pagination="{
-                  page: currentPage,
-                  limit: pageSize,
-                  total: totalProducts,
-                  totalPages: totalPages
-                }"
-                :show-limit-picker="true"
-                @changePage="goToPage"
-                @update:limit="changePageSize"
-                :limit-options="[25, 50, 75, 108]"
-              />
-            </div>
-            <div v-else ref="loader" class="text-center pt-6 pb-2">
-              <span v-if="displayedProducts.length === 0 && !loading" class="text-text/50 text-sm">
+            <div v-if="viewMode !== 'pagination'" ref="loader" class="text-center pt-6 pb-4">
+              <span v-if="displayedProducts.length === 0 && !loading" class="text-muted text-sm">
                 {{ t('wms.dashboard.no_matching_products') }}
               </span>
-              <span v-else-if="hasMoreData" class="text-text/50 text-sm">{{ t('wms.dashboard.loading_more') }}</span>
-              <span v-else class="text-text/50 text-sm">{{ t('wms.dashboard.end_of_list') }}</span>
+              <span v-else-if="hasMoreData" class="text-muted text-sm">{{ t('wms.dashboard.loading_more') }}</span>
+              <span v-else class="text-muted text-sm">{{ t('wms.dashboard.end_of_list') }}</span>
             </div>
           </template>
         </WmsProductTable>
       </div>
-    </div>
-  </div>
+
+      <template v-if="viewMode === 'pagination'" #footer>
+        <BasePagination
+          :pagination="{
+            page: currentPage,
+            limit: pageSize,
+            total: totalProducts,
+            totalPages: totalPages
+          }"
+          :show-limit-picker="true"
+          :docked="true"
+          @changePage="goToPage"
+          @update:limit="changePageSize"
+          :limit-options="[25, 50, 75, 108]"
+        />
+      </template>
+    </SurfaceCard>
+  </PageContainer>
 
   <!-- Silent Update Indicator -->
   <transition name="fade">
     <div
       v-if="isBackgroundLoading || silentUpdateCount > 0"
-      class="fixed bottom-6 right-6 z-50 bg-background/90 backdrop-blur-md border px-4 py-2 rounded-full text-xs font-bold shadow-xl flex items-center gap-2 pointer-events-none transition-colors"
-      :class="isBackgroundLoading ? 'border-primary/20 text-primary' : 'border-success/30 text-success'"
+      class="fixed bottom-6 right-6 z-50 bg-surface/95 backdrop-blur-md border px-4 py-2 rounded-full text-xs font-bold shadow-xl flex items-center gap-2 pointer-events-none transition-colors"
+      :class="isBackgroundLoading ? 'border-primary/20 text-primary' : 'border-success/30 text-success-ink'"
     >
       <font-awesome-icon
         :icon="isBackgroundLoading ? 'fa-solid fa-sync' : 'fa-solid fa-check-circle'"

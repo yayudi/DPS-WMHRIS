@@ -13,6 +13,8 @@ import BaseSkeleton from '@/core/presentation/components/ui/BaseSkeleton.vue'
 import BasePagination from '@/core/presentation/components/ui/BasePagination.vue'
 import BaseSelect from '@/core/presentation/components/ui/BaseSelect.vue'
 import TriStateSelect from '@/core/presentation/components/ui/TriStateSelect.vue'
+import PageContainer from '@/core/presentation/components/ui/PageContainer.vue'
+import SurfaceCard from '@/core/presentation/components/ui/SurfaceCard.vue'
 import { useMobile } from '@/core/presentation/composables/useMobile'
 import { usePagination } from '@/core/presentation/composables/usePagination'
 import BaseContextMenu from '@/core/presentation/components/ui/BaseContextMenu.vue'
@@ -235,160 +237,161 @@ watch(Slash, pressed => {
 </script>
 
 <template>
-  <div class="flex flex-col sm:flex-row sm:flex-wrap xl:flex-nowrap sm:items-center justify-between gap-3 w-full mb-4">
-    <div class="flex flex-col sm:flex-row sm:flex-wrap xl:flex-nowrap sm:items-center gap-3 w-full sm:w-auto sm:flex-1 min-w-0">
-      <div class="w-full sm:flex-1 sm:min-w-[180px] sm:max-w-xs min-w-0">
-        <SearchInput
-          v-model="searchQuery"
-          input-id="global-search-input"
-          :placeholder="t('master_data.location.search_placeholder')"
-        />
-      </div>
+  <PageContainer mode="viewport">
+    <SurfaceCard variant="table" fill-height toolbar-class="space-y-3" body-class="flex flex-col flex-1 min-h-0">
+      <template #toolbar>
+        <div class="flex flex-col sm:flex-row sm:flex-wrap xl:flex-nowrap sm:items-center justify-between gap-3 w-full">
+          <div class="flex flex-col sm:flex-row sm:flex-wrap xl:flex-nowrap sm:items-center gap-3 w-full sm:w-auto sm:flex-1 min-w-0">
+            <div class="w-full sm:flex-1 sm:min-w-[180px] sm:max-w-xs min-w-0">
+              <SearchInput
+                v-model="searchQuery"
+                input-id="global-search-input"
+                :placeholder="t('master_data.location.search_placeholder')"
+              />
+            </div>
 
-      <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 w-full sm:w-auto shrink-0">
-        <div class="w-full sm:w-auto sm:max-w-[190px] shrink-0">
-          <TriStateSelect
-            v-model="selectedBuilding"
-            :options="buildingOptions"
-            :placeholder="t('common.filter.all_buildings')"
-            :label-prefix="t('common.label.building')"
-            :searchable="true"
-          />
-        </div>
-
-        <div class="w-full sm:w-auto sm:max-w-[190px] shrink-0">
-          <TriStateSelect
-            v-model="selectedPurpose"
-            :options="purposeOptions"
-            :placeholder="t('common.filter.all_purposes')"
-            :label-prefix="t('common.label.purpose')"
-            :searchable="true"
-          />
-        </div>
-
-        <div class="w-full sm:w-auto sm:max-w-[230px] shrink-0">
-          <BaseSelect
-            v-model="filterFulfillment"
-            :options="fulfillmentOptions"
-            class="w-full h-[42px]"
-            :class="[filterFulfillment !== 'all' ? 'ring-1 ring-primary/50 rounded-lg' : '']"
-            :placeholder="t('master_data.location.fulfillment_source')"
-            :label-prefix="t('master_data.location.fulfillment_source')"
-            prefer-placeholder
-            label="label"
-            track-by="value"
-            :searchable="false"
-            emit-value
-          />
-        </div>
-      </div>
-    </div>
-
-    <BaseButton
-      variant="solid"
-      tone="primary"
-      size="md"
-      icon="fa-solid fa-plus"
-      class="shrink-0 whitespace-nowrap sm:ml-auto"
-      @click="openCreateModal"
-    >
-      {{ t('master_data.location.add_btn') }}
-    </BaseButton>
-  </div>
-
-  <div class="flex flex-col gap-4">
-    <p
-      data-testid="location-slotting-hint"
-      class="rounded-lg border border-secondary/30 bg-secondary/10 px-3 py-1.5 text-xs text-text/75 flex items-center gap-2"
-    >
-      <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
-      <span>{{ t('master_data.location.slotting_hint') }}</span>
-    </p>
-
-    <div
-      class="bg-background shadow-md rounded-xl border border-secondary/20 overflow-x-auto overflow-y-auto relative custom-scrollbar h-[calc(100vh-220px)] table-container"
-    >
-      <table class="w-full text-sm text-left text-text border-collapse" :class="isMobile ? 'block' : 'min-w-[600px]'">
-        <thead
-          class="bg-background/95 backdrop-blur-md shadow-sm ring-1 ring-secondary/5"
-          :class="isMobile ? 'hidden' : 'sticky top-0 z-30'"
-        >
-          <tr class="text-xs text-text/80 uppercase">
-            <th
-              class="px-6 py-3 sticky left-0 z-30 bg-background/95 backdrop-blur-md border-b border-secondary/10 shadow-[4px_0_8px_-4px_rgba(0,0,0,0.05)]"
-            >
-              {{ t('master_data.location.code') }}
-            </th>
-            <th class="px-6 py-3 border-b border-secondary/10">{{ t('common.label.building') }}</th>
-            <th class="px-6 py-3 border-b border-secondary/10">{{ t('common.label.floor') }}</th>
-            <th class="px-6 py-3 border-b border-secondary/10">{{ t('master_data.location.name') }}</th>
-            <th class="px-6 py-3 border-b border-secondary/10">
-              <div class="inline-flex items-center gap-1.5">
-                <span>{{ t('common.label.purpose') }}</span>
-                <ContextualHelpTip metric-id="capacity_purpose" />
+            <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 w-full sm:w-auto shrink-0">
+              <div class="w-full sm:w-auto sm:max-w-[190px] shrink-0">
+                <TriStateSelect
+                  v-model="selectedBuilding"
+                  :options="buildingOptions"
+                  :placeholder="t('common.filter.all_buildings')"
+                  :label-prefix="t('common.label.building')"
+                  :searchable="true"
+                />
               </div>
-            </th>
-            <th class="px-6 py-3 border-b border-secondary/10 text-center">
-              <div class="inline-flex items-center justify-center gap-1.5">
-                <span>{{ t('master_data.location.fulfillment_source') }}</span>
-                <ContextualHelpTip metric-id="location_fulfillment_source" placement="left" />
+
+              <div class="w-full sm:w-auto sm:max-w-[190px] shrink-0">
+                <TriStateSelect
+                  v-model="selectedPurpose"
+                  :options="purposeOptions"
+                  :placeholder="t('common.filter.all_purposes')"
+                  :label-prefix="t('common.label.purpose')"
+                  :searchable="true"
+                />
               </div>
-            </th>
-            <th
-              class="px-6 py-3 sticky right-0 z-30 bg-background/95 backdrop-blur-md border-b border-secondary/10 text-center shadow-[-4px_0_8px_-4px_rgba(0,0,0,0.05)]"
-            >
-              {{ t('common.label.action') }}
-            </th>
-          </tr>
-        </thead>
-        <TransitionGroup
-          tag="tbody"
-          name="list"
-          class="relative"
-          :class="isMobile ? 'block' : 'divide-y divide-secondary/5'"
-        >
-          <template v-if="loading">
-            <tr v-for="n in 5" :key="`skeleton-${n}`" class="border-b border-secondary/20 animate-pulse">
-              <td class="px-6 py-4"><BaseSkeleton shape="text" className="w-12 h-4 mx-auto" /></td>
-              <td class="px-6 py-4"><BaseSkeleton shape="text" className="w-1/2 h-4" /></td>
-              <td class="px-6 py-4"><BaseSkeleton shape="text" className="w-1/4 h-4" /></td>
-              <td class="px-6 py-4"><BaseSkeleton shape="text" className="w-3/4 h-4" /></td>
-              <td class="px-6 py-4"><BaseSkeleton shape="rect" className="w-16 h-6 rounded-md" /></td>
-              <td class="px-6 py-4"><BaseSkeleton shape="rect" className="w-10 h-5 mx-auto rounded-full" /></td>
-              <td class="px-6 py-4"><BaseSkeleton shape="rect" className="w-8 h-8 mx-auto rounded-full" /></td>
-            </tr>
-          </template>
 
-          <tr v-else-if="allLocations.length === 0" key="empty">
-            <td colspan="7" class="py-12 text-center text-text/50 italic">{{ t('master_data.location.empty') }}</td>
-          </tr>
+              <div class="w-full sm:w-auto sm:max-w-[230px] shrink-0">
+                <BaseSelect
+                  v-model="filterFulfillment"
+                  :options="fulfillmentOptions"
+                  class="w-full h-[42px]"
+                  :class="[filterFulfillment !== 'all' ? 'ring-1 ring-primary/50 rounded-lg' : '']"
+                  :placeholder="t('master_data.location.fulfillment_source')"
+                  :label-prefix="t('master_data.location.fulfillment_source')"
+                  prefer-placeholder
+                  label="label"
+                  track-by="value"
+                  :searchable="false"
+                  emit-value
+                />
+              </div>
+            </div>
+          </div>
 
-          <tr v-else-if="filteredLocations.length === 0" key="not-found">
-            <td colspan="7" class="py-12 text-center text-text/50 italic">
-              {{ t('master_data.location.not_found') }}
-            </td>
-          </tr>
-
-          <tr
-            v-else
-            v-for="loc in visibleLocations"
-            :key="loc.id"
-            class="transition-colors group relative"
-            :class="
-              isMobile
-                ? 'block mb-4 p-4 bg-background/50 rounded-xl border border-secondary/20 shadow-sm mx-4 mt-4'
-                : 'border-b border-secondary/20 hover:bg-secondary/5'
-            "
-            @contextmenu.prevent.stop="openContextMenu($event, loc)"
+          <BaseButton
+            variant="solid"
+            tone="primary"
+            size="md"
+            icon="fa-solid fa-plus"
+            class="shrink-0 whitespace-nowrap sm:ml-auto"
+            @click="openCreateModal"
           >
-            <td
-              class="font-mono font-semibold bg-background group-hover:bg-secondary/5 transition-colors"
+            {{ t('master_data.location.add_btn') }}
+          </BaseButton>
+        </div>
+
+        <p
+          data-testid="location-slotting-hint"
+          class="rounded-lg border border-border/70 bg-surface/70 px-3 py-1.5 text-xs text-muted flex items-center gap-2"
+        >
+          <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
+          <span>{{ t('master_data.location.slotting_hint') }}</span>
+        </p>
+      </template>
+
+      <div class="flex-1 min-h-0 overflow-auto relative custom-scrollbar table-container bg-surface">
+        <table class="w-full text-sm text-left text-text border-collapse" :class="isMobile ? 'block' : 'min-w-[600px]'">
+          <thead
+            class="bg-surface border-b border-border"
+            :class="isMobile ? 'hidden' : 'sticky top-0 z-30'"
+          >
+            <tr class="text-[11px] font-bold text-muted uppercase tracking-wider">
+              <th
+                class="px-6 py-3 sticky left-0 z-30 bg-surface border-b border-border shadow-[4px_0_8px_-4px_rgba(0,0,0,0.05)]"
+              >
+                {{ t('master_data.location.code') }}
+              </th>
+              <th class="px-6 py-3 border-b border-border">{{ t('common.label.building') }}</th>
+              <th class="px-6 py-3 border-b border-border">{{ t('common.label.floor') }}</th>
+              <th class="px-6 py-3 border-b border-border">{{ t('master_data.location.name') }}</th>
+              <th class="px-6 py-3 border-b border-border">
+                <div class="inline-flex items-center gap-1.5">
+                  <span>{{ t('common.label.purpose') }}</span>
+                  <ContextualHelpTip metric-id="capacity_purpose" />
+                </div>
+              </th>
+              <th class="px-6 py-3 border-b border-border text-center">
+                <div class="inline-flex items-center justify-center gap-1.5">
+                  <span>{{ t('master_data.location.fulfillment_source') }}</span>
+                  <ContextualHelpTip metric-id="location_fulfillment_source" placement="left" />
+                </div>
+              </th>
+              <th
+                class="px-6 py-3 sticky right-0 z-30 bg-surface border-b border-border text-center shadow-[-4px_0_8px_-4px_rgba(0,0,0,0.05)]"
+              >
+                {{ t('common.label.action') }}
+              </th>
+            </tr>
+          </thead>
+          <TransitionGroup
+            tag="tbody"
+            name="list"
+            class="relative"
+            :class="isMobile ? 'block p-3 space-y-3' : 'divide-y divide-border/50 bg-surface'"
+          >
+            <template v-if="loading">
+              <tr v-for="n in 5" :key="`skeleton-${n}`" class="border-b border-border/50 animate-pulse">
+                <td class="px-6 py-4"><BaseSkeleton shape="text" className="w-12 h-4 mx-auto" /></td>
+                <td class="px-6 py-4"><BaseSkeleton shape="text" className="w-1/2 h-4" /></td>
+                <td class="px-6 py-4"><BaseSkeleton shape="text" className="w-1/4 h-4" /></td>
+                <td class="px-6 py-4"><BaseSkeleton shape="text" className="w-3/4 h-4" /></td>
+                <td class="px-6 py-4"><BaseSkeleton shape="rect" className="w-16 h-6 rounded-md" /></td>
+                <td class="px-6 py-4"><BaseSkeleton shape="rect" className="w-10 h-5 mx-auto rounded-full" /></td>
+                <td class="px-6 py-4"><BaseSkeleton shape="rect" className="w-8 h-8 mx-auto rounded-full" /></td>
+              </tr>
+            </template>
+
+            <tr v-else-if="allLocations.length === 0" key="empty">
+              <td colspan="7" class="py-12 text-center text-muted italic">{{ t('master_data.location.empty') }}</td>
+            </tr>
+
+            <tr v-else-if="filteredLocations.length === 0" key="not-found">
+              <td colspan="7" class="py-12 text-center text-muted italic">
+                {{ t('master_data.location.not_found') }}
+              </td>
+            </tr>
+
+            <tr
+              v-else
+              v-for="loc in visibleLocations"
+              :key="loc.id"
+              class="transition-colors group relative"
               :class="
                 isMobile
-                  ? 'flex justify-between items-center py-2 border-b border-secondary/10'
-                  : 'px-6 py-4 sticky left-0 z-20 shadow-[4px_0_8px_-4px_rgba(0,0,0,0.05)]'
+                  ? 'block p-4 bg-secondary/15 rounded-xl border border-border/70 shadow-sm'
+                  : 'hover:bg-primary/5'
               "
+              @contextmenu.prevent.stop="openContextMenu($event, loc)"
             >
+              <td
+                class="font-mono font-semibold bg-surface group-hover:bg-gradient-to-r group-hover:from-primary/5 group-hover:to-primary/5 transition-colors"
+                :class="
+                  isMobile
+                    ? 'flex justify-between items-center py-2 border-b border-border/50 bg-transparent'
+                    : 'px-6 py-4 sticky left-0 z-20 shadow-[4px_0_8px_-4px_rgba(0,0,0,0.05)]'
+                "
+              >
               <span v-if="isMobile" class="text-text/60 text-xs uppercase font-sans">{{
                 t('master_data.location.code')
               }}</span>
@@ -492,7 +495,7 @@ watch(Slash, pressed => {
             </td>
             <td
               class="transition-colors"
-              :class="isMobile ? 'flex justify-end items-center pt-2' : 'px-4 py-4 sticky right-0 z-20 bg-background group-hover:bg-secondary/5 shadow-[-4px_0_8px_-4px_rgba(0,0,0,0.05)]'"
+              :class="isMobile ? 'flex justify-end items-center pt-2' : 'px-4 py-4 sticky right-0 z-20 bg-surface group-hover:bg-gradient-to-r group-hover:from-primary/5 group-hover:to-primary/5 shadow-[-4px_0_8px_-4px_rgba(0,0,0,0.05)]'"
             >
               <div
                 class="flex items-center justify-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100 transition-opacity"
@@ -512,19 +515,20 @@ watch(Slash, pressed => {
           </tr>
         </TransitionGroup>
       </table>
-    </div>
+      </div>
 
-    <!-- Pagination -->
-    <div v-if="!loading && filteredLocations.length > 0" class="rounded-xl overflow-hidden">
-      <BasePagination
-        :pagination="pagination"
-        :show-limit-picker="true"
-        @changePage="changePage"
-        @update:limit="changePageSize"
-        class="bg-transparent mb-0 pb-1"
-      />
-    </div>
-  </div>
+      <!-- Pagination -->
+      <template v-if="!loading && filteredLocations.length > 0" #footer>
+        <BasePagination
+          :pagination="pagination"
+          :show-limit-picker="true"
+          :docked="true"
+          @changePage="changePage"
+          @update:limit="changePageSize"
+        />
+      </template>
+    </SurfaceCard>
+  </PageContainer>
 
   <!-- CONTEXT MENU -->
   <BaseContextMenu

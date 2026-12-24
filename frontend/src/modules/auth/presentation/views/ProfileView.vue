@@ -5,6 +5,8 @@ import { authApi } from '@/modules/auth/infrastructure/auth.api'
 import { useToast } from '@/core/presentation/composables/useToast'
 import { useAuthStore } from '@/modules/auth/application/auth.store'
 import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
+import PageContainer from '@/core/presentation/components/ui/PageContainer.vue'
+import SurfaceCard from '@/core/presentation/components/ui/SurfaceCard.vue'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 
 const { toast } = useToast()
@@ -109,10 +111,10 @@ watch(Alt_S, (pressed) => {
 </script>
 
 <template>
-  <div class="p-6">
-    <h2 class="text-2xl font-bold text-text mb-6">{{ t('auth.profile.account_settings') }}</h2>
+  <PageContainer max-width="2xl" class="gap-6">
+    <h2 class="text-2xl font-bold text-text">{{ t('auth.profile.account_settings') }}</h2>
 
-    <div class="max-w-2xl mx-auto bg-background p-8 rounded-xl shadow-md border border-secondary/20">
+    <SurfaceCard padding="lg">
       <form @submit.prevent="handleUpdate" class="space-y-6">
         <!-- Bagian Informasi Akun -->
         <div>
@@ -170,10 +172,10 @@ watch(Alt_S, (pressed) => {
           </BaseButton>
         </div>
       </form>
-    </div>
+    </SurfaceCard>
 
     <!-- Bagian Preferensi Regional & Bahasa -->
-    <div class="max-w-2xl mx-auto bg-background p-8 rounded-xl shadow-md border border-secondary/20 mt-8">
+    <SurfaceCard padding="lg">
       <h3 class="text-lg font-bold text-text mb-2">{{ t('auth.profile.regional_preferences') }}</h3>
       <p class="text-xs text-text/60 mb-6">{{ t('auth.profile.regional_desc') }}</p>
 
@@ -234,6 +236,6 @@ watch(Alt_S, (pressed) => {
           </BaseButton>
         </div>
       </form>
-    </div>
-  </div>
+    </SurfaceCard>
+  </PageContainer>
 </template>

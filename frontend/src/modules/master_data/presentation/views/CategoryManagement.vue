@@ -12,6 +12,8 @@ import BasePagination from '@/core/presentation/components/ui/BasePagination.vue
 import BaseSelect from '@/core/presentation/components/ui/BaseSelect.vue'
 import BaseSwitch from '@/core/presentation/components/ui/BaseSwitch.vue'
 import SearchInput from '@/core/presentation/components/ui/SearchInput.vue'
+import PageContainer from '@/core/presentation/components/ui/PageContainer.vue'
+import SurfaceCard from '@/core/presentation/components/ui/SurfaceCard.vue'
 import { useMobile } from '@/core/presentation/composables/useMobile'
 import { usePagination } from '@/core/presentation/composables/usePagination'
 import BaseContextMenu from '@/core/presentation/components/ui/BaseContextMenu.vue'
@@ -209,108 +211,110 @@ watch(Slash, pressed => {
 </script>
 
 <template>
-  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-    <div class="flex flex-col sm:flex-row sm:items-center gap-3 w-full sm:w-auto flex-1">
-      <div class="w-full sm:max-w-xs">
-        <SearchInput
-          v-model="searchQuery"
-          input-id="global-search-input"
-          :placeholder="`${t('common.btn.search')} ${t('master_data.category.col_name')}...`"
-        />
-      </div>
-      <div class="w-full sm:w-auto sm:max-w-[175px] shrink-0">
-        <BaseSelect
-          v-model="filterUsage"
-          :options="usageOptions"
-          class="w-full h-[42px]"
-          :class="[filterUsage !== 'all' ? 'ring-1 ring-primary/50 rounded-lg' : '']"
-          :placeholder="t('master_data.category.usage_filter')"
-          :label-prefix="t('master_data.category.usage_filter')"
-          prefer-placeholder
-          label="label"
-          track-by="value"
-          :searchable="false"
-          emit-value
-        />
-      </div>
-      <BaseSwitch
-        :model-value="filterStatus === 'archived'"
-        @update:model-value="val => (filterStatus = val ? 'archived' : 'active')"
-        :left-label="t('common.status.active')"
-        :right-label="t('common.status.archived')"
-        class="w-full sm:w-auto shrink-0"
-      />
-    </div>
-    <BaseButton
-      variant="solid"
-      tone="primary"
-      size="md"
-      icon="fa-solid fa-plus"
-      class="shrink-0"
-      @click="openCreateModal"
-    >
-      {{ t('master_data.category.add_btn') }}
-    </BaseButton>
-  </div>
-  <div>
-    <div
-      class="bg-background shadow-md rounded-xl border border-secondary/20 overflow-x-auto overflow-y-auto relative custom-scrollbar h-[calc(75vh-100px)] table-container"
-    >
-      <table class="w-full text-sm text-left text-text border-collapse" :class="isMobile ? 'block' : 'min-w-[400px]'">
-        <thead
-          class="bg-background/95 backdrop-blur-md shadow-sm ring-1 ring-secondary/5"
-          :class="isMobile ? 'hidden' : 'sticky top-0 z-30'"
-        >
-          <tr class="text-xs text-text/80 uppercase">
-            <th class="px-6 py-3 border-b border-secondary/10 w-16 text-center">#</th>
-            <th class="px-6 py-3 border-b border-secondary/10">{{ t('master_data.category.col_name') }}</th>
-            <th class="px-6 py-3 border-b border-secondary/10 w-32 text-right">
-              {{ t('nav.products') }}
-            </th>
-            <th class="px-6 py-3 border-b border-secondary/10 w-16 text-center">
-              {{ t('common.label.action') }}
-            </th>
-          </tr>
-        </thead>
-        <TransitionGroup
-          tag="tbody"
-          name="list"
-          class="relative"
-          :class="isMobile ? 'block' : 'divide-y divide-secondary/5'"
-        >
-          <!-- Loading State -->
-          <template v-if="loading">
-            <tr v-for="n in 5" :key="`skeleton-${n}`" class="border-b border-secondary/20 animate-pulse">
-              <td class="px-6 py-4 text-center"><BaseSkeleton shape="rect" className="w-4 h-4 mx-auto" /></td>
-              <td class="px-6 py-4"><BaseSkeleton shape="text" className="w-1/2 h-4" /></td>
-              <td class="px-6 py-4"><BaseSkeleton shape="text" className="w-12 h-4 ml-auto" /></td>
-              <td class="px-6 py-4"><BaseSkeleton shape="rect" className="w-8 h-8 mx-auto rounded-full" /></td>
-            </tr>
-          </template>
-
-          <tr v-else-if="filteredCategories.length === 0" key="empty">
-            <td colspan="4" class="py-12 text-center text-text/50 italic">
-              <font-awesome-icon icon="fa-solid fa-tags" class="text-3xl text-text/20 mb-3 block" />
-              {{
-                searchQuery.trim() || filterStatus === 'archived' || filterUsage !== 'all'
-                  ? t('common.empty.no_data')
-                  : t('master_data.category.empty_desc')
-              }}
-            </td>
-          </tr>
-
-          <tr
-            v-else
-            v-for="(cat, index) in visibleCategories"
-            :key="cat.id"
-            class="transition-colors group relative"
-            :class="
-              isMobile
-                ? 'block mb-3 p-4 bg-background/50 rounded-xl border border-secondary/20 shadow-sm mx-4 mt-4'
-                : 'border-b border-secondary/20 hover:bg-secondary/5'
-            "
-            @contextmenu.prevent.stop="openContextMenu($event, cat)"
+  <PageContainer mode="viewport">
+    <SurfaceCard variant="table" fill-height body-class="flex flex-col flex-1 min-h-0">
+      <template #toolbar>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex flex-col sm:flex-row sm:items-center gap-3 w-full sm:w-auto flex-1">
+            <div class="w-full sm:max-w-xs">
+              <SearchInput
+                v-model="searchQuery"
+                input-id="global-search-input"
+                :placeholder="`${t('common.btn.search')} ${t('master_data.category.col_name')}...`"
+              />
+            </div>
+            <div class="w-full sm:w-auto sm:max-w-[175px] shrink-0">
+              <BaseSelect
+                v-model="filterUsage"
+                :options="usageOptions"
+                class="w-full h-[42px]"
+                :class="[filterUsage !== 'all' ? 'ring-1 ring-primary/50 rounded-lg' : '']"
+                :placeholder="t('master_data.category.usage_filter')"
+                :label-prefix="t('master_data.category.usage_filter')"
+                prefer-placeholder
+                label="label"
+                track-by="value"
+                :searchable="false"
+                emit-value
+              />
+            </div>
+            <BaseSwitch
+              :model-value="filterStatus === 'archived'"
+              @update:model-value="val => (filterStatus = val ? 'archived' : 'active')"
+              :left-label="t('common.status.active')"
+              :right-label="t('common.status.archived')"
+              class="w-full sm:w-auto shrink-0"
+            />
+          </div>
+          <BaseButton
+            variant="solid"
+            tone="primary"
+            size="md"
+            icon="fa-solid fa-plus"
+            class="shrink-0"
+            @click="openCreateModal"
           >
+            {{ t('master_data.category.add_btn') }}
+          </BaseButton>
+        </div>
+      </template>
+
+      <div class="flex-1 min-h-0 overflow-auto relative custom-scrollbar table-container bg-surface">
+        <table class="w-full text-sm text-left text-text border-collapse" :class="isMobile ? 'block' : 'min-w-[400px]'">
+          <thead
+            class="bg-surface border-b border-border"
+            :class="isMobile ? 'hidden' : 'sticky top-0 z-30'"
+          >
+            <tr class="text-[11px] font-bold text-muted uppercase tracking-wider">
+              <th class="px-6 py-3 w-16 text-center">#</th>
+              <th class="px-6 py-3">{{ t('master_data.category.col_name') }}</th>
+              <th class="px-6 py-3 w-32 text-right">
+                {{ t('nav.products') }}
+              </th>
+              <th class="px-6 py-3 w-16 text-center">
+                {{ t('common.label.action') }}
+              </th>
+            </tr>
+          </thead>
+          <TransitionGroup
+            tag="tbody"
+            name="list"
+            class="relative"
+            :class="isMobile ? 'block p-3 space-y-3' : 'divide-y divide-border/50 bg-surface'"
+          >
+            <!-- Loading State -->
+            <template v-if="loading">
+              <tr v-for="n in 5" :key="`skeleton-${n}`" class="border-b border-border/50 animate-pulse">
+                <td class="px-6 py-4 text-center"><BaseSkeleton shape="rect" className="w-4 h-4 mx-auto" /></td>
+                <td class="px-6 py-4"><BaseSkeleton shape="text" className="w-1/2 h-4" /></td>
+                <td class="px-6 py-4"><BaseSkeleton shape="text" className="w-12 h-4 ml-auto" /></td>
+                <td class="px-6 py-4"><BaseSkeleton shape="rect" className="w-8 h-8 mx-auto rounded-full" /></td>
+              </tr>
+            </template>
+
+            <tr v-else-if="filteredCategories.length === 0" key="empty">
+              <td colspan="4" class="py-12 text-center text-muted italic">
+                <font-awesome-icon icon="fa-solid fa-tags" class="text-3xl opacity-40 mb-3 block mx-auto" />
+                {{
+                  searchQuery.trim() || filterStatus === 'archived' || filterUsage !== 'all'
+                    ? t('common.empty.no_data')
+                    : t('master_data.category.empty_desc')
+                }}
+              </td>
+            </tr>
+
+            <tr
+              v-else
+              v-for="(cat, index) in visibleCategories"
+              :key="cat.id"
+              class="transition-colors group relative"
+              :class="
+                isMobile
+                  ? 'block p-4 bg-secondary/15 rounded-xl border border-border/70 shadow-sm'
+                  : 'hover:bg-primary/5'
+              "
+              @contextmenu.prevent.stop="openContextMenu($event, cat)"
+            >
             <td
               class="text-text/40 font-mono text-xs"
               :class="isMobile ? 'flex justify-between items-center py-2' : 'px-6 py-4 text-center'"
@@ -360,19 +364,20 @@ watch(Slash, pressed => {
           </tr>
         </TransitionGroup>
       </table>
-    </div>
+      </div>
 
-    <!-- Pagination -->
-    <div v-if="!loading && filteredCategories.length > 0" class="mt-4 rounded-xl overflow-hidden">
-      <BasePagination
-        :pagination="pagination"
-        :show-limit-picker="true"
-        @changePage="changePage"
-        @update:limit="changePageSize"
-        class="bg-transparent mb-0 pb-1"
-      />
-    </div>
-  </div>
+      <!-- Pagination -->
+      <template v-if="!loading && filteredCategories.length > 0" #footer>
+        <BasePagination
+          :pagination="pagination"
+          :show-limit-picker="true"
+          :docked="true"
+          @changePage="changePage"
+          @update:limit="changePageSize"
+        />
+      </template>
+    </SurfaceCard>
+  </PageContainer>
 
   <!-- CONTEXT MENU -->
   <BaseContextMenu

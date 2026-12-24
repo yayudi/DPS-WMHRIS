@@ -6,6 +6,8 @@ import FilterBar from '@/core/presentation/components/ui/FilterBar.vue'
 import FilterToggle from '@/core/presentation/components/ui/FilterToggle.vue'
 import BasePagination from '@/core/presentation/components/ui/BasePagination.vue'
 import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
+import PageContainer from '@/core/presentation/components/ui/PageContainer.vue'
+import SurfaceCard from '@/core/presentation/components/ui/SurfaceCard.vue'
 import { usePagination } from '@/core/presentation/composables/usePagination'
 import { analyticsApi } from '@/modules/analytics/infrastructure/analytics.api'
 import { serializeFilterParams } from '@/core/utils/filterParams'
@@ -286,11 +288,11 @@ const packageStatusSummary = computed(() => {
 </script>
 
 <template>
-  <div class="space-y-6">
-    <div class="mb-6 border-b border-secondary/20 pb-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+  <PageContainer class="gap-5">
+    <div class="border-b border-border/80 pb-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
       <div>
         <h3 class="text-lg font-bold text-text">{{ t('analytics.package.page_title') }}</h3>
-        <p class="text-sm text-text/50 mt-1">{{ t('analytics.package.page_subtitle') }}</p>
+        <p class="text-sm text-muted mt-1">{{ t('analytics.package.page_subtitle') }}</p>
       </div>
       <div class="flex items-center w-full md:w-auto">
         <FilterToggle v-model="showFilters" />
@@ -308,22 +310,26 @@ const packageStatusSummary = computed(() => {
     </div>
 
     <!-- Loading -->
-    <main
+    <SurfaceCard
       v-if="isDataLoading"
-      class="bg-background border border-secondary rounded-xl p-16 flex flex-col items-center justify-center text-center shadow-sm"
+      as="main"
+      padding="lg"
+      class="py-16 flex flex-col items-center justify-center text-center"
     >
       <font-awesome-icon icon="fa-solid fa-circle-notch" spin class="text-4xl mb-4 text-primary" />
-      <p class="font-medium text-text/60">{{ t('analytics.package.loading') }}</p>
-    </main>
+      <p class="font-medium text-muted">{{ t('analytics.package.loading') }}</p>
+    </SurfaceCard>
 
     <!-- Empty State -->
-    <main
+    <SurfaceCard
       v-else-if="analysisData.length === 0"
-      class="bg-background border border-secondary rounded-xl p-16 flex flex-col items-center justify-center text-center shadow-sm"
+      as="main"
+      padding="lg"
+      class="py-16 flex flex-col items-center justify-center text-center"
     >
-      <font-awesome-icon icon="fa-solid fa-box-open" class="text-4xl mb-4 text-text/30" />
+      <font-awesome-icon icon="fa-solid fa-box-open" class="text-4xl mb-4 text-muted/40" />
       <h4 class="font-bold text-text text-lg">{{ t('analytics.package.empty_title') }}</h4>
-      <p class="text-text/60 mt-2 text-sm max-w-sm">
+      <p class="text-muted mt-2 text-sm max-w-sm">
         {{ t('analytics.package.empty_desc') }}
       </p>
       <BaseButton
@@ -338,13 +344,13 @@ const packageStatusSummary = computed(() => {
       >
         {{ t('analytics.movement.reset_filters') }}
       </BaseButton>
-    </main>
+    </SurfaceCard>
 
     <!-- Data Table -->
     <template v-else>
       <div
         data-testid="package-status-insight"
-        class="rounded-xl border border-secondary/30 bg-secondary/10 px-4 py-2.5 text-xs text-text/80 flex items-start gap-2 leading-relaxed"
+        class="rounded-xl border border-border/70 bg-secondary/15 px-4 py-2.5 text-xs text-text/80 flex items-start gap-2 leading-relaxed"
       >
         <font-awesome-icon icon="fa-solid fa-lightbulb" class="text-warning mt-0.5 shrink-0" aria-hidden="true" />
         <span>
@@ -358,10 +364,10 @@ const packageStatusSummary = computed(() => {
         </span>
       </div>
 
-      <div class="bg-background border border-secondary rounded-xl overflow-hidden shadow-sm animate-fade-in">
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-sm whitespace-nowrap">
-            <thead class="bg-secondary/5 border-b border-secondary sticky top-0 z-10">
+      <SurfaceCard variant="table" class="animate-fade-in">
+        <div class="overflow-x-auto custom-scrollbar bg-surface">
+          <table class="w-full text-left text-sm whitespace-nowrap border-collapse">
+            <thead class="bg-surface border-b border-border sticky top-0 z-10 text-[11px] uppercase tracking-wider text-muted">
               <tr>
                 <th class="px-4 py-3 w-10"></th>
                 <th class="px-4 py-3 font-semibold text-text/80">{{ t('analytics.package.col_component_sku') }}</th>
@@ -424,16 +430,16 @@ const packageStatusSummary = computed(() => {
                 </tr>
 
                 <!-- Expanded Row for Package Details -->
-                <tr v-if="expandedRows.includes(item.component_product_id)" class="bg-secondary/5 border-t-0">
+                <tr v-if="expandedRows.includes(item.component_product_id)" class="bg-secondary/15 border-t-0">
                   <td colspan="7" class="p-0">
                     <div class="px-10 py-4 border-l-4 border-primary/40">
-                      <p class="text-xs font-bold text-text/50 uppercase tracking-wider mb-3">
+                      <p class="text-xs font-bold text-muted uppercase tracking-wider mb-3">
                         {{ t('analytics.package.expanded_section_title') }}
                       </p>
                       <table
-                        class="w-full text-left text-xs bg-background rounded-lg overflow-hidden border border-secondary/20"
+                        class="w-full text-left text-xs bg-surface rounded-lg overflow-hidden border border-border/80"
                       >
-                        <thead class="bg-secondary/10 text-text/60 border-b border-secondary/20">
+                        <thead class="bg-secondary/15 text-muted border-b border-border/70">
                           <tr>
                             <th class="px-3 py-2 font-semibold">{{ t('master_data.package.sku') }}</th>
                             <th class="px-3 py-2 font-semibold">{{ t('common.label.package_name') }}</th>
@@ -466,17 +472,17 @@ const packageStatusSummary = computed(() => {
             </tbody>
           </table>
         </div>
-      </div>
-      <div class="mt-4 border-t border-secondary/20 bg-secondary/5 rounded-xl overflow-hidden flex flex-col sm:flex-row items-center justify-between">
-        <BasePagination
-          v-if="pagination.total > 0"
-          :pagination="pagination"
-          @changePage="handleChangePage"
-          @update:limit="handleUpdateLimit"
-        />
-      </div>
+        <template v-if="pagination.total > 0" #footer>
+          <BasePagination
+            :pagination="pagination"
+            :docked="true"
+            @changePage="handleChangePage"
+            @update:limit="handleUpdateLimit"
+          />
+        </template>
+      </SurfaceCard>
     </template>
-  </div>
+  </PageContainer>
 </template>
 
 <style scoped>

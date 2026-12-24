@@ -3,6 +3,8 @@ import { ref, onMounted, computed, watch, defineAsyncComponent } from 'vue'
 import { useMagicKeys, useLocalStorage } from '@vueuse/core'
 import { useToast } from '@/core/presentation/composables/useToast'
 import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
+import PageContainer from '@/core/presentation/components/ui/PageContainer.vue'
+import SurfaceCard from '@/core/presentation/components/ui/SurfaceCard.vue'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 import { userApi } from '@/modules/settings/infrastructure/user.api'
 import { useMasterDataStore } from '@/modules/master_data/application/masterData.store'
@@ -267,57 +269,58 @@ async function submitBatch() {
 </script>
 
 <template>
-  <div class="animate-fade-in text-text">
-    <!-- Komponen Header (Tabs + Form Lokasi Batch) -->
-    <BatchMovementHeader
-      v-model:activeTab="activeTab"
-      v-model:fromLocation="fromLocation"
-      v-model:toLocation="toLocation"
-      v-model:notes="notes"
-      :my-locations="myLocations"
-      :all-locations="allLocations"
-      :is-loading="isLoading"
-      :allow-adjustment="false"
-    />
-
-    <p
-      data-testid="batch-movement-inline-hint"
-      class="mt-4 flex items-center gap-2 rounded-xl border border-secondary/25 bg-secondary/5 px-3.5 py-2 text-xs text-text/75"
-    >
-      <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
-      <span>{{ t('wms.batch_move_view.inline_hint') }}</span>
-    </p>
-
-    <!-- Panel Konten -->
-    <MultiLocationTransferTab
-      v-if="activeTab === 'DETAILED_TRANSFER'"
-      ref="detailedTransferTabRef"
-      :all-locations="allLocations"
-      :is-loading-locations="isLoading"
-      @print-sticker="openSingleSticker"
-    />
-
-    <!-- Panel untuk semua mode 'BATCH' ('TRANSFER', 'INBOUND') -->
-    <template v-else>
-      <!-- Form Penambahan Item Batch -->
-      <ProductSearchAddForm
-        :active-tab="activeTab"
-        :search-location-id="batchSearchLocationId"
-        :disabled="!isBatchLocationSelected || isLoading"
-        @add-product="handleAddProduct"
+  <PageContainer>
+    <SurfaceCard variant="default" padding="md" class="space-y-4">
+      <!-- Komponen Header (Tabs + Form Lokasi Batch) -->
+      <BatchMovementHeader
+        v-model:activeTab="activeTab"
+        v-model:fromLocation="fromLocation"
+        v-model:toLocation="toLocation"
+        v-model:notes="notes"
+        :my-locations="myLocations"
+        :all-locations="allLocations"
+        :is-loading="isLoading"
+        :allow-adjustment="false"
       />
 
-      <!-- Tabel Daftar Batch -->
-      <BatchItemList
-        :items="batchList"
-        :active-tab="activeTab"
-        :allow-print-sticker="true"
-        @remove-item="removeFromBatch"
+      <p
+        data-testid="batch-movement-inline-hint"
+        class="flex items-center gap-2 rounded-xl border border-border/70 bg-secondary/15 px-3.5 py-2 text-xs text-muted"
+      >
+        <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
+        <span>{{ t('wms.batch_move_view.inline_hint') }}</span>
+      </p>
+
+      <!-- Panel Konten -->
+      <MultiLocationTransferTab
+        v-if="activeTab === 'DETAILED_TRANSFER'"
+        ref="detailedTransferTabRef"
+        :all-locations="allLocations"
+        :is-loading-locations="isLoading"
         @print-sticker="openSingleSticker"
       />
 
-      <!-- Tombol Aksi Final Batch -->
-      <div class="flex flex-wrap justify-end pt-6 border-t border-secondary/20 gap-2">
+      <!-- Panel untuk semua mode 'BATCH' ('TRANSFER', 'INBOUND') -->
+      <template v-else>
+        <!-- Form Penambahan Item Batch -->
+        <ProductSearchAddForm
+          :active-tab="activeTab"
+          :search-location-id="batchSearchLocationId"
+          :disabled="!isBatchLocationSelected || isLoading"
+          @add-product="handleAddProduct"
+        />
+
+        <!-- Tabel Daftar Batch -->
+        <BatchItemList
+          :items="batchList"
+          :active-tab="activeTab"
+          :allow-print-sticker="true"
+          @remove-item="removeFromBatch"
+          @print-sticker="openSingleSticker"
+        />
+
+        <!-- Tombol Aksi Final Batch -->
+        <div class="flex flex-wrap justify-end pt-6 border-t border-border/70 gap-2">
         <BaseButton
           v-if="activeTab === 'INBOUND'"
           size="md"
@@ -368,7 +371,8 @@ async function submitBatch() {
         </BaseButton>
       </div>
     </template>
-  </div>
+    </SurfaceCard>
+  </PageContainer>
 
   <BatchInboundModal
     :isOpen="isBatchInboundModalOpen"

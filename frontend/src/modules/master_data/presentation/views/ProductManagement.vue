@@ -17,6 +17,8 @@ import BaseFilterPanel from '@/core/presentation/components/ui/BaseFilterPanel.v
 import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
 import BasePagination from '@/core/presentation/components/ui/BasePagination.vue'
+import PageContainer from '@/core/presentation/components/ui/PageContainer.vue'
+import SurfaceCard from '@/core/presentation/components/ui/SurfaceCard.vue'
 import { usePagination } from '@/core/presentation/composables/usePagination'
 import SearchInput from '@/core/presentation/components/ui/SearchInput.vue'
 import { useInlineSave } from '@/core/presentation/composables/useInlineSave'
@@ -333,147 +335,151 @@ watch(Slash, pressed => {
 </script>
 
 <template>
-  <div class="w-full mx-auto flex flex-col h-full relative">
-    <!-- HEADER -->
-    <div class="shrink-0 mb-6">
-      <div class="flex flex-wrap gap-3 flex-row align-item justify-end">
-        <FilterToggle v-model="showFilters" />
-        <BaseButton
-          v-if="hasDirtyProducts"
-          variant="solid"
-          tone="danger"
-          icon="fa-solid fa-times"
-          :disabled="isSavingInline"
-          @click="handleCancelInlineEdit"
-        >
-          <span class="hidden sm:inline">{{ t('common.btn.cancel') }}</span>
-        </BaseButton>
-        <BaseButton
-          v-if="dirtyProducts.size > 0"
-          variant="solid"
-          tone="accent"
-          icon="fa-solid fa-save"
-          :loading="isSavingInline"
-          @click="executeBulkSaveInline"
-        >
-          {{ t('common.btn.save') }} ({{ dirtyProducts.size }})
-        </BaseButton>
-        <BaseButton
-          variant="outline"
-          tone="neutral"
-          icon="fa-solid fa-pen-to-square"
-          :title="t('master_data.product.bulk_edit_tooltip')"
-          @click="showBatchEditModal = true"
-        >
-          <span class="hidden sm:inline">{{ t('common.btn.batch_edit') }}</span>
-        </BaseButton>
-        <BaseButton
-          variant="soft"
-          tone="accent"
-          icon="fa-solid fa-print"
-          :title="t('master_data.product.print_label_tooltip')"
-          @click="handleBulkPrintLabel"
-        >
-          <span class="hidden sm:inline">{{ t('master_data.product.btn_print_label') }}</span>
-        </BaseButton>
-        <BaseButton
-          variant="solid"
-          tone="primary"
-          icon="fa-solid fa-plus"
-          @click="openAddModal"
-        >
-          {{ t('common.btn.add') }}
-        </BaseButton>
-      </div>
+  <PageContainer mode="viewport">
+    <SurfaceCard variant="table" fill-height toolbar-class="space-y-2" body-class="flex flex-col flex-1 min-h-0">
+      <template #toolbar>
+        <div class="flex flex-wrap gap-2 flex-row items-center justify-end">
+          <FilterToggle v-model="showFilters" />
+          <BaseButton
+            v-if="hasDirtyProducts"
+            variant="solid"
+            tone="danger"
+            icon="fa-solid fa-times"
+            :disabled="isSavingInline"
+            @click="handleCancelInlineEdit"
+          >
+            <span class="hidden sm:inline">{{ t('common.btn.cancel') }}</span>
+          </BaseButton>
+          <BaseButton
+            v-if="dirtyProducts.size > 0"
+            variant="solid"
+            tone="accent"
+            icon="fa-solid fa-save"
+            :loading="isSavingInline"
+            @click="executeBulkSaveInline"
+          >
+            {{ t('common.btn.save') }} ({{ dirtyProducts.size }})
+          </BaseButton>
+          <BaseButton
+            variant="outline"
+            tone="neutral"
+            icon="fa-solid fa-pen-to-square"
+            :title="t('master_data.product.bulk_edit_tooltip')"
+            @click="showBatchEditModal = true"
+          >
+            <span class="hidden sm:inline">{{ t('common.btn.batch_edit') }}</span>
+          </BaseButton>
+          <BaseButton
+            variant="soft"
+            tone="accent"
+            icon="fa-solid fa-print"
+            :title="t('master_data.product.print_label_tooltip')"
+            @click="handleBulkPrintLabel"
+          >
+            <span class="hidden sm:inline">{{ t('master_data.product.btn_print_label') }}</span>
+          </BaseButton>
+          <BaseButton
+            variant="solid"
+            tone="primary"
+            icon="fa-solid fa-plus"
+            @click="openAddModal"
+          >
+            {{ t('common.btn.add') }}
+          </BaseButton>
+        </div>
 
-      <!-- FILTER BAR COMPONENT -->
-      <div v-show="showFilters" class="animate-fade-in-down my-2">
-        <BaseFilterPanel>
-          <template #filters>
-            <div
-              class="flex flex-col lg:flex-row bg-secondary/35 rounded-xl p-2 border border-secondary/10 flex-wrap gap-4 items-center w-full"
-            >
-              <!-- Filter Tipe Produk -->
-              <SegmentedControl v-model="filterType" :options="filterTypeTabs" class="w-full lg:w-auto shrink-0" />
+        <!-- FILTER BAR COMPONENT -->
+        <div v-show="showFilters" class="animate-fade-in-down pt-2 border-t border-border/70">
+          <BaseFilterPanel>
+            <template #filters>
+              <div class="flex flex-col lg:flex-row flex-wrap gap-3 items-center w-full">
+                <!-- Filter Tipe Produk -->
+                <SegmentedControl v-model="filterType" :options="filterTypeTabs" class="w-full lg:w-auto shrink-0" />
 
-              <!-- Filter Status -->
-              <div class="shrink-0 flex items-center">
-                <BaseSwitch
-                  :model-value="filterStatus === 'archived'"
-                  @update:model-value="val => (filterStatus = val ? 'archived' : 'active')"
-                  :left-label="t('common.status.active')"
-                  :right-label="t('common.status.archived')"
-                />
+                <!-- Filter Status -->
+                <div class="shrink-0 flex items-center">
+                  <BaseSwitch
+                    :model-value="filterStatus === 'archived'"
+                    @update:model-value="val => (filterStatus = val ? 'archived' : 'active')"
+                    :left-label="t('common.status.active')"
+                    :right-label="t('common.status.archived')"
+                  />
+                </div>
+
+                <!-- Filter Kategori -->
+                <div class="shrink-0 w-full sm:w-48">
+                  <TriStateSelect
+                    v-model="filterCategory"
+                    :options="categoryOptions"
+                    label="label"
+                    track="id"
+                    :placeholder="t('common.filter.all_categories')"
+                    :searchable="true"
+                  />
+                </div>
+
+                <!-- Search Group -->
+                <div class="flex-1 w-full lg:w-auto lg:ml-auto min-w-[240px]">
+                  <SearchInput
+                    v-model="searchQuery"
+                    v-model:search-by="searchBy"
+                    :search-by-options="searchByOptions"
+                    input-id="global-search-input"
+                    :placeholder="
+                      t('wms.control.search_placeholder_by', {
+                        field: searchBy === 'sku' ? t('common.label.sku') : t('common.label.product_name')
+                      })
+                    "
+                  />
+                </div>
               </div>
+            </template>
+          </BaseFilterPanel>
+        </div>
+      </template>
 
-              <!-- Filter Kategori -->
-              <div class="shrink-0 w-full sm:w-48">
-                <TriStateSelect
-                  v-model="filterCategory"
-                  :options="categoryOptions"
-                  label="label"
-                  track="id"
-                  :placeholder="t('common.filter.all_categories')"
-                  :searchable="true"
-                />
-              </div>
+      <!-- TABLE COMPONENT -->
+      <ProductTable
+        :key="tableKey"
+        :products="products"
+        :categoryOptions="categoryOptions"
+        :loading="loading"
+        :selectedIds="selectedIds"
+        :sortBy="sortBy"
+        :sortOrder="sortOrder"
+        :dirtyProducts="dirtyProducts"
+        :isSaving="isSavingInline"
+        :isFetchingNextPage="false"
+        :hasNextPage="false"
+        @sort="handleSort"
+        @toggleSelection="toggleSelection"
+        @toggleSelectAll="toggleSelectAll"
+        @edit="openEditModal"
+        @duplicate="openDuplicateModal"
+        @view-history="openHistoryModal"
+        @open-sticker="handleSingleSticker"
+        @restore="handleRestore"
+        @delete="handleDelete"
+        @view-image="openImageModal"
+        @cell-edit="handleInlineEditChange"
+      />
 
-              <!-- Search Group -->
-              <div class="flex-1 w-full lg:w-auto lg:ml-auto min-w-[240px]">
-                <SearchInput
-                  v-model="searchQuery"
-                  v-model:search-by="searchBy"
-                  :search-by-options="searchByOptions"
-                  input-id="global-search-input"
-                  :placeholder="
-                    t('wms.control.search_placeholder_by', {
-                      field: searchBy === 'sku' ? t('common.label.sku') : t('common.label.product_name')
-                    })
-                  "
-                />
-              </div>
-            </div>
-          </template>
-        </BaseFilterPanel>
-      </div>
-    </div>
-
-    <!-- TABLE COMPONENT -->
-    <ProductTable
-      :key="tableKey"
-      :products="products"
-      :categoryOptions="categoryOptions"
-      :loading="loading"
-      :selectedIds="selectedIds"
-      :sortBy="sortBy"
-      :sortOrder="sortOrder"
-      :dirtyProducts="dirtyProducts"
-      :isSaving="isSavingInline"
-      :isFetchingNextPage="false"
-      :hasNextPage="false"
-      @sort="handleSort"
-      @toggleSelection="toggleSelection"
-      @toggleSelectAll="toggleSelectAll"
-      @edit="openEditModal"
-      @duplicate="openDuplicateModal"
-      @view-history="openHistoryModal"
-      @open-sticker="handleSingleSticker"
-      @restore="handleRestore"
-      @delete="handleDelete"
-      @view-image="openImageModal"
-      @cell-edit="handleInlineEditChange"
-    />
-
-    <!-- PAGINATION -->
-    <div class="mt-4 sticky bottom-0 z-10 bg-background/90 backdrop-blur">
-      <BasePagination :pagination="paginationState" @changePage="handlePageChange" @update:limit="handleLimitChange" />
-    </div>
+      <!-- PAGINATION -->
+      <template #footer>
+        <BasePagination
+          :pagination="paginationState"
+          :docked="true"
+          @changePage="handlePageChange"
+          @update:limit="handleLimitChange"
+        />
+      </template>
+    </SurfaceCard>
 
     <!-- FLOATING ACTION BAR -->
     <Transition name="slide-up">
       <div
         v-if="selectedIds.size > 0"
-        class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-background border border-secondary/20 shadow-2xl rounded-2xl px-6 py-3 flex items-center gap-6 z-40 text-sm"
+        class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-surface border border-border shadow-2xl rounded-2xl px-6 py-3 flex items-center gap-6 z-40 text-sm"
       >
         <div class="flex items-center gap-2 text-text font-bold border-r border-secondary/10 pr-6">
           <span class="bg-primary/10 text-primary p-2 flex items-center justify-center rounded-full text-xs">{{
@@ -559,7 +565,7 @@ watch(Slash, pressed => {
 
     <!-- Sticker Generator Modal -->
     <StickerGeneratorModal :show="showStickerModal" @close="showStickerModal = false" :initial-batch="printBatchList" />
-  </div>
+  </PageContainer>
 
   <!-- GLOBAL COMPONENTS -->
   <ConnectionStatus />

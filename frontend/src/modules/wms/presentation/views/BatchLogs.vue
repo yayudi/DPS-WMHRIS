@@ -17,6 +17,9 @@ import { generateDynamicExportName } from '@/core/utils/formatters'
 import ExportDropdown from '@/core/presentation/components/ui/ExportDropdown.vue'
 import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
+import PageContainer from '@/core/presentation/components/ui/PageContainer.vue'
+import SurfaceCard from '@/core/presentation/components/ui/SurfaceCard.vue'
+import { TABLE_CHROME } from '@/core/presentation/components/ui/surfaceStyles'
 
 const masterData = useMasterDataStore()
 const downloadStore = useDownloadStore()
@@ -205,9 +208,10 @@ async function handleExport() {
 </script>
 
 <template>
-  <div class="animate-fade-in text-text">
-    <!-- Filter Section -->
-    <BaseFilterPanel class="mb-6">
+  <PageContainer mode="viewport">
+    <SurfaceCard variant="table" fill-height overflow="visible" toolbar-class="z-20" body-class="flex flex-col flex-1 min-h-0">
+      <template #toolbar>
+        <BaseFilterPanel>
       <template #filters>
         <div class="grid grid-cols-1 md:grid-cols-2 lg:flex xl:flex-row lg:justify-between items-end gap-1">
           <!-- Product Name -->
@@ -378,51 +382,58 @@ async function handleExport() {
         </div>
       </template>
     </BaseFilterPanel>
+      </template>
 
-    <!-- Hasil Log -->
-    <div class="bg-background rounded-xl shadow-md border border-secondary/20 overflow-hidden">
-      <div class="max-h-[70vh] overflow-y-auto">
-        <div v-if="loading" class="text-center p-12">
-          <font-awesome-icon icon="fa-solid fa-spinner" class="animate-spin text-primary text-3xl mb-3" />
-          <p class="text-text/50">{{ t('wms.batch_logs.loading') }}</p>
-        </div>
-
-        <div v-else-if="logs.length === 0 && hasSearched" class="text-center p-12">
-          <div class="bg-secondary/10 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-3">
-            <font-awesome-icon icon="fa-solid fa-box-open" class="text-2xl text-text/40" />
-          </div>
-          <p class="text-text font-medium">{{ t('wms.batch_logs.empty_title') }}</p>
-          <p class="text-text/50 text-sm">{{ t('wms.batch_logs.empty_desc') }}</p>
-        </div>
-
-        <table v-else class="custom-scrollbar text-xs" :class="isMobile ? 'w-full block' : 'min-w-full'">
+      <!-- Hasil Log -->
+      <div class="flex-1 min-h-[260px] overflow-y-auto overflow-x-auto custom-scrollbar bg-surface">
+        <table class="text-xs" :class="isMobile ? 'w-full block' : 'min-w-full border-collapse'">
           <thead
-            class="bg-secondary uppercase text-text/70 backdrop-blur-sm z-10"
+            class="bg-surface border-b border-border uppercase text-muted text-[11px] z-10"
             :class="isMobile ? 'hidden' : 'sticky top-0'"
           >
             <tr>
-              <th class="p-3 text-left font-bold border-b border-secondary/20">{{ t('common.label.time') }}</th>
-              <th class="p-3 text-left font-bold border-b border-secondary/20">{{ t('common.label.product') }}</th>
-              <th class="p-3 text-center font-bold border-b border-secondary/20">{{ t('common.label.qty') }}</th>
-              <th class="p-3 text-left font-bold border-b border-secondary/20">{{ t('common.label.type') }}</th>
-              <th class="p-3 text-left font-bold border-b border-secondary/20">
+              <th class="p-3 text-left font-bold">{{ t('common.label.time') }}</th>
+              <th class="p-3 text-left font-bold">{{ t('common.label.product') }}</th>
+              <th class="p-3 text-center font-bold">{{ t('common.label.qty') }}</th>
+              <th class="p-3 text-left font-bold">{{ t('common.label.type') }}</th>
+              <th class="p-3 text-left font-bold">
                 <span class="inline-flex items-center gap-1">
                   <span>{{ t('wms.batch_logs.th_route') }}</span>
                   <ContextualHelpTip metric-id="batch_log_route_flow" placement="bottom" />
                 </span>
               </th>
-              <th class="p-3 text-left font-bold border-b border-secondary/20">{{ t('common.label.user') }}</th>
-              <th class="p-3 text-left font-bold border-b border-secondary/20">{{ t('wms.batch_logs.notes_label') }}</th>
+              <th class="p-3 text-left font-bold">{{ t('common.label.user') }}</th>
+              <th class="p-3 text-left font-bold">{{ t('wms.batch_logs.notes_label') }}</th>
             </tr>
           </thead>
-          <tbody :class="isMobile ? 'block' : 'divide-y divide-secondary/10'">
+          <tbody :class="isMobile ? 'block p-3 space-y-3' : 'divide-y divide-border/50 bg-surface'">
+            <tr v-if="loading">
+              <td colspan="7" class="text-center p-12 text-muted">
+                <font-awesome-icon icon="fa-solid fa-spinner" class="animate-spin text-primary text-3xl mb-3" />
+                <p>{{ t('wms.batch_logs.loading') }}</p>
+              </td>
+            </tr>
+
+            <tr v-else-if="logs.length === 0 && hasSearched">
+              <td colspan="7" class="p-12">
+                <div :class="TABLE_CHROME.emptyState" class="!p-4">
+                  <div class="bg-secondary/25 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-3">
+                    <font-awesome-icon icon="fa-solid fa-box-open" class="text-2xl opacity-70" />
+                  </div>
+                  <p class="text-text font-medium">{{ t('wms.batch_logs.empty_title') }}</p>
+                  <p class="text-muted text-sm mt-1">{{ t('wms.batch_logs.empty_desc') }}</p>
+                </div>
+              </td>
+            </tr>
+
             <tr
+              v-else
               v-for="log in logs"
               :key="log.id"
               class="transition-colors"
               :class="
                 isMobile
-                  ? 'block mb-4 p-4 bg-background/50 rounded-xl border border-secondary/20 shadow-sm mx-4 mt-4'
+                  ? 'block p-4 bg-secondary/15 rounded-xl border border-border/70 shadow-sm'
                   : 'hover:bg-primary/5'
               "
             >
@@ -587,13 +598,15 @@ async function handleExport() {
       </div>
 
       <!-- Pagination -->
-      <BasePagination
-        v-if="logs.length > 0"
-        :pagination="pagination"
-        :limit-options="[10, 20, 50, 100]"
-        @changePage="onChangePage"
-        @update:limit="onChangeLimit"
-      />
-    </div>
-  </div>
+      <template #footer>
+        <BasePagination
+          :pagination="pagination"
+          :limit-options="[10, 20, 50, 100]"
+          :docked="true"
+          @changePage="onChangePage"
+          @update:limit="onChangeLimit"
+        />
+      </template>
+    </SurfaceCard>
+  </PageContainer>
 </template>

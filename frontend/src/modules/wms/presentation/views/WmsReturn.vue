@@ -1,9 +1,10 @@
 <script setup>
+import PageContainer from '@/core/presentation/components/ui/PageContainer.vue'
 import SaleReturnTab from '@/modules/wms/presentation/components/return/SaleReturnTab.vue'
 </script>
 
 <template>
-  <div class="animate-fade-in text-text">
+  <PageContainer mode="viewport">
     <SaleReturnTab />
-  </div>
+  </PageContainer>
 </template>

@@ -19,6 +19,8 @@ import BasePagination from '@/core/presentation/components/ui/BasePagination.vue
 import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
+import PageContainer from '@/core/presentation/components/ui/PageContainer.vue'
+import SurfaceCard from '@/core/presentation/components/ui/SurfaceCard.vue'
 import { autoCropCenter } from '@/modules/media/application/utils/imageCropper'
 import DetailPopover from '@/core/presentation/components/ui/DetailPopover.vue'
 import { resolveUrl } from '@/modules/media/presentation/composables/useImageUrl'
@@ -632,8 +634,8 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div
-    class="h-min-screen"
+  <PageContainer
+    data-testid="media-dropzone"
     @dragenter="handleDragEnter"
     @dragover="handleDragOver"
     @dragleave="handleDragLeave"
@@ -644,20 +646,18 @@ onUnmounted(() => {
       v-show="isDragging"
       class="fixed inset-0 z-[100] bg-primary/20 backdrop-blur-sm border-4 border-dashed border-primary flex items-center justify-center pointer-events-none transition-colors"
     >
-      <div class="bg-background px-10 py-8 rounded-2xl shadow-2xl flex flex-col items-center">
+      <div class="bg-surface border border-border px-10 py-8 rounded-2xl shadow-2xl flex flex-col items-center">
         <font-awesome-icon icon="fa-solid fa-cloud-arrow-up" class="text-6xl text-primary mb-4 animate-bounce" />
         <h2 class="text-2xl font-bold text-text">{{ t('media.drop_title') }}</h2>
-        <p class="text-text/70 mt-2">{{ t('media.drop_subtitle') }}</p>
+        <p class="text-muted mt-2">{{ t('media.drop_subtitle') }}</p>
       </div>
     </div>
 
-    <!-- Header -->
-    <div class="mb-4">
-      <!-- Bulk Actions Bar (Hidden when not in selection mode) -->
-      <div
-        v-if="isSelectionMode"
-        class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-background border border-secondary/50 shadow-2xl rounded-full px-5 py-3 flex items-center gap-4 z-[60] animate-fade-in-up"
-      >
+    <!-- Bulk Actions Bar (Hidden when not in selection mode) -->
+    <div
+      v-if="isSelectionMode"
+      class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-surface border border-border shadow-2xl rounded-full px-5 py-3 flex items-center gap-4 z-[60] animate-fade-in-up"
+    >
         <div class="flex items-center gap-3 pr-4 border-r border-secondary/30">
           <input
             type="checkbox"
@@ -729,8 +729,10 @@ onUnmounted(() => {
           </BaseButton>
         </div>
       </div>
-      <input type="file" ref="uploaderInput" class="hidden" multiple accept="image/*" @change="handleMultipleFiles" />
-      <div class="flex flex-wrap items-end gap-2">
+    <SurfaceCard variant="table" overflow="visible" toolbar-class="space-y-3" body-class="p-4">
+      <template #toolbar>
+        <input type="file" ref="uploaderInput" class="hidden" multiple accept="image/*" @change="handleMultipleFiles" />
+        <div class="flex flex-wrap items-end gap-2">
         <!-- Cluster 1: Search -->
         <div class="order-1 w-full md:flex-1 md:min-w-[260px]">
           <SearchInput
@@ -815,17 +817,16 @@ onUnmounted(() => {
             :aria-label="isUploading ? t('common.status.uploading') : t('media.upload_new')"
             @click="triggerUpload"
           />
+          </div>
         </div>
-      </div>
-    </div>
-
-    <div
-      data-testid="media-management-hint"
-      class="mb-4 flex items-center gap-2 rounded-xl border border-secondary/25 bg-secondary/5 px-3.5 py-2 text-xs text-text/75"
-    >
-      <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
-      <span>{{ t('media.workflow_hint') }}</span>
-    </div>
+        <div
+          data-testid="media-management-hint"
+          class="flex items-center gap-2 rounded-lg border border-border/70 bg-surface/70 px-3 py-1.5 text-xs text-muted"
+        >
+          <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
+          <span>{{ t('media.workflow_hint') }}</span>
+        </div>
+      </template>
 
     <div
       :class="{
@@ -841,7 +842,7 @@ onUnmounted(() => {
         :class="[
           selectedMediaIds.has(item.id)
             ? 'border-primary ring-1 ring-primary ring-offset-0 ring-offset-background'
-            : 'bg-background border-secondary hover:border-primary/50',
+            : 'bg-surface border-border hover:border-primary/50',
           viewMode === 'list' ? 'flex flex-row items-center py-2 px-3 gap-4' : 'shadow-sm'
         ]"
       >
@@ -1039,16 +1040,29 @@ onUnmounted(() => {
     <!-- Empty State -->
     <div
       v-if="!isLoading && mediaList.length === 0"
-      class="text-center py-12 bg-background rounded-xl border border-secondary border-dashed"
+      class="text-center py-12 bg-secondary/10 rounded-xl border border-border border-dashed"
     >
-      <div class="w-16 h-16 bg-secondary/50 shadow-inner rounded-full flex items-center justify-center mx-auto mb-4">
-        <font-awesome-icon icon="fa-solid fa-images" class="text-2xl text-text/50" />
+      <div class="w-16 h-16 bg-secondary/25 shadow-inner rounded-full flex items-center justify-center mx-auto mb-4">
+        <font-awesome-icon icon="fa-solid fa-images" class="text-2xl text-muted" />
       </div>
       <h3 class="text-lg font-bold text-text">{{ t('media.empty_assets') }}</h3>
-      <p class="text-text/60 text-sm mt-1 max-w-sm mx-auto">
+      <p class="text-muted text-sm mt-1 max-w-sm mx-auto">
         {{ t('media.empty_assets_hint') }}
       </p>
     </div>
+
+      <!-- Pagination -->
+      <template v-if="pagination.totalPages > 1" #footer>
+        <BasePagination
+          :pagination="pagination"
+          :show-limit-picker="true"
+          :docked="true"
+          @changePage="p => fetchMedia(p)"
+          @update:limit="changePageSize"
+        />
+      </template>
+    </SurfaceCard>
+
     <ImageCropperModal
       v-if="currentEditIndex !== -1 && currentEditFile"
       :show="isCropperOpen"
@@ -1056,20 +1070,7 @@ onUnmounted(() => {
       @close="((isCropperOpen = false), (currentEditIndex = -1), (currentEditFile = null))"
       @save="handleCroppedSave"
     />
-  </div>
-
-  <!-- Pagination -->
-  <div
-    class="mt-4 border-secondary/50 border rounded-xl overflow-hidden bg-background"
-    v-if="pagination.totalPages > 1"
-  >
-    <BasePagination
-      :pagination="pagination"
-      :show-limit-picker="true"
-      @changePage="p => fetchMedia(p)"
-      @update:limit="changePageSize"
-    />
-  </div>
+  </PageContainer>
 
   <!-- Bulk Upload Modal -->
 

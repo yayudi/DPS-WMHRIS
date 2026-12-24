@@ -7,6 +7,8 @@ import BatchScheduleImportModal from '@/modules/hr/presentation/components/shift
 import { useShift } from '@/modules/hr/application/useShift'
 import { useEventListener, useResizeObserver, onClickOutside } from '@vueuse/core'
 import BaseSelect from '@/core/presentation/components/ui/BaseSelect.vue'
+import PageContainer from '@/core/presentation/components/ui/PageContainer.vue'
+import SurfaceCard from '@/core/presentation/components/ui/SurfaceCard.vue'
 import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
 import { useMobile } from '@/core/presentation/composables/useMobile'
@@ -241,16 +243,17 @@ useResizeObserver(document.body, () => {
 </script>
 
 <template>
-  <!-- Overlay for Popover (Optional since onClickOutside is used, but keeping it for manual transparent backdrop if needed) -->
-  <div v-if="popover.visible" class="fixed inset-0 z-40 bg-transparent" @click="closePopover"></div>
+  <PageContainer>
+    <!-- Overlay for Popover -->
+    <div v-if="popover.visible" class="fixed inset-0 z-40 bg-transparent" @click="closePopover"></div>
 
-  <!-- Popover -->
-  <div
-    v-if="popover.visible"
-    ref="floatingRef"
-    :style="floatingStyles"
-    class="fixed z-50 w-64 bg-background shadow-xl rounded-xl border border-secondary flex flex-col overflow-hidden animate-fade-in-up origin-top"
-  >
+    <!-- Popover -->
+    <div
+      v-if="popover.visible"
+      ref="floatingRef"
+      :style="floatingStyles"
+      class="fixed z-50 w-64 bg-surface shadow-xl rounded-xl border border-border flex flex-col overflow-hidden animate-fade-in-up origin-top"
+    >
     <div
       class="px-3 py-2 bg-secondary/20 border-b border-primary/10 text-xs font-bold text-text/70 flex justify-between items-center"
     >
@@ -327,44 +330,42 @@ useResizeObserver(document.body, () => {
   <p
     v-if="selectedUserId"
     data-testid="shift-schedule-inline-hint"
-    class="flex items-center gap-2 rounded-xl border border-secondary/25 bg-secondary/5 px-3.5 py-2 text-xs text-text/75"
+    class="flex items-center gap-2 rounded-xl border border-border/70 bg-secondary/15 px-3.5 py-2 text-xs text-muted"
   >
     <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
     <span>{{ t('hris.shift.schedule_inline_hint') }}</span>
   </p>
-  <div
-    v-if="selectedUserId"
-    class="bg-background border border-secondary/20 rounded-xl overflow-hidden shadow-sm selection-none"
-  >
-    <!-- Month Nav -->
-    <div class="p-4 flex justify-between items-center bg-secondary/5 border-b border-secondary/10">
-      <BaseIconButton
-        size="sm"
-        shape="pill"
-        variant="ghost"
-        tone="neutral"
-        icon="fa-solid fa-chevron-left"
-        aria-label="Previous month"
-        @click="changeMonth(-1)"
-      />
-      <h3 class="text-lg font-bold text-text">{{ currentMonthLabel }}</h3>
-      <BaseIconButton
-        size="sm"
-        shape="pill"
-        variant="ghost"
-        tone="neutral"
-        icon="fa-solid fa-chevron-right"
-        aria-label="Next month"
-        @click="changeMonth(1)"
-      />
-    </div>
+  <SurfaceCard v-if="selectedUserId" variant="table" class="selection-none">
+    <template #header>
+      <div class="flex justify-between items-center">
+        <BaseIconButton
+          size="sm"
+          shape="pill"
+          variant="ghost"
+          tone="neutral"
+          icon="fa-solid fa-chevron-left"
+          aria-label="Previous month"
+          @click="changeMonth(-1)"
+        />
+        <h3 class="text-lg font-bold text-text">{{ currentMonthLabel }}</h3>
+        <BaseIconButton
+          size="sm"
+          shape="pill"
+          variant="ghost"
+          tone="neutral"
+          icon="fa-solid fa-chevron-right"
+          aria-label="Next month"
+          @click="changeMonth(1)"
+        />
+      </div>
+    </template>
 
     <!-- Grid Header -->
-    <div class="grid grid-cols-7 border-b border-secondary/10 bg-secondary/5">
+    <div class="grid grid-cols-7 border-b border-border bg-secondary/15">
       <div
         v-for="d in isMobile ? weekDaysShort : weekDays"
         :key="d"
-        class="py-2 text-center text-xs font-semibold text-text/60 uppercase tracking-wide"
+        class="py-2 text-center text-[11px] font-bold text-muted uppercase tracking-wider"
       >
         {{ d }}
       </div>
@@ -420,14 +421,13 @@ useResizeObserver(document.body, () => {
         </div>
       </div>
     </div>
-  </div>
+  </SurfaceCard>
 
-  <div v-else class="text-center py-20 bg-secondary/5 rounded-xl border border-dashed border-secondary/30">
-    <font-awesome-icon icon="fa-solid fa-user-clock" class="text-4xl text-text/20 mb-3" />
-    <p class="text-text/60">{{ t('hris.shift.select_employee_hint') }}</p>
-  </div>
-  <!-- Popover -->
-  <!-- (Existing Popover Code) -->
+  <SurfaceCard v-else padding="lg" class="text-center py-20 border-dashed">
+    <font-awesome-icon icon="fa-solid fa-user-clock" class="text-4xl text-muted/40 mb-3" />
+    <p class="text-muted">{{ t('hris.shift.select_employee_hint') }}</p>
+  </SurfaceCard>
+  </PageContainer>
 
   <BatchScheduleImportModal :isOpen="isImportModalOpen" @close="isImportModalOpen = false" @success="loadSchedules" />
 </template>

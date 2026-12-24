@@ -8,6 +8,8 @@ import StockRequestModal from '@/modules/wms/presentation/components/StockReques
 import BasePagination from '@/core/presentation/components/ui/BasePagination.vue'
 import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
+import PageContainer from '@/core/presentation/components/ui/PageContainer.vue'
+import SurfaceCard from '@/core/presentation/components/ui/SurfaceCard.vue'
 import { useAuthStore } from '@/modules/auth/application/auth.store'
 import { usePagination } from '@/core/presentation/composables/usePagination'
 import { useFirebaseSync } from '@/core/presentation/composables/useFirebaseSync'
@@ -355,51 +357,64 @@ function printRequest(req) {
 </script>
 
 <template>
-  <div class="animate-fade-in text-text">
-    <!-- Filters -->
-    <div class="bg-secondary/75 rounded-xl border border-secondary p-4 shadow-sm flex items-center gap-2 overflow-x-auto">
-      <BaseButton
-        v-for="filter in ['ALL', 'PENDING', 'APPROVED', 'SHIPPED', 'COMPLETED', 'REJECTED']"
-        :key="filter"
-        size="sm"
-        shape="pill"
-        :variant="currentFilter === filter ? 'solid' : 'outline'"
-        :tone="currentFilter === filter ? 'primary' : 'neutral'"
-        @click="((currentFilter = filter), loadRequests())"
-      >
-        {{ getFilterLabel(filter) }}
-      </BaseButton>
+  <PageContainer mode="viewport">
+    <SurfaceCard variant="table" fill-height toolbar-class="space-y-3" body-class="flex flex-col flex-1 min-h-0">
+      <template #toolbar>
+        <!-- Filters -->
+        <div class="flex items-center gap-2 overflow-x-auto custom-scrollbar">
+          <BaseButton
+            v-for="filter in ['ALL', 'PENDING', 'APPROVED', 'SHIPPED', 'COMPLETED', 'REJECTED']"
+            :key="filter"
+            size="sm"
+            shape="pill"
+            :variant="currentFilter === filter ? 'solid' : 'outline'"
+            :tone="currentFilter === filter ? 'primary' : 'neutral'"
+            @click="((currentFilter = filter), loadRequests())"
+          >
+            {{ getFilterLabel(filter) }}
+          </BaseButton>
 
-      <div class="flex-1 min-w-[1rem]"></div>
+          <div class="flex-1 min-w-[1rem]"></div>
 
-      <BaseIconButton
-        size="sm"
-        variant="outline"
-        tone="neutral"
-        icon="fa-solid fa-rotate"
-        :loading="isLoading"
-        :aria-label="t('wms.stock_requests.btn_reload')"
-        :title="t('wms.stock_requests.btn_reload')"
-        @click="loadRequests()"
-      />
+          <BaseIconButton
+            size="sm"
+            variant="outline"
+            tone="neutral"
+            icon="fa-solid fa-rotate"
+            :loading="isLoading"
+            :aria-label="t('wms.stock_requests.btn_reload')"
+            :title="t('wms.stock_requests.btn_reload')"
+            @click="loadRequests()"
+          />
 
-      <BaseButton
-        size="sm"
-        variant="soft"
-        tone="primary"
-        icon="fa-solid fa-plus"
-        @click="isModalOpen = true"
-      >
-        <span class="hidden sm:inline">{{ t('wms.stock_requests.btn_new_request') }}</span>
-      </BaseButton>
-    </div>
+          <BaseButton
+            size="sm"
+            variant="soft"
+            tone="primary"
+            icon="fa-solid fa-plus"
+            @click="isModalOpen = true"
+          >
+            <span class="hidden sm:inline">{{ t('wms.stock_requests.btn_new_request') }}</span>
+          </BaseButton>
+        </div>
+
+        <!-- Inline Lifecycle Hint -->
+        <div
+          data-testid="stock-request-lifecycle-hint"
+          class="rounded-lg border border-border/70 bg-surface/70 px-3 py-1.5 text-xs text-muted flex items-center gap-2"
+        >
+          <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
+          <span class="flex-1">{{ t('wms.stock_requests.lifecycle_hint') }}</span>
+          <ContextualHelpTip metric-id="stock_request_lifecycle" placement="left" />
+        </div>
+      </template>
 
     <!-- FLOATING ACTION BAR -->
     <Teleport to="body">
       <transition name="slide-up">
         <div
           v-if="selectedIds.length > 0"
-          class="fixed bottom-6 left-1/2 -translate-x-1/2 w-[98%] md:w-[85%] max-w-5xl bg-secondary/95 border border-secondary/20 backdrop-blur-xl p-3 rounded-2xl shadow-2xl z-[200] flex flex-col gap-3 ring-1 ring-black/5"
+          class="fixed bottom-6 left-1/2 -translate-x-1/2 w-[98%] md:w-[85%] max-w-5xl bg-surface/95 border border-border backdrop-blur-xl p-3 rounded-2xl shadow-2xl z-[200] flex flex-col gap-3 ring-1 ring-black/5"
         >
           <!-- ROW: ACTIONS -->
           <div class="flex flex-col md:flex-row items-center justify-between gap-3 w-full">
@@ -470,39 +485,29 @@ function printRequest(req) {
       </transition>
     </Teleport>
 
-    <!-- Inline Lifecycle Hint -->
-    <div
-      data-testid="stock-request-lifecycle-hint"
-      class="mt-3 rounded-lg border border-secondary/30 bg-secondary/10 px-3 py-1.5 text-xs text-text/75 flex items-center gap-2"
-    >
-      <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
-      <span class="flex-1">{{ t('wms.stock_requests.lifecycle_hint') }}</span>
-      <ContextualHelpTip metric-id="stock_request_lifecycle" placement="left" />
-    </div>
-
     <!-- Table -->
-    <div class="overflow-x-auto relative">
+    <div class="flex-1 min-h-[260px] overflow-auto custom-scrollbar relative bg-surface">
       <table class="w-full text-left border-collapse">
-        <thead>
-          <tr class="bg-secondary/10 border-b border-secondary/20">
+        <thead class="bg-surface border-b border-border sticky top-0 z-10">
+          <tr>
             <th class="p-3 w-10 text-center">
               <input
                 type="checkbox"
                 v-model="isAllSelected"
-                class="rounded border-secondary/30 text-primary focus:ring-primary cursor-pointer w-4 h-4"
+                class="rounded border-border text-primary focus:ring-primary cursor-pointer w-4 h-4"
               />
             </th>
-            <th class="p-3 text-xs font-bold text-text/60 uppercase">{{ t('wms.stock_requests.th_req_no') }}</th>
-            <th class="p-3 text-xs font-bold text-text/60 uppercase">{{ t('common.label.date') }}</th>
-            <th class="p-3 text-xs font-bold text-text/60 uppercase">{{ t('wms.stock_requests.th_route') }}</th>
-            <th class="p-3 text-xs font-bold text-text/60 uppercase">{{ t('wms.stock_requests.th_requester') }}</th>
-            <th class="p-3 text-xs font-bold text-text/60 uppercase">{{ t('common.label.status') }}</th>
-            <th class="p-3 text-xs font-bold text-text/60 uppercase text-center">
+            <th class="p-3 text-[11px] font-bold text-muted uppercase tracking-wider">{{ t('wms.stock_requests.th_req_no') }}</th>
+            <th class="p-3 text-[11px] font-bold text-muted uppercase tracking-wider">{{ t('common.label.date') }}</th>
+            <th class="p-3 text-[11px] font-bold text-muted uppercase tracking-wider">{{ t('wms.stock_requests.th_route') }}</th>
+            <th class="p-3 text-[11px] font-bold text-muted uppercase tracking-wider">{{ t('wms.stock_requests.th_requester') }}</th>
+            <th class="p-3 text-[11px] font-bold text-muted uppercase tracking-wider">{{ t('common.label.status') }}</th>
+            <th class="p-3 text-[11px] font-bold text-muted uppercase tracking-wider text-center">
               {{ t('common.label.action') }}
             </th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-secondary/10">
+        <tbody class="divide-y divide-border/50 bg-surface">
           <tr v-if="isLoading">
             <td colspan="7" class="p-8 text-center text-text/50">
               <font-awesome-icon icon="fa-solid fa-spinner" class="animate-spin text-2xl mb-2" />
@@ -624,9 +629,9 @@ function printRequest(req) {
               </td>
             </tr>
             <!-- Expanded Items Row -->
-            <tr v-if="expandedRows.includes(req.id)" class="bg-secondary/5 border-t-0">
+            <tr v-if="expandedRows.includes(req.id)" class="bg-secondary/15 border-t-0">
               <td colspan="7" class="p-4">
-                <div class="bg-background rounded-lg border border-secondary/20 p-4">
+                <div class="bg-surface rounded-lg border border-border/80 p-4">
                   <div class="flex justify-between items-center mb-2">
                     <p class="text-sm font-bold">
                       {{ t('wms.stock_requests.item_list') }}
@@ -702,17 +707,19 @@ function printRequest(req) {
       </table>
     </div>
 
-    <!-- Pagination -->
-    <div class="mt-4" v-if="paginationState.totalPages > 1 || requests.length > 15">
-      <BasePagination
-        :pagination="paginationState"
-        :limit-options="[15, 30, 50, 100]"
-        @changePage="handlePageChange"
-        @update:limit="handleLimitChange"
-      />
-    </div>
+      <!-- Pagination -->
+      <template #footer>
+        <BasePagination
+          :pagination="paginationState"
+          :limit-options="[15, 30, 50, 100]"
+          :docked="true"
+          @changePage="handlePageChange"
+          @update:limit="handleLimitChange"
+        />
+      </template>
+    </SurfaceCard>
 
     <!-- Modal Form -->
     <StockRequestModal :is-open="isModalOpen" @close="isModalOpen = false" @request-created="loadRequests" />
-  </div>
+  </PageContainer>
 </template>

@@ -13,6 +13,8 @@ import TriStateSelect from '@/core/presentation/components/ui/TriStateSelect.vue
 import SearchInput from '@/core/presentation/components/ui/SearchInput.vue'
 import BaseSkeleton from '@/core/presentation/components/ui/BaseSkeleton.vue'
 import BaseContextMenu from '@/core/presentation/components/ui/BaseContextMenu.vue'
+import PageContainer from '@/core/presentation/components/ui/PageContainer.vue'
+import SurfaceCard from '@/core/presentation/components/ui/SurfaceCard.vue'
 import { useContextMenu } from '@/core/presentation/composables/useContextMenu'
 import { useInstantInlineEdit } from '@/core/presentation/composables/useInstantInlineEdit'
 import { useMobile } from '@/core/presentation/composables/useMobile'
@@ -222,124 +224,126 @@ onMounted(fetchData)
 </script>
 
 <template>
-  <div class="flex flex-col sm:flex-row sm:flex-wrap xl:flex-nowrap sm:items-center justify-between gap-3 w-full mb-4">
-    <div class="flex flex-col sm:flex-row sm:flex-wrap xl:flex-nowrap sm:items-center gap-3 w-full sm:w-auto sm:flex-1 min-w-0">
-      <div class="w-full sm:flex-1 sm:min-w-[180px] sm:max-w-xs min-w-0">
-        <SearchInput
-          v-model="searchQuery"
-          input-id="global-search-input"
-          :placeholder="t('settings.user.search_placeholder')"
-        />
-      </div>
+  <PageContainer mode="viewport">
+    <SurfaceCard variant="table" fill-height body-class="flex flex-col flex-1 min-h-0">
+      <template #toolbar>
+        <div class="flex flex-col sm:flex-row sm:flex-wrap xl:flex-nowrap sm:items-center justify-between gap-3 w-full">
+          <div class="flex flex-col sm:flex-row sm:flex-wrap xl:flex-nowrap sm:items-center gap-3 w-full sm:w-auto sm:flex-1 min-w-0">
+            <div class="w-full sm:flex-1 sm:min-w-[180px] sm:max-w-xs min-w-0">
+              <SearchInput
+                v-model="searchQuery"
+                input-id="global-search-input"
+                :placeholder="t('settings.user.search_placeholder')"
+              />
+            </div>
 
-      <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 w-full sm:w-auto shrink-0">
-        <div class="w-full sm:w-auto sm:max-w-[200px] shrink-0">
-          <TriStateSelect
-            v-model="searchRole"
-            :options="roleOptions"
-            label="label"
-            track-by="id"
-            :placeholder="t('settings.user.all_roles')"
-            :label-prefix="t('settings.user.role')"
-            :searchable="true"
-          />
+            <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 w-full sm:w-auto shrink-0">
+              <div class="w-full sm:w-auto sm:max-w-[200px] shrink-0">
+                <TriStateSelect
+                  v-model="searchRole"
+                  :options="roleOptions"
+                  label="label"
+                  track-by="id"
+                  :placeholder="t('settings.user.all_roles')"
+                  :label-prefix="t('settings.user.role')"
+                  :searchable="true"
+                />
+              </div>
+
+              <div class="w-full sm:w-auto sm:max-w-[210px] shrink-0">
+                <TriStateSelect
+                  v-model="searchShift"
+                  :options="shiftOptions"
+                  label="label"
+                  track-by="id"
+                  :placeholder="t('settings.user.all_shifts')"
+                  :label-prefix="t('settings.user.shift')"
+                  :searchable="true"
+                />
+              </div>
+            </div>
+          </div>
+
+          <BaseButton
+            size="md"
+            variant="solid"
+            tone="primary"
+            icon="fa-solid fa-plus"
+            class="shrink-0 whitespace-nowrap sm:ml-auto"
+            @click="isCreateModalOpen = true"
+          >
+            {{ t('settings.user.add_btn') }}
+          </BaseButton>
         </div>
+      </template>
 
-        <div class="w-full sm:w-auto sm:max-w-[210px] shrink-0">
-          <TriStateSelect
-            v-model="searchShift"
-            :options="shiftOptions"
-            label="label"
-            track-by="id"
-            :placeholder="t('settings.user.all_shifts')"
-            :label-prefix="t('settings.user.shift')"
-            :searchable="true"
-          />
-        </div>
-      </div>
-    </div>
-
-    <BaseButton
-      size="md"
-      variant="solid"
-      tone="primary"
-      icon="fa-solid fa-plus"
-      class="shrink-0 whitespace-nowrap sm:ml-auto"
-      @click="isCreateModalOpen = true"
-    >
-      {{ t('settings.user.add_btn') }}
-    </BaseButton>
-  </div>
-
-  <div
-    class="bg-secondary/5 shadow-md rounded-xl border border-secondary/20 overflow-x-auto overflow-y-auto relative custom-scrollbar h-[calc(70vh)]"
-  >
-    <table class="w-full text-sm text-left text-text border-collapse" :class="isMobile ? 'block' : 'min-w-[600px]'">
-      <thead class="bg-background shadow-sm ring-1 ring-secondary/5" :class="isMobile ? 'hidden' : 'sticky top-0 z-30'">
-        <tr class="text-xs text-text/80 uppercase">
-          <th
-            class="px-6 py-3 sticky left-0 z-30 text-center bg-secondary border-b border-r border-secondary/10 shadow-[4px_0_8px_-4px_rgba(0,0,0,0.05)]"
+      <div class="flex-1 min-h-0 overflow-auto relative custom-scrollbar bg-surface">
+        <table class="w-full text-sm text-left text-text border-collapse" :class="isMobile ? 'block' : 'min-w-[600px]'">
+          <thead class="bg-surface border-b border-border" :class="isMobile ? 'hidden' : 'sticky top-0 z-30'">
+            <tr class="text-[11px] font-bold text-muted uppercase tracking-wider">
+              <th
+                class="px-6 py-3 sticky left-0 z-30 text-center bg-surface border-b border-r border-border/60 shadow-[4px_0_8px_-4px_rgba(0,0,0,0.05)]"
+              >
+                {{ t('common.auth.username') }}
+              </th>
+              <th class="px-6 py-3 text-center bg-surface border-b border-r border-border/60">
+                {{ t('settings.user.nickname') }}
+              </th>
+              <th class="px-6 py-3 text-center bg-surface border-b border-r border-border/60">
+                {{ t('settings.user.role') }}
+              </th>
+              <th class="px-6 py-3 text-center bg-surface border-b border-r border-border/60">
+                {{ t('settings.user.shift') }}
+              </th>
+              <th
+                class="px-6 py-3 text-center sticky right-0 z-30 bg-surface border-b border-border shadow-[-4px_0_8px_-4px_rgba(0,0,0,0.05)]"
+              >
+                {{ t('common.label.action') }}
+              </th>
+            </tr>
+          </thead>
+          <TransitionGroup
+            tag="tbody"
+            name="list"
+            class="relative"
+            :class="isMobile ? 'block p-3 space-y-3' : 'divide-y divide-border/50 bg-surface'"
           >
-            {{ t('common.auth.username') }}
-          </th>
-          <th class="px-6 py-3 text-center bg-secondary border-b border-r border-secondary/10">
-            {{ t('settings.user.nickname') }}
-          </th>
-          <th class="px-6 py-3 text-center bg-secondary border-b border-r border-secondary/10">
-            {{ t('settings.user.role') }}
-          </th>
-          <th class="px-6 py-3 text-center bg-secondary border-b border-r border-secondary/10">
-            {{ t('settings.user.shift') }}
-          </th>
-          <th
-            class="px-6 py-3 text-center sticky right-0 z-30 bg-secondary border-b border-secondary/10 shadow-[-4px_0_8px_-4px_rgba(0,0,0,0.05)]"
-          >
-            {{ t('common.label.action') }}
-          </th>
-        </tr>
-      </thead>
-      <TransitionGroup
-        tag="tbody"
-        name="list"
-        class="relative"
-        :class="isMobile ? 'block' : 'divide-y divide-secondary/5'"
-      >
-        <template v-if="loading">
-          <tr v-for="n in 5" :key="`skeleton-${n}`" class="border-b border-secondary/20 animate-pulse">
-            <td class="px-6 py-4"><BaseSkeleton shape="text" className="w-1/2 h-4" /></td>
-            <td class="px-6 py-4"><BaseSkeleton shape="text" className="w-3/4 h-4" /></td>
-            <td class="px-6 py-4"><BaseSkeleton shape="rect" className="w-16 h-6 rounded-md" /></td>
-            <td class="px-6 py-4"><BaseSkeleton shape="text" className="w-1/2 h-4" /></td>
-            <td class="px-6 py-4 text-center">
-              <BaseSkeleton shape="rect" className="w-20 h-6 mx-auto rounded-md" />
-            </td>
-          </tr>
-        </template>
+            <template v-if="loading">
+              <tr v-for="n in 5" :key="`skeleton-${n}`" class="border-b border-border/50 animate-pulse">
+                <td class="px-6 py-4"><BaseSkeleton shape="text" className="w-1/2 h-4" /></td>
+                <td class="px-6 py-4"><BaseSkeleton shape="text" className="w-3/4 h-4" /></td>
+                <td class="px-6 py-4"><BaseSkeleton shape="rect" className="w-16 h-6 rounded-md" /></td>
+                <td class="px-6 py-4"><BaseSkeleton shape="text" className="w-1/2 h-4" /></td>
+                <td class="px-6 py-4 text-center">
+                  <BaseSkeleton shape="rect" className="w-20 h-6 mx-auto rounded-md" />
+                </td>
+              </tr>
+            </template>
 
-        <tr v-else-if="filteredUsers.length === 0" key="empty">
-          <td colspan="5" class="py-12 text-center text-text/50 italic">{{ t('settings.user.no_match') }}</td>
-        </tr>
+            <tr v-else-if="filteredUsers.length === 0" key="empty">
+              <td colspan="5" class="py-12 text-center text-muted italic">{{ t('settings.user.no_match') }}</td>
+            </tr>
 
-        <tr
-          v-else
-          v-for="user in filteredUsers"
-          :key="user.id"
-          class="transition-colors group relative"
-          :class="
-            isMobile
-              ? 'block mb-4 p-4 bg-background rounded-xl border border-secondary/20 shadow-sm mx-4 mt-4'
-              : 'border-b border-secondary/20 hover:bg-secondary/30'
-          "
-          @contextmenu.prevent.stop="openContextMenu($event, user)"
-        >
-          <td
-            class="font-medium bg-secondary/20 group-hover:bg-secondary/30 transition-colors"
-            :class="
-              isMobile
-                ? 'flex justify-between items-center py-2 border-b border-secondary/10'
-                : 'px-6 py-4 sticky left-0 z-20 shadow-[4px_0_8px_-4px_rgba(0,0,0,0.05)]'
-            "
-          >
+            <tr
+              v-else
+              v-for="user in filteredUsers"
+              :key="user.id"
+              class="transition-colors group relative"
+              :class="
+                isMobile
+                  ? 'block p-4 bg-secondary/15 rounded-xl border border-border/70 shadow-sm'
+                  : 'hover:bg-primary/5'
+              "
+              @contextmenu.prevent.stop="openContextMenu($event, user)"
+            >
+              <td
+                class="font-medium transition-colors"
+                :class="
+                  isMobile
+                    ? 'flex justify-between items-center py-2 border-b border-border/50 bg-transparent'
+                    : 'px-6 py-4 sticky left-0 z-20 bg-surface group-hover:bg-gradient-to-r group-hover:from-primary/5 group-hover:to-primary/5 shadow-[4px_0_8px_-4px_rgba(0,0,0,0.05)]'
+                "
+              >
             <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">{{
               t('common.auth.username')
             }}</span>
@@ -437,7 +441,9 @@ onMounted(fetchData)
         </tr>
       </TransitionGroup>
     </table>
-  </div>
+      </div>
+    </SurfaceCard>
+  </PageContainer>
 
   <!-- CONTEXT MENU -->
   <BaseContextMenu

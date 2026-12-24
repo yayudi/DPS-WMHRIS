@@ -286,7 +286,7 @@ const compareSparklineX = computed(() => {
 </script>
 
 <template>
-  <div class="flex flex-col bg-background relative w-full h-full">
+  <div class="flex flex-col relative w-full h-full">
     <div class="max-w-3xl mx-auto w-full h-full">
       <!-- MAIN CONTENT -->
       <div v-if="isPending" class="py-20 flex flex-col items-center justify-center gap-4">
@@ -329,14 +329,14 @@ const compareSparklineX = computed(() => {
 
         <!-- Current Status Card -->
         <div
-          class="bg-background rounded-3xl p-10 border-2 border-secondary/10 shadow-lg shadow-secondary/5 flex flex-col items-center justify-center text-center relative overflow-hidden"
+          class="bg-surface rounded-2xl p-8 sm:p-10 border border-border shadow-sm flex flex-col items-center justify-center text-center relative overflow-hidden"
         >
           <!-- Decorative Background Elements -->
           <div class="absolute -top-10 -right-10 w-40 h-40 bg-primary/5 rounded-full blur-3xl"></div>
           <div class="absolute -bottom-10 -left-10 w-40 h-40 bg-accent/5 rounded-full blur-3xl"></div>
 
           <span
-            class="relative z-10 text-sm uppercase font-bold tracking-widest text-text/40 mb-3 bg-secondary/5 px-4 py-1 rounded-full border border-secondary/10"
+            class="relative z-10 text-xs sm:text-sm uppercase font-bold tracking-widest text-muted mb-3 bg-secondary/20 px-4 py-1 rounded-full border border-border/70"
           >
             {{ t('analytics.timeline.point_in_time', { time: formatDate(currentPoint.created_at) }) }}
           </span>
@@ -350,10 +350,10 @@ const compareSparklineX = computed(() => {
             class="relative z-10 inline-flex items-center gap-3 px-6 py-3 rounded-full font-bold text-sm shadow-sm"
             :class="
               currentPoint.net_change > 0
-                ? 'bg-success/10 text-success-ink border border-success/20'
+                ? 'bg-success/10 text-success-ink border border-success/25'
                 : currentPoint.net_change < 0
-                  ? 'bg-danger/10 text-danger border border-danger/20'
-                  : 'bg-secondary/10 text-text/70 border border-secondary/20'
+                  ? 'bg-danger/10 text-danger-ink border border-danger/25'
+                  : 'bg-secondary/20 text-muted border border-border/70'
             "
           >
             <font-awesome-icon
@@ -382,7 +382,7 @@ const compareSparklineX = computed(() => {
               <p
                 v-if="compareIndex === sliderIndex"
                 data-testid="compare-anchor-hint"
-                class="mb-3 rounded-lg border border-warning/30 bg-background/70 px-2.5 py-1.5 text-xs text-text/75 leading-relaxed"
+                class="mb-3 rounded-lg border border-warning/30 bg-surface px-2.5 py-1.5 text-xs text-text/80 leading-relaxed"
               >
                 <font-awesome-icon icon="fa-solid fa-info-circle" class="mr-1.5 text-warning" aria-hidden="true" />
                 {{ t('analytics.timeline.compare_anchor_hint') }}
@@ -444,11 +444,11 @@ const compareSparklineX = computed(() => {
         </div>
 
         <!-- Timeline Slider Control -->
-        <div class="bg-background rounded-2xl p-8 border border-secondary/20 shadow-sm">
+        <div class="bg-surface rounded-2xl p-6 sm:p-8 border border-border shadow-sm">
           <!-- Movement Type Filter -->
           <div
             v-if="availableMovementTypes.length > 1"
-            class="flex flex-wrap items-center gap-2 mb-8 pb-6 border-b border-secondary/10"
+            class="flex flex-wrap items-center gap-2 mb-8 pb-6 border-b border-border/70"
           >
             <span class="text-xs font-bold text-text/40 uppercase tracking-wider mr-2">{{
               t('analytics.timeline.filter_trx_type')
@@ -635,13 +635,13 @@ const compareSparklineX = computed(() => {
 
           <div
             v-else
-            class="py-10 text-center text-sm font-bold text-text/40 bg-secondary/5 rounded-xl border border-secondary/10 border-dashed"
+            class="py-10 text-center text-sm font-bold text-muted bg-secondary/15 rounded-xl border border-border border-dashed"
           >
             {{ t('analytics.timeline.all_hidden_filter') }}
           </div>
 
           <!-- Pagination Controls -->
-          <div class="flex justify-between items-center mt-8 pt-6 border-t border-secondary/10">
+          <div class="flex justify-between items-center mt-8 pt-6 border-t border-border/70">
             <BaseButton
               size="sm"
               variant="outline"
@@ -677,7 +677,7 @@ const compareSparklineX = computed(() => {
       </div>
       <div
         v-else
-        class="py-20 flex flex-col items-center justify-center text-text/40 gap-4 bg-secondary/5 rounded-3xl border border-secondary/10 dashed"
+        class="py-20 flex flex-col items-center justify-center text-muted gap-4 bg-surface rounded-2xl border border-border shadow-sm"
       >
         <div class="w-16 h-16 rounded-full bg-secondary/10 flex items-center justify-center text-2xl mb-2">
           <font-awesome-icon icon="fa-solid fa-box-open" />

@@ -9,6 +9,7 @@ import FilterBar from '@/core/presentation/components/ui/FilterBar.vue'
 import FilterToggle from '@/core/presentation/components/ui/FilterToggle.vue'
 import BasePagination from '@/core/presentation/components/ui/BasePagination.vue'
 import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
+import SurfaceCard from '@/core/presentation/components/ui/SurfaceCard.vue'
 import { useReturnManager } from '@/modules/wms/application/useReturnManager'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 
@@ -176,73 +177,69 @@ watch(Slash, pressed => {
 </script>
 
 <template>
-  <div class="space-y-6 animate-fade-in text-text">
-    <!-- Top Section: Header & Actions -->
-    <!-- Top Controls: Tabs, Search, Actions -->
-    <div
-      class="px-6 pb-4 flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4 border-b border-secondary/20"
-    >
-      <!-- Tabs (Left) -->
-      <div role="tablist" class="flex gap-2 w-full xl:w-auto overflow-x-auto pb-2 xl:pb-0 shrink-0 custom-scrollbar">
-        <BaseButton
-          v-for="tab in tabList"
-          :key="tab.value"
-          size="md"
-          :variant="activeTab === tab.value ? 'solid' : 'soft'"
-          :tone="activeTab === tab.value ? 'primary' : 'neutral'"
-          role="tab"
-          :aria-selected="activeTab === tab.value"
-          @click="activeTab = tab.value"
-        >
-          {{ tab.label }}
-        </BaseButton>
-      </div>
+  <div class="flex flex-col flex-1 min-h-0 text-text">
+    <SurfaceCard variant="table" fill-height overflow="visible" toolbar-class="space-y-3 z-20" body-class="flex flex-col flex-1 min-h-0">
+      <template #toolbar>
+        <!-- Top Controls: Tabs, Search, Actions -->
+        <div class="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-3">
+          <!-- Tabs (Left) -->
+          <div role="tablist" class="flex gap-2 w-full xl:w-auto overflow-x-auto pb-1 xl:pb-0 shrink-0 custom-scrollbar">
+            <BaseButton
+              v-for="tab in tabList"
+              :key="tab.value"
+              size="md"
+              :variant="activeTab === tab.value ? 'solid' : 'soft'"
+              :tone="activeTab === tab.value ? 'primary' : 'neutral'"
+              role="tab"
+              :aria-selected="activeTab === tab.value"
+              @click="activeTab = tab.value"
+            >
+              {{ tab.label }}
+            </BaseButton>
+          </div>
 
-      <!-- Controls (Right) -->
-      <div
-        class="flex flex-col sm:flex-row items-center justify-between sm:justify-end gap-3 w-full xl:w-auto flex-wrap sm:flex-nowrap"
-      >
-        <div class="relative w-full sm:w-64 shrink-0">
-          <font-awesome-icon icon="fa-solid fa-search" class="absolute left-3 top-1/2 -translate-y-1/2 text-text/40" />
-          <input
-            ref="searchInputRef"
-            v-model="searchQuery"
-            type="text"
-            :placeholder="t('wms.return.search_placeholder')"
-            class="w-full h-[42px] pl-9 pr-4 py-2 bg-surface border border-border rounded-lg text-sm focus:outline-none focus:border-primary transition-colors text-text shadow-sm"
+          <!-- Controls (Right) -->
+          <div
+            class="flex flex-col sm:flex-row items-center justify-between sm:justify-end gap-3 w-full xl:w-auto flex-wrap sm:flex-nowrap"
+          >
+            <div class="relative w-full sm:w-64 shrink-0">
+              <font-awesome-icon icon="fa-solid fa-search" class="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+              <input
+                ref="searchInputRef"
+                v-model="searchQuery"
+                type="text"
+                :placeholder="t('wms.return.search_placeholder')"
+                class="w-full h-[42px] pl-9 pr-4 py-2 bg-surface border border-border rounded-lg text-sm focus:outline-none focus:border-primary transition-colors text-text placeholder:text-muted/75 shadow-sm"
+              />
+            </div>
+            <FilterToggle v-model="showFilters" class="shrink-0" />
+            <BaseButton
+              size="md"
+              variant="solid"
+              tone="accent"
+              icon="fa-solid fa-plus"
+              class="w-full sm:w-auto shrink-0"
+              @click="goToManualPage"
+            >
+              {{ t('wms.return.manual_return') }}
+            </BaseButton>
+          </div>
+        </div>
+
+        <!-- Filter Controls -->
+        <div v-show="showFilters" class="animate-fade-in-down border-t border-border/70 pt-3">
+          <FilterBar
+            :filters="returnFilters"
+            :modelValue="filterState"
+            @update:modelValue="Object.assign(filterState, $event)"
+            @clear="handleClearFilters"
           />
         </div>
-        <FilterToggle v-model="showFilters" class="shrink-0" />
-        <BaseButton
-          size="md"
-          variant="solid"
-          tone="accent"
-          icon="fa-solid fa-plus"
-          class="w-full sm:w-auto shrink-0"
-          @click="goToManualPage"
-        >
-          {{ t('wms.return.manual_return') }}
-        </BaseButton>
-      </div>
-    </div>
+      </template>
 
-    <!-- Filter Controls -->
-    <div v-show="showFilters" class="px-6 pb-4 animate-fade-in-down border-b border-secondary/20 pt-4">
-      <FilterBar
-        :filters="returnFilters"
-        :modelValue="filterState"
-        @update:modelValue="Object.assign(filterState, $event)"
-        @clear="handleClearFilters"
-      />
-    </div>
-
-    <!-- Table Container -->
-    <div
-      class="bg-secondary/5 rounded-xl border border-secondary/20 overflow-hidden shadow-sm min-h-[400px] relative flex flex-col"
-    >
       <!-- Table Header -->
       <div
-        class="hidden md:grid grid-cols-12 gap-4 px-6 py-3 bg-secondary/10 border-b border-secondary/20 text-[10px] font-bold uppercase tracking-wider text-text/60"
+        class="hidden md:grid grid-cols-12 gap-4 px-6 py-3 bg-surface border-b border-border text-[11px] font-bold uppercase tracking-wider text-muted shrink-0"
       >
         <div class="md:col-span-3">{{ t('wms.return.invoice_ref') }}</div>
         <div :class="activeTab === 'pending' ? 'md:col-span-4' : 'md:col-span-2'">{{ t('common.label.product') }}</div>
@@ -254,46 +251,48 @@ watch(Slash, pressed => {
         </div>
       </div>
 
-      <!-- SKELETON LOADING STATE -->
-      <div v-if="isLoading" class="divide-y divide-secondary/10 animate-pulse bg-background">
-        <div v-for="i in 5" :key="i" class="grid grid-cols-12 gap-4 px-6 py-4 items-start">
-          <div class="col-span-12 md:col-span-3 space-y-2">
-            <div class="h-4 bg-secondary/20 rounded w-24"></div>
-            <div class="h-3 bg-secondary/10 rounded w-16"></div>
-          </div>
-          <div class="col-span-12 md:col-span-4 space-y-2">
-            <div class="h-4 bg-secondary/20 rounded w-full"></div>
-            <div class="h-3 bg-secondary/10 rounded w-2/3"></div>
-          </div>
-          <div class="col-span-6 md:col-span-2 flex md:justify-center">
-            <div class="h-6 w-8 bg-secondary/20 rounded"></div>
-          </div>
-          <div class="col-span-6 md:col-span-2 flex md:justify-center">
-            <div class="h-5 w-16 bg-secondary/10 rounded"></div>
-          </div>
-          <div class="col-span-12 md:col-span-1 flex md:justify-end mt-2 md:mt-0">
-            <div class="h-6 w-16 bg-secondary/20 rounded"></div>
+      <!-- Scrollable List Region -->
+      <div class="flex-1 min-h-[260px] overflow-y-auto custom-scrollbar flex flex-col bg-surface">
+        <!-- SKELETON LOADING STATE -->
+        <div v-if="isLoading" class="divide-y divide-border/50 animate-pulse bg-surface">
+          <div v-for="i in 5" :key="i" class="grid grid-cols-12 gap-4 px-6 py-4 items-start">
+            <div class="col-span-12 md:col-span-3 space-y-2">
+              <div class="h-4 bg-secondary/40 rounded w-24"></div>
+              <div class="h-3 bg-secondary/25 rounded w-16"></div>
+            </div>
+            <div class="col-span-12 md:col-span-4 space-y-2">
+              <div class="h-4 bg-secondary/40 rounded w-full"></div>
+              <div class="h-3 bg-secondary/25 rounded w-2/3"></div>
+            </div>
+            <div class="col-span-6 md:col-span-2 flex md:justify-center">
+              <div class="h-6 w-8 bg-secondary/40 rounded"></div>
+            </div>
+            <div class="col-span-6 md:col-span-2 flex md:justify-center">
+              <div class="h-5 w-16 bg-secondary/25 rounded"></div>
+            </div>
+            <div class="col-span-12 md:col-span-1 flex md:justify-end mt-2 md:mt-0">
+              <div class="h-6 w-16 bg-secondary/40 rounded"></div>
+            </div>
           </div>
         </div>
-      </div>
 
-      <!-- EMPTY STATE -->
-      <div v-else-if="items.length === 0" class="flex-1 flex flex-col items-center justify-center p-12 text-text/40">
-        <div class="w-20 h-20 bg-secondary/10 rounded-full flex items-center justify-center mb-4">
-          <font-awesome-icon icon="fa-solid fa-box-open" class="text-3xl opacity-50" />
+        <!-- EMPTY STATE -->
+        <div v-else-if="items.length === 0" class="flex-1 flex flex-col items-center justify-center p-12 text-muted">
+          <div class="w-16 h-16 bg-secondary/25 rounded-full flex items-center justify-center mb-4">
+            <font-awesome-icon icon="fa-solid fa-box-open" class="text-2xl opacity-70" />
+          </div>
+          <h3 class="text-sm font-bold text-text">{{ t('common.empty.no_data') }}</h3>
+          <p class="text-xs mt-1 max-w-xs text-center">{{ t('wms.return.empty_hint') }}</p>
         </div>
-        <h3 class="text-sm font-bold text-text/70">{{ t('common.empty.no_data') }}</h3>
-        <p class="text-xs mt-1 max-w-xs text-center">{{ t('wms.return.empty_hint') }}</p>
-      </div>
 
-      <!-- DATA LIST -->
-      <div v-else class="divide-y divide-secondary/10 bg-background flex-1">
-        <transition-group name="list">
-          <div
-            v-for="(item, index) in items"
-            :key="item.id || item.reference || item.original_invoice_id || index"
-            class="grid grid-cols-12 gap-4 px-6 py-4 items-start hover:bg-primary/[0.02] transition-colors group"
-          >
+        <!-- DATA LIST -->
+        <div v-else class="divide-y divide-border/50 bg-surface flex-1">
+          <transition-group name="list">
+            <div
+              v-for="(item, index) in items"
+              :key="item.id || item.reference || item.original_invoice_id || index"
+              class="grid grid-cols-12 gap-4 px-6 py-4 items-start hover:bg-primary/5 transition-colors group"
+            >
             <div class="col-span-12 md:col-span-3">
               <div class="flex flex-col items-start gap-1.5">
                 <span
@@ -402,10 +401,13 @@ watch(Slash, pressed => {
           </div>
         </transition-group>
       </div>
+      </div>
 
       <!-- PAGINATION COMPONENT -->
-      <BasePagination :pagination="pagination" @changePage="changePage" @update:limit="changeLimit" />
-    </div>
+      <template #footer>
+        <BasePagination :pagination="pagination" :docked="true" @changePage="changePage" @update:limit="changeLimit" />
+      </template>
+    </SurfaceCard>
 
     <!-- Modal Proses Split (Dual Condition) -->
     <Teleport to="body">

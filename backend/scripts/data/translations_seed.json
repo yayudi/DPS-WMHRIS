@@ -3673,6 +3673,14 @@
   },
   {
     "module": "common",
+    "key": "btn.edit",
+    "translations": {
+      "en-US": "Edit",
+      "id-ID": "Ubah"
+    }
+  },
+  {
+    "module": "common",
     "key": "btn.export",
     "translations": {
       "en-US": "Export",
@@ -3733,6 +3741,14 @@
     "translations": {
       "en-US": "Refresh",
       "id-ID": "Segarkan"
+    }
+  },
+  {
+    "module": "common",
+    "key": "btn.remove",
+    "translations": {
+      "en-US": "Remove",
+      "id-ID": "Lepas"
     }
   },
   {

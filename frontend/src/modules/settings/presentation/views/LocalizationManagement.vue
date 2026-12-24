@@ -13,6 +13,8 @@ import BasePagination from '@/core/presentation/components/ui/BasePagination.vue
 import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
 import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
+import PageContainer from '@/core/presentation/components/ui/PageContainer.vue'
+import SurfaceCard from '@/core/presentation/components/ui/SurfaceCard.vue'
 import type {
   TranslationMatrixResponse,
   TranslationMatrixRow
@@ -309,7 +311,7 @@ watch(Slash, pressed => {
 </script>
 
 <template>
-  <div class="p-4 md:p-6 space-y-6">
+  <PageContainer>
     <!-- Header -->
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
       <div>
@@ -368,7 +370,7 @@ watch(Slash, pressed => {
     <!-- Inline Workflow Hint -->
     <div
       data-testid="localization-workflow-hint"
-      class="flex items-center gap-2 rounded-xl border border-secondary/20 bg-secondary/5 px-3.5 py-2 text-xs text-text/75"
+      class="flex items-center gap-2 rounded-xl border border-border/70 bg-secondary/15 px-3.5 py-2 text-xs text-muted"
     >
       <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
       <span>{{ t('localization.workflow_hint') }}</span>
@@ -376,21 +378,22 @@ watch(Slash, pressed => {
 
     <!-- Statistics Cards -->
     <div v-if="matrixData?.stats" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-      <div class="p-4 rounded-2xl bg-secondary/5 border border-secondary/20 flex flex-col justify-between">
-        <span class="text-xs font-bold uppercase tracking-wider text-text/60">{{ t('localization.total_entries') }}</span>
+      <SurfaceCard padding="sm" class="flex flex-col justify-between">
+        <span class="text-xs font-bold uppercase tracking-wider text-muted">{{ t('localization.total_entries') }}</span>
         <div class="mt-2 flex items-baseline justify-between">
           <span class="text-3xl font-black text-text">{{ matrixData.total_keys }}</span>
-          <span class="text-xs text-text/50 font-medium">{{ t('localization.keys_registered') }}</span>
+          <span class="text-xs text-muted font-medium">{{ t('localization.keys_registered') }}</span>
         </div>
-      </div>
+      </SurfaceCard>
 
-      <div
+      <SurfaceCard
         v-for="stat in matrixData.stats"
         :key="stat.locale_code"
-        class="p-4 rounded-2xl bg-secondary/5 border border-secondary/20 flex flex-col justify-between"
+        padding="sm"
+        class="flex flex-col justify-between"
       >
         <div class="flex items-center justify-between">
-          <span class="text-xs font-bold uppercase tracking-wider text-text/60">
+          <span class="text-xs font-bold uppercase tracking-wider text-muted">
             {{ stat.locale_code === 'id-ID' ? 'Bahasa Indonesia (id-ID)' : 'English (en-US)' }}
           </span>
           <span
@@ -403,7 +406,7 @@ watch(Slash, pressed => {
         <div class="mt-2 flex items-baseline justify-between">
           <span class="text-2xl font-bold text-text">
             {{ stat.translated_count }}
-            <span class="text-xs font-normal text-text/60">/ {{ matrixData.total_keys }}</span>
+            <span class="text-xs font-normal text-muted">/ {{ matrixData.total_keys }}</span>
           </span>
           <span v-if="stat.missing_count > 0" class="text-xs font-semibold text-warning">
             {{ stat.missing_count }} {{ t('localization.missing') }}
@@ -412,77 +415,78 @@ watch(Slash, pressed => {
             {{ t('localization.complete') }}
           </span>
         </div>
-      </div>
+      </SurfaceCard>
     </div>
 
-    <!-- Filter Toolbar -->
-    <div class="flex flex-col sm:flex-row sm:flex-wrap xl:flex-nowrap sm:items-center justify-between gap-3 w-full">
-      <div class="flex flex-col sm:flex-row sm:flex-wrap xl:flex-nowrap sm:items-center gap-3 w-full sm:w-auto sm:flex-1 min-w-0">
-        <div class="w-full sm:flex-1 sm:min-w-[220px] sm:max-w-md min-w-0">
-          <SearchInput
-            v-model="searchQuery"
-            v-model:search-by="searchBy"
-            :search-by-options="searchByOptions"
-            input-id="global-search-input"
-            :placeholder="t('localization.search_placeholder')"
-          />
+    <!-- Matrix Table with docked toolbar & pagination -->
+    <SurfaceCard variant="table" overflow="visible" toolbar-class="z-20">
+      <template #toolbar>
+        <div class="flex flex-col sm:flex-row sm:flex-wrap xl:flex-nowrap sm:items-center justify-between gap-3 w-full">
+          <div class="flex flex-col sm:flex-row sm:flex-wrap xl:flex-nowrap sm:items-center gap-3 w-full sm:w-auto sm:flex-1 min-w-0">
+            <div class="w-full sm:flex-1 sm:min-w-[220px] sm:max-w-md min-w-0">
+              <SearchInput
+                v-model="searchQuery"
+                v-model:search-by="searchBy"
+                :search-by-options="searchByOptions"
+                input-id="global-search-input"
+                :placeholder="t('localization.search_placeholder')"
+              />
+            </div>
+
+            <div class="w-full sm:w-auto sm:max-w-[200px] shrink-0">
+              <TriStateSelect
+                v-model="selectedModules"
+                :options="moduleOptions"
+                :placeholder="t('localization.all_modules')"
+                :label-prefix="t('localization.module')"
+                :searchable="true"
+              />
+            </div>
+
+            <div class="w-full sm:w-auto sm:max-w-[210px] shrink-0">
+              <BaseSelect
+                v-model="statusFilter"
+                :options="statusOptions"
+                class="w-full h-[42px]"
+                :class="[statusFilter !== 'all' ? 'ring-1 ring-primary/50 rounded-lg' : '']"
+                :placeholder="t('common.label.status')"
+                :label-prefix="t('common.label.status')"
+                prefer-placeholder
+                label="label"
+                track-by="value"
+                :searchable="false"
+                emit-value
+              />
+            </div>
+          </div>
+
+          <div v-if="matrixData || hasActiveFilters" class="flex items-center justify-end gap-2 shrink-0 sm:ml-auto">
+            <span
+              v-if="matrixData"
+              class="px-3 h-[42px] inline-flex items-center text-xs font-semibold rounded-lg bg-surface border border-border text-muted whitespace-nowrap"
+            >
+              {{ filteredRows.length }} / {{ matrixData.total_keys }}
+            </span>
+
+            <BaseButton
+              v-if="hasActiveFilters"
+              size="md"
+              variant="outline"
+              tone="neutral"
+              icon="fa-solid fa-rotate-left"
+              class="whitespace-nowrap"
+              @click="resetFilters"
+            >
+              {{ t('common.btn.reset') }}
+            </BaseButton>
+          </div>
         </div>
+      </template>
 
-        <div class="w-full sm:w-auto sm:max-w-[200px] shrink-0">
-          <TriStateSelect
-            v-model="selectedModules"
-            :options="moduleOptions"
-            :placeholder="t('localization.all_modules')"
-            :label-prefix="t('localization.module')"
-            :searchable="true"
-          />
-        </div>
-
-        <div class="w-full sm:w-auto sm:max-w-[210px] shrink-0">
-          <BaseSelect
-            v-model="statusFilter"
-            :options="statusOptions"
-            class="w-full h-[42px]"
-            :class="[statusFilter !== 'all' ? 'ring-1 ring-primary/50 rounded-lg' : '']"
-            :placeholder="t('common.label.status')"
-            :label-prefix="t('common.label.status')"
-            prefer-placeholder
-            label="label"
-            track-by="value"
-            :searchable="false"
-            emit-value
-          />
-        </div>
-      </div>
-
-      <div v-if="matrixData || hasActiveFilters" class="flex items-center justify-end gap-2 shrink-0 sm:ml-auto">
-        <span
-          v-if="matrixData"
-          class="px-3 h-[42px] inline-flex items-center text-xs font-semibold rounded-lg bg-secondary/10 border border-secondary/20 text-text/70 whitespace-nowrap"
-        >
-          {{ filteredRows.length }} / {{ matrixData.total_keys }}
-        </span>
-
-        <BaseButton
-          v-if="hasActiveFilters"
-          size="md"
-          variant="outline"
-          tone="neutral"
-          icon="fa-solid fa-rotate-left"
-          class="whitespace-nowrap"
-          @click="resetFilters"
-        >
-          {{ t('common.btn.reset') }}
-        </BaseButton>
-      </div>
-    </div>
-
-    <!-- Matrix Table -->
-    <div class="rounded-2xl border border-secondary/20 overflow-hidden bg-background shadow-sm">
-      <div class="overflow-x-auto">
+      <div class="overflow-x-auto custom-scrollbar bg-surface">
         <table class="w-full text-left border-collapse">
           <thead>
-            <tr class="border-b border-secondary/20 bg-secondary/5 text-xs font-bold text-text/60 uppercase">
+            <tr class="border-b border-border bg-surface text-[11px] font-bold text-muted uppercase tracking-wider">
               <th class="py-3 px-4 w-32">{{ t('localization.module') }}</th>
               <th class="py-3 px-4 w-60">{{ t('localization.translation_key') }}</th>
               <th class="py-3 px-4">Bahasa Indonesia (id-ID)</th>
@@ -490,7 +494,7 @@ watch(Slash, pressed => {
               <th class="py-3 px-4 w-28 text-center">{{ t('common.label.status') }}</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-secondary/10 text-sm">
+          <tbody class="divide-y divide-border/50 text-sm bg-surface">
             <tr v-if="isLoading" class="text-center py-8">
               <td colspan="5" class="py-12 text-text/50">
                 <font-awesome-icon icon="fa-solid fa-spinner" class="animate-spin text-2xl mb-2 text-primary" />
@@ -567,23 +571,23 @@ watch(Slash, pressed => {
           </tbody>
         </table>
       </div>
-      <div v-if="!isLoading && filteredRows.length > 0" class="border-t border-secondary/20 px-4">
+      <template v-if="!isLoading && filteredRows.length > 0" #footer>
         <BasePagination
           :pagination="pagination"
           :show-limit-picker="true"
+          :docked="true"
           @changePage="changePage"
           @update:limit="changePageSize"
-          class="bg-transparent mb-0 pb-1"
         />
-      </div>
-    </div>
+      </template>
+    </SurfaceCard>
 
     <!-- Modal Tambah Key Baru -->
     <div
       v-if="showAddModal"
       class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
     >
-      <div class="w-full max-w-lg bg-background rounded-2xl border border-secondary/20 shadow-2xl p-6 space-y-4">
+      <div class="w-full max-w-lg bg-surface rounded-2xl border border-border shadow-2xl p-6 space-y-4">
         <div class="flex items-center justify-between pb-3 border-b border-secondary/20">
           <h2 class="text-lg font-bold text-text flex items-center gap-2">
             <font-awesome-icon icon="fa-solid fa-plus" class="text-primary" />
@@ -652,6 +656,6 @@ watch(Slash, pressed => {
         </div>
       </div>
     </div>
-  </div>
+  </PageContainer>
 </template>
 

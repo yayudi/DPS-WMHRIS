@@ -7,6 +7,8 @@ import DateRangeFilter from '@/core/presentation/components/ui/DateRangeFilter.v
 import SearchInput from '@/core/presentation/components/ui/SearchInput.vue'
 import BaseSelect from '@/core/presentation/components/ui/BaseSelect.vue'
 import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
+import PageContainer from '@/core/presentation/components/ui/PageContainer.vue'
+import SurfaceCard from '@/core/presentation/components/ui/SurfaceCard.vue'
 import { analyticsApi } from '@/modules/analytics/infrastructure/analytics.api'
 import { serializeFilterParams } from '@/core/utils/filterParams'
 import { useMasterDataStore } from '@/modules/master_data/application/masterData.store'
@@ -222,20 +224,20 @@ const resetFilters = (): void => {
 </script>
 
 <template>
-  <div class="space-y-6">
-    <div class="mb-6 border-b border-secondary/20 pb-4">
+  <PageContainer class="gap-5">
+    <div class="border-b border-border/80 pb-4">
       <h3 class="text-lg font-bold text-text">{{ t('nav.time_performance') }}</h3>
-      <p class="text-sm text-text/50 mt-1">
+      <p class="text-sm text-muted mt-1">
         {{ t('analytics.time_perf.subtitle') }}
       </p>
     </div>
 
     <!-- Filter Controls -->
-    <div class="bg-background border border-secondary p-4 rounded-xl flex flex-col gap-4 shadow-sm">
+    <SurfaceCard padding="sm" class="flex flex-col gap-4">
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-2">
         <!-- Tipe Laporan -->
         <div>
-          <label class="block text-xs font-semibold text-text/60 mb-2">{{
+          <label class="block text-xs font-semibold text-muted mb-2">{{
             t('analytics.shop.report_type')
           }}</label>
           <BaseSelect v-model="filterValues.reportType" :options="reportTypeOptions" emitValue :searchable="false" />
@@ -243,7 +245,7 @@ const resetFilters = (): void => {
 
         <!-- Rentang Tanggal / Bulan / Tahun -->
         <div>
-          <label class="block text-xs font-semibold text-text/60 mb-2">{{
+          <label class="block text-xs font-semibold text-muted mb-2">{{
             t('analytics.time_perf.specific_time')
           }}</label>
 
@@ -280,7 +282,7 @@ const resetFilters = (): void => {
 
         <!-- Filter Nama / SKU -->
         <div>
-          <label class="block text-xs font-semibold text-text/60 mb-2">{{
+          <label class="block text-xs font-semibold text-muted mb-2">{{
             t('analytics.time_perf.search_label')
           }}</label>
           <SearchInput v-model="filterValues.searchQuery" :placeholder="t('common.placeholder.search_sku')" />
@@ -288,10 +290,10 @@ const resetFilters = (): void => {
       </div>
 
       <!-- Advanced Filters Row -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 border-t border-secondary/20 pt-4">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 border-t border-border/70 pt-4">
         <!-- Gedung -->
         <div>
-          <label class="block text-xs font-semibold text-text/60 mb-2">{{
+          <label class="block text-xs font-semibold text-muted mb-2">{{
             t('analytics.time_perf.building_label')
           }}</label>
           <BaseSelect
@@ -315,27 +317,29 @@ const resetFilters = (): void => {
           </BaseButton>
         </div>
       </div>
-    </div>
+    </SurfaceCard>
 
     <!-- Main Chart Section -->
-    <main
+    <SurfaceCard
       v-if="isDataLoading"
-      class="bg-background border border-secondary rounded-xl p-16 flex flex-col items-center justify-center text-center shadow-sm"
+      as="main"
+      padding="lg"
+      class="py-16 flex flex-col items-center justify-center text-center"
     >
       <font-awesome-icon icon="fa-solid fa-circle-notch" spin class="text-4xl mb-4 text-primary" />
-      <p class="font-medium text-text/60">{{ t('analytics.time_perf.loading') }}</p>
-    </main>
+      <p class="font-medium text-muted">{{ t('analytics.time_perf.loading') }}</p>
+    </SurfaceCard>
 
     <template v-else-if="timelineList.length > 0">
-      <div class="bg-background border border-secondary p-5 md:p-8 rounded-xl shadow-sm animate-fade-in w-full">
+      <SurfaceCard padding="lg" class="animate-fade-in w-full">
         <h4 class="font-bold text-text text-lg mb-2">{{ t('analytics.time_perf.chart_title') }}</h4>
-        <p class="text-xs md:text-sm text-text/50 mb-3">
+        <p class="text-xs md:text-sm text-muted mb-3">
           {{ t('analytics.time_perf.chart_desc') }}
         </p>
 
         <div
           data-testid="time-perf-insight"
-          class="mb-5 rounded-lg border border-secondary/30 bg-secondary/10 px-3 py-2 text-xs text-text/80 flex items-start gap-2 leading-relaxed"
+          class="mb-5 rounded-lg border border-border/70 bg-secondary/15 px-3 py-2 text-xs text-text/85 flex items-start gap-2 leading-relaxed"
         >
           <font-awesome-icon icon="fa-solid fa-lightbulb" class="text-warning mt-0.5 shrink-0" aria-hidden="true" />
           <span>
@@ -359,20 +363,20 @@ const resetFilters = (): void => {
             :series="chartTimelineSeries"
           />
         </div>
-      </div>
+      </SurfaceCard>
 
       <!-- Data Table -->
-      <div class="bg-background border border-secondary rounded-xl overflow-hidden shadow-sm animate-fade-in mt-6">
-        <div class="p-4 border-b border-secondary/20 flex justify-between items-center bg-secondary/5">
-          <h4 class="font-bold text-text text-sm uppercase px-2">{{ t('analytics.time_perf.table_title') }}</h4>
-        </div>
-        <div class="overflow-auto max-h-[500px]">
-          <table class="w-full text-left text-sm whitespace-nowrap">
-            <thead class="bg-background border-b border-secondary sticky top-0 z-10">
+      <SurfaceCard variant="table" class="animate-fade-in">
+        <template #header>
+          <h4 class="font-bold text-text text-sm uppercase">{{ t('analytics.time_perf.table_title') }}</h4>
+        </template>
+        <div class="overflow-auto max-h-[500px] custom-scrollbar bg-surface">
+          <table class="w-full text-left text-sm whitespace-nowrap border-collapse">
+            <thead class="bg-surface border-b border-border sticky top-0 z-10 text-[11px] uppercase tracking-wider text-muted">
               <tr>
                 <th
                   @click="toggleSort"
-                  class="px-6 py-4 font-semibold text-text/80 cursor-pointer hover:bg-secondary/40 w-[200px]"
+                  class="px-6 py-3.5 font-bold cursor-pointer hover:bg-secondary/20 w-[200px]"
                 >
                   <div class="flex items-center gap-2">
                     {{ t('analytics.time_perf.col_period') }}
@@ -382,19 +386,19 @@ const resetFilters = (): void => {
                     />
                   </div>
                 </th>
-                <th class="px-6 py-4 font-semibold text-text/80 text-center">
+                <th class="px-6 py-3.5 font-bold text-center">
                   <div class="inline-flex items-center justify-center gap-1.5">
                     <span>{{ t('analytics.time_perf.col_inbound') }}</span>
                     <ContextualHelpTip metric-id="time_perf_inbound" />
                   </div>
                 </th>
-                <th class="px-6 py-4 font-semibold text-text/80 text-center">
+                <th class="px-6 py-3.5 font-bold text-center">
                   <div class="inline-flex items-center justify-center gap-1.5">
                     <span>{{ t('analytics.time_perf.col_outbound') }}</span>
                     <ContextualHelpTip metric-id="time_perf_outbound" />
                   </div>
                 </th>
-                <th class="px-6 py-4 font-semibold text-text/80 text-right">
+                <th class="px-6 py-3.5 font-bold text-right">
                   <div class="inline-flex items-center justify-end gap-1.5">
                     <span>{{ t('analytics.time_perf.col_net') }}</span>
                     <ContextualHelpTip metric-id="time_perf_net" placement="left" />
@@ -402,9 +406,9 @@ const resetFilters = (): void => {
                 </th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-secondary/20">
-              <tr v-for="item in displayedData" :key="item.date" class="hover:bg-secondary/10 transition-colors">
-                <td class="px-6 py-3 font-medium text-text font-mono border-r border-secondary/10">
+            <tbody class="divide-y divide-border/50 bg-surface">
+              <tr v-for="item in displayedData" :key="item.date" class="hover:bg-primary/5 transition-colors">
+                <td class="px-6 py-3 font-medium text-text font-mono border-r border-border/50">
                   {{
                     filterValues.reportType === 'annual' && item.date.length >= 7
                       ? `${getMonthName(parseInt(item.date.split('-')[1], 10), 'short')} ${filterValues.year}`
@@ -413,20 +417,20 @@ const resetFilters = (): void => {
                 </td>
                 <td class="px-6 py-3 text-success-ink font-medium text-center bg-success/5">
                   <span v-if="item.total_in > 0">+ {{ item.total_in }}</span>
-                  <span v-else class="text-text/30">-</span>
+                  <span v-else class="text-muted/50">-</span>
                 </td>
-                <td class="px-6 py-3 text-danger font-medium text-center bg-danger/5">
+                <td class="px-6 py-3 text-danger-ink font-medium text-center bg-danger/5">
                   <span v-if="item.total_out > 0">{{ item.total_out }}</span>
-                  <span v-else class="text-text/30">-</span>
+                  <span v-else class="text-muted/50">-</span>
                 </td>
                 <td
                   class="px-6 py-3 text-right font-bold"
                   :class="
                     item.total_in - item.total_out > 0
-                      ? 'text-success'
+                      ? 'text-success-ink'
                       : item.total_in - item.total_out < 0
-                        ? 'text-danger'
-                        : 'text-text/50'
+                        ? 'text-danger-ink'
+                        : 'text-muted'
                   "
                 >
                   {{ item.total_in - item.total_out > 0 ? '+' : '' }}{{ item.total_in - item.total_out }}
@@ -435,16 +439,18 @@ const resetFilters = (): void => {
             </tbody>
           </table>
         </div>
-      </div>
+      </SurfaceCard>
     </template>
 
-    <main
+    <SurfaceCard
       v-else
-      class="bg-background border border-secondary rounded-xl p-16 flex flex-col items-center justify-center text-center shadow-sm"
+      as="main"
+      padding="lg"
+      class="py-16 flex flex-col items-center justify-center text-center"
     >
-      <font-awesome-icon icon="fa-solid fa-calendar-xmark" class="text-4xl mb-4 text-text/30" />
+      <font-awesome-icon icon="fa-solid fa-calendar-xmark" class="text-4xl mb-4 text-muted/40" />
       <h4 class="font-bold text-text text-lg">{{ t('analytics.time_perf.empty_title') }}</h4>
-      <p class="text-text/60 mt-2 text-sm max-w-sm">
+      <p class="text-muted mt-2 text-sm max-w-sm">
         {{ t('analytics.time_perf.empty_desc') }}
       </p>
       <BaseButton
@@ -459,8 +465,8 @@ const resetFilters = (): void => {
       >
         {{ t('analytics.movement.reset_filters') }}
       </BaseButton>
-    </main>
-  </div>
+    </SurfaceCard>
+  </PageContainer>
 </template>
 
 <style scoped>

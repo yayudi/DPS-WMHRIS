@@ -14,6 +14,8 @@ import BaseSwitch from '@/core/presentation/components/ui/BaseSwitch.vue'
 import { useDownloadStore } from '@/core/presentation/stores/downloadStore'
 import { useLocationHierarchyFilter } from '../composables/useLocationHierarchyFilter'
 import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
+import PageContainer from '@/core/presentation/components/ui/PageContainer.vue'
+import SurfaceCard from '@/core/presentation/components/ui/SurfaceCard.vue'
 import { useContextualHelp } from '@/core/presentation/composables/useContextualHelp'
 
 const { t } = useI18n()
@@ -301,7 +303,7 @@ onMounted(async () => {
 })
 </script>
 <template>
-  <div class="space-y-6">
+  <PageContainer>
     <div class="flex items-center justify-between">
       <h2 class="text-2xl font-bold leading-7 text-text sm:truncate sm:text-3xl sm:tracking-tight">
         {{ t('analytics.capacity.title') }}
@@ -353,7 +355,7 @@ onMounted(async () => {
     </div>
 
     <!-- Filters -->
-    <div data-help-tour="capacity-filters" class="bg-background p-4 rounded-lg shadow-sm border border-secondary/20">
+    <SurfaceCard data-help-tour="capacity-filters" padding="sm">
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <div>
           <label class="block text-sm font-medium leading-6 text-text mb-1">{{ t('common.label.purpose') }}</label>
@@ -409,66 +411,66 @@ onMounted(async () => {
           </BaseSwitch>
         </div>
       </div>
-    </div>
+    </SurfaceCard>
 
     <!-- KPIs -->
-    <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-      <div class="overflow-hidden rounded-lg bg-background px-4 py-5 shadow-sm border border-secondary/20 sm:p-6">
-        <dt class="truncate text-sm font-medium text-text/60">{{ t('analytics.capacity.kpi_active_locations') }}</dt>
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <SurfaceCard padding="md">
+        <dt class="truncate text-sm font-medium text-muted">{{ t('analytics.capacity.kpi_active_locations') }}</dt>
         <dd class="mt-1 text-3xl font-semibold tracking-tight text-text">{{ locationLoads.length }}</dd>
-      </div>
-      <div class="overflow-hidden rounded-lg bg-background px-4 py-5 shadow-sm border border-secondary/20 sm:p-6">
-        <dt class="truncate text-sm font-medium text-text/60">{{ t('analytics.capacity.kpi_total_weight') }}</dt>
+      </SurfaceCard>
+      <SurfaceCard padding="md">
+        <dt class="truncate text-sm font-medium text-muted">{{ t('analytics.capacity.kpi_total_weight') }}</dt>
         <dd class="mt-1 text-3xl font-semibold tracking-tight text-text">
-          {{ formatNumber(totalWeight / 1000) }} <span class="text-lg font-normal text-text/50">kg</span>
+          {{ formatNumber(totalWeight / 1000) }} <span class="text-lg font-normal text-muted">kg</span>
         </dd>
-      </div>
-      <div class="overflow-hidden rounded-lg bg-background px-4 py-5 shadow-sm border border-secondary/20 sm:p-6">
-        <dt class="truncate text-sm font-medium text-text/60">{{ t('analytics.capacity.kpi_total_cbm') }}</dt>
+      </SurfaceCard>
+      <SurfaceCard padding="md">
+        <dt class="truncate text-sm font-medium text-muted">{{ t('analytics.capacity.kpi_total_cbm') }}</dt>
         <dd class="mt-1 text-3xl font-semibold tracking-tight text-text">
-          {{ formatNumber(totalCBM, 2) }} <span class="text-lg font-normal text-text/50">m³</span>
+          {{ formatNumber(totalCBM, 2) }} <span class="text-lg font-normal text-muted">m³</span>
         </dd>
-      </div>
-      <div class="overflow-hidden rounded-lg bg-background px-4 py-5 shadow-sm border border-secondary/20 sm:p-6">
-        <dt class="truncate text-sm font-medium text-text/60">{{ t('analytics.capacity.kpi_avg_weight') }}</dt>
+      </SurfaceCard>
+      <SurfaceCard padding="md">
+        <dt class="truncate text-sm font-medium text-muted">{{ t('analytics.capacity.kpi_avg_weight') }}</dt>
         <dd class="mt-1 text-3xl font-semibold tracking-tight text-text">
-          {{ formatNumber(avgWeightPerLocation, 2) }} <span class="text-lg font-normal text-text/50">kg</span>
+          {{ formatNumber(avgWeightPerLocation, 2) }} <span class="text-lg font-normal text-muted">kg</span>
         </dd>
-      </div>
+      </SurfaceCard>
     </div>
 
-    <div class="grid grid-cols-1 gap-6">
+    <div class="grid grid-cols-1 gap-4">
       <!-- Data Table: Beban Lokasi -->
-      <div class="bg-background rounded-lg shadow-sm border border-secondary/20 overflow-hidden flex flex-col">
-        <div
-          class="px-4 py-5 sm:px-6 border-b border-secondary/20 flex flex-col lg:flex-row lg:justify-between lg:items-center gap-3"
-        >
-          <div>
-            <h3 class="text-base font-semibold leading-6 text-text">{{ t('analytics.capacity.table_title') }}</h3>
-            <p class="mt-1 text-sm text-text/60">{{ t('analytics.capacity.table_sub') }}</p>
+      <SurfaceCard variant="table">
+        <template #header>
+          <div class="flex flex-col lg:flex-row lg:justify-between lg:items-center gap-3">
+            <div>
+              <h3 class="text-base font-semibold leading-6 text-text">{{ t('analytics.capacity.table_title') }}</h3>
+              <p class="mt-1 text-sm text-muted">{{ t('analytics.capacity.table_sub') }}</p>
+            </div>
+            <div
+              data-help-tour="capacity-heatmap"
+              class="flex flex-wrap items-center gap-3 rounded-lg border border-border/70 bg-secondary/15 px-3 py-1.5 text-[11px] text-muted"
+            >
+              <span class="font-bold text-muted uppercase tracking-wider">{{ t('analytics.capacity.heatmap_legend_label') }}</span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="h-2.5 w-2.5 rounded-sm bg-danger/40 border border-danger/40" aria-hidden="true"></span>
+                {{ t('analytics.capacity.heatmap_high') }}
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="h-2.5 w-2.5 rounded-sm bg-warning/40 border border-warning/40" aria-hidden="true"></span>
+                {{ t('analytics.capacity.heatmap_medium') }}
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="h-2.5 w-2.5 rounded-sm bg-success/40 border border-success/40" aria-hidden="true"></span>
+                {{ t('analytics.capacity.heatmap_low') }}
+              </span>
+            </div>
           </div>
-          <div
-            data-help-tour="capacity-heatmap"
-            class="flex flex-wrap items-center gap-3 rounded-lg border border-secondary/25 bg-secondary/10 px-3 py-1.5 text-[11px] text-text/75"
-          >
-            <span class="font-bold text-text/60 uppercase tracking-wider">{{ t('analytics.capacity.heatmap_legend_label') }}</span>
-            <span class="inline-flex items-center gap-1.5">
-              <span class="h-2.5 w-2.5 rounded-sm bg-danger/40 border border-danger/40" aria-hidden="true"></span>
-              {{ t('analytics.capacity.heatmap_high') }}
-            </span>
-            <span class="inline-flex items-center gap-1.5">
-              <span class="h-2.5 w-2.5 rounded-sm bg-warning/40 border border-warning/40" aria-hidden="true"></span>
-              {{ t('analytics.capacity.heatmap_medium') }}
-            </span>
-            <span class="inline-flex items-center gap-1.5">
-              <span class="h-2.5 w-2.5 rounded-sm bg-success/40 border border-success/40" aria-hidden="true"></span>
-              {{ t('analytics.capacity.heatmap_low') }}
-            </span>
-          </div>
-        </div>
-        <div data-help-tour="capacity-table" class="overflow-x-auto flex-1 max-h-[800px] custom-scrollbar">
-          <table class="min-w-full divide-y divide-secondary/20">
-            <thead class="bg-background divide-y-2 divide-secondary sticky top-0 z-20">
+        </template>
+        <div data-help-tour="capacity-table" class="overflow-x-auto flex-1 max-h-[800px] custom-scrollbar bg-surface">
+          <table class="min-w-full divide-y divide-border/50">
+            <thead class="bg-surface border-b border-border sticky top-0 z-20">
               <tr>
                 <th scope="col" class="py-3.5 pl-4 pr-3 text-left w-8"></th>
                 <th
@@ -601,9 +603,9 @@ onMounted(async () => {
                 </th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-secondary bg-background">
+            <tbody class="divide-y divide-border/50 bg-surface">
               <template v-for="loc in sortedLocationLoads" :key="loc.location_id">
-                <tr class="hover:bg-secondary/5 cursor-pointer" @click="toggleExpand(loc)">
+                <tr class="hover:bg-primary/5 cursor-pointer transition-colors" @click="toggleExpand(loc)">
                   <td class="whitespace-nowrap p-4 text-center text-text/50">
                     <font-awesome-icon
                       :icon="
@@ -666,17 +668,17 @@ onMounted(async () => {
                     <span class="relative z-10">{{ formatNumber(loc.total_cbm, 4) }}</span>
                   </td>
                 </tr>
-                <tr v-if="expandedRows.includes(loc.location_id)" class="bg-secondary/40">
-                  <td colspan="8" class="p-0 border-b border-secondary/20">
+                <tr v-if="expandedRows.includes(loc.location_id)" class="bg-secondary/15">
+                  <td colspan="8" class="p-0 border-b border-border/60">
                     <div class="p-4">
-                      <div v-if="loadingDetails[loc.location_id]" class="text-sm text-text/50 py-2">
+                      <div v-if="loadingDetails[loc.location_id]" class="text-sm text-muted py-2">
                         <font-awesome-icon icon="fa-solid fa-spinner" class="animate-spin mr-2" /> {{ t('analytics.capacity.loading_details') }}
                       </div>
                       <table
                         v-else-if="detailData[loc.location_id] && detailData[loc.location_id].length"
-                        class="min-w-full divide-y divide-secondary/20 bg-background rounded-lg shadow-sm overflow-hidden border border-secondary/20"
+                        class="min-w-full divide-y divide-border/50 bg-surface rounded-lg overflow-hidden border border-border/80"
                       >
-                        <thead class="bg-secondary/10">
+                        <thead class="bg-secondary/15">
                           <tr>
                             <th
                               class="px-4 py-2 text-left text-xs font-semibold text-text cursor-pointer hover:bg-secondary/20 transition-colors select-none"
@@ -789,7 +791,7 @@ onMounted(async () => {
             </tbody>
           </table>
         </div>
-      </div>
+      </SurfaceCard>
     </div>
-  </div>
+  </PageContainer>
 </template>

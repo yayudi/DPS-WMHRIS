@@ -14,6 +14,8 @@ import FilterBar from '@/core/presentation/components/ui/FilterBar.vue'
 import FilterToggle from '@/core/presentation/components/ui/FilterToggle.vue'
 import DateRangeFilter from '@/core/presentation/components/ui/DateRangeFilter.vue'
 import BaseSelect from '@/core/presentation/components/ui/BaseSelect.vue'
+import PageContainer from '@/core/presentation/components/ui/PageContainer.vue'
+import SurfaceCard from '@/core/presentation/components/ui/SurfaceCard.vue'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 
 // Lazy load tab components
@@ -231,18 +233,17 @@ async function handleExportExcel() {
 }
 </script>
 <template>
-  <header
-    class="flex flex-col gap-2 bg-background shadow-md sticky top-0 z-[30] px-6 py-1 lg:px-0 transition-all duration-300"
-  >
-    <transition
-      enter-active-class="transition-all duration-300 ease-out"
-      enter-from-class="transform -translate-y-4 opacity-0 max-h-0"
-      enter-to-class="transform translate-y-0 opacity-100 max-h-[500px]"
-      leave-active-class="transition-all duration-300 ease-in"
-      leave-from-class="transform translate-y-0 opacity-100 max-h-[500px]"
-      leave-to-class="transform -translate-y-4 opacity-0 max-h-0"
-    >
-      <div v-show="isHeaderExpanded" class="overflow-hidden py-2 px-1 sm:px-0 mx-[7vw]">
+  <PageContainer>
+    <SurfaceCard as="header" variant="default" padding="none" overflow="visible" class="sticky top-0 z-[30] transition-all duration-300">
+      <transition
+        enter-active-class="transition-all duration-300 ease-out"
+        enter-from-class="transform -translate-y-4 opacity-0 max-h-0"
+        enter-to-class="transform translate-y-0 opacity-100 max-h-[500px]"
+        leave-active-class="transition-all duration-300 ease-in"
+        leave-from-class="transform translate-y-0 opacity-100 max-h-[500px]"
+        leave-to-class="transform -translate-y-4 opacity-0 max-h-0"
+      >
+        <div v-show="isHeaderExpanded" class="overflow-hidden p-3 sm:p-4">
         <div class="flex flex-col gap-3 mx-auto w-full lg:mx-0">
           <!-- TOP ROW: Tabs and Action Buttons -->
           <div class="flex flex-col md:flex-row justify-between items-center gap-3 w-full">
@@ -354,17 +355,16 @@ async function handleExportExcel() {
     <button
       type="button"
       @click="isHeaderExpanded = !isHeaderExpanded"
-      class="w-full lg:hidden flex justify-center items-center py-1 cursor-pointer hover:bg-secondary/10 text-text/40 hover:text-primary transition-colors border-t border-secondary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50"
+      class="w-full lg:hidden flex justify-center items-center py-1.5 cursor-pointer hover:bg-secondary/15 text-muted hover:text-primary transition-colors border-t border-border/70 rounded-b-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50"
       :title="t('hris.attendance.toggle_header')"
       :aria-label="t('hris.attendance.toggle_header')"
       :aria-expanded="isHeaderExpanded"
     >
       <font-awesome-icon :icon="isHeaderExpanded ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'" />
     </button>
-  </header>
+    </SurfaceCard>
 
-  <main class="mt-4">
-    <div class="bg-secondary/20 rounded-xl shadow-md border border-secondary/20 px-6 py-4 space-y-3">
+    <SurfaceCard padding="md" class="space-y-3">
       <KeepAlive>
         <div v-if="activeTab === 'summary'" key="summary">
           <p v-if="dataNotFoundForCurrentUser" class="text-center text-text/60 py-10">
@@ -430,8 +430,8 @@ async function handleExportExcel() {
           <AttendanceUploadTab @switch-tab="activeTab = $event" />
         </div>
       </KeepAlive>
-    </div>
-  </main>
+    </SurfaceCard>
+  </PageContainer>
 
   <!-- MODAL PENGECUALIAN ABSEN -->
   <AttendanceExclusionsModal

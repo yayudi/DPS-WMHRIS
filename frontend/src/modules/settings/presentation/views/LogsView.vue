@@ -7,6 +7,8 @@ import BaseSkeleton from '@/core/presentation/components/ui/BaseSkeleton.vue'
 import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import BasePagination from '@/core/presentation/components/ui/BasePagination.vue'
 import TriStateSelect from '@/core/presentation/components/ui/TriStateSelect.vue'
+import PageContainer from '@/core/presentation/components/ui/PageContainer.vue'
+import SurfaceCard from '@/core/presentation/components/ui/SurfaceCard.vue'
 import { useMobile } from '@/core/presentation/composables/useMobile'
 import { usePagination } from '@/core/presentation/composables/usePagination'
 import { useI18n } from '@/core/infrastructure/localization'
@@ -130,87 +132,88 @@ watch(Slash, pressed => {
 </script>
 
 <template>
-  <div class="px-6">
-    <div class="flex flex-col sm:flex-row sm:flex-wrap xl:flex-nowrap sm:items-center justify-between gap-3 w-full mb-4">
-      <div class="flex flex-col sm:flex-row sm:flex-wrap xl:flex-nowrap sm:items-center gap-3 w-full sm:w-auto sm:flex-1 min-w-0">
-        <div class="w-full sm:flex-1 sm:min-w-[180px] sm:max-w-xs min-w-0">
-          <SearchInput
-            v-model="search"
-            input-id="global-search-input"
-            :placeholder="t('settings.log.search_placeholder')"
-          />
-        </div>
+  <PageContainer mode="viewport">
+    <SurfaceCard variant="table" fill-height overflow="visible" toolbar-class="z-20" body-class="flex flex-col flex-1 min-h-0">
+      <template #toolbar>
+        <div class="flex flex-col sm:flex-row sm:flex-wrap xl:flex-nowrap sm:items-center justify-between gap-3 w-full">
+          <div class="flex flex-col sm:flex-row sm:flex-wrap xl:flex-nowrap sm:items-center gap-3 w-full sm:w-auto sm:flex-1 min-w-0">
+            <div class="w-full sm:flex-1 sm:min-w-[180px] sm:max-w-xs min-w-0">
+              <SearchInput
+                v-model="search"
+                input-id="global-search-input"
+                :placeholder="t('settings.log.search_placeholder')"
+              />
+            </div>
 
-        <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 w-full sm:w-auto shrink-0">
-          <DateRangeFilter
-            v-model:startDate="startDate"
-            v-model:endDate="endDate"
-            class="w-full sm:w-auto shrink-0"
-          />
+            <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 w-full sm:w-auto shrink-0">
+              <DateRangeFilter
+                v-model:startDate="startDate"
+                v-model:endDate="endDate"
+                class="w-full sm:w-auto shrink-0"
+              />
 
-          <div class="w-full sm:w-auto sm:max-w-[190px] shrink-0">
-            <TriStateSelect
-              v-model="actionFilter"
-              :options="actionOptions"
-              label="label"
-              track-by="id"
-              :placeholder="t('settings.log.all_actions')"
-              :label-prefix="t('common.label.action')"
-              :searchable="true"
-            />
+              <div class="w-full sm:w-auto sm:max-w-[190px] shrink-0">
+                <TriStateSelect
+                  v-model="actionFilter"
+                  :options="actionOptions"
+                  label="label"
+                  track-by="id"
+                  :placeholder="t('settings.log.all_actions')"
+                  :label-prefix="t('common.label.action')"
+                  :searchable="true"
+                />
+              </div>
+
+              <div class="w-full sm:w-auto sm:max-w-[190px] shrink-0">
+                <TriStateSelect
+                  v-model="targetFilter"
+                  :options="targetOptions"
+                  label="label"
+                  track-by="id"
+                  :placeholder="t('common.filter.all_types')"
+                  :label-prefix="t('settings.log.col_target')"
+                  :searchable="true"
+                />
+              </div>
+            </div>
           </div>
 
-          <div class="w-full sm:w-auto sm:max-w-[190px] shrink-0">
-            <TriStateSelect
-              v-model="targetFilter"
-              :options="targetOptions"
-              label="label"
-              track-by="id"
-              :placeholder="t('common.filter.all_types')"
-              :label-prefix="t('settings.log.col_target')"
-              :searchable="true"
-            />
-          </div>
+          <BaseButton
+            size="md"
+            variant="soft"
+            tone="primary"
+            icon="fa-solid fa-rotate-right"
+            :icon-class="isLoading ? 'animate-spin' : ''"
+            class="shrink-0 whitespace-nowrap sm:ml-auto"
+            @click="loadLogs"
+          >
+            {{ t('common.btn.refresh') }}
+          </BaseButton>
         </div>
-      </div>
+      </template>
 
-      <BaseButton
-        size="md"
-        variant="soft"
-        tone="primary"
-        icon="fa-solid fa-rotate-right"
-        :icon-class="isLoading ? 'animate-spin' : ''"
-        class="shrink-0 whitespace-nowrap sm:ml-auto"
-        @click="loadLogs"
-      >
-        {{ t('common.btn.refresh') }}
-      </BaseButton>
-    </div>
-
-    <!-- Table & Pagination Card -->
-    <div class="bg-background shadow-md rounded-xl border border-secondary/20 flex flex-col h-[calc(100vh-100px)]">
       <!-- Scrollable Table -->
-      <div class="overflow-x-auto overflow-y-auto custom-scrollbar flex-1 relative rounded-t-xl">
+      <div class="overflow-x-auto overflow-y-auto custom-scrollbar flex-1 min-h-0 relative bg-surface">
         <table class="w-full text-sm text-left text-text border-collapse" :class="isMobile ? 'block' : ''">
           <thead
-            class="bg-background/95 backdrop-blur-md shadow-sm ring-1 ring-secondary/5"
+            class="bg-surface border-b border-border"
             :class="isMobile ? 'hidden' : 'sticky top-0 z-30'"
           >
-            <tr class="text-xs text-text/80 uppercase">
+            <tr class="text-[11px] font-bold text-muted uppercase tracking-wider">
               <th
-                class="px-6 py-3 sticky left-0 z-30 bg-background/95 backdrop-blur-md border-b border-secondary/10 shadow-[4px_0_8px_-4px_rgba(0,0,0,0.05)] w-[180px]"
+                class="px-6 py-3 sticky left-0 z-30 bg-surface border-b border-border shadow-[4px_0_8px_-4px_rgba(0,0,0,0.05)] w-[180px]"
               >
                 {{ t('common.label.time') }}
               </th>
-              <th class="px-6 py-3 border-b border-secondary/10 w-[200px]">{{ t('common.label.user') }}</th>
-              <th class="px-6 py-3 border-b border-secondary/10 w-[120px]">{{ t('common.label.action') }}</th>
-              <th class="px-6 py-3 border-b border-secondary/10 w-[180px]">{{ t('settings.log.col_target') }}</th>
-              <th class="px-6 py-3 border-b border-secondary/10">{{ t('settings.log.col_changes') }}</th>
+              <th class="px-6 py-3 border-b border-border w-[200px]">{{ t('common.label.user') }}</th>
+              <th class="px-6 py-3 border-b border-border w-[120px]">{{ t('common.label.action') }}</th>
+              <th class="px-6 py-3 border-b border-border w-[180px]">{{ t('settings.log.col_target') }}</th>
+              <th class="px-6 py-3 border-b border-border">{{ t('settings.log.col_changes') }}</th>
             </tr>
           </thead>
-          <tbody class="relative" :class="isMobile ? 'block' : 'divide-y divide-secondary/5'">
+          <tbody class="relative" :class="isMobile ? 'block p-3 space-y-3' : 'divide-y divide-border/50 bg-surface'">
             <template v-if="isLoading">
-              <tr v-for="n in 5" :key="`skeleton-${n}`" class="border-b border-secondary/20 animate-pulse">
+              <tr v-for="n in 5" :key="`skeleton-${n}`" class="border-b border-border/50 animate-pulse">
                 <td v-for="i in 5" :key="i" class="px-6 py-4">
                   <BaseSkeleton
                     :shape="i === 5 ? 'rect' : 'text'"
@@ -221,7 +224,7 @@ watch(Slash, pressed => {
             </template>
 
             <tr v-else-if="logs.length === 0" key="empty">
-              <td colspan="5" class="py-12 text-center text-text/50 italic">{{ t('settings.log.no_logs') }}</td>
+              <td colspan="5" class="py-12 text-center text-muted italic">{{ t('settings.log.no_logs') }}</td>
             </tr>
 
             <tr
@@ -231,16 +234,16 @@ watch(Slash, pressed => {
               class="transition-colors group relative"
               :class="
                 isMobile
-                  ? 'block mb-4 p-4 bg-background/50 rounded-xl border border-secondary/20 shadow-sm mx-4 mt-4'
-                  : 'border-b border-secondary/20 hover:bg-secondary/5'
+                  ? 'block p-4 bg-secondary/15 rounded-xl border border-border/70 shadow-sm'
+                  : 'hover:bg-primary/5'
               "
             >
               <td
-                class="whitespace-nowrap bg-background group-hover:bg-secondary/5 transition-colors"
+                class="whitespace-nowrap transition-colors"
                 :class="
                   isMobile
-                    ? 'flex justify-between items-center py-2 border-b border-secondary/10'
-                    : 'px-6 py-4 sticky left-0 z-20 shadow-[4px_0_8px_-4px_rgba(0,0,0,0.05)]'
+                    ? 'flex justify-between items-center py-2 border-b border-border/50 bg-transparent'
+                    : 'px-6 py-4 sticky left-0 z-20 bg-surface group-hover:bg-gradient-to-r group-hover:from-primary/5 group-hover:to-primary/5 shadow-[4px_0_8px_-4px_rgba(0,0,0,0.05)]'
                 "
               >
                 <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">{{ t('common.label.time') }}</span>
@@ -333,10 +336,15 @@ watch(Slash, pressed => {
         </table>
       </div>
 
-      <!-- Pagination (Sticky Bottom) -->
-      <div class="border-t border-secondary/20 flex justify-between items-center bg-background rounded-b-xl shrink-0">
-        <BasePagination :pagination="paginationData" @changePage="onChangePage" @update:limit="onUpdateLimit" />
-      </div>
-    </div>
-  </div>
+      <!-- Pagination -->
+      <template #footer>
+        <BasePagination
+          :pagination="paginationData"
+          :docked="true"
+          @changePage="onChangePage"
+          @update:limit="onUpdateLimit"
+        />
+      </template>
+    </SurfaceCard>
+  </PageContainer>
 </template>

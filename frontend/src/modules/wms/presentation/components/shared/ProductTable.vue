@@ -454,20 +454,20 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="bg-background rounded-lg relative table-container h-full">
-    <table class="min-w-full md:min-w-[1000px] w-full bg-background text-sm text-text border-collapse rounded-xl">
+  <div class="bg-surface relative table-container h-full">
+    <table class="min-w-full md:min-w-[1000px] w-full bg-surface text-sm text-text border-collapse">
       <!-- STATIC HEADER -->
       <thead
-        class="hidden md:table-header-group sticky top-0 z-30 bg-background shadow-sm uppercase text-xs font-bold text-text/60"
+        class="hidden md:table-header-group sticky top-0 z-30 bg-surface border-b border-border uppercase text-[11px] font-bold text-muted"
       >
         <tr>
           <th
-            class="px-4 py-3 w-16 text-center md:sticky md:left-0 z-10 bg-background md:shadow-[4px_0_8px_-4px_rgba(0,0,0,0.05)]"
+            class="px-4 py-3 w-16 text-center md:sticky md:left-0 z-10 bg-surface border-b border-border md:shadow-[4px_0_8px_-4px_rgba(0,0,0,0.05)]"
           >
             {{ t('common.label.photo') }}
           </th>
           <th
-            class="px-6 py-3 md:sticky md:left-16 md:border-r md:border-secondary/50 z-10 bg-background md:shadow-[4px_0_8px_-4px_rgba(0,0,0,0.05)] text-left cursor-pointer hover:text-primary transition-colors min-w-[250px] md:w-[350px]"
+            class="px-6 py-3 md:sticky md:left-16 md:border-r md:border-border/60 z-10 bg-surface border-b border-border md:shadow-[4px_0_8px_-4px_rgba(0,0,0,0.05)] text-left cursor-pointer hover:text-primary transition-colors min-w-[250px] md:w-[350px]"
             @click="handleSort('name')"
           >
             <div class="flex items-center gap-2">
@@ -476,7 +476,7 @@ onUnmounted(() => {
           </th>
           <th
             v-if="visibleColumns.has('sku')"
-            class="px-6 py-3 text-left md:border-r md:border-secondary/50 cursor-pointer hover:text-primary transition-colors"
+            class="px-6 py-3 text-left md:border-r md:border-border/60 border-b border-border cursor-pointer hover:text-primary transition-colors"
             @click="handleSort('sku')"
           >
             <div class="flex items-center gap-2">
@@ -485,7 +485,7 @@ onUnmounted(() => {
           </th>
           <th
             v-if="visibleColumns.has('category')"
-            class="px-6 py-3 text-left md:border-r md:border-secondary/50 cursor-pointer hover:text-primary transition-colors"
+            class="px-6 py-3 text-left md:border-r md:border-border/60 border-b border-border cursor-pointer hover:text-primary transition-colors"
             @click="handleSort('category_name')"
           >
             <div class="flex items-center gap-2">
@@ -494,33 +494,33 @@ onUnmounted(() => {
           </th>
           <th
             v-if="visibleColumns.has('weight')"
-            class="px-6 py-3 text-right md:border-r md:border-secondary/50 cursor-pointer hover:text-primary transition-colors"
+            class="px-6 py-3 text-right md:border-r md:border-border/60 border-b border-border cursor-pointer hover:text-primary transition-colors"
             @click="handleSort('weight')"
           >
             <div class="flex items-center justify-end gap-2">
               {{ t('common.label.weight') }} <font-awesome-icon :icon="sortIcon('weight')" />
             </div>
           </th>
-          <th v-if="visibleColumns.has('dimension')" class="px-6 py-3 text-right md:border-r md:border-secondary/50">
+          <th v-if="visibleColumns.has('dimension')" class="px-6 py-3 text-right md:border-r md:border-border/60 border-b border-border">
             <div class="flex items-center justify-end gap-2">{{ t('wms.table.dimension') }} {{ t('wms.table.dimension_format') }}</div>
           </th>
           <th
             v-if="auth.canViewPrices && visibleColumns.has('price')"
-            class="px-6 py-3 text-right md:border-r md:border-secondary/50 cursor-pointer hover:text-primary transition-colors"
+            class="px-6 py-3 text-right md:border-r md:border-border/60 border-b border-border cursor-pointer hover:text-primary transition-colors"
             @click="handleSort('price')"
           >
             <div class="flex items-center justify-end gap-2">
               {{ t('common.label.price') }} <font-awesome-icon :icon="sortIcon('price')" />
             </div>
           </th>
-          <th v-if="visibleColumns.has('location')" class="px-6 py-3 text-center md:border-r md:border-secondary/50">
+          <th v-if="visibleColumns.has('location')" class="px-6 py-3 text-center md:border-r md:border-border/60 border-b border-border">
             {{ t('wms.table.locations') }}
           </th>
-          <th v-if="visibleColumns.has('stock')" class="px-6 py-3 text-center md:border-r md:border-secondary/50">
+          <th v-if="visibleColumns.has('stock')" class="px-6 py-3 text-center md:border-r md:border-border/60 border-b border-border">
             {{ t('common.label.stock') }}
           </th>
           <th
-            class="p-3 md:sticky md:right-0 z-10 bg-background md:border-r md:border-secondary/50 md:shadow-[-4px_0_8px_-4px_rgba(0,0,0,0.05)] text-center w-[40px]"
+            class="p-3 md:sticky md:right-0 z-10 bg-surface border-b border-border md:shadow-[-4px_0_8px_-4px_rgba(0,0,0,0.05)] text-center w-[40px]"
           >
             {{ t('common.label.actions') }}
           </th>
@@ -531,11 +531,11 @@ onUnmounted(() => {
       <TransitionGroup
         tag="tbody"
         name="list"
-        class="divide-y divide-secondary/5 relative custom-scrollbar h-auto"
-        :class="isMobile ? 'bg-secondary/35' : 'bg-background'"
+        class="divide-y divide-border/50 relative custom-scrollbar h-auto"
+        :class="isMobile ? 'bg-secondary/15 p-2 block' : 'bg-surface'"
       >
         <template v-if="loading">
-          <tr v-for="n in 10" :key="`skeleton-${n}`" class="border-b border-secondary/20 animate-pulse">
+          <tr v-for="n in 10" :key="`skeleton-${n}`" class="border-b border-border/50 animate-pulse">
             <td v-for="i in 8" :key="i" class="px-6 py-4">
               <BaseSkeleton
                 :shape="i === 8 ? 'rect' : 'text'"
@@ -546,7 +546,7 @@ onUnmounted(() => {
         </template>
 
         <tr v-else-if="!products.length" key="empty">
-          <td :colspan="auth.canViewPrices ? 9 : 8" class="py-12 text-center text-text/50">
+          <td :colspan="auth.canViewPrices ? 9 : 8" class="py-12 text-center text-muted">
             <div class="flex flex-col items-center justify-center gap-3">
               <span class="italic">{{ t('common.empty.no_data') }}</span>
               <slot name="empty-action" />
@@ -560,11 +560,11 @@ onUnmounted(() => {
           v-for="product in products"
           :key="product.id"
           data-testid="wms-product-row"
-          class="group relative transition-colors duration-500 md:table-row mb-2 border md:border-0 border-secondary/20 rounded-xl md:rounded-none shadow-sm md:shadow-none overflow-hidden cursor-pointer"
+          class="group relative transition-colors duration-500 md:table-row mb-2 border md:border-0 border-border rounded-xl md:rounded-none shadow-sm md:shadow-none overflow-hidden cursor-pointer"
           :class="[
             recentlyUpdatedProducts.has(product.id)
               ? 'bg-success/20'
-              : 'bg-background md:bg-background md:hover:bg-secondary/20',
+              : 'bg-surface md:bg-surface md:hover:bg-primary/5',
             mobileLayout === 'compact'
               ? 'grid grid-cols-[1fr_auto] gap-x-2 p-2 items-start'
               : 'grid grid-cols-2 gap-x-4 gap-y-2 p-3'
@@ -574,7 +574,7 @@ onUnmounted(() => {
         >
           <!-- IMAGE (Sticky Left) -->
           <td
-            class="hidden md:table-cell p-0 md:px-3 md:py-2 text-center whitespace-nowrap md:border-b border-secondary/10 md:border-secondary/80 md:sticky md:left-0 z-20 group-hover:bg-gradient-to-r group-hover:from-secondary/10 group-hover:to-secondary/10 transition-colors md:shadow-[4px_0_8px_-4px_rgba(0,0,0,0.05)] bg-background w-16"
+            class="hidden md:table-cell p-0 md:px-3 md:py-2 text-center whitespace-nowrap md:border-b border-border/50 md:sticky md:left-0 z-20 group-hover:bg-gradient-to-r group-hover:from-secondary/15 group-hover:to-secondary/15 transition-colors md:shadow-[4px_0_8px_-4px_rgba(0,0,0,0.05)] bg-surface w-16"
             :class="{ 'bg-gradient-to-r from-success/20 to-success/20': recentlyUpdatedProducts.has(product.id) }"
           >
             <div @click.stop>
@@ -584,7 +584,7 @@ onUnmounted(() => {
 
           <!-- NAME (Sticky Left next to Image) -->
           <td
-            class="md:table-cell flex items-center justify-between p-0 md:px-3 md:py-2 whitespace-nowrap md:border-b border-secondary/10 md:border-secondary/80 md:sticky md:left-16 z-20 group-hover:bg-gradient-to-r group-hover:from-secondary/10 group-hover:to-secondary/10 transition-colors md:shadow-[4px_0_8px_-4px_rgba(0,0,0,0.05)] bg-background"
+            class="md:table-cell flex items-center justify-between p-0 md:px-3 md:py-2 whitespace-nowrap md:border-b border-border/50 md:border-r md:border-r-border/60 md:sticky md:left-16 z-20 group-hover:bg-gradient-to-r group-hover:from-secondary/15 group-hover:to-secondary/15 transition-colors md:shadow-[4px_0_8px_-4px_rgba(0,0,0,0.05)] bg-surface"
             :class="[
               mobileLayout === 'compact' ? 'col-span-1' : 'col-span-2',
               { 'bg-gradient-to-r from-success/20 to-success/20': recentlyUpdatedProducts.has(product.id) }
@@ -642,7 +642,7 @@ onUnmounted(() => {
           <!-- SKU -->
           <td
             v-if="visibleColumns.has('sku')"
-            class="md:table-cell flex justify-between items-center px-4 py-2 md:px-3 md:py-2 whitespace-nowrap border-b border-secondary/10 md:border-secondary/80"
+            class="md:table-cell flex justify-between items-center px-4 py-2 md:px-3 md:py-2 whitespace-nowrap border-b border-border/50 md:border-r md:border-r-border/60"
             :class="{ 'hidden md:flex': mobileLayout === 'compact' }"
           >
             <span class="md:hidden text-[10px] font-bold text-text/50 uppercase tracking-wide">SKU</span>
@@ -650,7 +650,7 @@ onUnmounted(() => {
               <button
                 type="button"
                 @click.stop="copyToClipboard(product.sku, 'SKU')"
-                class="cursor-pointer hover:text-primary bg-secondary/5 px-2 py-1 z-50 rounded border border-secondary/80 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                class="cursor-pointer hover:text-primary bg-secondary/15 px-2 py-1 z-50 rounded border border-border/80 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
               >
                 {{ product.sku }}
               </button>
@@ -660,7 +660,7 @@ onUnmounted(() => {
           <!-- CATEGORY -->
           <td
             v-if="visibleColumns.has('category')"
-            class="md:table-cell flex justify-between items-center px-4 py-2 md:px-3 md:py-2 whitespace-nowrap border-b border-secondary/10 md:border-secondary/80"
+            class="md:table-cell flex justify-between items-center px-4 py-2 md:px-3 md:py-2 whitespace-nowrap border-b border-border/50 md:border-r md:border-r-border/60"
             :class="{ 'hidden md:flex': mobileLayout === 'compact' }"
           >
             <span class="md:hidden text-[10px] font-bold text-text/50 uppercase tracking-wide">{{
@@ -672,7 +672,7 @@ onUnmounted(() => {
           <!-- WEIGHT -->
           <td
             v-if="visibleColumns.has('weight')"
-            class="md:table-cell flex justify-between items-center px-4 py-2 md:px-3 md:py-2 text-right whitespace-nowrap text-xs text-text/70 font-mono border-b border-secondary/10 md:border-secondary/80"
+            class="md:table-cell flex justify-between items-center px-4 py-2 md:px-3 md:py-2 text-right whitespace-nowrap text-xs text-text/70 font-mono border-b border-border/50 md:border-r md:border-r-border/60"
             :class="{ 'hidden md:flex': mobileLayout === 'compact' }"
           >
             <span class="md:hidden text-[10px] font-bold text-text/50 uppercase tracking-wide">{{
@@ -684,7 +684,7 @@ onUnmounted(() => {
           <!-- DIMENSION -->
           <td
             v-if="visibleColumns.has('dimension')"
-            class="md:table-cell flex justify-between items-center px-4 py-2 md:px-3 md:py-2 text-right whitespace-nowrap text-xs text-text/70 font-mono border-b border-secondary/10 md:border-secondary/80"
+            class="md:table-cell flex justify-between items-center px-4 py-2 md:px-3 md:py-2 text-right whitespace-nowrap text-xs text-text/70 font-mono border-b border-border/50 md:border-r md:border-r-border/60"
             :class="{ 'hidden md:flex': mobileLayout === 'compact' }"
           >
             <span class="md:hidden text-[10px] font-bold text-text/50 uppercase tracking-wide">{{
@@ -696,7 +696,7 @@ onUnmounted(() => {
           <!-- PRICE -->
           <td
             v-if="auth.canViewPrices && visibleColumns.has('price')"
-            class="md:table-cell flex justify-between items-center px-4 py-2 md:px-3 md:py-2 text-right whitespace-nowrap text-sm text-text/70 font-mono border-b border-secondary/10 md:border-secondary/80"
+            class="md:table-cell flex justify-between items-center px-4 py-2 md:px-3 md:py-2 text-right whitespace-nowrap text-sm text-text/70 font-mono border-b border-border/50 md:border-r md:border-r-border/60"
             :class="{ 'hidden md:flex': mobileLayout === 'compact' }"
           >
             <span class="md:hidden text-[10px] font-bold text-text/50 uppercase tracking-wide">{{
@@ -728,7 +728,7 @@ onUnmounted(() => {
           <!-- LOCATION -->
           <td
             v-if="visibleColumns.has('location')"
-            class="md:table-cell flex justify-between items-center px-4 py-2 md:px-3 md:py-2 text-center whitespace-nowrap location-cell relative border-b border-secondary/10 md:border-secondary/80"
+            class="md:table-cell flex justify-between items-center px-4 py-2 md:px-3 md:py-2 text-center whitespace-nowrap location-cell relative border-b border-border/50 md:border-r md:border-r-border/60"
             :class="[
               {
                 'cursor-pointer': hasLocations(product)
@@ -789,7 +789,7 @@ onUnmounted(() => {
           <!-- STOCK -->
           <td
             v-if="visibleColumns.has('stock')"
-            class="md:table-cell flex flex-col justify-start items-end md:justify-center md:items-center p-0 md:px-3 md:py-2 text-center whitespace-nowrap border-b-0 md:border-b border-secondary/80"
+            class="md:table-cell flex flex-col justify-start items-end md:justify-center md:items-center p-0 md:px-3 md:py-2 text-center whitespace-nowrap border-b-0 md:border-b border-border/50 md:border-r md:border-r-border/60"
             :class="mobileLayout === 'compact' ? 'col-span-1' : ''"
           >
             <div class="md:hidden flex flex-col items-end gap-0.5">
@@ -840,7 +840,7 @@ onUnmounted(() => {
 
           <!-- ACTIONS (Sticky Right) -->
           <td
-            class="hidden md:table-cell p-3 w-[80px] text-center md:sticky md:right-0 z-20 bg-background group-hover:bg-gradient-to-r group-hover:from-secondary/10 group-hover:to-secondary/10 transition-colors shadow-[-4px_0_8px_-4px_rgba(0,0,0,0.05)] border-b border-secondary/80"
+            class="hidden md:table-cell p-3 w-[80px] text-center md:sticky md:right-0 z-20 bg-surface group-hover:bg-gradient-to-r group-hover:from-secondary/15 group-hover:to-secondary/15 transition-colors shadow-[-4px_0_8px_-4px_rgba(0,0,0,0.05)] border-b border-border/50"
             :class="{ 'bg-gradient-to-r from-success/20 to-success/20': recentlyUpdatedProducts.has(product.id) }"
           >
             <div class="flex justify-center items-center relative">

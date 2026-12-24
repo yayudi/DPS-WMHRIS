@@ -1,5 +1,5 @@
 <template>
-  <div class="space-y-6">
+  <PageContainer>
     <div class="flex items-center justify-between">
       <h2 class="text-2xl font-bold leading-7 text-text sm:truncate sm:text-3xl sm:tracking-tight">
         {{ t('analytics.distribution.title') }}
@@ -20,7 +20,7 @@
     </div>
 
     <!-- Filters -->
-    <div class="bg-background p-4 rounded-lg shadow-sm border border-secondary/20">
+    <SurfaceCard padding="sm">
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <div>
           <label class="block text-sm font-medium leading-6 text-text mb-1">{{ t('common.label.purpose') }}</label>
@@ -58,44 +58,44 @@
           />
         </div>
       </div>
-    </div>
+    </SurfaceCard>
 
     <!-- KPIs -->
-    <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-      <div class="overflow-hidden rounded-lg bg-background px-4 py-5 shadow-sm border border-secondary/20 sm:p-6">
-        <dt class="truncate text-sm font-medium text-text/60">{{ t('analytics.distribution.kpi_active_locations') }}</dt>
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <SurfaceCard padding="md">
+        <dt class="truncate text-sm font-medium text-muted">{{ t('analytics.distribution.kpi_active_locations') }}</dt>
         <dd class="mt-1 text-3xl font-semibold tracking-tight text-text">{{ locationLoads.length }}</dd>
-      </div>
-      <div class="overflow-hidden rounded-lg bg-background px-4 py-5 shadow-sm border border-secondary/20 sm:p-6">
-        <dt class="flex items-center gap-1.5 truncate text-sm font-medium text-text/60">
+      </SurfaceCard>
+      <SurfaceCard padding="md">
+        <dt class="flex items-center gap-1.5 truncate text-sm font-medium text-muted">
           <span>{{ t('analytics.distribution.kpi_avg_products_per_loc') }}</span>
           <ContextualHelpTip metric-id="distribution_avg_products" />
         </dt>
         <dd class="mt-1 text-3xl font-semibold tracking-tight text-text">{{ avgProductsPerLocation }}</dd>
-      </div>
-      <div class="overflow-hidden rounded-lg bg-background px-4 py-5 shadow-sm border border-secondary/20 sm:p-6">
-        <dt class="flex items-center gap-1.5 truncate text-sm font-medium text-text/60">
+      </SurfaceCard>
+      <SurfaceCard padding="md">
+        <dt class="flex items-center gap-1.5 truncate text-sm font-medium text-muted">
           <span>{{ t('analytics.distribution.kpi_scattered_products') }}</span>
           <ContextualHelpTip metric-id="distribution_scattered" />
         </dt>
         <dd class="mt-1 text-3xl font-semibold tracking-tight text-text">{{ duplicateProducts.length }}</dd>
-      </div>
-      <div class="overflow-hidden rounded-lg bg-background px-4 py-5 shadow-sm border border-secondary/20 sm:p-6">
-        <dt class="truncate text-sm font-medium text-text/60">{{ t('analytics.distribution.kpi_total_stock_qty') }}</dt>
+      </SurfaceCard>
+      <SurfaceCard padding="md">
+        <dt class="truncate text-sm font-medium text-muted">{{ t('analytics.distribution.kpi_total_stock_qty') }}</dt>
         <dd class="mt-1 text-3xl font-semibold tracking-tight text-text">{{ formatNumber(totalQuantity) }}</dd>
-      </div>
+      </SurfaceCard>
     </div>
 
-    <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+    <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
       <!-- Data Table: Beban Lokasi -->
-      <div class="bg-background rounded-lg shadow-sm border border-secondary/20 overflow-hidden flex flex-col">
-        <div class="px-4 py-5 sm:px-6 border-b border-secondary/20">
+      <SurfaceCard variant="table">
+        <template #header>
           <h3 class="text-base font-semibold leading-6 text-text">{{ t('analytics.distribution.table_load_title') }}</h3>
-          <p class="mt-1 text-sm text-text/60">{{ t('analytics.distribution.table_load_sub') }}</p>
-        </div>
-        <div class="overflow-x-auto flex-1 max-h-[600px] custom-scrollbar">
-          <table class="min-w-full divide-y divide-secondary">
-            <thead class="bg-secondary sticky top-0 z-10">
+          <p class="mt-1 text-sm text-muted">{{ t('analytics.distribution.table_load_sub') }}</p>
+        </template>
+        <div class="overflow-x-auto flex-1 max-h-[600px] custom-scrollbar bg-surface">
+          <table class="min-w-full divide-y divide-border/50">
+            <thead class="bg-surface border-b border-border sticky top-0 z-10 text-[11px] uppercase tracking-wider text-muted">
               <tr>
                 <th
                   scope="col"
@@ -132,8 +132,8 @@
                 </th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-secondary/20 bg-background">
-              <tr v-for="loc in locationLoads" :key="loc.location_id">
+            <tbody class="divide-y divide-border/50 bg-surface">
+              <tr v-for="loc in locationLoads" :key="loc.location_id" class="hover:bg-primary/5 transition-colors">
                 <td class="whitespace-nowrap py-4 pl-4 pr-3 text-sm font-medium text-text sm:pl-6">{{ loc.code }}</td>
                 <td class="whitespace-nowrap px-3 py-4 text-sm text-text/60">
                   <span
@@ -163,19 +163,19 @@
             </tbody>
           </table>
         </div>
-      </div>
+      </SurfaceCard>
 
       <!-- Data Table: Sebaran Lokasi -->
-      <div class="bg-background rounded-lg shadow-sm border border-secondary/20 overflow-hidden flex flex-col">
-        <div class="px-4 py-5 sm:px-6 border-b border-secondary/20">
+      <SurfaceCard variant="table">
+        <template #header>
           <h3 class="text-base font-semibold leading-6 text-text">{{ t('analytics.distribution.table_scatter_title') }}</h3>
-          <p class="mt-1 text-sm text-text/60">
+          <p class="mt-1 text-sm text-muted">
             {{ t('analytics.distribution.table_scatter_sub') }}
           </p>
-        </div>
-        <div class="overflow-x-auto flex-1 max-h-[600px] custom-scrollbar">
-          <table class="min-w-full divide-y divide-secondary">
-            <thead class="bg-secondary sticky top-0 z-10">
+        </template>
+        <div class="overflow-x-auto flex-1 max-h-[600px] custom-scrollbar bg-surface">
+          <table class="min-w-full divide-y divide-border/50">
+            <thead class="bg-surface border-b border-border sticky top-0 z-10 text-[11px] uppercase tracking-wider text-muted">
               <tr>
                 <th
                   scope="col"
@@ -203,8 +203,8 @@
                 </th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-secondary/20 bg-background">
-              <tr v-for="item in duplicateProducts" :key="item.product_id + item.purpose">
+            <tbody class="divide-y divide-border/50 bg-surface">
+              <tr v-for="item in duplicateProducts" :key="item.product_id + item.purpose" class="hover:bg-primary/5 transition-colors">
                 <td class="py-4 pl-4 pr-3 text-sm sm:pl-6">
                   <div class="font-medium text-text">{{ item.sku }}</div>
                   <div class="text-text/60 truncate max-w-[200px]" :title="item.name">{{ item.name }}</div>
@@ -236,9 +236,9 @@
             </tbody>
           </table>
         </div>
-      </div>
+      </SurfaceCard>
     </div>
-  </div>
+  </PageContainer>
 </template>
 
 <script setup>
@@ -249,6 +249,8 @@ import { analyticsApi } from '../../infrastructure/analytics.api'
 import TriStateSelect from '@/core/presentation/components/ui/TriStateSelect.vue'
 import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
+import PageContainer from '@/core/presentation/components/ui/PageContainer.vue'
+import SurfaceCard from '@/core/presentation/components/ui/SurfaceCard.vue'
 import { formatNumber, getLocationPurposeColorClass, getLocationBuildingColorClass } from '@/core/utils/formatters'
 import { useLocationHierarchyFilter } from '../composables/useLocationHierarchyFilter'
 

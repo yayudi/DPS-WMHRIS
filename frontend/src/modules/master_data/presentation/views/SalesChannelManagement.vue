@@ -9,6 +9,8 @@ import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue
 import BaseSwitch from '@/core/presentation/components/ui/BaseSwitch.vue'
 import BasePagination from '@/core/presentation/components/ui/BasePagination.vue'
 import BaseSkeleton from '@/core/presentation/components/ui/BaseSkeleton.vue'
+import PageContainer from '@/core/presentation/components/ui/PageContainer.vue'
+import SurfaceCard from '@/core/presentation/components/ui/SurfaceCard.vue'
 import { useMobile } from '@/core/presentation/composables/useMobile'
 import { usePagination } from '@/core/presentation/composables/usePagination'
 import BaseContextMenu from '@/core/presentation/components/ui/BaseContextMenu.vue'
@@ -176,41 +178,40 @@ const handleContextAction = (action?: string) => {
 </script>
 
 <template>
-  <div class="space-y-6 animate-fade-in">
-    <!-- Header -->
-    <div class="flex flex-col sm:flex-row items-center justify-end gap-4 w-full mb-4">
-      <BaseButton variant="solid" tone="primary" size="md" icon="fa-solid fa-plus" @click="openModal('add')">
-        {{ t('master_data.channel.add_btn') }}
-      </BaseButton>
-    </div>
+  <PageContainer mode="viewport">
+    <SurfaceCard variant="table" fill-height body-class="flex flex-col flex-1 min-h-0">
+      <template #toolbar>
+        <div class="flex flex-col sm:flex-row items-center justify-end gap-3 w-full">
+          <BaseButton variant="solid" tone="primary" size="md" icon="fa-solid fa-plus" @click="openModal('add')">
+            {{ t('master_data.channel.add_btn') }}
+          </BaseButton>
+        </div>
+      </template>
 
-    <!-- Table Content -->
-    <div>
-      <div
-        class="bg-background shadow-md rounded-xl border border-secondary/20 overflow-x-auto overflow-y-auto relative custom-scrollbar h-[calc(95vh-100px)] table-container"
-      >
+      <!-- Table Content -->
+      <div class="flex-1 min-h-0 overflow-auto relative custom-scrollbar table-container bg-surface">
         <table class="w-full text-sm text-left text-text border-collapse" :class="isMobile ? 'block' : 'min-w-[600px]'">
           <thead
-            class="bg-background/95 backdrop-blur-md shadow-sm ring-1 ring-secondary/5"
+            class="bg-surface border-b border-border"
             :class="isMobile ? 'hidden' : 'sticky top-0 z-30'"
           >
-            <tr class="text-xs text-text/80 uppercase">
-              <th class="px-6 py-3 border-b border-secondary/10">{{ t('master_data.channel.col_platform') }}</th>
-              <th class="px-6 py-3 border-b border-secondary/10">{{ t('master_data.channel.col_store_name') }}</th>
-              <th class="px-6 py-3 border-b border-secondary/10">{{ t('master_data.channel.col_notes') }}</th>
-              <th class="px-6 py-3 border-b border-secondary/10 text-center">{{ t('common.label.status') }}</th>
-              <th class="px-6 py-3 border-b border-secondary/10 w-16 text-center">{{ t('common.label.action') }}</th>
+            <tr class="text-[11px] font-bold text-muted uppercase tracking-wider">
+              <th class="px-6 py-3">{{ t('master_data.channel.col_platform') }}</th>
+              <th class="px-6 py-3">{{ t('master_data.channel.col_store_name') }}</th>
+              <th class="px-6 py-3">{{ t('master_data.channel.col_notes') }}</th>
+              <th class="px-6 py-3 text-center">{{ t('common.label.status') }}</th>
+              <th class="px-6 py-3 w-16 text-center">{{ t('common.label.action') }}</th>
             </tr>
           </thead>
           <TransitionGroup
             tag="tbody"
             name="list"
             class="relative"
-            :class="isMobile ? 'block' : 'divide-y divide-secondary/5'"
+            :class="isMobile ? 'block p-3 space-y-3' : 'divide-y divide-border/50 bg-surface'"
           >
             <!-- Loading State -->
             <template v-if="isLoading">
-              <tr v-for="n in 5" :key="`skeleton-${n}`" class="border-b border-secondary/20 animate-pulse">
+              <tr v-for="n in 5" :key="`skeleton-${n}`" class="border-b border-border/50 animate-pulse">
                 <td class="px-6 py-4"><BaseSkeleton shape="rect" className="w-16 h-6 rounded-lg" /></td>
                 <td class="px-6 py-4"><BaseSkeleton shape="text" className="w-1/2 h-4" /></td>
                 <td class="px-6 py-4"><BaseSkeleton shape="text" className="w-3/4 h-4" /></td>
@@ -224,8 +225,8 @@ const handleContextAction = (action?: string) => {
             </template>
 
             <tr v-else-if="channels.length === 0" key="empty">
-              <td colspan="5" class="py-12 text-center text-text/50 italic">
-                <font-awesome-icon icon="fa-solid fa-store-slash" class="text-3xl text-text/20 mb-3 block" />
+              <td colspan="5" class="py-12 text-center text-muted italic">
+                <font-awesome-icon icon="fa-solid fa-store-slash" class="text-3xl opacity-40 mb-3 block mx-auto" />
                 {{ t('master_data.channel.empty_desc') }}
               </td>
             </tr>
@@ -237,8 +238,8 @@ const handleContextAction = (action?: string) => {
               class="transition-colors group relative"
               :class="
                 isMobile
-                  ? 'block mb-3 p-4 bg-background/50 rounded-xl border border-secondary/20 shadow-sm mx-4 mt-4'
-                  : 'border-b border-secondary/20 hover:bg-secondary/5'
+                  ? 'block p-4 bg-secondary/15 rounded-xl border border-border/70 shadow-sm'
+                  : 'hover:bg-primary/5'
               "
               @contextmenu.prevent.stop="openContextMenu($event, item)"
             >
@@ -327,16 +328,16 @@ const handleContextAction = (action?: string) => {
       </div>
 
       <!-- Pagination -->
-      <div v-if="!isLoading && channels.length > 0" class="mt-4 rounded-xl overflow-hidden">
+      <template v-if="!isLoading && channels.length > 0" #footer>
         <BasePagination
           :pagination="pagination"
           :show-limit-picker="true"
+          :docked="true"
           @changePage="changePage"
           @update:limit="changePageSize"
-          class="bg-transparent mb-0 pb-1"
         />
-      </div>
-    </div>
+      </template>
+    </SurfaceCard>
 
     <!-- CONTEXT MENU -->
     <BaseContextMenu
@@ -420,7 +421,7 @@ const handleContextAction = (action?: string) => {
         </template>
       </BaseModal>
     </Teleport>
-  </div>
+  </PageContainer>
 </template>
 
 <style scoped>

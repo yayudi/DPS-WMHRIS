@@ -7,6 +7,8 @@ import { useShift } from '@/modules/hr/application/useShift'
 import ShiftFormModal from '@/modules/hr/presentation/components/shifts/ShiftFormModal.vue'
 import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
+import PageContainer from '@/core/presentation/components/ui/PageContainer.vue'
+import SurfaceCard from '@/core/presentation/components/ui/SurfaceCard.vue'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 
 const { t } = useI18n()
@@ -63,28 +65,37 @@ watch(Alt_N, pressed => {
 </script>
 
 <template>
-  <BaseButton
-    size="md"
-    variant="solid"
-    tone="primary"
-    icon="fa-solid fa-plus"
-    class="mb-8 w-full md:w-auto"
-    @click="openCreate"
-  >
-    {{ t('hris.shift.add_btn') }}
-  </BaseButton>
-  <!-- Shift Cards Grid -->
-  <div v-if="loading" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-    <!-- Simple Skeleton -->
-    <div v-for="n in 3" :key="n" class="h-32 bg-secondary/10 rounded-xl animate-pulse"></div>
-  </div>
+  <PageContainer>
+    <div class="flex justify-end">
+      <BaseButton
+        size="md"
+        variant="solid"
+        tone="primary"
+        icon="fa-solid fa-plus"
+        class="w-full md:w-auto"
+        @click="openCreate"
+      >
+        {{ t('hris.shift.add_btn') }}
+      </BaseButton>
+    </div>
 
-  <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-    <div
-      v-for="shift in shifts"
-      :key="shift.id"
-      class="bg-secondary/10 border border-secondary/20 rounded-xl p-6 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden group"
-    >
+    <!-- Shift Cards Grid -->
+    <div v-if="loading" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div v-for="n in 3" :key="n" class="h-36 bg-surface border border-border rounded-xl animate-pulse"></div>
+    </div>
+
+    <SurfaceCard v-else-if="shifts.length === 0" padding="lg" class="text-center py-16 text-muted italic">
+      {{ t('hris.shift.no_shifts') }}
+    </SurfaceCard>
+
+    <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <SurfaceCard
+        v-for="shift in shifts"
+        :key="shift.id"
+        padding="md"
+        overflow="hidden"
+        class="hover:shadow-md transition-shadow relative group"
+      >
       <!-- Default Badge -->
       <div
         v-if="shift.is_default"
@@ -124,7 +135,7 @@ watch(Alt_N, pressed => {
         </div>
       </div>
 
-      <div class="flex items-center gap-4 bg-secondary/20 p-3 rounded-lg border border-secondary/10">
+      <div class="flex items-center gap-4 bg-secondary/15 p-3 rounded-lg border border-border/70">
         <div class="text-center">
           <div class="text-xs text-text/60 uppercase font-semibold">{{ t('hris.shift.clock_in') }}</div>
           <div class="text-lg font-mono font-bold text-primary">
@@ -145,17 +156,14 @@ watch(Alt_N, pressed => {
           >
             {{ t('hris.shift.badge_flex', { minutes: shift.flexible_minutes }) }}
           </span>
-          <span v-else class="text-xs font-medium text-text/60 bg-secondary/10 px-2 py-1 rounded">
+          <span v-else class="text-xs font-medium text-muted bg-secondary/15 px-2 py-1 rounded">
             {{ t('hris.shift.badge_fixed') }}
           </span>
         </div>
       </div>
+      </SurfaceCard>
     </div>
-  </div>
-
-  <div v-if="!loading && shifts.length === 0" class="text-center py-20 text-text/40 italic">
-    {{ t('hris.shift.no_shifts') }}
-  </div>
+  </PageContainer>
 
   <!-- Modal -->
   <ShiftFormModal :show="isModalOpen" :shift="selectedShift" @close="isModalOpen = false" @updated="getShifts" />

@@ -274,7 +274,7 @@ describe('MediaManagement.vue bulk upload UX', () => {
     Object.defineProperty(droppedBigImg, 'size', { value: 6 * 1024 * 1024, configurable: true })
     const invalidPdf = new File(['pdf'], 'manual.pdf', { type: 'application/pdf' })
 
-    await wrapper.find('.h-min-screen').trigger('drop', {
+    await wrapper.find('[data-testid="media-dropzone"]').trigger('drop', {
       dataTransfer: { files: [droppedBigImg, invalidPdf] }
     })
     await flushPromises()
@@ -302,7 +302,7 @@ describe('MediaManagement.vue bulk upload UX', () => {
     const hugeImg = new File(['huge'], 'raw-30mb.png', { type: 'image/png' })
     Object.defineProperty(hugeImg, 'size', { value: 30 * 1024 * 1024, configurable: true })
 
-    await wrapper.find('.h-min-screen').trigger('drop', {
+    await wrapper.find('[data-testid="media-dropzone"]').trigger('drop', {
       dataTransfer: { files: [hugeImg] }
     })
     await flushPromises()

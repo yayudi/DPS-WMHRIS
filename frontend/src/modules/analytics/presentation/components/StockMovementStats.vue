@@ -20,6 +20,8 @@ import StockTimelineModal from '@/modules/analytics/presentation/components/Stoc
 import BasePagination from '@/core/presentation/components/ui/BasePagination.vue'
 import ExportDropdown from '@/core/presentation/components/ui/ExportDropdown.vue'
 import FilterToggle from '@/core/presentation/components/ui/FilterToggle.vue'
+import PageContainer from '@/core/presentation/components/ui/PageContainer.vue'
+import SurfaceCard from '@/core/presentation/components/ui/SurfaceCard.vue'
 import { formatNumber, generateDynamicExportName } from '@/core/utils/formatters'
 import { usePagination } from '@/core/presentation/composables/usePagination'
 import { useDownloadStore } from '@/core/presentation/stores/downloadStore'
@@ -691,14 +693,14 @@ const chartScatterOptions = computed(() => ({
     theme: isDarkTheme.value ? 'dark' : 'light',
     custom: function ({ seriesIndex, dataPointIndex, w }) {
       const data = w.globals.initialSeries[seriesIndex].data[dataPointIndex]
-      return `<div class="p-3 bg-background border border-secondary text-text text-xs rounded shadow-lg min-w-[200px]">
-        <strong class="text-sm border-b border-secondary pb-1 mb-2 block">${data.sku}</strong>
-        <span class="text-text/70 mb-2 block whitespace-normal leading-tight">${data.name}</span>
+      return `<div class="p-3 bg-surface border border-border text-text text-xs rounded-lg shadow-lg min-w-[200px]">
+        <strong class="text-sm border-b border-border pb-1 mb-2 block">${data.sku}</strong>
+        <span class="text-muted mb-2 block whitespace-normal leading-tight">${data.name}</span>
         <div class="flex justify-between items-center bg-secondary/20 p-1.5 rounded">
           <span>${t('analytics.movement.tooltip_physical_stock')}</span> <b>${data.x}</b>
         </div>
         <div class="flex justify-between items-center bg-primary/10 p-1.5 mt-1 rounded">
-          <span class="text-primary">${t('analytics.movement.tooltip_daily_rate')}</span> <b class="text-primary">${data.y}</b>
+          <span class="text-primary-ink">${t('analytics.movement.tooltip_daily_rate')}</span> <b class="text-primary-ink">${data.y}</b>
         </div>
       </div>`
     }
@@ -707,15 +709,15 @@ const chartScatterOptions = computed(() => ({
 </script>
 
 <template>
-  <div class="space-y-6">
+  <PageContainer class="gap-5">
     <div
-      class="mb-6 border-b border-secondary/20 pb-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4"
+      class="border-b border-border/80 pb-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4"
     >
       <div>
         <div class="flex items-center gap-3">
           <h3 class="text-lg font-bold text-text">{{ t('analytics.movement.page_title') }}</h3>
         </div>
-        <p class="text-sm text-text/50 mt-1">
+        <p class="text-sm text-muted mt-1">
           {{ t('analytics.movement.page_subtitle') }}
         </p>
       </div>
@@ -753,11 +755,11 @@ const chartScatterOptions = computed(() => ({
       v-if="filterValues.movement === 'dead'"
       class="bg-danger/10 border border-danger/20 rounded-xl p-5 shadow-sm animate-fade-in flex items-center gap-5"
     >
-      <div class="bg-background rounded-full p-4 flex items-center justify-center border border-danger/10 shrink-0">
-        <font-awesome-icon icon="fa-solid fa-skull" class="text-3xl text-danger" />
+      <div class="bg-surface rounded-full p-4 flex items-center justify-center border border-danger/20 shrink-0">
+        <font-awesome-icon icon="fa-solid fa-skull" class="text-3xl text-danger-ink" />
       </div>
       <div>
-        <h4 class="font-bold text-danger text-lg mb-1">{{ t('analytics.movement.dead_stock_title') }}</h4>
+        <h4 class="font-bold text-danger-ink text-lg mb-1">{{ t('analytics.movement.dead_stock_title') }}</h4>
         <p class="text-sm text-text/70">
           {{ t('analytics.movement.dead_stock_banner', { skuCount: deadStockItems.length, totalQty: formatNumber(totalDeadStockQty) }) }}
         </p>
@@ -767,19 +769,21 @@ const chartScatterOptions = computed(() => ({
     <!-- Main Content Layout -->
     <div class="flex flex-col lg:flex-row gap-6 items-start">
       <!-- Table Section -->
-      <main
-        class="flex-1 w-full min-w-0 bg-background border border-secondary rounded-xl overflow-hidden shadow-sm"
+      <SurfaceCard
         v-if="viewMode === 'table'"
+        as="main"
+        variant="table"
+        class="flex-1 w-full min-w-0"
       >
-        <div class="overflow-auto max-h-[650px] custom-scrollbar">
-          <table class="w-full text-left text-sm whitespace-nowrap">
+        <div class="overflow-auto max-h-[650px] custom-scrollbar bg-surface">
+          <table class="w-full text-left text-sm whitespace-nowrap border-collapse">
             <thead
-              class="bg-background border-b border-secondary sticky top-0 z-10 after:absolute after:inset-0 after:bg-secondary/20 after:-z-10"
+              class="bg-surface border-b border-border sticky top-0 z-10 text-[11px] uppercase tracking-wider text-muted"
             >
               <tr>
                 <th
                   @click="sortBy('sku')"
-                  class="px-4 py-4 font-semibold text-text/80 cursor-pointer hover:bg-secondary/40 relative"
+                  class="px-4 py-3.5 font-bold cursor-pointer hover:bg-secondary/20 relative"
                 >
                   <div class="flex items-center gap-2">
                     {{ t('common.label.sku') }}
@@ -788,7 +792,7 @@ const chartScatterOptions = computed(() => ({
                 </th>
                 <th
                   @click="sortBy('name')"
-                  class="px-4 py-4 font-semibold text-text/80 cursor-pointer hover:bg-secondary/40 w-full min-w-[250px]"
+                  class="px-4 py-3.5 font-bold cursor-pointer hover:bg-secondary/20 w-full min-w-[250px]"
                 >
                   <div class="flex items-center gap-2">
                     {{ t('common.label.product_name') }}
@@ -797,7 +801,7 @@ const chartScatterOptions = computed(() => ({
                 </th>
                 <th
                   @click="sortBy('total_sold')"
-                  class="px-4 py-4 font-semibold text-text/80 cursor-pointer hover:bg-secondary/40"
+                  class="px-4 py-3.5 font-bold cursor-pointer hover:bg-secondary/20"
                 >
                   <div class="flex items-center gap-1.5">
                     <span>{{ t('analytics.movement.col_out') }}</span>
@@ -807,7 +811,7 @@ const chartScatterOptions = computed(() => ({
                 </th>
                 <th
                   @click="sortBy('total_inbound')"
-                  class="px-4 py-4 font-semibold text-text/80 cursor-pointer hover:bg-secondary/40"
+                  class="px-4 py-3.5 font-bold cursor-pointer hover:bg-secondary/20"
                 >
                   <div class="flex items-center gap-1.5">
                     <span>{{ t('common.label.inbound') }}</span>
@@ -817,7 +821,7 @@ const chartScatterOptions = computed(() => ({
                 </th>
                 <th
                   @click="sortBy('current_stock')"
-                  class="px-4 py-4 font-semibold text-text/80 cursor-pointer hover:bg-secondary/40"
+                  class="px-4 py-3.5 font-bold cursor-pointer hover:bg-secondary/20"
                 >
                   <div class="flex items-center gap-1.5">
                     <span>{{ t('analytics.movement.col_current_stock') }}</span>
@@ -827,7 +831,7 @@ const chartScatterOptions = computed(() => ({
                 </th>
                 <th
                   @click="sortBy('avg_daily_sales')"
-                  class="px-4 py-4 font-semibold text-text/80 cursor-pointer hover:bg-secondary/40"
+                  class="px-4 py-3.5 font-bold cursor-pointer hover:bg-secondary/20"
                 >
                   <div class="flex items-center gap-1.5">
                     <span>{{ t('analytics.movement.col_avg_out') }}</span>
@@ -837,7 +841,7 @@ const chartScatterOptions = computed(() => ({
                 </th>
                 <th
                   @click="sortBy('days_of_inventory')"
-                  class="px-4 py-4 font-semibold text-text/80 cursor-pointer hover:bg-secondary/40"
+                  class="px-4 py-3.5 font-bold cursor-pointer hover:bg-secondary/20"
                 >
                   <div class="flex items-center gap-1.5">
                     <span>{{ t('analytics.movement.col_days_of_inventory') }}</span>
@@ -847,7 +851,7 @@ const chartScatterOptions = computed(() => ({
                 </th>
                 <th
                   @click="sortBy('status')"
-                  class="px-4 py-4 font-semibold text-text/80 cursor-pointer hover:bg-secondary/40 text-center"
+                  class="px-4 py-3.5 font-bold cursor-pointer hover:bg-secondary/20 text-center"
                 >
                   <div class="flex justify-center items-center gap-1.5">
                     <span>{{ t('analytics.movement.col_stat') }}</span>
@@ -857,7 +861,7 @@ const chartScatterOptions = computed(() => ({
                 </th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-secondary/20">
+            <tbody class="divide-y divide-border/50 bg-surface">
               <template v-if="isDataLoading">
                 <tr>
                   <td colspan="8" class="text-center py-16 text-text/60">
@@ -913,7 +917,7 @@ const chartScatterOptions = computed(() => ({
                     class="hover:bg-secondary/10 transition-colors cursor-pointer group"
                     :class="{ 'bg-primary/5': expandedRow === item.sku }"
                   >
-                    <td class="px-4 py-2 font-medium text-text bg-background/50 border-r border-secondary/10 w-auto">
+                    <td class="px-4 py-2 font-medium text-text border-r border-border/50 w-auto">
                       <div class="flex items-center gap-2">
                         <font-awesome-icon
                           icon="fa-solid fa-chevron-right"
@@ -962,11 +966,11 @@ const chartScatterOptions = computed(() => ({
                   <!-- Expanded Detail Row -->
                   <tr v-if="expandedRow === item.sku">
                     <td colspan="8" class="p-0">
-                      <div class="bg-primary/[0.03] border-t border-b border-primary/10 px-6 py-5 animate-fade-in">
+                      <div class="bg-secondary/15 border-t border-b border-border/70 px-6 py-5 animate-fade-in">
                         <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
                           <!-- Net Flow -->
-                          <div class="bg-background rounded-lg border border-secondary/20 p-3.5">
-                            <div class="text-[11px] text-text/50 font-medium uppercase tracking-wider mb-1.5">
+                          <div class="bg-surface rounded-lg border border-border p-3.5">
+                            <div class="text-[11px] text-muted font-medium uppercase tracking-wider mb-1.5">
                               Net Flow
                             </div>
                             <div class="flex items-center gap-2">
@@ -984,29 +988,29 @@ const chartScatterOptions = computed(() => ({
                             </div>
                           </div>
                           <!-- Sell-Through Rate -->
-                          <div class="bg-background rounded-lg border border-secondary/20 p-3.5">
-                            <div class="text-[11px] text-text/50 font-medium uppercase tracking-wider mb-1.5">
+                          <div class="bg-surface rounded-lg border border-border p-3.5">
+                            <div class="text-[11px] text-muted font-medium uppercase tracking-wider mb-1.5">
                               Sell-Through Rate
                             </div>
                             <div class="text-lg font-bold text-text">{{ getSellThroughRate(item) }}%</div>
-                            <div class="text-[10px] text-text/40 mt-1">{{ t('analytics.movement.sell_through_sub') }}</div>
+                            <div class="text-[10px] text-muted mt-1">{{ t('analytics.movement.sell_through_sub') }}</div>
                           </div>
                           <!-- Kontribusi Out -->
-                          <div class="bg-background rounded-lg border border-secondary/20 p-3.5">
-                            <div class="text-[11px] text-text/50 font-medium uppercase tracking-wider mb-1.5">
+                          <div class="bg-surface rounded-lg border border-border p-3.5">
+                            <div class="text-[11px] text-muted font-medium uppercase tracking-wider mb-1.5">
                               {{ t('analytics.movement.contribution_out') }}
                             </div>
                             <div class="text-lg font-bold text-text">{{ getContributionPct(item) }}%</div>
-                            <div class="text-[10px] text-text/40 mt-1">{{ t('analytics.movement.contribution_out_sub') }}</div>
+                            <div class="text-[10px] text-muted mt-1">{{ t('analytics.movement.contribution_out_sub') }}</div>
                           </div>
                           <!-- Saran Restock -->
-                          <div class="bg-background rounded-lg border border-secondary/20 p-3.5">
-                            <div class="text-[11px] text-text/50 font-medium uppercase tracking-wider mb-1.5">
+                          <div class="bg-surface rounded-lg border border-border p-3.5">
+                            <div class="text-[11px] text-muted font-medium uppercase tracking-wider mb-1.5">
                               {{ t('analytics.movement.restock_suggestion') }}
                             </div>
                             <div
                               class="text-lg font-bold"
-                              :class="Number(item.avg_daily_sales) > 0 ? 'text-accent' : 'text-text/30'"
+                              :class="Number(item.avg_daily_sales) > 0 ? 'text-accent-ink' : 'text-muted'"
                             >
                               {{
                                 Number(item.avg_daily_sales) > 0
@@ -1014,7 +1018,7 @@ const chartScatterOptions = computed(() => ({
                                   : '---'
                               }}
                             </div>
-                            <div class="text-[10px] text-text/40 mt-1">{{ t('analytics.movement.restock_suggestion_sub') }}</div>
+                            <div class="text-[10px] text-muted mt-1">{{ t('analytics.movement.restock_suggestion_sub') }}</div>
                           </div>
                         </div>
                         <!-- Building Breakdown Table -->
@@ -1047,11 +1051,11 @@ const chartScatterOptions = computed(() => ({
                           </div>
                           <div
                             v-else-if="breakdownData[item.product_id]?.length > 0"
-                            class="bg-background rounded-lg border border-secondary/20 overflow-hidden"
+                            class="bg-surface rounded-lg border border-border/80 overflow-hidden"
                           >
                             <table class="w-full text-sm">
                               <thead>
-                                <tr class="bg-secondary/10 text-text/60">
+                                <tr class="bg-secondary/15 text-muted">
                                   <th class="px-3 py-2 text-left font-semibold text-xs uppercase tracking-wider">
                                     {{ t('common.label.building') }}
                                   </th>
@@ -1109,10 +1113,10 @@ const chartScatterOptions = computed(() => ({
             </tbody>
           </table>
         </div>
-        <div class="border-t border-secondary/20 bg-secondary/5 flex flex-col sm:flex-row items-center justify-between">
-          <BasePagination :pagination="pagination" @changePage="handleChangePage" @update:limit="handleUpdateLimit" />
-        </div>
-      </main>
+        <template #footer>
+          <BasePagination :pagination="pagination" :docked="true" @changePage="handleChangePage" @update:limit="handleUpdateLimit" />
+        </template>
+      </SurfaceCard>
 
       <main class="flex-1 w-full min-w-0" v-else>
         <!-- Chart Controls -->
@@ -1269,13 +1273,14 @@ const chartScatterOptions = computed(() => ({
           </StatsChartCard>
         </div>
 
-        <div
+        <SurfaceCard
           v-else
-          class="bg-background border border-secondary rounded-xl p-16 flex flex-col items-center justify-center text-center shadow-sm"
+          padding="lg"
+          class="py-16 flex flex-col items-center justify-center text-center"
         >
-          <font-awesome-icon icon="fa-solid fa-chart-pie" class="text-4xl mb-4 text-text/30" />
+          <font-awesome-icon icon="fa-solid fa-chart-pie" class="text-4xl mb-4 text-muted/40" />
           <h4 class="font-bold text-text text-lg">{{ t('analytics.inventory.no_visualization') }}</h4>
-          <p class="text-text/60 mt-2 text-sm max-w-sm">
+          <p class="text-muted mt-2 text-sm max-w-sm">
             {{ t('analytics.inventory.no_visualization_desc') }}
           </p>
           <BaseButton
@@ -1289,10 +1294,10 @@ const chartScatterOptions = computed(() => ({
           >
             {{ t('analytics.movement.reset_filters') }}
           </BaseButton>
-        </div>
+        </SurfaceCard>
       </main>
     </div>
 
     <StockTimelineModal :show="showTimelineModal" :productId="selectedProductId" @close="showTimelineModal = false" />
-  </div>
+  </PageContainer>
 </template>

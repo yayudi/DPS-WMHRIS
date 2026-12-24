@@ -6,6 +6,8 @@ import { useDownloadStore } from '@/core/presentation/stores/downloadStore'
 import BaseSkeleton from '@/core/presentation/components/ui/BaseSkeleton.vue'
 import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
+import PageContainer from '@/core/presentation/components/ui/PageContainer.vue'
+import SurfaceCard from '@/core/presentation/components/ui/SurfaceCard.vue'
 import { useMobile } from '@/core/presentation/composables/useMobile'
 import { formatFileName, formatJobType, isZipArchiveFile } from '@/core/utils/formatters'
 
@@ -78,11 +80,11 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="max-w-7xl mx-auto space-y-4">
+  <PageContainer mode="viewport" max-width="7xl">
     <!-- Inline Queue Hint -->
     <div
       data-testid="reports-queue-hint"
-      class="flex items-center justify-between gap-3 rounded-xl border border-secondary/20 bg-background px-4 py-2.5 text-xs text-text/75 shadow-sm"
+      class="flex items-center justify-between gap-3 rounded-xl border border-border/70 bg-secondary/15 px-4 py-2.5 text-xs text-muted shrink-0"
     >
       <div class="flex items-center gap-2 min-w-0">
         <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
@@ -92,26 +94,24 @@ onMounted(async () => {
     </div>
 
     <!-- Job List -->
-    <div
-      class="bg-background rounded-xl shadow-lg border border-secondary/20 overflow-x-auto overflow-y-auto relative custom-scrollbar h-[calc(100vh-164px)]"
-    >
-      <table class="w-full text-left border-collapse" :class="isMobile ? 'block' : 'min-w-[800px]'">
+    <SurfaceCard variant="table" fill-height scrollable>
+      <table class="w-full text-left text-text border-collapse" :class="isMobile ? 'block' : 'min-w-[800px]'">
         <thead
-          class="bg-background/95 backdrop-blur-md shadow-sm ring-1 ring-secondary/5 text-xs uppercase font-bold text-text/60"
+          class="bg-surface border-b border-border text-[11px] uppercase font-bold text-muted tracking-wider"
           :class="isMobile ? 'hidden' : 'sticky top-0 z-30'"
         >
           <tr>
             <th
-              class="p-4 w-16 text-center sticky left-0 z-30 bg-background/95 backdrop-blur-md border-b border-secondary/10 shadow-[4px_0_8px_-4px_rgba(0,0,0,0.05)]"
+              class="p-4 w-16 text-center sticky left-0 z-30 bg-surface border-b border-border shadow-[4px_0_8px_-4px_rgba(0,0,0,0.05)]"
             >
               #
             </th>
-            <th class="p-4 border-b border-secondary/10">{{ t('common.label.type') }}</th>
-            <th class="p-4 border-b border-secondary/10">{{ t('common.label.file') }}</th>
-            <th class="p-4 border-b border-secondary/10">{{ t('analytics.reports.col_request_time') }}</th>
-            <th class="p-4 border-b border-secondary/10">{{ t('common.label.status') }}</th>
+            <th class="p-4 border-b border-border">{{ t('common.label.type') }}</th>
+            <th class="p-4 border-b border-border">{{ t('common.label.file') }}</th>
+            <th class="p-4 border-b border-border">{{ t('analytics.reports.col_request_time') }}</th>
+            <th class="p-4 border-b border-border">{{ t('common.label.status') }}</th>
             <th
-              class="p-4 text-right sticky right-0 z-30 bg-background/95 backdrop-blur-md border-b border-secondary/10 shadow-[-4px_0_8px_-4px_rgba(0,0,0,0.05)]"
+              class="p-4 text-right sticky right-0 z-30 bg-surface border-b border-border shadow-[-4px_0_8px_-4px_rgba(0,0,0,0.05)]"
             >
               {{ t('common.label.action') }}
             </th>
@@ -121,11 +121,11 @@ onMounted(async () => {
           tag="tbody"
           name="list"
           class="relative"
-          :class="isMobile ? 'block' : 'divide-y divide-secondary/10'"
+          :class="isMobile ? 'block p-3 space-y-3' : 'divide-y divide-border/50 bg-surface'"
         >
           <!-- Loading State -->
           <template v-if="loading && jobs.length === 0">
-            <tr v-for="n in 5" :key="`skeleton-${n}`" class="border-b border-secondary/20 animate-pulse">
+            <tr v-for="n in 5" :key="`skeleton-${n}`" class="border-b border-border/50 animate-pulse">
               <td v-for="i in 5" :key="i" class="px-6 py-4">
                 <BaseSkeleton
                   :shape="i === 5 ? 'rect' : 'text'"
@@ -136,9 +136,9 @@ onMounted(async () => {
           </template>
 
           <tr v-else-if="jobs.length === 0" key="empty">
-            <td colspan="6" class="p-12 text-center text-text/50">
+            <td colspan="6" class="p-12 text-center text-muted">
               <font-awesome-icon icon="fa-solid fa-folder-open" class="text-5xl mb-4 opacity-30" />
-              <p class="font-bold text-lg">{{ t('analytics.reports.empty_title') }}</p>
+              <p class="font-bold text-lg text-text">{{ t('analytics.reports.empty_title') }}</p>
               <p class="text-sm">{{ t('analytics.reports.empty_desc') }}</p>
             </td>
           </tr>
@@ -150,16 +150,16 @@ onMounted(async () => {
             class="transition-colors group relative"
             :class="
               isMobile
-                ? 'block mb-4 p-4 bg-background/50 rounded-xl border border-secondary/20 shadow-sm mx-4 mt-4'
-                : 'hover:bg-secondary/5'
+                ? 'block p-4 bg-secondary/15 rounded-xl border border-border/70 shadow-sm'
+                : 'hover:bg-primary/5'
             "
           >
             <td
-              class="font-mono opacity-50 bg-background group-hover:bg-secondary/5 transition-colors"
+              class="font-mono opacity-60 transition-colors"
               :class="
                 isMobile
-                  ? 'flex justify-between items-center py-2 border-b border-secondary/10'
-                  : 'p-4 text-center sticky left-0 z-20 shadow-[4px_0_8px_-4px_rgba(0,0,0,0.05)]'
+                  ? 'flex justify-between items-center py-2 border-b border-border/50 bg-transparent'
+                  : 'p-4 text-center sticky left-0 z-20 bg-surface group-hover:bg-gradient-to-r group-hover:from-primary/5 group-hover:to-primary/5 shadow-[4px_0_8px_-4px_rgba(0,0,0,0.05)]'
               "
             >
               <span v-if="isMobile" class="text-text/60 text-xs uppercase font-semibold">#</span>
@@ -209,11 +209,11 @@ onMounted(async () => {
               </span>
             </td>
             <td
-              class="bg-background group-hover:bg-secondary/5 transition-colors"
+              class="transition-colors"
               :class="
                 isMobile
-                  ? 'flex justify-end items-center pt-4'
-                  : 'p-4 text-right sticky right-0 z-20 shadow-[-4px_0_8px_-4px_rgba(0,0,0,0.05)]'
+                  ? 'flex justify-end items-center pt-4 bg-transparent'
+                  : 'p-4 text-right sticky right-0 z-20 bg-surface group-hover:bg-gradient-to-r group-hover:from-primary/5 group-hover:to-primary/5 shadow-[-4px_0_8px_-4px_rgba(0,0,0,0.05)]'
               "
             >
               <BaseButton
@@ -247,8 +247,8 @@ onMounted(async () => {
           </tr>
         </TransitionGroup>
       </table>
-    </div>
-  </div>
+    </SurfaceCard>
+  </PageContainer>
 </template>
 
 <style scoped>

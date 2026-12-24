@@ -6,6 +6,7 @@ import { useAuthStore } from '@/modules/auth/application/auth.store'
 import { formatJamMenit } from '@/core/utils/time'
 import { formatCurrency } from '@/core/utils/formatters'
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
+import SurfaceCard from '@/core/presentation/components/ui/SurfaceCard.vue'
 import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
 import { useI18n } from '@/core/infrastructure/localization'
 import { useTheme } from '@/core/presentation/composables/useTheme'
@@ -374,13 +375,15 @@ const userOvertimeChartOptions = computed(() => ({
     <template v-else>
       <!-- KPI Cards -->
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div
+        <SurfaceCard
           v-for="(kpi, index) in kpiStats"
           :key="index"
-          class="bg-background border border-secondary/20 rounded-xl p-4 shadow-sm hover:border-primary/20 transition-colors group"
+          variant="recessed"
+          padding="sm"
+          class="hover:border-primary/40 transition-colors group"
         >
           <div class="flex justify-between items-start mb-2">
-            <span class="inline-flex items-center gap-1.5 text-xs font-bold text-text/50 uppercase">
+            <span class="inline-flex items-center gap-1.5 text-xs font-bold text-muted uppercase">
               <span>{{ kpi.label }}</span>
               <ContextualHelpTip v-if="kpi.metricId" :metric-id="kpi.metricId" placement="bottom" />
             </span>
@@ -389,107 +392,109 @@ const userOvertimeChartOptions = computed(() => ({
             </div>
           </div>
           <div class="flex flex-col">
-            <span class="text-2xl font-bold text-text">{{ kpi.value }}</span>
-            <span class="text-xs text-text/40">{{ kpi.sub }}</span>
+            <span class="text-2xl font-bold text-text tabular-nums">{{ kpi.value }}</span>
+            <span class="text-xs text-muted">{{ kpi.sub }}</span>
           </div>
-        </div>
+        </SurfaceCard>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <!-- Main Chart -->
-        <div class="lg:col-span-2 bg-background border border-secondary/20 rounded-xl p-6 shadow-sm">
-          <h4 class="text-sm font-bold text-text/70 uppercase mb-6">
+        <SurfaceCard variant="recessed" padding="md" class="lg:col-span-2">
+          <h4 class="text-sm font-bold text-muted uppercase mb-6">
             {{ t('analytics.attendance.daily_trend') }} ({{ getMonthName(Number(month), 'long') }} {{ year }})
           </h4>
           <div class="h-[300px] w-full">
             <VueApexCharts v-if="!isThemeChanging" type="area" height="100%" :options="chartOptions" :series="chartSeries" />
           </div>
-        </div>
+        </SurfaceCard>
 
         <!-- Top Lists -->
-        <div class="space-y-6">
+        <div class="space-y-4">
           <!-- Top Late -->
-          <div class="bg-background border border-secondary/20 rounded-xl p-6 shadow-sm">
-            <h4 class="text-sm font-bold text-text/70 uppercase mb-4 flex items-center gap-2">
+          <SurfaceCard variant="recessed" padding="md">
+            <h4 class="text-sm font-bold text-muted uppercase mb-4 flex items-center gap-2">
               <font-awesome-icon icon="fa-solid fa-triangle-exclamation" class="text-warning" />
               {{ t('analytics.attendance.top_late') }}
             </h4>
             <div class="space-y-3">
               <div v-for="(u, idx) in topLateUsers" :key="idx" class="flex justify-between items-center text-sm">
                 <div class="flex items-center gap-3">
-                  <span class="text-text/40 font-mono text-xs w-4">#{{ idx + 1 }}</span>
+                  <span class="text-muted font-mono text-xs w-4">#{{ idx + 1 }}</span>
                   <span class="font-medium text-text">{{ u.name }}</span>
                 </div>
                 <div class="text-right">
-                  <div class="font-bold text-warning">{{ formatJamMenit(u.minutes) }}</div>
-                  <div class="text-[10px] text-text/40">{{ u.count }}x</div>
+                  <div class="font-bold text-warning-ink">{{ formatJamMenit(u.minutes) }}</div>
+                  <div class="text-[10px] text-muted">{{ u.count }}x</div>
                 </div>
               </div>
-              <div v-if="!topLateUsers.length" class="text-center text-text/40 text-xs py-4">
+              <div v-if="!topLateUsers.length" class="text-center text-muted text-xs py-4">
                 {{ t('analytics.attendance.none') }}
               </div>
             </div>
-          </div>
+          </SurfaceCard>
 
           <!-- Top Absen -->
-          <div class="bg-background border border-secondary/20 rounded-xl p-6 shadow-sm">
-            <h4 class="text-sm font-bold text-text/70 uppercase mb-4 flex items-center gap-2">
-              <font-awesome-icon icon="fa-solid fa-user-xmark" class="text-danger" />
+          <SurfaceCard variant="recessed" padding="md">
+            <h4 class="text-sm font-bold text-muted uppercase mb-4 flex items-center gap-2">
+              <font-awesome-icon icon="fa-solid fa-user-xmark" class="text-danger-ink" />
               {{ t('analytics.attendance.top_absent') }}
             </h4>
             <div class="space-y-3">
               <div v-for="(u, idx) in topAbsentUsers" :key="idx" class="flex justify-between items-center text-sm">
                 <div class="flex items-center gap-3">
-                  <span class="text-text/40 font-mono text-xs w-4">#{{ idx + 1 }}</span>
+                  <span class="text-muted font-mono text-xs w-4">#{{ idx + 1 }}</span>
                   <span class="font-medium text-text">{{ u.name }}</span>
                 </div>
                 <div class="text-right">
-                  <div class="font-bold text-danger">{{ u.days }} {{ t('analytics.attendance.days') }}</div>
+                  <div class="font-bold text-danger-ink">{{ u.days }} {{ t('analytics.attendance.days') }}</div>
                 </div>
               </div>
-              <div v-if="!topAbsentUsers.length" class="text-center text-text/40 text-xs py-4">
+              <div v-if="!topAbsentUsers.length" class="text-center text-muted text-xs py-4">
                 {{ t('analytics.attendance.none') }}
               </div>
             </div>
-          </div>
+          </SurfaceCard>
 
           <!-- Top Overtime -->
-          <div class="bg-background border border-secondary/20 rounded-xl p-6 shadow-sm">
-            <h4 class="text-sm font-bold text-text/70 uppercase mb-4 flex items-center gap-2">
-              <font-awesome-icon icon="fa-solid fa-moon" class="text-primary" />
+          <SurfaceCard variant="recessed" padding="md">
+            <h4 class="text-sm font-bold text-muted uppercase mb-4 flex items-center gap-2">
+              <font-awesome-icon icon="fa-solid fa-moon" class="text-primary-ink" />
               {{ t('analytics.attendance.top_overtime') }}
             </h4>
             <div class="space-y-3">
               <div v-for="(u, idx) in topOvertimeUsers" :key="idx" class="flex justify-between items-center text-sm">
                 <div class="flex items-center gap-3">
-                  <span class="text-text/40 font-mono text-xs w-4">#{{ idx + 1 }}</span>
+                  <span class="text-muted font-mono text-xs w-4">#{{ idx + 1 }}</span>
                   <span class="font-medium text-text">{{ u.name }}</span>
                 </div>
-                <div class="font-bold text-primary">{{ formatJamMenit(u.minutes) }}</div>
+                <div class="font-bold text-primary-ink">{{ formatJamMenit(u.minutes) }}</div>
               </div>
-              <div v-if="!topOvertimeUsers.length" class="text-center text-text/40 text-xs py-4">
+              <div v-if="!topOvertimeUsers.length" class="text-center text-muted text-xs py-4">
                 {{ t('analytics.attendance.none') }}
               </div>
             </div>
-          </div>
+          </SurfaceCard>
         </div>
       </div>
 
       <!-- Per-Person Table -->
-      <div class="bg-background border border-secondary/20 rounded-xl p-6 shadow-sm">
-        <div class="flex justify-between items-center mb-4">
-          <h4 class="text-sm font-bold text-text/70 uppercase">{{ t('analytics.attendance.per_employee_stats') }}</h4>
-          <input
-            type="text"
-            v-model="tableSearch"
-            :placeholder="t('analytics.attendance.search_employee_placeholder')"
-            class="bg-secondary/80 border border-border rounded-lg px-3 py-1 text-sm text-text focus:outline-none focus:ring-1 focus:ring-primary"
-          />
-        </div>
-        <div class="overflow-x-auto custom-scrollbar">
+      <SurfaceCard variant="table">
+        <template #toolbar>
+          <div class="flex flex-wrap justify-between items-center gap-3">
+            <h4 class="text-sm font-bold text-muted uppercase">{{ t('analytics.attendance.per_employee_stats') }}</h4>
+            <input
+              type="text"
+              v-model="tableSearch"
+              :placeholder="t('analytics.attendance.search_employee_placeholder')"
+              class="bg-surface border border-border rounded-lg px-3 py-1.5 text-sm text-text placeholder:text-muted/75 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
+            />
+          </div>
+        </template>
+        <div class="overflow-x-auto custom-scrollbar bg-surface">
           <table class="w-full text-left text-sm border-collapse block md:table">
-            <thead class="hidden md:table-header-group">
-              <tr class="text-text/50 uppercase text-xs border-b border-secondary/20">
+            <thead class="hidden md:table-header-group bg-surface border-b border-border">
+              <tr class="text-muted uppercase text-[11px] font-bold tracking-wider">
                 <th class="px-6 py-3">{{ t('common.table.name') }}</th>
                 <th class="px-6 py-3 text-center">{{ t('hris.attendance.present') }}</th>
                 <th class="px-6 py-3 text-center">{{ t('hris.attendance.late') }}</th>
@@ -504,11 +509,11 @@ const userOvertimeChartOptions = computed(() => ({
                 </th>
               </tr>
             </thead>
-            <tbody class="block md:table-row-group">
+            <tbody class="block md:table-row-group p-3 md:p-0 space-y-3 md:space-y-0 divide-y-0 md:divide-y md:divide-border/50">
               <tr
                 v-for="u in filteredUserSummaries"
                 :key="u.id"
-                class="block md:table-row hover:bg-secondary/5 transition-colors cursor-pointer group mb-4 md:mb-0 bg-background/50 md:bg-transparent rounded-xl md:rounded-none shadow-sm md:shadow-none p-4 md:p-0 border border-secondary/20 md:border-none md:border-b md:border-secondary/20"
+                class="block md:table-row hover:bg-primary/5 transition-colors cursor-pointer group bg-secondary/15 md:bg-transparent rounded-xl md:rounded-none shadow-sm md:shadow-none p-4 md:p-0 border border-border/70 md:border-none"
                 :class="{ 'mx-0': mobileLayout === 'card' }"
                 @click="openDetail(u)"
               >
@@ -603,7 +608,7 @@ const userOvertimeChartOptions = computed(() => ({
             </tbody>
           </table>
         </div>
-      </div>
+      </SurfaceCard>
     </template>
   </div>
 
@@ -613,7 +618,7 @@ const userOvertimeChartOptions = computed(() => ({
       <template #title>
         <div class="-mt-1">
           <h4 class="text-xl font-bold text-text">{{ selectedUser?.nama }}</h4>
-          <p class="text-sm text-text/50 font-normal mt-1">
+          <p class="text-sm text-muted font-normal mt-1">
             {{ t('analytics.attendance.detail_modal_subtitle', { month: getMonthName(Number(month), 'long'), year }) }}
           </p>
         </div>
@@ -622,25 +627,25 @@ const userOvertimeChartOptions = computed(() => ({
       <div v-if="selectedUser" class="space-y-6">
         <!-- Summary Cards Small -->
         <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div class="bg-secondary/5 rounded-lg p-3 border border-secondary/10">
-            <div class="text-xs text-text/50 uppercase font-bold">{{ t('analytics.attendance.total_present') }}</div>
-            <div class="text-lg font-bold text-success">
+          <div class="bg-secondary/15 rounded-lg p-3 border border-border/70">
+            <div class="text-xs text-muted uppercase font-bold">{{ t('analytics.attendance.total_present') }}</div>
+            <div class="text-lg font-bold text-success-ink tabular-nums">
               {{ selectedUser.stats.hadirDays }} {{ t('analytics.attendance.days') }}
             </div>
           </div>
-          <div class="bg-secondary/5 rounded-lg p-3 border border-secondary/10">
-            <div class="text-xs text-text/50 uppercase font-bold">{{ t('analytics.attendance.total_late') }}</div>
-            <div class="text-lg font-bold text-warning">{{ selectedUser.stats.telatHours }}</div>
+          <div class="bg-secondary/15 rounded-lg p-3 border border-border/70">
+            <div class="text-xs text-muted uppercase font-bold">{{ t('analytics.attendance.total_late') }}</div>
+            <div class="text-lg font-bold text-warning-ink tabular-nums">{{ selectedUser.stats.telatHours }}</div>
           </div>
-          <div class="bg-secondary/5 rounded-lg p-3 border border-secondary/10">
-            <div class="text-xs text-text/50 uppercase font-bold">{{ t('analytics.attendance.total_overtime') }}</div>
-            <div class="text-lg font-bold text-primary">{{ selectedUser.stats.lemburHours }}</div>
+          <div class="bg-secondary/15 rounded-lg p-3 border border-border/70">
+            <div class="text-xs text-muted uppercase font-bold">{{ t('analytics.attendance.total_overtime') }}</div>
+            <div class="text-lg font-bold text-primary-ink tabular-nums">{{ selectedUser.stats.lemburHours }}</div>
           </div>
-          <div class="bg-secondary/5 rounded-lg p-3 border border-secondary/10">
-            <div class="text-xs text-text/50 uppercase font-bold">
+          <div class="bg-secondary/15 rounded-lg p-3 border border-border/70">
+            <div class="text-xs text-muted uppercase font-bold">
               {{ t('analytics.attendance.estimated_penalty') }}
             </div>
-            <div class="text-lg font-bold text-danger">
+            <div class="text-lg font-bold text-danger-ink tabular-nums">
               {{ formatCurrency(selectedUser.stats.dendaTelat) }}
             </div>
           </div>
@@ -649,15 +654,15 @@ const userOvertimeChartOptions = computed(() => ({
         <!-- Charts Grid -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <!-- Arrival Time Chart -->
-          <div class="bg-secondary/5 rounded-xl p-4 border border-secondary/10">
-            <h5 class="text-sm font-bold text-text/70 mb-4">{{ t('analytics.attendance.arrival_time') }}</h5>
+          <div class="bg-secondary/15 rounded-xl p-4 border border-border/70">
+            <h5 class="text-sm font-bold text-text/80 mb-4">{{ t('analytics.attendance.arrival_time') }}</h5>
             <div class="h-[250px]">
               <VueApexCharts v-if="!isThemeChanging" type="line" height="100%" :options="userDetailChartOptions" :series="userArrivalSeries" />
             </div>
           </div>
           <!-- Overtime Duration Chart -->
-          <div class="bg-secondary/5 rounded-xl p-4 border border-secondary/10">
-            <h5 class="text-sm font-bold text-text/70 mb-4">{{ t('analytics.attendance.overtime_duration_min') }}</h5>
+          <div class="bg-secondary/15 rounded-xl p-4 border border-border/70">
+            <h5 class="text-sm font-bold text-text/80 mb-4">{{ t('analytics.attendance.overtime_duration_min') }}</h5>
             <div class="h-[250px]">
               <VueApexCharts
                 v-if="!isThemeChanging"

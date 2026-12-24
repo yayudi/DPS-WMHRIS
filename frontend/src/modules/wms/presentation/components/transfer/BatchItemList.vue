@@ -201,26 +201,26 @@ const handleContextMenuAction = (action: string | undefined): void => {
 </script>
 
 <template>
-  <div class="border-t border-secondary/20 pt-4">
+  <div class="border-t border-border/70 pt-4">
     <h3 class="text-lg font-semibold text-text mb-3">{{ t('wms.batch_item.item_list') }} ({{ items.length }})</h3>
     <div
       v-if="items.length === 0"
-      class="text-center text-text/60 py-5 border-2 border-dashed border-secondary/20 rounded-lg"
+      class="text-center text-muted py-6 border-2 border-dashed border-border/80 bg-secondary/10 rounded-xl"
     >
       {{ t('wms.batch_item.empty_items') }}
     </div>
-    <div v-else class="max-h-96 overflow-y-auto">
-      <table class="text-sm" :class="isMobile ? 'w-full block' : 'min-w-full'">
-        <thead :class="isMobile ? 'hidden' : 'bg-secondary/10'">
+    <div v-else class="max-h-96 overflow-y-auto custom-scrollbar rounded-xl border border-border bg-surface">
+      <table class="text-sm border-collapse" :class="isMobile ? 'w-full block' : 'min-w-full'">
+        <thead :class="isMobile ? 'hidden' : 'bg-surface border-b border-border text-[11px] font-bold uppercase tracking-wider text-muted sticky top-0 z-10'">
           <tr>
-            <th class="p-2 text-left w-24">{{ t('common.label.sku') }}</th>
-            <th class="p-2 text-left w-[40%] min-w-[200px]">{{ t('common.label.product_name') }}</th>
-            <th class="p-2 text-center" v-if="activeTab === 'TRANSFER' || activeTab === 'ADJUSTMENT'">{{ t('common.label.current_stock') }}</th>
-            <th class="p-2 text-center w-40">{{ t('common.label.quantity') }}</th>
-            <th class="p-2 text-center w-28">{{ t('common.label.action') }}</th>
+            <th class="p-2.5 text-left w-24">{{ t('common.label.sku') }}</th>
+            <th class="p-2.5 text-left w-[40%] min-w-[200px]">{{ t('common.label.product_name') }}</th>
+            <th class="p-2.5 text-center" v-if="activeTab === 'TRANSFER' || activeTab === 'ADJUSTMENT'">{{ t('common.label.current_stock') }}</th>
+            <th class="p-2.5 text-center w-40">{{ t('common.label.quantity') }}</th>
+            <th class="p-2.5 text-center w-28">{{ t('common.label.action') }}</th>
           </tr>
         </thead>
-        <tbody :class="isMobile ? 'block' : 'divide-y divide-secondary/20'">
+        <tbody :class="isMobile ? 'block p-3 space-y-3' : 'divide-y divide-border/50 bg-surface'">
           <tr
             v-for="(item, index) in items"
             :key="item._id || item.sku + index"
@@ -229,7 +229,7 @@ const handleContextMenuAction = (action: string | undefined): void => {
             class="transition-colors relative"
             :class="
               isMobile
-                ? 'block mb-3 p-3 bg-background/50 rounded-xl border border-secondary/20 shadow-sm'
+                ? 'block p-3 bg-secondary/15 rounded-xl border border-border/70 shadow-sm'
                 : 'hover:bg-primary/5'
             "
           >

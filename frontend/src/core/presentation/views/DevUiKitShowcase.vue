@@ -2,9 +2,12 @@
 import { ref } from 'vue'
 import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
+import BasePagination from '@/core/presentation/components/ui/BasePagination.vue'
 import BaseTabs, { type BaseTabItem } from '@/core/presentation/components/ui/BaseTabs.vue'
 import SearchInput from '@/core/presentation/components/ui/SearchInput.vue'
 import BaseSelect from '@/core/presentation/components/ui/BaseSelect.vue'
+import SurfaceCard from '@/core/presentation/components/ui/SurfaceCard.vue'
+import { TABLE_CHROME } from '@/core/presentation/components/ui/surfaceStyles'
 import {
   BUTTON_SIZES,
   BUTTON_TONES,
@@ -508,6 +511,72 @@ const currentShape = (): ButtonShape => (usePillShape.value ? 'pill' : 'default'
             </div>
           </div>
         </div>
+      </section>
+
+      <!-- Section 6: Containers & Surfaces -->
+      <section class="bg-secondary/5 border border-border/60 rounded-xl p-5 space-y-4">
+        <div class="space-y-1">
+          <h2 class="text-base font-bold text-text">6. Containers & Surfaces (App Canvas Preview)</h2>
+          <p class="text-xs text-muted">
+            Rendered on <code class="font-mono text-text">bg-secondary/5</code> to match <code class="font-mono text-text">App.vue</code>. Primary cards elevate cleanly on <code class="font-mono text-text">bg-surface</code> across all 11 themes.
+          </p>
+        </div>
+
+        <SurfaceCard variant="table" scrollable>
+          <template #toolbar>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="w-full sm:w-72">
+                <SearchInput v-model="sampleSearch" placeholder="Search SKU or name..." />
+              </div>
+              <div class="flex items-center gap-2">
+                <BaseButton size="sm" variant="outline" tone="neutral" icon="fa-solid fa-filter">Filters</BaseButton>
+                <BaseButton size="sm" variant="solid" tone="primary" icon="fa-solid fa-plus">Add Item</BaseButton>
+              </div>
+            </div>
+          </template>
+
+          <table :class="TABLE_CHROME.table">
+            <thead :class="TABLE_CHROME.thead">
+              <tr>
+                <th :class="TABLE_CHROME.th">SKU</th>
+                <th :class="TABLE_CHROME.th">Product</th>
+                <th :class="[TABLE_CHROME.th, 'text-right']">Stock</th>
+              </tr>
+            </thead>
+            <tbody :class="TABLE_CHROME.tbody">
+              <tr :class="TABLE_CHROME.tr">
+                <td class="px-4 py-3 font-mono text-xs">PP0000552</td>
+                <td class="px-4 py-3">100M-2F Terminal Block</td>
+                <td class="px-4 py-3 text-right font-mono tabular-nums">20</td>
+              </tr>
+              <tr :class="TABLE_CHROME.tr">
+                <td class="px-4 py-3 font-mono text-xs">PP0000556</td>
+                <td class="px-4 py-3">200M-2F Terminal Block</td>
+                <td class="px-4 py-3 text-right font-mono tabular-nums">80</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <template #footer>
+            <BasePagination
+              :pagination="{ page: 1, limit: 10, total: 2, totalPages: 1 }"
+              :docked="true"
+            />
+          </template>
+        </SurfaceCard>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <SurfaceCard variant="default" padding="md" class="space-y-2">
+            <p class="text-xs font-bold uppercase tracking-wider text-muted">Default SurfaceCard</p>
+            <p class="text-sm text-text">Elevated primary panel for settings, forms, and analytics cards.</p>
+          </SurfaceCard>
+          <SurfaceCard variant="recessed" padding="md" class="space-y-2">
+            <p class="text-xs font-bold uppercase tracking-wider text-muted">Recessed SurfaceCard</p>
+            <p class="text-sm text-text">Tinted inner well for sub-panels, hints, and grouped controls.</p>
+          </SurfaceCard>
+        </div>
+
+        <BasePagination :pagination="{ page: 1, limit: 10, total: 0, totalPages: 0 }" />
       </section>
     </div>
   </div>

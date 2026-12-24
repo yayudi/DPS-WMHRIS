@@ -18,6 +18,8 @@ import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpT
 import FilterBar from '@/core/presentation/components/ui/FilterBar.vue'
 import FilterToggle from '@/core/presentation/components/ui/FilterToggle.vue'
 import BasePagination from '@/core/presentation/components/ui/BasePagination.vue'
+import PageContainer from '@/core/presentation/components/ui/PageContainer.vue'
+import SurfaceCard from '@/core/presentation/components/ui/SurfaceCard.vue'
 import { usePagination } from '@/core/presentation/composables/usePagination'
 
 const { t } = useI18n()
@@ -346,13 +348,13 @@ const chartTopAssetProportionOptions = computed(() => {
 </script>
 
 <template>
-  <div class="space-y-6 animate-fade-in">
+  <PageContainer class="gap-5">
     <div
-      class="mb-6 border-b border-secondary/20 pb-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4"
+      class="border-b border-border/80 pb-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4"
     >
       <div>
         <h3 class="text-lg font-bold text-text">{{ t('analytics.inventory.page_title') }}</h3>
-        <p class="text-sm text-text/50 mt-1">{{ t('analytics.inventory.page_subtitle') }}</p>
+        <p class="text-sm text-muted mt-1">{{ t('analytics.inventory.page_subtitle') }}</p>
       </div>
 
       <div class="flex items-center gap-3 w-full md:w-auto">
@@ -380,46 +382,48 @@ const chartTopAssetProportionOptions = computed(() => {
     <!-- Main Content Layout -->
     <div class="flex flex-col lg:flex-row gap-6 items-start">
       <!-- Table Section -->
-      <main
-        class="flex-1 w-full min-w-0 bg-background border border-secondary rounded-xl overflow-hidden shadow-sm"
+      <SurfaceCard
         v-if="viewMode === 'table'"
+        as="main"
+        variant="table"
+        class="flex-1 w-full min-w-0"
       >
-        <!-- Stat Summary Bars -->
-        <div
-          class="grid grid-cols-2 md:grid-cols-4 border-b border-secondary/20 divide-x divide-y md:divide-y-0 divide-secondary/20"
-        >
-          <div class="p-4 bg-secondary/5">
-            <span class="text-xs font-bold text-text/50 uppercase block mb-1">{{ t('analytics.inventory.total_displayed_sku') }}</span>
-            <span class="text-2xl font-black">{{ formatNumber(statisticsList.length) }}</span>
-          </div>
-          <div class="p-4 bg-secondary/5">
-            <span class="text-xs font-bold text-text/50 uppercase block mb-1">{{ t('analytics.inventory.total_units') }}</span>
-            <span class="text-2xl font-black text-warning">{{
-              formatNumber(statisticsList.reduce((acc, curr) => acc + curr.total_quantity, 0))
-            }}</span>
-          </div>
-          <div class="p-4 bg-primary/5 col-span-2 md:col-span-2 items-center flex justify-between">
+        <template #header>
+          <!-- Stat Summary Bars -->
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div>
-              <span class="text-xs font-bold text-primary/70 uppercase block mb-1">{{ t('analytics.inventory.total_overall_value') }}</span>
-              <span class="text-2xl font-black text-text">{{
-                formatCurrency(statisticsList.reduce((acc, curr) => acc + curr.total_value, 0))
+              <span class="text-xs font-bold text-muted uppercase block mb-1">{{ t('analytics.inventory.total_displayed_sku') }}</span>
+              <span class="text-2xl font-black text-text tabular-nums">{{ formatNumber(statisticsList.length) }}</span>
+            </div>
+            <div>
+              <span class="text-xs font-bold text-muted uppercase block mb-1">{{ t('analytics.inventory.total_units') }}</span>
+              <span class="text-2xl font-black text-warning tabular-nums">{{
+                formatNumber(statisticsList.reduce((acc, curr) => acc + curr.total_quantity, 0))
               }}</span>
             </div>
-            <div class="text-4xl text-primary/80">
-              <font-awesome-icon icon="fa-solid fa-vault" />
+            <div class="col-span-2 items-center flex justify-between rounded-lg bg-primary/5 border border-primary/20 px-4 py-2">
+              <div>
+                <span class="text-xs font-bold text-primary-ink uppercase block mb-0.5">{{ t('analytics.inventory.total_overall_value') }}</span>
+                <span class="text-2xl font-black text-text tabular-nums">{{
+                  formatCurrency(statisticsList.reduce((acc, curr) => acc + curr.total_value, 0))
+                }}</span>
+              </div>
+              <div class="text-3xl text-primary-ink/80">
+                <font-awesome-icon icon="fa-solid fa-vault" />
+              </div>
             </div>
           </div>
-        </div>
+        </template>
 
-        <div class="overflow-auto max-h-[600px] custom-scrollbar">
-          <table class="w-full text-left text-sm whitespace-nowrap">
+        <div class="overflow-auto max-h-[600px] custom-scrollbar bg-surface">
+          <table class="w-full text-left text-sm whitespace-nowrap border-collapse">
             <thead
-              class="bg-background border-b border-secondary sticky top-0 z-10 after:absolute after:inset-0 after:bg-secondary/20 after:-z-10"
+              class="bg-surface border-b border-border sticky top-0 z-10 text-[11px] uppercase tracking-wider text-muted"
             >
               <tr>
                 <th
                   @click="sortBy('sku')"
-                  class="px-4 py-4 font-semibold text-text/80 cursor-pointer hover:bg-secondary/40 relative"
+                  class="px-4 py-3.5 font-bold cursor-pointer hover:bg-secondary/20 relative"
                 >
                   <div class="flex items-center gap-2">
                     SKU <font-awesome-icon :icon="getSortIcon('sku')" class="text-xs opacity-50" />
@@ -427,7 +431,7 @@ const chartTopAssetProportionOptions = computed(() => {
                 </th>
                 <th
                   @click="sortBy('name')"
-                  class="px-4 py-4 font-semibold text-text/80 cursor-pointer hover:bg-secondary/40 w-full min-w-[250px]"
+                  class="px-4 py-3.5 font-bold cursor-pointer hover:bg-secondary/20 w-full min-w-[250px]"
                 >
                   <div class="flex items-center gap-2">
                     {{ t('common.label.product_name') }}
@@ -436,7 +440,7 @@ const chartTopAssetProportionOptions = computed(() => {
                 </th>
                 <th
                   @click="sortBy('price')"
-                  class="px-4 py-4 font-semibold text-text/80 cursor-pointer hover:bg-secondary/40 text-right"
+                  class="px-4 py-3.5 font-bold cursor-pointer hover:bg-secondary/20 text-right"
                 >
                   <div class="flex items-center justify-end gap-1.5">
                     <span>{{ t('analytics.inventory.col_price_hpp') }}</span>
@@ -446,7 +450,7 @@ const chartTopAssetProportionOptions = computed(() => {
                 </th>
                 <th
                   @click="sortBy('total_quantity')"
-                  class="px-4 py-4 font-semibold text-text/80 cursor-pointer hover:bg-secondary/40 text-center"
+                  class="px-4 py-3.5 font-bold cursor-pointer hover:bg-secondary/20 text-center"
                 >
                   <div class="flex items-center justify-center gap-1.5">
                     <span>{{ t('analytics.inventory.col_total_stock') }}</span>
@@ -456,7 +460,7 @@ const chartTopAssetProportionOptions = computed(() => {
                 </th>
                 <th
                   @click="sortBy('total_value')"
-                  class="px-4 py-4 font-semibold text-text/80 cursor-pointer hover:bg-secondary/40 text-right"
+                  class="px-4 py-3.5 font-bold cursor-pointer hover:bg-secondary/20 text-right"
                 >
                   <div class="flex items-center justify-end gap-1.5">
                     <span>{{ t('analytics.inventory.col_gross_value') }}</span>
@@ -466,7 +470,7 @@ const chartTopAssetProportionOptions = computed(() => {
                 </th>
                 <th
                   @click="sortBy('percentage')"
-                  class="px-4 py-4 font-semibold text-text/80 cursor-pointer hover:bg-secondary/40 text-center"
+                  class="px-4 py-3.5 font-bold cursor-pointer hover:bg-secondary/20 text-center"
                 >
                   <div class="flex justify-center items-center gap-1.5">
                     <span>{{ t('analytics.inventory.col_share') }}</span>
@@ -476,7 +480,7 @@ const chartTopAssetProportionOptions = computed(() => {
                 </th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-secondary/20">
+            <tbody class="divide-y divide-border/50 bg-surface">
               <template v-if="isDataLoading">
                 <tr>
                   <td colspan="6" class="text-center py-16 text-text/60">
@@ -512,7 +516,7 @@ const chartTopAssetProportionOptions = computed(() => {
                     class="hover:bg-secondary/10 transition-colors cursor-pointer group"
                     :class="{ 'bg-primary/5': expandedRow === item.sku }"
                   >
-                    <td class="px-4 py-3 font-medium text-text bg-background/50 border-r border-secondary/10 w-auto">
+                    <td class="px-4 py-3 font-medium text-text border-r border-border/50 w-auto">
                       {{ item.sku }}
                     </td>
                     <td class="px-4 py-3 w-full">
@@ -593,11 +597,11 @@ const chartTopAssetProportionOptions = computed(() => {
                           </div>
                           <div
                             v-else-if="breakdownData[item.product_id]?.length > 0"
-                            class="bg-background rounded-lg border border-secondary/20 overflow-hidden"
+                            class="bg-surface rounded-lg border border-border/80 overflow-hidden"
                           >
                             <table class="w-full text-sm">
                               <thead>
-                                <tr class="bg-secondary/10 text-text/60">
+                                <tr class="bg-secondary/15 text-muted">
                                   <th class="px-3 py-2 text-left font-semibold text-xs uppercase tracking-wider">
                                     {{ t('common.label.building') }}
                                   </th>
@@ -660,10 +664,10 @@ const chartTopAssetProportionOptions = computed(() => {
             </tbody>
           </table>
         </div>
-        <div class="border-t border-secondary/20 bg-secondary/5 flex flex-col sm:flex-row items-center justify-between">
-          <BasePagination :pagination="pagination" @changePage="handleChangePage" @update:limit="handleUpdateLimit" />
-        </div>
-      </main>
+        <template #footer>
+          <BasePagination :pagination="pagination" :docked="true" @changePage="handleChangePage" @update:limit="handleUpdateLimit" />
+        </template>
+      </SurfaceCard>
 
       <main class="flex-1 w-full min-w-0" v-else>
         <!-- Chart Controls -->
@@ -712,13 +716,14 @@ const chartTopAssetProportionOptions = computed(() => {
           </StatsChartCard>
         </div>
 
-        <div
+        <SurfaceCard
           v-else
-          class="bg-background border border-secondary rounded-xl p-16 flex flex-col items-center justify-center text-center shadow-sm"
+          padding="lg"
+          class="py-16 flex flex-col items-center justify-center text-center"
         >
-          <font-awesome-icon icon="fa-solid fa-chart-pie" class="text-4xl mb-4 text-text/30" />
+          <font-awesome-icon icon="fa-solid fa-chart-pie" class="text-4xl mb-4 text-muted/40" />
           <h4 class="font-bold text-text text-lg">{{ t('analytics.inventory.no_visualization') }}</h4>
-          <p class="text-text/60 mt-2 text-sm max-w-sm">{{ t('analytics.inventory.no_visualization_desc') }}</p>
+          <p class="text-muted mt-2 text-sm max-w-sm">{{ t('analytics.inventory.no_visualization_desc') }}</p>
           <BaseButton
             v-if="hasActiveFilters"
             size="sm"
@@ -730,10 +735,10 @@ const chartTopAssetProportionOptions = computed(() => {
           >
             {{ t('analytics.movement.reset_filters') }}
           </BaseButton>
-        </div>
+        </SurfaceCard>
       </main>
     </div>
 
     <StockTimelineModal :show="showTimelineModal" :productId="selectedProductId" @close="showTimelineModal = false" />
-  </div>
+  </PageContainer>
 </template>

@@ -1,6 +1,6 @@
 <template>
-  <div class="p-6 max-w-4xl mx-auto">
-    <div class="flex justify-between items-center mb-6">
+  <PageContainer max-width="4xl">
+    <div class="flex justify-between items-center">
       <h1 class="text-2xl font-bold text-text">{{ t('settings.notifications.center_title') }}</h1>
       <div class="flex gap-2">
         <BaseButton size="sm" variant="soft" tone="primary" @click="markAllAsDone">
@@ -12,28 +12,28 @@
       </div>
     </div>
 
-    <!-- Tabs -->
-    <div class="border-b border-secondary mb-6 flex overflow-x-auto" role="tablist">
-      <button
-        v-for="tab in tabs"
-        :key="tab.value"
-        type="button"
-        role="tab"
-        :aria-selected="activeTab === tab.value"
-        @click="activeTab = tab.value"
-        class="px-6 py-3 font-medium text-sm border-b-2 whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50"
-        :class="
-          activeTab === tab.value
-            ? 'border-primary text-primary'
-            : 'border-transparent text-muted hover:text-text hover:border-secondary'
-        "
-      >
-        <font-awesome-icon :icon="['fas', tab.icon.replace('fa-', '')]" class="mr-2" /> {{ tab.label }}
-      </button>
-    </div>
+    <SurfaceCard variant="table" class="min-h-[400px]">
+      <template #toolbar>
+        <div class="flex overflow-x-auto -my-1" role="tablist">
+          <button
+            v-for="tab in tabs"
+            :key="tab.value"
+            type="button"
+            role="tab"
+            :aria-selected="activeTab === tab.value"
+            @click="activeTab = tab.value"
+            class="px-5 py-2.5 font-medium text-sm border-b-2 whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50"
+            :class="
+              activeTab === tab.value
+                ? 'border-primary text-primary-ink'
+                : 'border-transparent text-muted hover:text-text hover:border-border'
+            "
+          >
+            <font-awesome-icon :icon="['fas', tab.icon.replace('fa-', '')]" class="mr-2" /> {{ tab.label }}
+          </button>
+        </div>
+      </template>
 
-    <!-- Content -->
-    <div class="bg-background rounded-lg border border-secondary shadow-sm overflow-hidden min-h-[400px]">
       <div v-if="loading" class="flex justify-center items-center h-48 text-muted">
         <font-awesome-icon icon="fa-solid fa-spinner" class="fa-spin fa-2x" />
       </div>
@@ -43,11 +43,11 @@
         <p class="text-lg">{{ t('settings.notifications.empty_category') }}</p>
       </div>
 
-      <div v-else>
+      <div v-else class="divide-y divide-border/60">
         <div
           v-for="notif in notifications"
           :key="notif.id"
-          class="p-5 border-b border-secondary hover:bg-secondary/50 transition-colors flex flex-col sm:flex-row gap-4"
+          class="p-5 hover:bg-primary/5 transition-colors flex flex-col sm:flex-row gap-4"
           :class="{ 'bg-primary/5': !notif.is_done }"
         >
           <div class="flex-shrink-0 pt-1">
@@ -133,14 +133,16 @@
           </div>
         </div>
       </div>
-    </div>
-  </div>
+    </SurfaceCard>
+  </PageContainer>
 </template>
 
 <script setup>
 import { ref, computed, watch, onMounted } from 'vue'
 import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
+import PageContainer from '@/core/presentation/components/ui/PageContainer.vue'
+import SurfaceCard from '@/core/presentation/components/ui/SurfaceCard.vue'
 import { useRouter } from 'vue-router'
 import { notificationApi } from '../../../infrastructure/notification.api'
 import { useAuthStore } from '@/modules/auth/application/auth.store'

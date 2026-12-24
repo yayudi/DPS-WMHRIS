@@ -10,6 +10,8 @@ import ProductSearchSelector from '@/modules/wms/presentation/components/transfe
 import BaseSelect from '@/core/presentation/components/ui/BaseSelect.vue'
 import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
+import PageContainer from '@/core/presentation/components/ui/PageContainer.vue'
+import SurfaceCard from '@/core/presentation/components/ui/SurfaceCard.vue'
 import { useMasterDataStore } from '@/modules/master_data/application/masterData.store'
 
 const router = useRouter()
@@ -153,54 +155,52 @@ watch(Alt_S, pressed => {
 </script>
 
 <template>
-  <div class="min-h-screen flex flex-col bg-background text-text transition-colors duration-300">
-    <div class="px-6 py-6 pb-2">
-      <div class="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div class="flex items-center gap-4">
-          <BaseIconButton
-            size="md"
-            shape="pill"
-            variant="outline"
-            tone="neutral"
-            icon="fa-solid fa-arrow-left"
-            :aria-label="t('common.btn.back')"
-            :title="t('common.btn.back')"
-            @click="goBack"
-          />
-          <div>
-            <h1 class="text-2xl font-bold text-text">{{ t('wms.manual_return.title') }}</h1>
-            <p class="text-sm text-text/50">{{ t('wms.manual_return.subtitle') }}</p>
-          </div>
+  <PageContainer max-width="7xl" class="pb-24 transition-colors duration-300">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div class="flex items-center gap-4">
+        <BaseIconButton
+          size="md"
+          shape="pill"
+          variant="outline"
+          tone="neutral"
+          icon="fa-solid fa-arrow-left"
+          :aria-label="t('common.btn.back')"
+          :title="t('common.btn.back')"
+          @click="goBack"
+        />
+        <div>
+          <h1 class="text-2xl font-bold text-text">{{ t('wms.manual_return.title') }}</h1>
+          <p class="text-sm text-muted">{{ t('wms.manual_return.subtitle') }}</p>
         </div>
-        <div class="w-full md:w-96">
-          <div class="relative group">
-            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <span class="text-primary/75 font-bold text-xs">#INV</span>
-            </div>
-            <input
-              v-model="form.invoiceId"
-              type="text"
-              :placeholder="t('wms.manual_return.invoice_placeholder')"
-              class="w-full pl-12 pr-4 py-3 bg-secondary/80 border border-border rounded-xl text-text font-mono font-bold focus:ring-4 focus:ring-primary/10 focus:border-primary transition-all shadow-sm group-hover:border-primary/50 placeholder-text/30"
-            />
+      </div>
+      <div class="w-full md:w-96">
+        <div class="relative group">
+          <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+            <span class="text-primary/75 font-bold text-xs">#INV</span>
           </div>
+          <input
+            v-model="form.invoiceId"
+            type="text"
+            :placeholder="t('wms.manual_return.invoice_placeholder')"
+            class="w-full pl-12 pr-4 py-3 bg-surface border border-border rounded-xl text-text font-mono font-bold focus:ring-4 focus:ring-primary/10 focus:border-primary transition-all shadow-sm group-hover:border-primary/50 placeholder:text-muted/75"
+          />
         </div>
       </div>
     </div>
 
-    <div class="flex-1 px-6 py-6">
-      <div class="max-w-7xl mx-auto space-y-3">
-        <p
-          data-testid="manual-return-inline-hint"
-          class="flex items-center gap-2 rounded-xl border border-secondary/25 bg-secondary/5 px-3.5 py-2 text-xs text-text/75"
-        >
-          <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
-          <span>{{ t('wms.manual_return.inline_hint') }}</span>
-        </p>
+    <div class="space-y-3">
+      <p
+        data-testid="manual-return-inline-hint"
+        class="flex items-center gap-2 rounded-xl border border-border/70 bg-secondary/15 px-3.5 py-2 text-xs text-muted"
+      >
+        <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
+        <span>{{ t('wms.manual_return.inline_hint') }}</span>
+      </p>
 
-        <div class="bg-secondary/30 rounded-xl shadow-sm overflow-hidden border border-secondary/50">
+      <SurfaceCard variant="table" overflow="visible">
+        <template #header>
           <div
-            class="hidden md:flex bg-secondary border-b border-primary px-6 py-3 items-center gap-4 text-xs font-bold text-text uppercase tracking-wider"
+            class="hidden md:flex items-center gap-4 text-[11px] font-bold text-muted uppercase tracking-wider"
           >
             <div class="w-8 text-center">#</div>
             <div class="flex-1">{{ t('common.label.product') }}</div>
@@ -210,13 +210,14 @@ watch(Alt_S, pressed => {
             <div class="w-1/3">{{ t('common.label.notes') }}</div>
             <div class="w-10"></div>
           </div>
+        </template>
 
-          <div class="divide-y divide-primary/10 bg-background/50">
-            <div
-              v-for="(item, index) in form.items"
-              :key="index"
-              class="group p-4 md:px-6 md:py-4 flex flex-col md:flex-row gap-4 md:items-start hover:bg-secondary/30 transition-colors"
-            >
+        <div class="divide-y divide-border/50 bg-surface">
+          <div
+            v-for="(item, index) in form.items"
+            :key="index"
+            class="group p-4 md:px-6 md:py-4 flex flex-col md:flex-row gap-4 md:items-start hover:bg-primary/5 transition-colors"
+          >
               <div class="hidden md:flex w-8 h-10 items-center justify-center text-sm font-bold text-text/40">
                 {{ index + 1 }}
               </div>
@@ -260,17 +261,13 @@ watch(Alt_S, pressed => {
                 </div>
 
                 <div class="w-full md:w-24">
-                  <div
-                    class="flex items-center border border-secondary rounded-lg overflow-hidden bg-background focus:border-primary focus:ring-1 focus:ring-primary"
-                  >
-                    <input
-                      v-model="item.quantity"
-                      type="number"
-                      min="1"
-                      class="w-full px-3 py-2.5 bg-surface border border-border rounded-lg text-sm outline-none focus:border-primary focus:ring-1 focus:ring-primary text-text placeholder-text/30"
-                      :placeholder="t('common.label.qty')"
-                    />
-                  </div>
+                  <input
+                    v-model="item.quantity"
+                    type="number"
+                    min="1"
+                    class="w-full px-3 py-2.5 bg-surface border border-border rounded-lg text-sm outline-none focus:border-primary focus:ring-1 focus:ring-primary text-text placeholder:text-muted/75"
+                    :placeholder="t('common.label.qty')"
+                  />
                 </div>
 
                 <div class="w-full md:w-1/3 min-w-[200px]">
@@ -307,21 +304,22 @@ watch(Alt_S, pressed => {
             </BaseButton>
           </div>
 
-          <div class="bg-secondary/20 border-t border-secondary p-3">
-            <button
-              type="button"
-              @click="addItemRow"
-              class="w-full py-3 border-2 border-dashed border-border rounded-xl text-muted font-bold text-sm hover:border-primary hover:text-primary-ink hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 active:scale-[0.99] transition-colors flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <font-awesome-icon icon="fa-solid fa-plus-circle" aria-hidden="true" /> {{ t('wms.manual_return.btn_add_row') }}
-            </button>
-          </div>
-        </div>
-      </div>
+          <template #footer>
+            <div class="p-3">
+              <button
+                type="button"
+                @click="addItemRow"
+                class="w-full py-3 border-2 border-dashed border-border rounded-xl text-muted font-bold text-sm hover:border-primary hover:text-primary-ink hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 active:scale-[0.99] transition-colors flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <font-awesome-icon icon="fa-solid fa-plus-circle" aria-hidden="true" /> {{ t('wms.manual_return.btn_add_row') }}
+              </button>
+            </div>
+          </template>
+      </SurfaceCard>
     </div>
 
     <div
-      class="fixed bottom-0 left-0 w-full bg-background/90 backdrop-blur-sm border-t border-secondary/50 py-4 px-6 z-30"
+      class="fixed bottom-0 left-0 w-full bg-surface/95 backdrop-blur-sm border-t border-border py-4 px-6 z-30"
     >
       <div class="max-w-7xl mx-auto flex items-center justify-between">
         <div class="hidden md:flex flex-col">
@@ -350,7 +348,7 @@ watch(Alt_S, pressed => {
         </div>
       </div>
     </div>
-  </div>
+  </PageContainer>
 </template>
 
 <style scoped>

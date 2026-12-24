@@ -4,6 +4,8 @@ import { routeLocationKey } from 'vue-router'
 import { getRegistryGuideTopicById, getRegistryGuideTopics } from '@/core/application/helpRegistry'
 import type { HelpModuleGroup } from '@/core/domain/contextualHelp.types'
 import BaseTabs, { type BaseTabItem } from '@/core/presentation/components/ui/BaseTabs.vue'
+import PageContainer from '@/core/presentation/components/ui/PageContainer.vue'
+import SurfaceCard from '@/core/presentation/components/ui/SurfaceCard.vue'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 import { useAuthStore } from '@/modules/auth/application/auth.store'
 import GuideRegistryArticle from '../content/guide/GuideRegistryArticle.vue'
@@ -218,37 +220,36 @@ const toggleFaq = (index: string): void => {
 </script>
 
 <template>
-  <div class="p-6 md:p-8 bg-background min-h-[calc(100vh-64px)] overflow-y-auto">
-    <div class="max-w-8xl mx-auto">
-      <!-- Header Section -->
-      <div class="mb-8 border-b border-secondary/20 pb-6">
-        <h1 class="text-3xl font-bold text-text flex items-center gap-3">
-          <span class="bg-primary/10 text-primary p-2 rounded-lg text-2xl leading-none">
-            <font-awesome-icon icon="fa-solid fa-graduation-cap" />
-          </span>
-          <span>{{ t('settings.guide.title') }}</span>
-        </h1>
-        <p class="text-text/70 mt-3 max-w-2xl text-base leading-relaxed">
-          {{ t('settings.guide.subtitle') }}
-        </p>
-      </div>
+  <PageContainer class="gap-6">
+    <!-- Header Section -->
+    <div class="border-b border-border/70 pb-5">
+      <h1 class="text-3xl font-bold text-text flex items-center gap-3">
+        <span class="bg-primary/10 text-primary p-2 rounded-lg text-2xl leading-none">
+          <font-awesome-icon icon="fa-solid fa-graduation-cap" />
+        </span>
+        <span>{{ t('settings.guide.title') }}</span>
+      </h1>
+      <p class="text-muted mt-3 max-w-2xl text-base leading-relaxed">
+        {{ t('settings.guide.subtitle') }}
+      </p>
+    </div>
 
-      <!-- Tab Navigation -->
-      <div class="mb-8">
-        <BaseTabs
-          :tabs="tabs"
-          :model-value="activeTab"
-          @update:model-value="activeTab = $event as 'panduan' | 'faq'"
-        />
-      </div>
+    <!-- Tab Navigation -->
+    <div>
+      <BaseTabs
+        :tabs="tabs"
+        :model-value="activeTab"
+        @update:model-value="activeTab = $event as 'panduan' | 'faq'"
+      />
+    </div>
 
-      <!-- TAB CONTENT: GUIDE -->
-      <div v-show="activeTab === 'panduan'" class="animate-fade-in">
-        <div class="flex flex-col md:flex-row gap-6 md:items-start">
-          <!-- Navigation Sidebar -->
-          <div class="w-full md:w-64 shrink-0">
-            <div class="bg-secondary/5 border border-secondary/10 rounded-xl p-3 sticky top-24">
-              <nav class="space-y-1">
+    <!-- TAB CONTENT: GUIDE -->
+    <div v-show="activeTab === 'panduan'" class="animate-fade-in">
+      <div class="flex flex-col md:flex-row gap-6 md:items-start">
+        <!-- Navigation Sidebar -->
+        <div class="w-full md:w-64 shrink-0">
+          <SurfaceCard padding="sm" class="sticky top-6">
+            <nav class="space-y-1">
                 <template v-for="(group, groupIndex) in visibleTopicGroups" :key="group.id">
                   <h3
                     class="text-xs font-bold text-text/40 uppercase tracking-wider mb-3 px-3"
@@ -273,7 +274,7 @@ const toggleFaq = (index: string): void => {
                   </button>
                 </template>
               </nav>
-            </div>
+            </SurfaceCard>
           </div>
 
           <!-- Main Content Area -->
@@ -287,12 +288,9 @@ const toggleFaq = (index: string): void => {
               :hotkey-groups="guideData.hotkeyGroups"
               :permissions="permissions"
             />
-            <div
-              v-else
-              class="bg-secondary/5 border border-secondary/20 rounded-2xl p-8 text-sm text-text/60"
-            >
+            <SurfaceCard v-else padding="lg" class="text-sm text-muted">
               {{ t('settings.guide.loading_content') }}
-            </div>
+            </SurfaceCard>
           </div>
         </div>
       </div>
@@ -300,7 +298,7 @@ const toggleFaq = (index: string): void => {
       <!-- TAB CONTENT: FAQ -->
       <div v-show="activeTab === 'faq'" class="animate-fade-in max-w-4xl space-y-8">
         <div v-for="(cat, catIdx) in guideData?.faqCategories ?? []" :key="catIdx">
-          <h3 class="text-sm font-bold text-text/40 uppercase tracking-wider mb-4 flex items-center gap-2 px-1">
+          <h3 class="text-sm font-bold text-muted uppercase tracking-wider mb-4 flex items-center gap-2 px-1">
             <font-awesome-icon :icon="cat.icon" class="opacity-60" /> {{ cat.label }}
           </h3>
 
@@ -308,9 +306,9 @@ const toggleFaq = (index: string): void => {
             <div
               v-for="(item, itemIdx) in cat.items"
               :key="itemIdx"
-              class="bg-secondary/5 border border-secondary/10 rounded-xl overflow-hidden transition-all"
+              class="bg-surface border border-border rounded-xl shadow-sm overflow-hidden transition-all"
               :class="
-                openFaqIndex === `${catIdx}-${itemIdx}` ? 'border-primary/30 shadow-sm' : 'hover:border-secondary/30'
+                openFaqIndex === `${catIdx}-${itemIdx}` ? 'border-primary/40' : 'hover:border-primary/30'
               "
             >
               <!-- Question Button -->
@@ -347,8 +345,7 @@ const toggleFaq = (index: string): void => {
           </div>
         </div>
       </div>
-    </div>
-  </div>
+  </PageContainer>
 </template>
 
 <style scoped>

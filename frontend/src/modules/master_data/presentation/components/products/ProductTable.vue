@@ -232,16 +232,14 @@ const getValidationClass = product => {
   if (props.dirtyProducts && props.dirtyProducts.has(product.id)) {
     return 'bg-warning/10 hover:bg-warning/15 transition-colors'
   }
-  return 'hover:bg-primary/5 transition-colors'
+  return 'bg-surface hover:bg-primary/5 transition-colors'
 }
 </script>
 
 <template>
-  <div
-    class="bg-background rounded-2xl shadow-sm border border-secondary/20 overflow-hidden flex flex-col relative custom-scrollbar h-[calc(100vh-230px)] min-h-[500px]"
-  >
+  <div class="bg-surface flex-1 min-h-0 flex flex-col relative">
     <!-- BLOCKING OVERLAY SAAT SIMPAN MASSAL -->
-    <div v-if="isSaving" class="absolute inset-0 z-50 flex items-center justify-center bg-background/70 backdrop-blur-sm">
+    <div v-if="isSaving" class="absolute inset-0 z-50 flex items-center justify-center bg-surface/80 backdrop-blur-sm">
       <div class="flex flex-col items-center gap-2">
         <div class="w-8 h-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin"></div>
         <span class="text-sm font-bold text-primary">{{ t('master_data.product.saving') }}</span>
@@ -250,8 +248,7 @@ const getValidationClass = product => {
 
     <div
       ref="parentRef"
-      class="flex-1 overflow-auto relative custom-scrollbar"
-      :class="isMobile ? 'rounded-b-none' : ''"
+      class="flex-1 min-h-0 overflow-auto relative custom-scrollbar"
     >
       <table class="w-full text-left border-collapse" style="table-layout: fixed; min-width: 1100px">
         <colgroup>
@@ -263,12 +260,12 @@ const getValidationClass = product => {
         </colgroup>
 
         <!-- HEADER -->
-        <thead class="sticky top-0 z-40 bg-background/95 backdrop-blur-md shadow-sm ring-1 ring-secondary/5">
-          <tr class="text-text/60 text-xs font-bold uppercase tracking-wider">
+        <thead class="sticky top-0 z-40 bg-surface border-b border-border">
+          <tr class="text-muted text-[11px] font-bold uppercase tracking-wider">
             <th
               v-for="header in table.getFlatHeaders()"
               :key="header.id"
-              class="px-3 py-2 bg-secondary/5 border border-secondary/20"
+              class="px-3 py-2.5 bg-surface border-b border-border border-r border-r-border/50 last:border-r-0"
               :class="[
                 header.column.columnDef.meta?.sticky || '',
                 header.column.columnDef.meta?.align === 'right'
@@ -361,7 +358,7 @@ const getValidationClass = product => {
               <td
                 v-for="col in columns"
                 :key="col.id"
-                class="bg-inherit border border-secondary/20 px-3 py-2"
+                class="bg-inherit border-b border-r border-border/50 last:border-r-0 px-3 py-2"
                 :class="[
                   col.meta?.sticky || '',
                   col.meta?.align === 'right'

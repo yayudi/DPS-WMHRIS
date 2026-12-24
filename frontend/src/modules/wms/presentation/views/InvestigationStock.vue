@@ -1,11 +1,8 @@
 <template>
-  <div class="investigation-page p-6 bg-background min-h-screen text-text">
-    <div class="w-full mx-auto">
-      <!-- Header -->
-
-      <!-- Filter Card -->
-      <div class="bg-secondary/35 rounded-xl shadow-sm border border-secondary/20 p-5 mb-6">
-        <h2 class="text-lg font-semibold text-text mb-4 border-b border-secondary/20 pb-2">{{ t('wms.investigation.filter_title') }}</h2>
+  <PageContainer class="investigation-page">
+    <!-- Filter Card -->
+    <SurfaceCard variant="default" padding="md">
+      <h2 class="text-lg font-semibold text-text mb-4 border-b border-border/70 pb-2">{{ t('wms.investigation.filter_title') }}</h2>
 
         <form
           @submit.prevent="fetchData"
@@ -44,7 +41,7 @@
               :class="[
                 filters.movementType?.include?.length > 0 || filters.movementType?.exclude?.length > 0
                   ? 'bg-accent/5 border-accent text-accent'
-                  : 'bg-background border-secondary/30 text-text/60 hover:text-text'
+                  : ''
               ]"
             />
           </div>
@@ -149,7 +146,7 @@
               :class="[
                 filters.plSource?.include?.length > 0 || filters.plSource?.exclude?.length > 0
                   ? 'bg-accent/5 border-accent text-accent'
-                  : 'bg-background border-secondary/30 text-text/60 hover:text-text'
+                  : ''
               ]"
             />
           </div>
@@ -172,7 +169,7 @@
               :class="[
                 filters.plStatus?.include?.length > 0 || filters.plStatus?.exclude?.length > 0
                   ? 'bg-accent/5 border-accent text-accent'
-                  : 'bg-background border-secondary/30 text-text/60 hover:text-text'
+                  : ''
               ]"
             />
           </div>
@@ -212,7 +209,7 @@
               :class="[
                 filters.revertStatus?.include?.length > 0 || filters.revertStatus?.exclude?.length > 0
                   ? 'bg-accent/5 border-accent text-accent'
-                  : 'bg-background border-secondary/30 text-text/60 hover:text-text'
+                  : ''
               ]"
             />
           </div>
@@ -308,7 +305,7 @@
           </div>
 
           <!-- Buttons -->
-          <div class="col-span-full flex flex-wrap justify-end gap-2 mt-2 border-t border-secondary/20 pt-4">
+          <div class="col-span-full flex flex-wrap justify-end gap-2 mt-2 border-t border-border/70 pt-4">
             <BaseButton
               size="sm"
               variant="outline"
@@ -338,29 +335,31 @@
             </BaseButton>
           </div>
         </form>
-      </div>
+    </SurfaceCard>
 
-      <!-- Results Data -->
-      <div class="bg-secondary/50 rounded-xl shadow-sm border border-secondary/20 overflow-hidden">
-        <div class="p-5 border-b border-secondary/20 flex justify-between items-center bg-primary/10">
+    <!-- Results Data -->
+    <SurfaceCard variant="table">
+      <template #header>
+        <div class="flex justify-between items-center">
           <h2 class="text-lg font-semibold text-text">{{ t('wms.investigation.results_title') }}</h2>
-          <span class="text-sm text-text/70">
+          <span class="text-sm text-muted">
             {{ t('wms.investigation.found_groups', { count: totalGroups || 0 }) }}
           </span>
         </div>
+      </template>
 
-        <div v-if="loading" class="p-10 text-center text-text/50">
+        <div v-if="loading" class="p-10 text-center text-muted">
           <font-awesome-icon icon="fa-solid fa-spinner" class="animate-spin text-primary text-2xl mb-2" />
           <p>{{ t('common.status.loading') }}</p>
         </div>
 
-        <div v-else-if="results.length === 0" class="p-10 text-center text-text/50">
-          <font-awesome-icon icon="fa-solid fa-search" class="mx-auto h-10 w-10 text-text/30 mb-3" />
+        <div v-else-if="results.length === 0" class="p-10 text-center text-muted">
+          <font-awesome-icon icon="fa-solid fa-search" class="mx-auto h-10 w-10 opacity-50 mb-3" />
           <p>{{ t('wms.investigation.no_results') }}</p>
         </div>
 
-        <div v-else class="overflow-x-auto">
-          <div v-for="(group, idx) in results" :key="idx" class="border-b border-secondary/20 last:border-b-0">
+        <div v-else class="overflow-x-auto custom-scrollbar">
+          <div v-for="(group, idx) in results" :key="idx" class="border-b border-border/60 last:border-b-0">
             <div
               role="button"
               tabindex="0"
@@ -422,7 +421,7 @@
                     <th class="px-4 py-2 text-right">{{ t('wms.investigation.col_trx_id') }}</th>
                   </tr>
                 </thead>
-                <tbody class="divide-y divide-secondary/10 bg-background rounded-lg">
+                <tbody class="divide-y divide-border/50 bg-surface rounded-lg">
                   <template v-for="skuGroup in groupTransactionsBySku(group.transactions)" :key="skuGroup.sku">
                     <!-- SKU Group Header -->
                     <tr class="bg-secondary/10 border-y border-secondary">
@@ -536,16 +535,18 @@
             </div>
           </div>
 
-          <BasePagination
-            v-if="paginationMeta.totalPages > 1"
-            :pagination="paginationMeta"
-            @changePage="changePage"
-            @update:limit="changePageSize"
-          />
         </div>
-      </div>
-    </div>
-  </div>
+
+      <template v-if="paginationMeta.totalPages > 1" #footer>
+        <BasePagination
+          :pagination="paginationMeta"
+          :docked="true"
+          @changePage="changePage"
+          @update:limit="changePageSize"
+        />
+      </template>
+    </SurfaceCard>
+  </PageContainer>
 </template>
 
 <script setup>
@@ -559,6 +560,8 @@ import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import TriStateSelect from '@/core/presentation/components/ui/TriStateSelect.vue'
 import SegmentedControl from '@/core/presentation/components/ui/SegmentedControl.vue'
 import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
+import PageContainer from '@/core/presentation/components/ui/PageContainer.vue'
+import SurfaceCard from '@/core/presentation/components/ui/SurfaceCard.vue'
 import { useMasterDataStore } from '@/modules/master_data/application/masterData.store'
 import { useInvestigationFilters } from '@/modules/wms/presentation/composables/useInvestigationFilters'
 import { useInvestigationLogic } from '@/modules/wms/presentation/composables/useInvestigationLogic'

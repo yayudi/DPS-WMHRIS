@@ -16,6 +16,8 @@ import BaseSelect from '@/core/presentation/components/ui/BaseSelect.vue'
 import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
 import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
+import PageContainer from '@/core/presentation/components/ui/PageContainer.vue'
+import SurfaceCard from '@/core/presentation/components/ui/SurfaceCard.vue'
 import { useContextualHelp } from '@/core/presentation/composables/useContextualHelp'
 import type {
   BlockingSKUDetail,
@@ -133,7 +135,7 @@ function getTargetBadgeClass(item: ReplenishmentSKUItem): string {
   if (item.home_display_confidence === 'UNASSIGNED' || item.target_warehouse === 'UNASSIGNED') {
     return 'border-dashed border-warning/50 bg-warning/10 text-warning-ink'
   }
-  return 'border-secondary/30 bg-background text-text'
+  return 'border-border bg-secondary/15 text-text'
 }
 
 const targetBuildingOptions = computed(() => [
@@ -600,16 +602,16 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
   if (level === 'WARNING') {
     return 'border-warning/30 bg-warning/10 text-warning-ink font-semibold'
   }
-  return 'border-secondary/25 bg-background text-text/75'
+  return 'border-border bg-secondary/15 text-text/80'
 }
 </script>
 
 <template>
-  <div class="p-3 md:p-4 space-y-3">
+  <PageContainer class="gap-3">
     <!-- Compact Header Bar -->
     <header
       data-help-tour="replenishment-header"
-      class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-secondary/20"
+      class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-border/70"
     >
       <div class="flex items-center gap-3 min-w-0">
         <h1 class="text-lg font-bold text-text tracking-tight truncate">
@@ -698,34 +700,35 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
       />
     </div>
 
-    <!-- Operational Tabs + Filter Toolbar -->
-    <div class="space-y-2.5">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div data-help-tour="replenishment-tabs" class="inline-flex items-center gap-1.5 min-w-0">
-          <BaseTabs
-            :tabs="tabsConfig"
-            :model-value="activeTab"
-            @update:model-value="val => handleSelectTab(val as ReplenishmentTab)"
-          />
-          <ContextualHelpTip metric-id="replenishment_tabs" />
+    <!-- Operational Tabs + Filter Toolbar + List/Table inside SurfaceCard -->
+    <SurfaceCard variant="table" overflow="visible" toolbar-class="space-y-2.5 z-20" body-class="flex flex-col">
+      <template #toolbar>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div data-help-tour="replenishment-tabs" class="inline-flex items-center gap-1.5 min-w-0">
+            <BaseTabs
+              :tabs="tabsConfig"
+              :model-value="activeTab"
+              @update:model-value="val => handleSelectTab(val as ReplenishmentTab)"
+            />
+            <ContextualHelpTip metric-id="replenishment_tabs" />
+          </div>
+
+          <BaseButton
+            v-if="activeTab === 'anomaly' && queueCounts.anomaly > 0"
+            size="sm"
+            variant="soft"
+            tone="warning"
+            icon="fa-solid fa-wand-magic-sparkles"
+            :loading="reconciling"
+            data-testid="reconcile-all-btn"
+            @click="openReconcileConfirm()"
+          >
+            {{ t('wms.replenishment.reconcile_all_btn') }}
+          </BaseButton>
         </div>
 
-        <BaseButton
-          v-if="activeTab === 'anomaly' && queueCounts.anomaly > 0"
-          size="sm"
-          variant="soft"
-          tone="warning"
-          icon="fa-solid fa-wand-magic-sparkles"
-          :loading="reconciling"
-          data-testid="reconcile-all-btn"
-          @click="openReconcileConfirm()"
-        >
-          {{ t('wms.replenishment.reconcile_all_btn') }}
-        </BaseButton>
-      </div>
-
-      <!-- Filter Controls -->
-      <div data-help-tour="replenishment-filters" class="flex flex-col sm:flex-row sm:items-center gap-2">
+        <!-- Filter Controls -->
+        <div data-help-tour="replenishment-filters" class="flex flex-col sm:flex-row sm:items-center gap-2">
         <div class="w-full sm:flex-1 sm:min-w-[240px] min-w-0">
           <SearchInput
             v-model="searchQuery"
@@ -798,13 +801,13 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
           {{ t('common.btn.reset') }}
         </BaseButton>
       </div>
-    </div>
+      </template>
 
     <!-- Blocker Jump Return Banner -->
     <div
       v-if="blockerJumpContext"
       data-testid="blocker-jump-banner"
-      class="px-3 py-2 rounded-lg border border-primary/30 bg-primary/5 flex flex-wrap items-center justify-between gap-2 text-xs"
+      class="mx-3 mt-3 px-3 py-2 rounded-lg border border-primary/30 bg-primary/5 flex flex-wrap items-center justify-between gap-2 text-xs"
     >
       <div class="flex items-center gap-2 text-text">
         <BaseButton
@@ -841,7 +844,7 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
     <!-- Error State -->
     <div
       v-if="errorMessage && queueItems.length === 0"
-      class="px-4 py-6 rounded-lg border border-danger/30 bg-danger/5 flex items-center justify-between gap-3 text-xs"
+      class="m-3 px-4 py-6 rounded-lg border border-danger/30 bg-danger/5 flex items-center justify-between gap-3 text-xs"
     >
       <span class="text-danger font-medium">{{ errorMessage }}</span>
       <BaseButton size="xs" variant="outline" tone="danger" @click="loadQueue()">
@@ -850,11 +853,11 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
     </div>
 
     <!-- Mobile Operational Cards (< 1024px) -->
-    <div v-if="isMobile" data-help-tour="replenishment-list" data-testid="mobile-sku-list" class="space-y-2.5">
+    <div v-if="isMobile" data-help-tour="replenishment-list" data-testid="mobile-sku-list" class="p-3 space-y-2.5">
       <!-- Mobile Utility Bar (Select All + Summary + Sort) -->
       <div
         v-if="queueItems.length > 0"
-        class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg border border-secondary/25 bg-background"
+        class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg border border-border/70 bg-secondary/15"
       >
         <div class="flex items-center gap-2 min-w-0">
           <input
@@ -905,7 +908,7 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
       <!-- Loading Skeleton -->
       <div
         v-if="loading && queueItems.length === 0"
-        class="border border-secondary/25 rounded-lg bg-background py-10 px-4 text-center text-xs text-text/65"
+        class="border border-border/70 rounded-lg bg-secondary/10 py-10 px-4 text-center text-xs text-muted"
       >
         <span class="inline-block animate-spin text-primary mr-2">⟳</span>
         <span>{{ t('wms.replenishment.loading_queue') }}</span>
@@ -914,7 +917,7 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
       <!-- Empty State -->
       <div
         v-else-if="queueItems.length === 0"
-        class="border border-secondary/25 rounded-lg bg-background py-10 px-4 text-center"
+        class="border border-border/70 rounded-lg bg-secondary/10 py-10 px-4 text-center"
       >
         <div class="text-sm font-semibold text-text">
           {{
@@ -936,9 +939,9 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
           v-for="item in paginatedItems"
           :key="item.key"
           :data-testid="`sku-card-${item.sku}`"
-          class="rounded-lg border bg-background overflow-hidden transition-colors cursor-pointer"
+          class="rounded-lg border bg-surface overflow-hidden transition-colors cursor-pointer"
           :class="[
-            isRowExpanded(item.key) ? 'border-primary/40' : 'border-secondary/35',
+            isRowExpanded(item.key) ? 'border-primary/40' : 'border-border',
             highlightedSkuKey === item.key ? 'ring-2 ring-primary/50 bg-primary/[0.04]' : ''
           ]"
           @click="handleRowClick(item.key, $event)"
@@ -1192,11 +1195,11 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
     </div>
 
     <!-- High-Density SKU Table (>= 1024px) -->
-    <div v-else data-help-tour="replenishment-list" class="border border-secondary/25 rounded-lg bg-background overflow-x-auto [container-type:inline-size]">
+    <div v-else data-help-tour="replenishment-list" class="overflow-x-auto [container-type:inline-size] bg-surface">
       <table class="w-full text-left border-collapse">
         <thead>
           <tr
-            class="border-b border-secondary/25 bg-background/80 text-[11px] font-semibold uppercase tracking-wide text-text/65"
+            class="border-b border-border bg-surface text-[11px] font-bold uppercase tracking-wider text-muted"
           >
             <th v-if="showSelectionColumn" class="py-2 px-2.5 w-9 text-center">
               <input
@@ -1575,14 +1578,16 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
     </div>
 
     <!-- Compact Pagination -->
-    <div v-if="queueItems.length > 0" class="pt-1">
+    <template v-if="queueItems.length > 0" #footer>
       <BasePagination
         :pagination="pagination"
         :limit-options="[15, 30, 50, 100]"
+        :docked="true"
         @change-page="setPage"
         @update:limit="setPageSize"
       />
-    </div>
+    </template>
+    </SurfaceCard>
 
     <!-- Single-Step SKU Replenishment Drawer -->
     <QuickTransferModal
@@ -1628,5 +1633,5 @@ function slaBadgeClass(level: 'CRITICAL' | 'WARNING' | 'NORMAL'): string {
         </BaseButton>
       </template>
     </BaseModal>
-  </div>
+  </PageContainer>
 </template>

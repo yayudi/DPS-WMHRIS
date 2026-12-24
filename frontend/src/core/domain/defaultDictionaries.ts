@@ -1,7 +1,7 @@
 /**
  * Baseline Default Dictionaries for DPS-WMHRIS (id-ID and en-US).
  * Generated automatically from backend/scripts/data/translations_seed.json.
- * Total bilingual keys: 2828
+ * Total bilingual keys: 2830
  */
 
 export const DEFAULT_ID_DICTIONARY: Record<string, string> = {
@@ -464,6 +464,7 @@ export const DEFAULT_ID_DICTIONARY: Record<string, string> = {
   "common.btn.done": "Selesai",
   "common.btn.download": "Unduh",
   "common.btn.download_zip": "Unduh ZIP",
+  "common.btn.edit": "Ubah",
   "common.btn.export": "Ekspor",
   "common.btn.full_edit": "Edit Lengkap",
   "common.btn.home": "Ke Beranda",
@@ -472,6 +473,7 @@ export const DEFAULT_ID_DICTIONARY: Record<string, string> = {
   "common.btn.print": "Cetak Sekarang",
   "common.btn.print_sticker": "Cetak Sticker",
   "common.btn.refresh": "Segarkan",
+  "common.btn.remove": "Lepas",
   "common.btn.reset": "Reset",
   "common.btn.retry": "Coba Lagi",
   "common.btn.save": "Simpan",
@@ -3295,6 +3297,7 @@ export const DEFAULT_EN_DICTIONARY: Record<string, string> = {
   "common.btn.done": "Done",
   "common.btn.download": "Download",
   "common.btn.download_zip": "Download ZIP",
+  "common.btn.edit": "Edit",
   "common.btn.export": "Export",
   "common.btn.full_edit": "Full Edit",
   "common.btn.home": "Go to Home",
@@ -3303,6 +3306,7 @@ export const DEFAULT_EN_DICTIONARY: Record<string, string> = {
   "common.btn.print": "Print Now",
   "common.btn.print_sticker": "Print Sticker",
   "common.btn.refresh": "Refresh",
+  "common.btn.remove": "Remove",
   "common.btn.reset": "Reset",
   "common.btn.retry": "Retry",
   "common.btn.save": "Save",

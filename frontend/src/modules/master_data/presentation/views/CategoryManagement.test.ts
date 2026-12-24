@@ -103,9 +103,9 @@ describe('CategoryManagement.vue', () => {
     expect(wrapper.text()).toContain('Kategori Aktif')
 
     // Toggle switch ke mode Arsip
-    const statusCheckbox = wrapper.find('input[type="checkbox"]')
-    expect(statusCheckbox.exists()).toBe(true)
-    await statusCheckbox.setValue(true)
+    const statusSwitch = wrapper.find('button[role="switch"]')
+    expect(statusSwitch.exists()).toBe(true)
+    await statusSwitch.trigger('click')
     await flushPromises()
 
     expect(categoryApi.fetchCategories).toHaveBeenCalledWith('', 'archived')

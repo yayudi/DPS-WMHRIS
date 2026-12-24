@@ -12,6 +12,8 @@ import BaseFilterPanel from '@/core/presentation/components/ui/BaseFilterPanel.v
 import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import BaseSkeleton from '@/core/presentation/components/ui/BaseSkeleton.vue'
 import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
+import PageContainer from '@/core/presentation/components/ui/PageContainer.vue'
+import SurfaceCard from '@/core/presentation/components/ui/SurfaceCard.vue'
 import { useDownloadStore } from '@/core/presentation/stores/downloadStore'
 import { useDownload } from '@/core/presentation/composables/useDownload'
 import { useAnalyticsFilterOptions } from '../composables/useAnalyticsFilterOptions'
@@ -137,22 +139,21 @@ async function handleRequestExport() {
 </script>
 
 <template>
-  <div
-    class="bg-background rounded-xl shadow-md border border-secondary/20 p-6 relative overflow-visible animate-fade-in"
-  >
-    <div class="mb-6 border-b border-secondary pb-4 space-y-2">
-      <div>
-        <h3 class="text-lg font-bold text-text">{{ t('analytics.export.title') }}</h3>
-        <p class="text-sm text-text/50 mt-1">{{ t('analytics.export.subtitle') }}</p>
+  <PageContainer>
+    <SurfaceCard padding="lg" overflow="visible">
+      <div class="mb-6 border-b border-border/70 pb-4 space-y-2">
+        <div>
+          <h3 class="text-lg font-bold text-text">{{ t('analytics.export.title') }}</h3>
+          <p class="text-sm text-muted mt-1">{{ t('analytics.export.subtitle') }}</p>
+        </div>
+        <p
+          data-testid="export-stock-async-hint"
+          class="inline-flex items-center gap-2 rounded-lg border border-border/70 bg-secondary/15 px-3 py-1.5 text-xs text-muted"
+        >
+          <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
+          <span>{{ t('analytics.export.async_hint') }}</span>
+        </p>
       </div>
-      <p
-        data-testid="export-stock-async-hint"
-        class="inline-flex items-center gap-2 rounded-lg border border-secondary/25 bg-secondary/10 px-3 py-1.5 text-xs text-text/75"
-      >
-        <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
-        <span>{{ t('analytics.export.async_hint') }}</span>
-      </p>
-    </div>
 
     <div class="grid lg:grid-cols-3 gap-8">
       <div class="lg:col-span-1">
@@ -251,37 +252,37 @@ async function handleRequestExport() {
         </div>
 
         <div
-          class="bg-background border border-secondary/20 rounded-xl overflow-hidden shadow-md overflow-x-auto overflow-y-auto relative custom-scrollbar max-h-[400px]"
+          class="bg-surface border border-border rounded-xl overflow-auto relative custom-scrollbar max-h-[400px]"
         >
           <table class="w-full text-left text-sm min-w-[500px] border-collapse">
-            <thead class="sticky top-0 z-50 bg-background/95 backdrop-blur-md shadow-sm ring-1 ring-secondary">
+            <thead class="sticky top-0 z-30 bg-surface border-b border-border">
               <tr>
                 <th
-                  class="px-3 py-3 font-bold text-xs text-text/60 uppercase sticky left-0 z-10 bg-background/95 backdrop-blur-md border-b border-secondary/10 shadow-[4px_0_8px_-4px_rgba(0,0,0,0.05)]"
+                  class="px-3 py-3 font-bold text-[11px] text-muted uppercase tracking-wider sticky left-0 z-30 bg-surface border-b border-border shadow-[4px_0_8px_-4px_rgba(0,0,0,0.05)]"
                 >
                   {{ t('common.label.file') }}
                 </th>
                 <th
-                  class="px-3 py-3 font-bold text-xs text-text/60 uppercase sticky left-0 z-10 bg-background/95 backdrop-blur-md border-b border-secondary/10 shadow-[4px_0_8px_-4px_rgba(0,0,0,0.05)]"
+                  class="px-3 py-3 font-bold text-[11px] text-muted uppercase tracking-wider bg-surface border-b border-border"
                 >
                   {{ t('analytics.reports.col_request_time') }}
                 </th>
                 <th
-                  class="px-3 py-3 font-bold text-xs text-text/60 uppercase sticky left-0 z-10 bg-background/95 backdrop-blur-md border-b border-secondary/10 shadow-[4px_0_8px_-4px_rgba(0,0,0,0.05)]"
+                  class="px-3 py-3 font-bold text-[11px] text-muted uppercase tracking-wider bg-surface border-b border-border"
                 >
                   {{ t('common.label.type') }}
                 </th>
-                <th class="px-3 py-3 font-bold text-xs text-text/60 uppercase border-b border-secondary/10">{{ t('common.label.status') }}</th>
+                <th class="px-3 py-3 font-bold text-[11px] text-muted uppercase tracking-wider border-b border-border">{{ t('common.label.status') }}</th>
                 <th
-                  class="px-3 py-3 font-bold text-xs text-text/60 uppercase text-right border-b border-secondary/10 sticky right-0 z-30 bg-background/95 backdrop-blur-md shadow-[-4px_0_8px_-4px_rgba(0,0,0,0.05)]"
+                  class="px-3 py-3 font-bold text-[11px] text-muted uppercase tracking-wider text-right border-b border-border sticky right-0 z-30 bg-surface shadow-[-4px_0_8px_-4px_rgba(0,0,0,0.05)]"
                 >
                   {{ t('common.label.action') }}
                 </th>
               </tr>
             </thead>
-            <TransitionGroup tag="tbody" name="list" class="divide-y divide-secondary/5 relative">
+            <TransitionGroup tag="tbody" name="list" class="divide-y divide-border/50 bg-surface relative">
               <template v-if="isHistoryLoading && jobHistory.length === 0">
-                <tr v-for="n in 3" :key="`skeleton-${n}`" class="border-b border-secondary/20 animate-pulse">
+                <tr v-for="n in 3" :key="`skeleton-${n}`" class="border-b border-border/50 animate-pulse">
                   <td v-for="i in 5" :key="i" class="px-6 py-4">
                     <BaseSkeleton
                       :shape="i === 5 ? 'rect' : 'text'"
@@ -292,10 +293,10 @@ async function handleRequestExport() {
               </template>
 
               <tr v-else-if="jobHistory.length === 0" key="empty">
-                <td colspan="5" class="px-6 py-12 text-sm text-text/40 text-center italic">
+                <td colspan="5" class="px-6 py-12 text-sm text-muted text-center italic">
                   <font-awesome-icon
                     icon="fa-solid fa-clock-rotate-left"
-                    class="mb-3 text-3xl opacity-20 block mx-auto"
+                    class="mb-3 text-3xl opacity-30 block mx-auto"
                   />
                   {{ t('analytics.export.empty_history') }}
                 </td>
@@ -305,17 +306,17 @@ async function handleRequestExport() {
                 v-else
                 v-for="job in jobHistory"
                 :key="job.id"
-                class="hover:bg-secondary/5 transition-colors group relative"
+                class="hover:bg-primary/5 transition-colors group relative"
               >
                 <td
-                  class="px-2 py-1 text-text text-xs sticky left-0 bg-background group-hover:bg-secondary/5 transition-colors shadow-[4px_0_8px_-4px_rgba(0,0,0,0.05)]"
+                  class="px-3 py-2 text-text text-xs sticky left-0 z-20 bg-surface group-hover:bg-gradient-to-r group-hover:from-primary/5 group-hover:to-primary/5 transition-colors shadow-[4px_0_8px_-4px_rgba(0,0,0,0.05)]"
                 >
                   <div class="flex flex-col">
                     <span class="font-bold text-sm">{{ formatFileName(job.file_path, job.job_type || job.type, t) }}</span>
                   </div>
                 </td>
                 <td
-                  class="px-2 py-1 text-text text-xs sticky left-0 bg-background group-hover:bg-secondary/5 transition-colors shadow-[4px_0_8px_-4px_rgba(0,0,0,0.05)]"
+                  class="px-3 py-2 text-text text-xs"
                 >
                   <div class="flex flex-col">
                     <span class="font-bold text-sm">{{ d(job.created_at || job.createdAt) }}</span>
@@ -358,7 +359,7 @@ async function handleRequestExport() {
                   </span>
                 </td>
                 <td
-                  class="px-2 py-1 text-right sticky right-0 bg-background group-hover:bg-secondary/5 transition-colors shadow-[-4px_0_8px_-4px_rgba(0,0,0,0.05)]"
+                  class="px-3 py-2 text-right sticky right-0 z-20 bg-surface group-hover:bg-gradient-to-r group-hover:from-primary/5 group-hover:to-primary/5 transition-colors shadow-[-4px_0_8px_-4px_rgba(0,0,0,0.05)]"
                 >
                   <BaseButton
                     v-if="job.status === 'COMPLETED'"
@@ -384,7 +385,8 @@ async function handleRequestExport() {
         </div>
       </div>
     </div>
-  </div>
+    </SurfaceCard>
+  </PageContainer>
 </template>
 
 <style lang="postcss" scoped>

@@ -101,7 +101,7 @@ onMounted(() => {
       <LanguageSwitcher />
     </div>
 
-    <div class="w-full max-w-sm p-6 rounded-xl shadow-2xl relative z-10 bg-background border-2 border-primary/20">
+    <div class="w-full max-w-sm p-6 rounded-xl shadow-2xl relative z-10 bg-surface border border-border">
       <!-- Indikator Tes Koneksi Server -->
       <div
         v-if="testResult === false"

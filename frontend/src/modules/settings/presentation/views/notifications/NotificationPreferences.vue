@@ -1,24 +1,23 @@
 <template>
-  <div class="p-6 max-w-2xl mx-auto">
-    <div class="mb-6">
-      <BaseButton size="sm" variant="ghost" tone="neutral" icon="fa-solid fa-arrow-left" class="mb-4" @click="router.back()">
+  <PageContainer max-width="2xl">
+    <div>
+      <BaseButton size="sm" variant="ghost" tone="neutral" icon="fa-solid fa-arrow-left" class="mb-3" @click="router.back()">
         {{ t('common.btn.back') }}
       </BaseButton>
       <h1 class="text-2xl font-bold text-text">{{ t('settings.notifications.pref_title') }}</h1>
       <p class="text-muted mt-1 text-sm">{{ t('settings.notifications.pref_subtitle') }}</p>
     </div>
 
-    <div class="bg-background rounded-lg border border-secondary shadow-sm overflow-hidden">
+    <SurfaceCard variant="table">
       <div v-if="loading" class="flex justify-center items-center h-32 text-muted">
         <font-awesome-icon icon="fa-solid fa-spinner" class="fa-spin fa-2x" />
       </div>
 
-      <div v-else>
+      <div v-else class="divide-y divide-border/60">
         <div
           v-for="(pref, index) in preferences"
           :key="pref.type"
           class="p-5 flex items-center justify-between"
-          :class="{ 'border-b border-secondary': index !== preferences.length - 1 }"
         >
           <div class="pr-4">
             <h3 class="font-semibold text-text flex items-center">
@@ -43,24 +42,28 @@
         </div>
       </div>
 
-      <div class="p-5 border-t border-secondary bg-secondary/30 flex justify-end">
-        <BaseButton
-          variant="solid"
-          tone="primary"
-          :loading="saving"
-          :loading-text="t('common.status.saving')"
-          @click="savePreferences"
-        >
-          {{ t('common.btn.save_changes') }}
-        </BaseButton>
-      </div>
-    </div>
-  </div>
+      <template #footer>
+        <div class="px-5 py-3 flex justify-end">
+          <BaseButton
+            variant="solid"
+            tone="primary"
+            :loading="saving"
+            :loading-text="t('common.status.saving')"
+            @click="savePreferences"
+          >
+            {{ t('common.btn.save_changes') }}
+          </BaseButton>
+        </div>
+      </template>
+    </SurfaceCard>
+  </PageContainer>
 </template>
 
 <script setup>
 import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import BaseSwitch from '@/core/presentation/components/ui/BaseSwitch.vue'
+import PageContainer from '@/core/presentation/components/ui/PageContainer.vue'
+import SurfaceCard from '@/core/presentation/components/ui/SurfaceCard.vue'
 import { notificationApi } from '../../../infrastructure/notification.api'
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'

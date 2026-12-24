@@ -8,6 +8,8 @@ import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue
 import BaseSelect from '@/core/presentation/components/ui/BaseSelect.vue'
 import SearchInput from '@/core/presentation/components/ui/SearchInput.vue'
 import TriStateSelect from '@/core/presentation/components/ui/TriStateSelect.vue'
+import PageContainer from '@/core/presentation/components/ui/PageContainer.vue'
+import SurfaceCard from '@/core/presentation/components/ui/SurfaceCard.vue'
 import { useMobile } from '@/core/presentation/composables/useMobile'
 import { useI18n } from '@/core/infrastructure/localization'
 import { useRoles } from '../../application/useRoles'
@@ -287,9 +289,10 @@ watch(Slash, pressed => {
 </script>
 
 <template>
-  <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
-    <!-- Kolom Kiri: Daftar Peran -->
-    <div class="md:col-span-1">
+  <PageContainer>
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-start">
+      <!-- Kolom Kiri: Daftar Peran -->
+      <SurfaceCard variant="default" padding="sm" class="md:col-span-1">
       <div class="flex justify-between items-center mb-3">
         <h3 class="font-semibold text-text">{{ t('settings.roles.list_title') }}</h3>
         <BaseButton size="xs" variant="solid" tone="primary" icon="fa-solid fa-plus" @click="openCreateRoleModal">
@@ -348,16 +351,16 @@ watch(Slash, pressed => {
           </div>
         </li>
       </ul>
-    </div>
+    </SurfaceCard>
 
     <!-- Kolom Kanan: Daftar Izin -->
-    <div class="md:col-span-3 bg-secondary/5 rounded-xl shadow-md border border-secondary/20 p-6">
-      <div v-if="!selectedRole" class="text-center text-text/60 py-16">
+    <SurfaceCard variant="default" padding="md" class="md:col-span-3">
+      <div v-if="!selectedRole" class="text-center text-muted py-16">
         {{ t('settings.roles.select_role_hint') }}
       </div>
       <div v-else>
         <div
-          class="flex flex-col sm:flex-row justify-between sm:items-center gap-4 mb-4 pb-4 border-b border-secondary/20"
+          class="flex flex-col sm:flex-row justify-between sm:items-center gap-4 mb-4 pb-4 border-b border-border/70"
         >
           <div>
             <h3 class="text-lg font-bold text-text">
@@ -421,19 +424,19 @@ watch(Slash, pressed => {
         <div v-if="isLoadingPermissions" class="text-center py-16">{{ t('settings.roles.loading_permissions') }}</div>
         <div
           v-else-if="Object.keys(filteredGroupedPermissions).length === 0"
-          class="text-center text-sm text-text/50 italic py-12 border border-dashed border-secondary/30 rounded-lg"
+          class="text-center text-sm text-muted italic py-12 border border-dashed border-border rounded-lg bg-secondary/10"
         >
           {{ t('settings.roles.no_matching_permissions') }}
         </div>
-        <div v-else class="space-y-6 custom-scrollbar max-h-[60vh] overflow-y-auto">
+        <div v-else class="space-y-4 custom-scrollbar max-h-[60vh] overflow-y-auto pr-1">
           <!-- v-for untuk Grup Izin -->
           <div
             v-for="(permissionsInGroup, groupName) in filteredGroupedPermissions"
             :key="groupName"
-            class="border border-secondary/20 rounded-lg"
+            class="border border-border/80 rounded-lg overflow-hidden bg-surface"
           >
             <div
-              class="bg-secondary/10 px-4 py-2 flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-secondary/20 gap-3"
+              class="bg-secondary/15 px-4 py-2 flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-border/70 gap-3"
             >
               <h4 class="font-bold text-text/90">{{ groupName }}</h4>
               <div class="flex gap-2">
@@ -484,8 +487,9 @@ watch(Slash, pressed => {
           </div>
         </div>
       </div>
+    </SurfaceCard>
     </div>
-  </div>
+  </PageContainer>
 
   <!-- Modal untuk Tambah/Edit Peran -->
   <Teleport to="body">

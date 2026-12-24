@@ -4,6 +4,8 @@ import { useI18n } from '@/core/presentation/composables/useI18n'
 import { analyticsApi } from '../../infrastructure/analytics.api'
 import type { KpiSummary } from '../../domain/analytics.entity'
 import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
+import PageContainer from '@/core/presentation/components/ui/PageContainer.vue'
+import SurfaceCard from '@/core/presentation/components/ui/SurfaceCard.vue'
 import OverviewDashboard from '@/modules/analytics/presentation/components/OverviewDashboard.vue'
 
 const { t } = useI18n()
@@ -32,18 +34,20 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="shrink-0 w-full pb-6 animate-fade-in">
-    <div
+  <PageContainer class="shrink-0 pb-6">
+    <SurfaceCard
       v-if="isLoading && !kpiData"
-      class="bg-background rounded-2xl shadow-sm border border-secondary/20 p-6 flex flex-col items-center justify-center min-h-[24rem]"
+      padding="lg"
+      class="flex flex-col items-center justify-center min-h-[24rem]"
     >
       <font-awesome-icon icon="fa-solid fa-circle-notch" spin class="text-primary text-4xl mb-3" />
-      <span class="text-text/50 font-medium">{{ t('common.status.loading') }}</span>
-    </div>
+      <span class="text-muted font-medium">{{ t('common.status.loading') }}</span>
+    </SurfaceCard>
 
-    <div
+    <SurfaceCard
       v-else-if="errorMessage && !kpiData"
-      class="bg-background rounded-2xl shadow-sm border border-secondary/20 p-6 flex flex-col items-center justify-center min-h-[24rem] text-danger gap-3"
+      padding="lg"
+      class="flex flex-col items-center justify-center min-h-[24rem] text-danger gap-3"
     >
       <div class="bg-danger/10 p-4 rounded-full">
         <font-awesome-icon icon="fa-solid fa-triangle-exclamation" class="text-3xl" />
@@ -55,10 +59,10 @@ onMounted(() => {
       <BaseButton size="sm" variant="solid" tone="primary" @click="loadKpiData">
         {{ t('common.btn.refresh') }}
       </BaseButton>
-    </div>
+    </SurfaceCard>
 
     <OverviewDashboard v-else-if="kpiData" :kpi-data="kpiData" :is-refreshing="isLoading" @refresh="loadKpiData" />
-  </div>
+  </PageContainer>
 </template>
 
 <style scoped>

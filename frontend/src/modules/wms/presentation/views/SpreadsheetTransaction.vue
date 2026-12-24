@@ -10,6 +10,8 @@ import HotkeyBanner from '@/core/presentation/components/ui/HotkeyBanner.vue'
 import BaseTabs from '@/core/presentation/components/ui/BaseTabs.vue'
 import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
+import PageContainer from '@/core/presentation/components/ui/PageContainer.vue'
+import SurfaceCard from '@/core/presentation/components/ui/SurfaceCard.vue'
 import { useContextualHelp } from '@/core/presentation/composables/useContextualHelp'
 
 const { activeTourId, shouldShowTourPrompt, dismissPrompt, startTour } = useContextualHelp()
@@ -125,7 +127,7 @@ const handleReset = async () => {
 </script>
 
 <template>
-  <div class="h-full flex flex-col space-y-4 animate-fade-in relative">
+  <PageContainer mode="scroll" class="relative">
     <!-- Dismissible First-Visit Tour Prompt -->
     <div
       v-if="showTourPrompt"
@@ -156,7 +158,7 @@ const handleReset = async () => {
       <BaseTabs :tabs="tabs" v-model:model-value="transactionType" />
       <p
         data-testid="spreadsheet-mode-hint"
-        class="rounded-lg border border-secondary/30 bg-secondary/10 px-3 py-1.5 text-xs text-text/75 flex items-center gap-2"
+        class="rounded-lg border border-border/70 bg-secondary/15 px-3 py-1.5 text-xs text-muted flex items-center gap-2"
       >
         <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
         <span>{{ t(modeHintKey) }}</span>
@@ -164,9 +166,11 @@ const handleReset = async () => {
     </div>
 
     <!-- Spreadsheet Component -->
-    <div
+    <SurfaceCard
       data-help-tour="spreadsheet-grid"
-      class="flex-1 bg-background border border-secondary/20 rounded-xl p-4 shadow-sm flex flex-col relative z-20"
+      padding="sm"
+      fill-height
+      class="relative z-20"
     >
       <SmartSpreadsheet
         ref="spreadsheetRef"
@@ -175,12 +179,12 @@ const handleReset = async () => {
         :is-loading-locations="isLoading"
         @submit="submitTransaction"
       />
-    </div>
+    </SurfaceCard>
 
     <HotkeyBanner class="relative z-10" />
 
     <!-- Action Buttons Floating Overlay -->
-    <div data-help-tour="spreadsheet-actions" class="flex justify-end pt-4 pb-1 sticky bottom-4 z-30 gap-2.5">
+    <div data-help-tour="spreadsheet-actions" class="flex justify-end pt-2 pb-1 sticky bottom-4 z-30 gap-2.5">
       <BaseButton
         variant="solid"
         tone="danger"
@@ -202,5 +206,5 @@ const handleReset = async () => {
         {{ t('wms.spreadsheet_view.btn_save') }}
       </BaseButton>
     </div>
-  </div>
+  </PageContainer>
 </template>

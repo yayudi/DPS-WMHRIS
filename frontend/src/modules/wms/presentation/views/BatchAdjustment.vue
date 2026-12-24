@@ -5,6 +5,8 @@ import { useToast } from '@/core/presentation/composables/useToast'
 import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import BaseSwitch from '@/core/presentation/components/ui/BaseSwitch.vue'
 import BaseTabs from '@/core/presentation/components/ui/BaseTabs.vue'
+import PageContainer from '@/core/presentation/components/ui/PageContainer.vue'
+import SurfaceCard from '@/core/presentation/components/ui/SurfaceCard.vue'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 import { userApi } from '@/modules/settings/infrastructure/user.api'
 import { stockApi } from '@/modules/wms/infrastructure/stock.api'
@@ -271,7 +273,7 @@ watch(Alt_S, pressed => {
 </script>
 
 <template>
-  <div class="animate-fade-in text-text">
+  <PageContainer>
     <div class="flex justify-center">
       <BaseTabs
         v-model="inputMode"
@@ -282,10 +284,10 @@ watch(Alt_S, pressed => {
       />
     </div>
 
-    <div v-if="inputMode === 'manual'" class="space-y-6 animate-fade-in">
+    <SurfaceCard v-if="inputMode === 'manual'" variant="default" padding="md" class="space-y-6 animate-fade-in">
       <p
         data-testid="batch-adjustment-inline-hint"
-        class="flex items-center gap-2 rounded-xl border border-secondary/25 bg-secondary/5 px-3.5 py-2 text-xs text-text/75"
+        class="flex items-center gap-2 rounded-xl border border-border/70 bg-secondary/15 px-3.5 py-2 text-xs text-muted"
       >
         <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
         <span>{{ t('wms.batch_adj_view.manual_inline_hint') }}</span>
@@ -313,7 +315,7 @@ watch(Alt_S, pressed => {
         @print-sticker="openSingleSticker"
       />
 
-      <div class="flex justify-end pt-6 border-t border-secondary/20">
+      <div class="flex justify-end pt-6 border-t border-border/70">
         <BaseButton
           size="lg"
           variant="solid"
@@ -333,7 +335,7 @@ watch(Alt_S, pressed => {
           >
         </BaseButton>
       </div>
-    </div>
+    </SurfaceCard>
 
     <div v-if="inputMode === 'upload'" class="space-y-6 animate-fade-in">
       <div
@@ -361,7 +363,7 @@ watch(Alt_S, pressed => {
         </BaseButton>
       </div>
 
-      <div class="space-y-5 p-6 bg-secondary/5 border border-secondary/20 rounded-xl">
+      <SurfaceCard variant="default" padding="lg" class="space-y-5">
         <div>
           <label for="upload-notes" class="block text-xs font-bold text-text/60 uppercase mb-1.5">
             {{ t('wms.batch_adj_view.notes_label') }}
@@ -386,19 +388,19 @@ watch(Alt_S, pressed => {
               id="file-upload"
               @change="handleFileSelect"
               accept=".xlsx, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-              class="w-full text-sm text-text/70 file:mr-4 file:py-2.5 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-bold file:bg-primary/10 file:text-primary hover:file:bg-primary/20 file:transition-colors cursor-pointer border border-secondary/30 rounded-lg bg-background"
+              class="w-full text-sm text-text/70 file:mr-4 file:py-2.5 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-bold file:bg-primary/10 file:text-primary hover:file:bg-primary/20 file:transition-colors cursor-pointer border border-border rounded-lg bg-surface"
             />
           </div>
-          <p class="text-[10px] text-text/40 mt-1.5 italic">
+          <p class="text-[10px] text-muted mt-1.5 italic">
             {{ t('wms.batch_adj_view.file_limit_hint') }}
           </p>
         </div>
 
         <!-- Mode Dry Run -->
-        <div class="flex items-center justify-between p-3.5 bg-secondary/5 rounded-xl border border-secondary/20">
+        <SurfaceCard variant="recessed" padding="sm" class="flex items-center justify-between">
           <div>
             <div class="font-bold text-text text-xs">{{ t('wms.batch_adj_view.dry_run_title') }}</div>
-            <div class="text-[11px] text-text/50">{{ t('wms.batch_adj_view.dry_run_desc') }}</div>
+            <div class="text-[11px] text-muted">{{ t('wms.batch_adj_view.dry_run_desc') }}</div>
           </div>
           <BaseSwitch
             v-model="isDryRun"
@@ -406,7 +408,7 @@ watch(Alt_S, pressed => {
             tone="primary"
             class="shrink-0"
           />
-        </div>
+        </SurfaceCard>
 
         <BaseButton
           size="lg"
@@ -427,36 +429,36 @@ watch(Alt_S, pressed => {
             >Alt+S</kbd
           >
         </BaseButton>
-      </div>
+      </SurfaceCard>
 
-      <div class="mt-8">
-        <div class="flex justify-between items-center mb-4">
-          <h3 class="text-sm font-bold text-text/70 uppercase tracking-wide">{{ t('wms.batch_adj_view.import_history_title') }}</h3>
-        </div>
-        <div class="overflow-hidden border border-secondary/20 rounded-xl shadow-sm">
-          <table class="divide-y divide-secondary/10" :class="isMobile ? 'w-full block' : 'min-w-full'">
-            <thead :class="isMobile ? 'hidden' : 'bg-secondary/10'">
+      <SurfaceCard variant="table">
+        <template #header>
+          <h3 class="text-sm font-bold text-muted uppercase tracking-wider">{{ t('wms.batch_adj_view.import_history_title') }}</h3>
+        </template>
+        <div class="overflow-x-auto custom-scrollbar">
+          <table class="divide-y divide-border/50 border-collapse" :class="isMobile ? 'w-full block' : 'min-w-full'">
+            <thead :class="isMobile ? 'hidden' : 'bg-surface border-b border-border'">
               <tr>
-                <th class="px-4 py-3 text-left text-xs font-bold text-text/60 uppercase">{{ t('common.label.date') }}</th>
-                <th class="px-4 py-3 text-left text-xs font-bold text-text/60 uppercase">{{ t('common.label.file') }}</th>
-                <th class="px-4 py-3 text-left text-xs font-bold text-text/60 uppercase">{{ t('common.label.notes') }}</th>
-                <th class="px-4 py-3 text-left text-xs font-bold text-text/60 uppercase">{{ t('wms.batch_adj_view.th_uploader') }}</th>
-                <th class="px-4 py-3 text-left text-xs font-bold text-text/60 uppercase">{{ t('common.label.status') }}</th>
-                <th class="px-4 py-3 text-left text-xs font-bold text-text/60 uppercase">{{ t('wms.batch_adj_view.th_log') }}</th>
+                <th class="px-4 py-3 text-left text-[11px] font-bold text-muted uppercase tracking-wider">{{ t('common.label.date') }}</th>
+                <th class="px-4 py-3 text-left text-[11px] font-bold text-muted uppercase tracking-wider">{{ t('common.label.file') }}</th>
+                <th class="px-4 py-3 text-left text-[11px] font-bold text-muted uppercase tracking-wider">{{ t('common.label.notes') }}</th>
+                <th class="px-4 py-3 text-left text-[11px] font-bold text-muted uppercase tracking-wider">{{ t('wms.batch_adj_view.th_uploader') }}</th>
+                <th class="px-4 py-3 text-left text-[11px] font-bold text-muted uppercase tracking-wider">{{ t('common.label.status') }}</th>
+                <th class="px-4 py-3 text-left text-[11px] font-bold text-muted uppercase tracking-wider">{{ t('wms.batch_adj_view.th_log') }}</th>
               </tr>
             </thead>
-            <tbody class="bg-background" :class="isMobile ? 'block' : 'divide-y divide-secondary/10'">
+            <tbody class="bg-surface" :class="isMobile ? 'block p-3 space-y-3' : 'divide-y divide-border/50'">
               <tr v-if="importJobHistory.length === 0 && !isImportHistoryLoading">
-                <td colspan="6" class="px-4 py-8 text-sm text-text/40 text-center italic">
+                <td colspan="6" class="px-4 py-8 text-sm text-muted text-center italic">
                   <font-awesome-icon
                     icon="fa-solid fa-clock-rotate-left"
-                    class="mb-2 text-xl opacity-20 block mx-auto"
+                    class="mb-2 text-xl opacity-40 block mx-auto"
                   />
                   {{ t('wms.batch_adj_view.no_import_history') }}
                 </td>
               </tr>
               <tr v-if="isImportHistoryLoading">
-                <td colspan="6" class="px-4 py-8 text-center text-text/40">
+                <td colspan="6" class="px-4 py-8 text-center text-muted">
                   <font-awesome-icon icon="fa-solid fa-spinner" class="animate-spin mr-2" />
                   {{ t('wms.batch_adj_view.loading_data') }}
                 </td>
@@ -467,8 +469,8 @@ watch(Alt_S, pressed => {
                 class="transition-colors"
                 :class="
                   isMobile
-                    ? 'block mb-4 p-4 bg-background/50 rounded-xl border border-secondary/20 shadow-sm mx-4 mt-4'
-                    : 'hover:bg-secondary/5'
+                    ? 'block p-4 bg-secondary/15 rounded-xl border border-border/70 shadow-sm'
+                    : 'hover:bg-primary/5'
                 "
               >
                 <td
@@ -572,9 +574,9 @@ watch(Alt_S, pressed => {
             </tbody>
           </table>
         </div>
-      </div>
+      </SurfaceCard>
     </div>
-  </div>
+  </PageContainer>
 
   <StickerGeneratorModal :show="isStickerModalOpen" @close="closeStickerModal" :initial-batch="stickerBatchItems" />
 </template>

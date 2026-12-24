@@ -21,7 +21,21 @@ const props = defineProps({
   showLimitPicker: {
     type: Boolean,
     default: true
+  },
+  docked: {
+    type: Boolean,
+    default: false
   }
+})
+
+const rangeStart = computed(() => {
+  if (!props.pagination || !props.pagination.total) return 0
+  return (props.pagination.page - 1) * props.pagination.limit + 1
+})
+
+const rangeEnd = computed(() => {
+  if (!props.pagination || !props.pagination.total) return 0
+  return Math.min(props.pagination.page * props.pagination.limit, props.pagination.total)
 })
 
 const emit = defineEmits(['changePage', 'update:limit'])
@@ -67,7 +81,8 @@ const handleJumpPage = e => {
 
 <template>
   <div
-    class="shrink-0 px-6 py-3 bg-secondary/30 rounded-lg flex flex-col sm:flex-row items-center justify-between gap-4 select-none w-full"
+    class="shrink-0 px-4 sm:px-6 py-3 flex flex-col sm:flex-row items-center justify-between gap-4 select-none w-full"
+    :class="docked ? 'bg-secondary/15 rounded-none' : 'bg-surface border border-border rounded-xl shadow-sm'"
   >
     <!-- Info & Limit Picker -->
     <div class="flex items-center gap-4 text-xs text-text/70" v-if="pagination.total !== undefined">
@@ -83,8 +98,8 @@ const handleJumpPage = e => {
       </div>
       <div v-if="showLimitPicker" class="h-4 w-px bg-border/60 hidden sm:block"></div>
       <span>
-        {{ t('common.pagination.showing') }} <b>{{ (pagination.page - 1) * pagination.limit + 1 }}</b> -
-        <b>{{ Math.min(pagination.page * pagination.limit, pagination.total) }}</b> {{ t('common.pagination.of') }}
+        {{ t('common.pagination.showing') }} <b>{{ rangeStart }}</b> -
+        <b>{{ rangeEnd }}</b> {{ t('common.pagination.of') }}
         <b>{{ pagination.total }}</b> {{ t('common.pagination.entries') }}
       </span>
     </div>

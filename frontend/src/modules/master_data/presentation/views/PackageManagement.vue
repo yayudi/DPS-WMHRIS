@@ -20,6 +20,8 @@ import { useInlineSave } from '@/core/presentation/composables/useInlineSave'
 import { useDownloadStore } from '@/core/presentation/stores/downloadStore'
 import { useUploadStore } from '@/core/presentation/stores/uploadStore'
 import BasePagination from '@/core/presentation/components/ui/BasePagination.vue'
+import PageContainer from '@/core/presentation/components/ui/PageContainer.vue'
+import SurfaceCard from '@/core/presentation/components/ui/SurfaceCard.vue'
 import { usePagination } from '@/core/presentation/composables/usePagination'
 import { useCatalogManagement } from '../composables/useCatalogManagement'
 
@@ -248,28 +250,27 @@ watch(Slash, pressed => {
 </script>
 
 <template>
-  <div class="bg-background min-h-screen px-6 text-text flex flex-col h-screen overflow-hidden">
-    <div class="w-full mx-auto flex flex-col h-full relative">
-      <!-- HEADER -->
-      <div class="shrink-0">
+  <PageContainer mode="viewport">
+    <SurfaceCard variant="table" fill-height toolbar-class="space-y-3" body-class="flex flex-col flex-1 min-h-0">
+      <template #toolbar>
         <p
           data-testid="package-management-inline-hint"
-          class="mb-3 flex items-center gap-2 rounded-xl border border-secondary/25 bg-secondary/5 px-3.5 py-2 text-xs text-text/75"
+          class="flex items-center gap-2 rounded-lg border border-border/70 bg-surface/70 px-3 py-1.5 text-xs text-muted"
         >
           <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
           <span>{{ t('master_data.package.inline_hint') }}</span>
         </p>
-        <div class="flex flex-col sm:flex-row items-center justify-between gap-4 w-full mb-4">
-          <BaseFilterPanel>
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-3 w-full">
+          <BaseFilterPanel class="flex-1 w-full">
             <template #search>
-              <div class="flex flex-col sm:flex-row items-center gap-4 w-full">
+              <div class="flex flex-col sm:flex-row items-center gap-3 w-full">
                 <SearchInput
                   v-model="searchQuery"
                   v-model:search-by="searchBy"
                   :search-by-options="searchByOptions"
                   input-id="global-search-input"
                   :placeholder="`${t('common.btn.search')} ${searchBy === 'sku' ? t('master_data.package.sku') : t('common.label.package_name')}...`"
-                  class="flex-1 w-full sm:min-w-[320px] lg:min-w-[420px]"
+                  class="flex-1 w-full sm:min-w-[280px] lg:min-w-[380px]"
                 />
                 <div class="flex items-center gap-2 w-full sm:w-auto">
                   <BaseSwitch
@@ -283,7 +284,7 @@ watch(Slash, pressed => {
               </div>
             </template>
           </BaseFilterPanel>
-          <div class="flex gap-2">
+          <div class="flex gap-2 shrink-0">
             <BaseButton
               v-if="hasDirtyProducts"
               variant="solid"
@@ -326,7 +327,7 @@ watch(Slash, pressed => {
             </BaseButton>
           </div>
         </div>
-      </div>
+      </template>
 
       <!-- TABLE COMPONENT -->
       <PackageTable
@@ -353,20 +354,22 @@ watch(Slash, pressed => {
       />
 
       <!-- PAGINATION -->
-      <div class="mt-4 sticky bottom-0 z-10 bg-background/90 backdrop-blur">
+      <template #footer>
         <BasePagination
           :pagination="paginationState"
+          :docked="true"
           @changePage="handlePageChange"
           @update:limit="handleLimitChange"
         />
-      </div>
+      </template>
+    </SurfaceCard>
 
-      <!-- FLOATING ACTION BAR -->
-      <Transition name="slide-up">
-        <div
-          v-if="selectedIds.size > 0"
-          class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-background border border-secondary/20 shadow-2xl rounded-2xl px-6 py-3 flex items-center gap-6 z-40 text-sm"
-        >
+    <!-- FLOATING ACTION BAR -->
+    <Transition name="slide-up">
+      <div
+        v-if="selectedIds.size > 0"
+        class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-surface border border-border shadow-2xl rounded-2xl px-6 py-3 flex items-center gap-6 z-40 text-sm"
+      >
           <div class="flex items-center gap-2 text-text font-bold border-r border-secondary/10 pr-6">
             <span class="bg-primary/10 text-primary w-6 h-6 flex items-center justify-center rounded-full text-xs">{{
               selectionCount
@@ -428,9 +431,8 @@ watch(Slash, pressed => {
         @export="handleExport"
         @import="handleImport"
       />
-    </div>
     <ConnectionStatus />
-  </div>
+  </PageContainer>
 </template>
 
 <style scoped>
