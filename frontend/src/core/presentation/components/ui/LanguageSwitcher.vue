@@ -5,9 +5,11 @@ import { useI18n } from '@/core/presentation/composables/useI18n'
 const props = withDefaults(
   defineProps<{
     compact?: boolean
+    variant?: 'dropdown' | 'inline'
   }>(),
   {
-    compact: false
+    compact: false,
+    variant: 'dropdown'
   }
 )
 
@@ -40,7 +42,33 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="relative inline-block text-left" ref="dropdownRef">
+  <div v-if="variant === 'inline'" class="w-full">
+    <div class="text-sm font-medium text-text/80 mb-1 flex items-center justify-between">
+      <span>{{ t('core.locale.select_language') }}</span>
+      <span class="text-[10px] text-muted font-mono">Alt + L</span>
+    </div>
+    <div class="grid grid-cols-2 gap-1 p-1 rounded-lg bg-secondary/20 border border-border/60" role="radiogroup">
+      <button
+        v-for="loc in availableLocales"
+        :key="loc.code"
+        type="button"
+        role="radio"
+        :aria-checked="currentLocale === loc.code"
+        :disabled="isLoading"
+        @click="selectLocale(loc.code)"
+        class="px-2 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+        :class="
+          currentLocale === loc.code
+            ? 'bg-surface text-primary-ink shadow-sm border border-border/70'
+            : 'text-text/70 hover:text-text hover:bg-secondary/30'
+        "
+      >
+        {{ loc.code === 'id-ID' ? 'ID' : 'EN' }} · {{ loc.name }}
+      </button>
+    </div>
+  </div>
+
+  <div v-else class="relative inline-block text-left" ref="dropdownRef">
     <!-- Trigger Button -->
     <button
       type="button"

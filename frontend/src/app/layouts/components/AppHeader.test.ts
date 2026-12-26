@@ -71,6 +71,7 @@ describe('AppHeader.vue', () => {
           FontAwesomeIcon: true,
           ThemeSwitcher: true,
           LanguageSwitcher: true,
+          JobManager: true,
           NotificationQuickView: true,
           HotkeyCheatSheet: true,
           ContextualHelpDrawer: true
@@ -105,6 +106,7 @@ describe('AppHeader.vue', () => {
           FontAwesomeIcon: true,
           ThemeSwitcher: true,
           LanguageSwitcher: true,
+          JobManager: true,
           NotificationQuickView: true,
           HotkeyCheatSheet: true,
           ContextualHelpDrawer: true
@@ -140,6 +142,7 @@ describe('AppHeader.vue', () => {
           FontAwesomeIcon: true,
           ThemeSwitcher: true,
           LanguageSwitcher: true,
+          JobManager: true,
           NotificationQuickView: true,
           HotkeyCheatSheet: true,
           ContextualHelpDrawer: true
@@ -161,5 +164,53 @@ describe('AppHeader.vue', () => {
     expect(wrapper.emitted('logout')).toHaveLength(1)
     expect(wrapper.find('[data-testid="header-logout-button"]').exists()).toBe(false)
     expect(isDrawerOpen.value).toBe(false)
+  })
+
+  it('keeps top bar compact and moves LanguageSwitcher and Keyboard Shortcuts into user dropdown', async () => {
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/wms', name: 'WMS', component: DummyView }]
+    })
+    await router.push('/wms')
+    await router.isReady()
+
+    const wrapper = mount(AppHeader, {
+      global: {
+        plugins: [router],
+        stubs: {
+          FontAwesomeIcon: true,
+          ThemeSwitcher: true,
+          LanguageSwitcher: {
+            props: ['variant'],
+            template: '<div data-testid="stub-lang" :data-variant="variant" />'
+          },
+          JobManager: { template: '<div data-testid="stub-jobs" />' },
+          NotificationQuickView: { template: '<div data-testid="stub-notif" />' },
+          HotkeyCheatSheet: true,
+          ContextualHelpDrawer: true
+        }
+      }
+    })
+
+    await flushPromises()
+
+    const actionsHtml = wrapper.get('[data-testid="header-actions"]').html()
+    const helpIdx = actionsHtml.indexOf('header-help-button')
+    const jobsIdx = actionsHtml.indexOf('stub-jobs')
+    const notifIdx = actionsHtml.indexOf('stub-notif')
+    const userIdx = actionsHtml.indexOf('header-user-menu-button')
+
+    expect(helpIdx).toBeGreaterThan(-1)
+    expect(jobsIdx).toBeGreaterThan(helpIdx)
+    expect(notifIdx).toBeGreaterThan(jobsIdx)
+    expect(userIdx).toBeGreaterThan(notifIdx)
+    // Moved inside closed user dropdown
+    expect(wrapper.find('[data-testid="stub-lang"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="header-shortcuts-menuitem"]').exists()).toBe(false)
+
+    await wrapper.get('[data-testid="header-user-menu-button"]').trigger('click')
+    const langStub = wrapper.get('[data-testid="stub-lang"]')
+    expect(langStub.attributes('data-variant')).toBe('inline')
+    expect(wrapper.find('[data-testid="header-shortcuts-menuitem"]').exists()).toBe(true)
   })
 })

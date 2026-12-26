@@ -57,7 +57,6 @@ describe('App.vue logout wiring', () => {
         stubs: {
           AppHeader: AppHeaderStub,
           GlobalSidebar: true,
-          JobManager: true,
           PwaUpdatePrompt: true,
           PwaInstallBanner: true,
           ToastContainer: true,

@@ -13,7 +13,6 @@ import PwaInstallBanner from '@/core/presentation/components/ui/PwaInstallBanner
 import ToastContainer from '@/core/presentation/components/ui/ToastContainer.vue'
 import DialogContainer from '@/core/presentation/components/ui/DialogContainer.vue'
 import HelpWalkthroughOverlay from '@/core/presentation/components/ui/HelpWalkthroughOverlay.vue'
-import JobManager from '@/core/presentation/components/shared/JobManager.vue'
 import { useMobile } from '@/core/presentation/composables/useMobile'
 
 const router = useRouter()
@@ -67,7 +66,6 @@ async function handleLogout(): Promise<void> {
 
       <div class="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
         <AppHeader @logout="handleLogout" />
-        <JobManager />
 
         <main class="flex-1 overflow-y-auto bg-secondary/5 relative flex flex-col" :class="isMobile ? 'p-2' : 'p-6'">
           <div class="mx-auto w-full flex-1 flex flex-col min-h-0">
@@ -80,7 +78,6 @@ async function handleLogout(): Promise<void> {
     <template v-else>
       <div class="flex-1 h-screen overflow-y-auto custom-scrollbar">
         <AppHeader v-if="showHeader" @logout="handleLogout" />
-        <JobManager v-if="showHeader" />
         <RouterView />
       </div>
     </template>

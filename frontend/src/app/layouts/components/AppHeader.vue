@@ -6,6 +6,7 @@ import LanguageSwitcher from '@/core/presentation/components/ui/LanguageSwitcher
 import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
 import NotificationQuickView from './NotificationQuickView.vue'
+import JobManager from '@/core/presentation/components/shared/JobManager.vue'
 import { useAuthStore } from '@/modules/auth/application/auth.store'
 import { usePwaInstall } from '@/core/presentation/composables/usePwaInstall'
 import { useAppHotkeys, isCheatSheetOpen } from '@/core/presentation/composables/useAppHotkeys'
@@ -101,7 +102,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <header class="bg-surface py-1 md:py-2 px-6 border-b border-border/70 shadow-md z-40 shrink-0 w-full">
+  <header class="bg-surface py-1 md:py-2 px-3 sm:px-6 border-b border-border/70 shadow-md z-40 shrink-0 w-full">
     <nav class="w-full flex justify-between items-center">
       <div class="flex items-center gap-4">
         <nav
@@ -133,7 +134,8 @@ onUnmounted(() => {
         </nav>
       </div>
 
-      <div class="flex items-center gap-1.5 shrink-0">
+      <div class="flex items-center gap-1 sm:gap-1.5 shrink-0" data-testid="header-actions">
+        <!-- Quick Tools -->
         <BaseIconButton
           v-if="auth.hasPermission('product_price.view')"
           size="sm"
@@ -159,18 +161,9 @@ onUnmounted(() => {
           @click="isStickerModalOpen = true"
         />
 
-        <BaseIconButton
-          size="sm"
-          variant="ghost"
-          tone="neutral"
-          icon="fa-solid fa-keyboard"
-          icon-class="text-lg"
-          :aria-label="t('nav.keyboard_shortcuts')"
-          :title="t('nav.keyboard_shortcuts')"
-          class="hidden sm:inline-flex"
-          @click="isCheatSheetOpen = true"
-        />
+        <span class="hidden sm:block h-5 w-px bg-border/60 mx-0.5" aria-hidden="true"></span>
 
+        <!-- Contextual Help -->
         <BaseIconButton
           size="sm"
           variant="ghost"
@@ -186,8 +179,16 @@ onUnmounted(() => {
           :aria-expanded="isDrawerOpen"
           @click="toggleDrawer"
         />
-        <LanguageSwitcher />
+
+        <span class="hidden sm:block h-5 w-px bg-border/60 mx-0.5" aria-hidden="true"></span>
+
+        <!-- Live Activity & Alerts -->
+        <JobManager />
         <NotificationQuickView />
+
+        <span class="hidden sm:block h-5 w-px bg-border/60 mx-0.5" aria-hidden="true"></span>
+
+        <!-- Account & Preferences -->
         <div class="relative" ref="dropdownContainer">
           <BaseButton
             size="sm"
@@ -239,7 +240,18 @@ onUnmounted(() => {
               <span>{{ t('settings.guide.title') }}</span>
             </RouterLink>
 
-            <div class="px-4 py-2 border-t border-border/60 mt-2 flex flex-col gap-2">
+            <button
+              type="button"
+              role="menuitem"
+              data-testid="header-shortcuts-menuitem"
+              @click="isDropdownOpen = false; isCheatSheetOpen = true"
+              class="w-full text-left px-4 py-2 text-sm text-text/90 hover:bg-secondary/40 focus-visible:outline-none focus-visible:bg-secondary/40 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50 flex items-center gap-3 transition-colors cursor-pointer"
+            >
+              <font-awesome-icon icon="fa-solid fa-keyboard" class="w-4 text-muted" aria-hidden="true" />
+              <span>{{ t('nav.keyboard_shortcuts') }}</span>
+            </button>
+
+            <div class="px-4 py-2 border-t border-border/60 mt-2 flex flex-col gap-3">
               <!-- Install PWA Button (Visible only if available) -->
               <BaseButton
                 v-if="isInstallable"
@@ -252,6 +264,7 @@ onUnmounted(() => {
               >
                 {{ t('common.pwa.install') }}
               </BaseButton>
+              <LanguageSwitcher variant="inline" />
               <ThemeSwitcher />
             </div>
 

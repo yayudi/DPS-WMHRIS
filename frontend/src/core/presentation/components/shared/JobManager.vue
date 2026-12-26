@@ -1,8 +1,9 @@
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useDownloadStore } from '@/core/presentation/stores/downloadStore'
 import { useUploadStore } from '@/core/presentation/stores/uploadStore'
 import { useFirebaseSync } from '@/core/presentation/composables/useFirebaseSync'
+import { useOverlayLayer } from '@/core/presentation/composables/useOverlayStack'
 import { formatFileName } from '@/core/utils/formatters'
 import { useDownload } from '@/core/presentation/composables/useDownload'
 import { useI18n } from '@/core/presentation/composables/useI18n'
@@ -13,14 +14,19 @@ const { t, dt } = useI18n()
 const downloadStore = useDownloadStore()
 const uploadStore = useUploadStore()
 const { openDownloadUrl } = useDownload()
+const containerRef = ref(null)
 const activeTab = ref('download') // 'download' | 'upload'
 const isExpanded = computed(() => downloadStore.isExpanded || uploadStore.isExpanded)
 const pendingCount = computed(() => downloadStore.pendingCount + uploadStore.pendingCount)
 
+const closeWidget = () => {
+  downloadStore.isExpanded = false
+  uploadStore.isExpanded = false
+}
+
 const toggleWidget = () => {
   if (isExpanded.value) {
-    downloadStore.isExpanded = false
-    uploadStore.isExpanded = false
+    closeWidget()
   } else {
     if (activeTab.value === 'download') {
       downloadStore.isExpanded = true
@@ -29,6 +35,17 @@ const toggleWidget = () => {
     }
   }
 }
+
+const handleOutsideClick = event => {
+  if (isExpanded.value && containerRef.value && !containerRef.value.contains(event.target)) {
+    closeWidget()
+  }
+}
+
+useOverlayLayer(isExpanded, {
+  kind: 'popover',
+  onDismiss: closeWidget
+})
 
 // Auto-switch tabs if stores are expanded externally
 watch(
@@ -70,6 +87,11 @@ useFirebaseSync(
 onMounted(() => {
   downloadStore.fetchJobs()
   uploadStore.fetchJobs()
+  document.addEventListener('mousedown', handleOutsideClick)
+})
+
+onUnmounted(() => {
+  document.removeEventListener('mousedown', handleOutsideClick)
 })
 
 const formatStatus = status => {
@@ -123,19 +145,43 @@ const getErrorUrl = job => {
 </script>
 
 <template>
-  <div class="fixed bottom-6 right-6 z-[6000] flex flex-col items-end pointer-events-none">
-    <!-- Expanded Panel -->
+  <div ref="containerRef" class="relative">
+    <!-- Header Trigger Button -->
+    <BaseIconButton
+      size="sm"
+      variant="ghost"
+      tone="neutral"
+      data-testid="activity-center-button"
+      :active="isExpanded"
+      :aria-label="t('core.activity.title')"
+      :title="t('core.activity.title')"
+      :aria-expanded="isExpanded"
+      aria-haspopup="true"
+      @click="toggleWidget()"
+    >
+      <font-awesome-icon icon="fa-solid fa-up-down" class="text-lg" aria-hidden="true" />
+      <span
+        v-if="pendingCount > 0"
+        data-testid="activity-center-badge"
+        class="absolute -top-0.5 -right-0.5 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-bold leading-none text-on-primary bg-primary rounded-full ring-2 ring-surface pointer-events-none"
+      >
+        {{ pendingCount > 99 ? '99+' : pendingCount }}
+      </span>
+    </BaseIconButton>
+
+    <!-- Dropdown Popover Panel -->
     <transition
-      enter-active-class="transition ease-out duration-300 transform origin-bottom-right"
-      enter-from-class="opacity-0 scale-90 translate-y-4"
+      enter-active-class="transition ease-out duration-200 transform origin-top-right"
+      enter-from-class="opacity-0 scale-95 -translate-y-2"
       enter-to-class="opacity-100 scale-100 translate-y-0"
-      leave-active-class="transition ease-in duration-200 transform origin-bottom-right"
+      leave-active-class="transition ease-in duration-150 transform origin-top-right"
       leave-from-class="opacity-100 scale-100 translate-y-0"
-      leave-to-class="opacity-0 scale-90 translate-y-4"
+      leave-to-class="opacity-0 scale-95 -translate-y-2"
     >
       <div
         v-if="isExpanded"
-        class="w-80 md:w-96 bg-background rounded-2xl shadow-2xl border border-secondary/20 mb-4 overflow-hidden pointer-events-auto flex flex-col h-[450px]"
+        data-testid="activity-center-popover"
+        class="fixed inset-x-2 top-14 sm:inset-x-auto sm:top-auto sm:absolute sm:right-0 sm:mt-2 sm:w-96 z-[200] bg-surface rounded-xl shadow-2xl border border-border overflow-hidden flex flex-col h-[450px] max-h-[calc(100vh-5rem)]"
       >
         <!-- Header -->
         <div class="px-4 py-3 bg-secondary/5 border-b border-secondary/10 flex justify-between items-center shrink-0">
@@ -341,33 +387,5 @@ const getErrorUrl = job => {
         </div>
       </div>
     </transition>
-
-    <!-- Floating Bubble Button -->
-    <button
-      type="button"
-      :aria-label="t('core.activity.title')"
-      :aria-expanded="isExpanded"
-      @click="toggleWidget()"
-      class="pointer-events-auto w-14 h-14 bg-surface border-2 border-border rounded-full shadow-xl flex items-center justify-center text-text hover:border-primary/60 hover:text-primary-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-95 transition-all relative group cursor-pointer"
-      :class="{ 'ring-2 ring-primary ring-offset-2 ring-offset-background': isExpanded }"
-    >
-      <font-awesome-icon icon="fa-solid fa-up-down" class="text-xl" />
-
-      <!-- Badge for active jobs -->
-      <span
-        v-if="pendingCount > 0"
-        class="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-on-primary text-[10px] font-bold border-2 border-background shadow-sm"
-      >
-        {{ pendingCount }}
-      </span>
-
-      <!-- Tooltip -->
-      <div
-        v-if="!isExpanded"
-        class="absolute right-full mr-4 top-1/2 -translate-y-1/2 px-3 py-1.5 bg-text text-background text-xs font-bold rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none"
-      >
-        {{ t('core.activity.title') }}
-      </div>
-    </button>
   </div>
 </template>
