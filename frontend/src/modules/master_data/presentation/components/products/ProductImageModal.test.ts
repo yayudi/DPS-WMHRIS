@@ -378,9 +378,15 @@ describe('ProductImageModal.vue', () => {
 
     await cards[1].trigger('contextmenu', { clientX: 260, clientY: 200 })
     await flushPromises()
-    const deleteBtn = wrapper.findAll('[role="menuitem"]').find(item => item.text().includes('Hapus Gambar'))
-    await deleteBtn!.trigger('click')
+    const unlinkBtn = wrapper.findAll('[role="menuitem"]').find(item => item.text().includes('Lepaskan Gambar'))
+    expect(unlinkBtn).toBeDefined()
+    await unlinkBtn!.trigger('click')
     await flushPromises()
+    expect(cue.confirm).toHaveBeenCalledWith({
+      title: 'Lepaskan gambar dari produk ini?',
+      text: expect.stringContaining('R2'),
+      variant: 'danger'
+    })
     expect(productApi.deleteProductImage).toHaveBeenCalledWith(55, 11)
   })
 
@@ -392,10 +398,10 @@ describe('ProductImageModal.vue', () => {
 
     const wrapper = await mountFullOverlayModal([])
 
-    // Without delete permission, delete action is absent on saved photo menu
+    // Without delete permission, unlink action is absent on saved photo menu
     await wrapper.find('[data-testid="saved-image-menu-trigger"]').trigger('click', { clientX: 150, clientY: 150 })
     await flushPromises()
-    expect(wrapper.findAll('[role="menuitem"]').some(item => item.text().includes('Hapus Gambar'))).toBe(false)
+    expect(wrapper.findAll('[role="menuitem"]').some(item => item.text().includes('Lepaskan Gambar'))).toBe(false)
 
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }))
     await flushPromises()

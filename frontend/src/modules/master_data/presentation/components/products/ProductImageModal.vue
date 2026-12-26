@@ -427,9 +427,16 @@ async function saveNewImages(): Promise<void> {
   }
 }
 
-async function deleteImage(imageId: number): Promise<void> {
+async function unlinkImage(imageId: number): Promise<void> {
   if (!props.productData?.id) return
-  if (!(await cue.confirm({ title: t('media.confirm_delete'), variant: 'danger' }))) return
+  if (
+    !(await cue.confirm({
+      title: t('media.confirm_unlink'),
+      text: t('core.media.unlink_safe_hint'),
+      variant: 'danger'
+    }))
+  )
+    return
 
   loading.value = true
   try {
@@ -511,9 +518,9 @@ const buildSavedImageOptions = (image: ProductImageRecord): ContextMenuOption[] 
   if (canDelete.value) {
     options.push({ divider: true })
     options.push({
-      label: t('media.delete_image_title'),
-      action: 'delete',
-      icon: 'fa-solid fa-trash',
+      label: t('media.unlink_image_title'),
+      action: 'unlink',
+      icon: 'fa-solid fa-link-slash',
       danger: true,
       disabled: loading.value
     })
@@ -752,8 +759,8 @@ const handleContextMenuAction = (action: string | undefined): void => {
       case 'download':
         if (savedUrl) void downloadImage(savedUrl, target.image.title || undefined)
         break
-      case 'delete':
-        void deleteImage(target.image.id)
+      case 'unlink':
+        void unlinkImage(target.image.id)
         break
     }
     return
@@ -863,25 +870,23 @@ const handleContextMenuAction = (action: string | undefined): void => {
                 <MediaActionBar :image-url="getImageUrl(img.image_path || img.main_path)" :filename="img.title">
                   <BaseIconButton
                     v-if="!img.is_primary && canUpload"
-                    size="xs"
-                    variant="solid"
+                    size="sm"
+                    variant="soft"
                     tone="accent"
                     icon="fa-solid fa-star"
                     :disabled="loading"
-                    :title="t('media.set_primary_title')"
                     :aria-label="t('media.set_primary_title')"
                     @click.stop="setPrimary(img.id)"
                   />
                   <BaseIconButton
                     v-if="canDelete"
-                    size="xs"
-                    variant="solid"
+                    size="sm"
+                    variant="soft"
                     tone="danger"
-                    icon="fa-solid fa-trash"
+                    icon="fa-solid fa-link-slash"
                     :disabled="loading"
-                    :title="t('media.delete_image_title')"
-                    :aria-label="t('media.delete_image_title')"
-                    @click.stop="deleteImage(img.id)"
+                    :aria-label="t('media.unlink_image_title')"
+                    @click.stop="unlinkImage(img.id)"
                   />
                 </MediaActionBar>
               </template>

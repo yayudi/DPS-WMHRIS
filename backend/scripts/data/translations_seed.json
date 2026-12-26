@@ -14273,18 +14273,18 @@
   },
   {
     "module": "media",
-    "key": "confirm_delete",
-    "translations": {
-      "en-US": "Permanently delete this image?",
-      "id-ID": "Hapus gambar ini permanen?"
-    }
-  },
-  {
-    "module": "media",
     "key": "confirm_delete_asset",
     "translations": {
       "en-US": "Are you sure you want to delete this media asset?",
       "id-ID": "Yakin ingin menghapus aset media ini?"
+    }
+  },
+  {
+    "module": "media",
+    "key": "confirm_unlink",
+    "translations": {
+      "en-US": "Unlink this image from the product?",
+      "id-ID": "Lepaskan gambar dari produk ini?"
     }
   },
   {
@@ -14325,14 +14325,6 @@
     "translations": {
       "en-US": "Failed to delete image.",
       "id-ID": "Gagal menghapus gambar."
-    }
-  },
-  {
-    "module": "media",
-    "key": "delete_image_title",
-    "translations": {
-      "en-US": "Delete Image",
-      "id-ID": "Hapus Gambar"
     }
   },
   {
@@ -14645,6 +14637,14 @@
     "translations": {
       "en-US": "Add tags (comma separated). Example: front, top, red",
       "id-ID": "Tambahkan tag (pisahkan dengan koma). Contoh: depan, atas, merah"
+    }
+  },
+  {
+    "module": "media",
+    "key": "unlink_image_title",
+    "translations": {
+      "en-US": "Unlink Image",
+      "id-ID": "Lepaskan Gambar"
     }
   },
   {
