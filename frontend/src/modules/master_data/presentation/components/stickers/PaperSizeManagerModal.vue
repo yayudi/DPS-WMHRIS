@@ -8,6 +8,7 @@ import { cue } from '@/core/presentation/composables/useCue'
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
 import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
+import ContextualHelpBanner from '@/core/presentation/components/ui/ContextualHelpBanner.vue'
 import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
 
 const props = defineProps({
@@ -154,16 +155,18 @@ const previewScale = computed(() => {
     <div class="pt-2 relative">
           <!-- Form Mode -->
           <div v-if="showForm" class="space-y-4">
-            <div
+            <ContextualHelpBanner
+              hint-id="master_data.paper.layout_math_hint"
               data-testid="paper-layout-hint"
-              class="flex items-center justify-between gap-2 rounded-xl border border-secondary/25 bg-secondary/10 px-3.5 py-2 text-xs text-text/75"
+              tone="muted"
+              rounded="xl"
+              class="border-secondary/25 bg-secondary/10 text-text/75"
             >
-              <div class="flex items-center gap-2 min-w-0">
-                <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
-                <span>{{ t('master_data.paper.layout_math_hint') }}</span>
-              </div>
-              <ContextualHelpTip metric-id="sticker_paper_layout_math" placement="bottom" />
-            </div>
+              {{ t('master_data.paper.layout_math_hint') }}
+              <template #trailing>
+                <ContextualHelpTip metric-id="sticker_paper_layout_math" placement="bottom" />
+              </template>
+            </ContextualHelpBanner>
             <div class="flex flex-col lg:flex-row gap-6">
             <!-- Left: Inputs -->
             <div class="flex-1 space-y-4">

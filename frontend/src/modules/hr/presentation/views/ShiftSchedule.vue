@@ -11,6 +11,7 @@ import PageContainer from '@/core/presentation/components/ui/PageContainer.vue'
 import SurfaceCard from '@/core/presentation/components/ui/SurfaceCard.vue'
 import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
+import ContextualHelpBanner from '@/core/presentation/components/ui/ContextualHelpBanner.vue'
 import { useMobile } from '@/core/presentation/composables/useMobile'
 import { useFloating, offset, flip, shift, autoUpdate } from '@floating-ui/vue'
 import { useI18n } from '@/core/presentation/composables/useI18n'
@@ -327,14 +328,15 @@ useResizeObserver(document.body, () => {
     />
   </div>
   <!-- Calendar Controls -->
-  <p
+  <ContextualHelpBanner
     v-if="selectedUserId"
+    hint-id="hris.shift.schedule_inline_hint"
     data-testid="shift-schedule-inline-hint"
-    class="flex items-center gap-2 rounded-xl border border-border/70 bg-secondary/15 px-3.5 py-2 text-xs text-muted"
+    tone="muted"
+    rounded="xl"
   >
-    <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
-    <span>{{ t('hris.shift.schedule_inline_hint') }}</span>
-  </p>
+    {{ t('hris.shift.schedule_inline_hint') }}
+  </ContextualHelpBanner>
   <SurfaceCard v-if="selectedUserId" variant="table" class="selection-none">
     <template #header>
       <div class="flex justify-between items-center">

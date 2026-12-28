@@ -15,6 +15,7 @@ import MediaLightbox, { type MediaLightboxItem } from '@/core/presentation/compo
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
 import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
+import ContextualHelpBanner from '@/core/presentation/components/ui/ContextualHelpBanner.vue'
 import SearchInput from '@/core/presentation/components/ui/SearchInput.vue'
 import BaseContextMenu, { type ContextMenuOption } from '@/core/presentation/components/ui/BaseContextMenu.vue'
 import { useContextMenu } from '@/core/presentation/composables/useContextMenu'
@@ -472,10 +473,15 @@ const handleContextMenuAction = (action: string | undefined): void => {
             :placeholder="searchPlaceholder"
           />
         </div>
-        <p data-testid="media-picker-hint" class="px-1 pt-1 text-[11px] text-text/60 flex items-center gap-1.5">
-          <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
-          <span>{{ t('core.media.picker_reuse_hint') }}</span>
-        </p>
+        <ContextualHelpBanner
+          hint-id="core.media.picker_reuse_hint"
+          data-testid="media-picker-hint"
+          tone="plain"
+          size="xs"
+          class="px-1 pt-1 text-text/60"
+        >
+          {{ t('core.media.picker_reuse_hint') }}
+        </ContextualHelpBanner>
       </div>
 
       <div

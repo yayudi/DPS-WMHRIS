@@ -13,6 +13,7 @@ import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
 import ProductHistoryList from '@/modules/master_data/presentation/components/products/ProductHistoryList.vue'
 import SegmentedControl from '@/core/presentation/components/ui/SegmentedControl.vue'
+import ContextualHelpBanner from '@/core/presentation/components/ui/ContextualHelpBanner.vue'
 import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
 import { useMasterDataStore } from '@/modules/master_data/application/masterData.store'
 import { createProductSchema } from '@/modules/master_data/domain/product.validator'
@@ -617,10 +618,16 @@ watch(Alt_S, pressed => {
         <div class="pt-2 border-t border-secondary/10">
           <label class="block text-xs font-bold text-text/60 mb-2">{{ t('wms.control.product_type') }}</label>
           <SegmentedControl v-model="form.is_package" :options="packageTypeOptions" />
-          <p v-if="form.is_package" class="text-xs text-text/50 mt-2">
-            <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary mr-1" />
+          <ContextualHelpBanner
+            v-if="form.is_package"
+            hint-id="wms.product_form.package_hint"
+            data-testid="product-form-package-hint"
+            tone="plain"
+            size="sm"
+            class="text-text/50 mt-2"
+          >
             {{ t('wms.product_form.package_hint') }}
-          </p>
+          </ContextualHelpBanner>
         </div>
 
         <!-- Bagian Komponen Paket (Hanya muncul jika dicentang) -->
@@ -632,9 +639,16 @@ watch(Alt_S, pressed => {
             <font-awesome-icon icon="fa-solid fa-layer-group" class="text-primary" />
             {{ t('wms.product_form.components_title') }}
           </h4>
-          <p data-testid="product-form-components-hint" class="text-[11px] text-text/65 mb-3">
+          <ContextualHelpBanner
+            hint-id="wms.product_form.components_hint"
+            data-testid="product-form-components-hint"
+            icon=""
+            tone="plain"
+            size="xs"
+            class="mb-3"
+          >
             {{ t('wms.product_form.components_analysis_hint') }}
-          </p>
+          </ContextualHelpBanner>
 
           <!-- Search Component -->
           <div class="relative mb-4">

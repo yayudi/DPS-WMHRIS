@@ -186,4 +186,37 @@ describe('ContextualHelpDrawer.vue', () => {
     expect(document.body.querySelector('a[href="/guide"]')).not.toBeNull()
     wrapper.unmount()
   })
+
+  it('shows restore hidden tips button when hints or prompts are dismissed and restores them', async () => {
+    const router = createTestRouter()
+    await router.push('/wms')
+    await router.isReady()
+
+    const { openDrawer, dismissHint, dismissPrompt, shouldShowHint, shouldShowTourPrompt } = useContextualHelp()
+    dismissHint('analytics.overview.health_insight')
+    dismissPrompt('stock_timeline')
+
+    const wrapper = mount(ContextualHelpDrawer, {
+      attachTo: document.body,
+      global: {
+        plugins: [router],
+        stubs: { 'font-awesome-icon': true }
+      }
+    })
+
+    openDrawer()
+    await flushPromises()
+
+    const restoreBtn = document.body.querySelector<HTMLButtonElement>('[data-testid="restore-dismissed-hints-btn"]')
+    expect(restoreBtn).not.toBeNull()
+    expect(restoreBtn?.textContent).toContain('2')
+
+    restoreBtn!.click()
+    await nextTick()
+
+    expect(shouldShowHint('analytics.overview.health_insight')).toBe(true)
+    expect(shouldShowTourPrompt('stock_timeline')).toBe(true)
+    expect(document.body.querySelector('[data-testid="restore-dismissed-hints-btn"]')).toBeNull()
+    wrapper.unmount()
+  })
 })

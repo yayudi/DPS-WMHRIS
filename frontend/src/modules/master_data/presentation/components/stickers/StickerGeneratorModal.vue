@@ -12,6 +12,7 @@ import { MODAL_CONTEXT } from '@/core/presentation/components/ui/modalContext'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
+import ContextualHelpBanner from '@/core/presentation/components/ui/ContextualHelpBanner.vue'
 import DpvStickerTemplate from './DpvStickerTemplate.vue'
 const DynamicStickerRenderer = defineAsyncComponent(() => import('./DynamicStickerRenderer.vue'))
 const StickerTemplateBuilder = defineAsyncComponent(() => import('./StickerTemplateBuilder.vue'))
@@ -674,19 +675,18 @@ const printStickerHeight = computed(() => {
 
         <!-- Footer -->
         <div class="p-4 sm:p-6 border-t border-primary/10 bg-background/50 rounded-b-2xl space-y-3">
-          <p
+          <ContextualHelpBanner
+            hint-id="master_data.sticker.paper_size_hint"
             data-testid="sticker-paper-hint"
-            class="flex items-center gap-2 text-[11px] text-text/65"
+            tone="plain"
+            size="xs"
           >
-            <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
-            <span>
-              {{
-                selectedTemplate
-                  ? t('master_data.sticker.paper_size_hint_locked')
-                  : t('master_data.sticker.paper_size_hint_default')
-              }}
-            </span>
-          </p>
+            {{
+              selectedTemplate
+                ? t('master_data.sticker.paper_size_hint_locked')
+                : t('master_data.sticker.paper_size_hint_default')
+            }}
+          </ContextualHelpBanner>
           <div class="flex flex-col lg:flex-row justify-between items-center gap-4">
           <div class="flex flex-wrap items-center justify-center lg:justify-start gap-4 w-full lg:w-auto">
             <div class="flex items-center gap-2 border-r border-primary/20 pr-4">

@@ -3,6 +3,7 @@ import { ref, computed, watch, onUnmounted } from 'vue'
 import BaseSelect from '@/core/presentation/components/ui/BaseSelect.vue'
 import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
+import ContextualHelpBanner from '@/core/presentation/components/ui/ContextualHelpBanner.vue'
 import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 import { isCueOpen } from '@/core/presentation/composables/useCue'
@@ -437,13 +438,16 @@ function handleConfirm(): void {
             </div>
           </div>
 
-          <p
+          <ContextualHelpBanner
+            hint-id="wms.replenishment.quick_transfer_hint"
             data-testid="quick-transfer-allocation-hint"
-            class="rounded-lg border border-secondary/25 bg-secondary/10 px-3 py-1.5 text-[11px] text-text/75 leading-relaxed flex items-start gap-1.5"
+            tone="muted"
+            size="xs"
+            align="start"
+            class="border-secondary/25 bg-secondary/10 text-text/75"
           >
-            <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary mt-0.5 shrink-0" aria-hidden="true" />
-            <span>{{ t('wms.replenishment.quick_transfer_hint') }}</span>
-          </p>
+            {{ t('wms.replenishment.quick_transfer_hint') }}
+          </ContextualHelpBanner>
 
           <div
             class="flex items-center justify-between text-xs px-3 py-2 rounded-lg border border-secondary/20 bg-secondary/5"

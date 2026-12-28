@@ -1130,7 +1130,11 @@ const chartScatterOptions = computed(() => ({
         <!-- Chart Dashboard -->
         <div class="grid grid-cols-1 gap-6 animate-fade-in md:pb-12" v-if="statisticsList.length > 0">
           <!-- Card: Status Distribusi -->
-          <StatsChartCard :title="t('analytics.movement.chart_status_dist')" help-metric-id="stock_movement_status">
+          <StatsChartCard
+            :title="t('analytics.movement.chart_status_dist')"
+            help-metric-id="stock_movement_status"
+            insight-id="analytics.movement.insight_status"
+          >
             <template #insight>
               {{
                 t('analytics.movement.insight_status', {
@@ -1156,6 +1160,7 @@ const chartScatterOptions = computed(() => ({
           <StatsChartCard
             :title="t('analytics.movement.chart_top_sales', { count: chartMaxCap })"
             help-metric-id="stock_movement_out"
+            insight-id="analytics.movement.insight_top_sales"
           >
             <template #insight>{{ topSalesTakeaway }}</template>
             <VueApexCharts
@@ -1184,6 +1189,7 @@ const chartScatterOptions = computed(() => ({
           <StatsChartCard
             :title="t('analytics.movement.chart_slow_stock', { count: chartMaxCap })"
             help-metric-id="stock_movement_current_stock"
+            insight-id="analytics.movement.insight_overstock"
           >
             <template #insight>
               {{ t('analytics.movement.insight_overstock', { overstock: statusCounts.overstock }) }}
@@ -1219,6 +1225,7 @@ const chartScatterOptions = computed(() => ({
             :title="t('analytics.movement.chart_urgent_restock', { count: chartMaxCap })"
             :subtitle="t('analytics.movement.chart_urgent_restock_sub')"
             help-metric-id="stock_movement_days_of_inventory"
+            insight-id="analytics.movement.insight_urgent_restock"
           >
             <template #insight>
               {{
@@ -1243,6 +1250,7 @@ const chartScatterOptions = computed(() => ({
             :title="t('analytics.movement.chart_flow_balance_title')"
             :subtitle="t('analytics.movement.chart_flow_balance_sub')"
             help-metric-id="stock_movement_inbound"
+            insight-id="analytics.movement.insight_flow_balance"
           >
             <template #insight>{{ flowBalanceTakeaway }}</template>
             <VueApexCharts
@@ -1259,6 +1267,7 @@ const chartScatterOptions = computed(() => ({
           <StatsChartCard
             :title="t('analytics.movement.chart_scatter_title')"
             :subtitle="t('analytics.movement.chart_scatter_sub')"
+            insight-id="analytics.movement.insight_scatter_guide"
             minHeight="500px"
           >
             <template #insight>{{ t('analytics.movement.insight_scatter_guide') }}</template>

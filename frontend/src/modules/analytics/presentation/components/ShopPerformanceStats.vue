@@ -6,6 +6,7 @@ import { useI18n } from '@/core/infrastructure/localization'
 import FilterBar from '@/core/presentation/components/ui/FilterBar.vue'
 import FilterToggle from '@/core/presentation/components/ui/FilterToggle.vue'
 import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
+import ContextualHelpBanner from '@/core/presentation/components/ui/ContextualHelpBanner.vue'
 import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
 import PageContainer from '@/core/presentation/components/ui/PageContainer.vue'
 import SurfaceCard from '@/core/presentation/components/ui/SurfaceCard.vue'
@@ -558,14 +559,18 @@ const periodLabel = computed(() => {
         <SurfaceCard padding="lg" class="w-full lg:col-span-1">
           <h4 class="font-bold text-text text-lg mb-2">{{ t('analytics.shop.revenue_dist') }}</h4>
           <p class="text-xs md:text-sm text-muted mb-3">{{ t('analytics.shop.revenue_dist_desc') }}</p>
-          <div
+          <ContextualHelpBanner
             v-if="topShopTakeaway"
+            hint-id="analytics.shop.revenue_insight"
             data-testid="shop-revenue-insight"
-            class="mb-4 rounded-lg border border-border/70 bg-secondary/15 px-3 py-2 text-xs text-text/85 flex items-start gap-2 leading-relaxed"
+            icon="fa-solid fa-lightbulb"
+            icon-class="text-warning"
+            tone="muted"
+            align="start"
+            class="mb-4 text-text/85"
           >
-            <font-awesome-icon icon="fa-solid fa-lightbulb" class="text-warning mt-0.5 shrink-0" aria-hidden="true" />
-            <span>{{ topShopTakeaway }}</span>
-          </div>
+            {{ topShopTakeaway }}
+          </ContextualHelpBanner>
           <div class="w-full flex justify-center">
             <VueApexCharts
               v-if="!isThemeChanging"
@@ -809,14 +814,19 @@ const periodLabel = computed(() => {
           <span class="px-4 py-2 bg-secondary/20 text-text border border-border/70 font-bold rounded-lg">{{ periodLabel.previous }}</span>
         </div>
 
-        <div
+        <ContextualHelpBanner
           v-if="comparisonTakeaway"
+          hint-id="analytics.shop.comparison_insight"
           data-testid="shop-comparison-insight"
-          class="rounded-xl border border-border/70 bg-secondary/15 px-4 py-2.5 text-xs text-text/85 flex items-start gap-2 leading-relaxed"
+          icon="fa-solid fa-lightbulb"
+          icon-class="text-warning"
+          tone="muted"
+          rounded="xl"
+          align="start"
+          class="text-text/85"
         >
-          <font-awesome-icon icon="fa-solid fa-lightbulb" class="text-warning mt-0.5 shrink-0" aria-hidden="true" />
-          <span>{{ comparisonTakeaway }}</span>
-        </div>
+          {{ comparisonTakeaway }}
+        </ContextualHelpBanner>
 
         <!-- Delta Cards -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">

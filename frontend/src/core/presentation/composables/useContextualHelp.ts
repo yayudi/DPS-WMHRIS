@@ -11,18 +11,19 @@ const STORAGE_KEY = 'dps_contextual_help_v1'
 interface PersistedHelpState {
   completedTours: string[]
   dismissedPrompts: string[]
+  dismissedHints: string[]
 }
 
 function readPersistedState(): PersistedHelpState {
   if (typeof window === 'undefined') {
-    return { completedTours: [], dismissedPrompts: [] }
+    return { completedTours: [], dismissedPrompts: [], dismissedHints: [] }
   }
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY)
-    if (!raw) return { completedTours: [], dismissedPrompts: [] }
+    if (!raw) return { completedTours: [], dismissedPrompts: [], dismissedHints: [] }
     const parsed: unknown = JSON.parse(raw)
     if (typeof parsed !== 'object' || parsed === null) {
-      return { completedTours: [], dismissedPrompts: [] }
+      return { completedTours: [], dismissedPrompts: [], dismissedHints: [] }
     }
     const candidate = parsed as Partial<Record<keyof PersistedHelpState, unknown>>
     const completedTours = Array.isArray(candidate.completedTours)
@@ -31,9 +32,12 @@ function readPersistedState(): PersistedHelpState {
     const dismissedPrompts = Array.isArray(candidate.dismissedPrompts)
       ? candidate.dismissedPrompts.filter((item): item is string => typeof item === 'string')
       : []
-    return { completedTours, dismissedPrompts }
+    const dismissedHints = Array.isArray(candidate.dismissedHints)
+      ? candidate.dismissedHints.filter((item): item is string => typeof item === 'string')
+      : []
+    return { completedTours, dismissedPrompts, dismissedHints }
   } catch {
-    return { completedTours: [], dismissedPrompts: [] }
+    return { completedTours: [], dismissedPrompts: [], dismissedHints: [] }
   }
 }
 
@@ -53,17 +57,20 @@ const activeTourId = ref<HelpTourId | null>(null)
 const activeStepIndex = ref(0)
 const completedTours = ref<string[]>(initialState.completedTours)
 const dismissedPrompts = ref<string[]>(initialState.dismissedPrompts)
+const dismissedHints = ref<string[]>(initialState.dismissedHints)
 
 function syncFromStorage(): void {
   const next = readPersistedState()
   completedTours.value = next.completedTours
   dismissedPrompts.value = next.dismissedPrompts
+  dismissedHints.value = next.dismissedHints
 }
 
 function persistState(): void {
   writePersistedState({
     completedTours: completedTours.value,
-    dismissedPrompts: dismissedPrompts.value
+    dismissedPrompts: dismissedPrompts.value,
+    dismissedHints: dismissedHints.value
   })
 }
 
@@ -166,6 +173,27 @@ export function useContextualHelp() {
     return !completedTours.value.includes(tourId) && !dismissedPrompts.value.includes(tourId)
   }
 
+  const dismissHint = (hintId: string): void => {
+    if (!hintId || dismissedHints.value.includes(hintId)) return
+    dismissedHints.value = [...dismissedHints.value, hintId]
+    persistState()
+  }
+
+  const shouldShowHint = (hintId: string): boolean => {
+    return !dismissedHints.value.includes(hintId)
+  }
+
+  const restoreDismissedHelp = (): void => {
+    if (dismissedHints.value.length === 0 && dismissedPrompts.value.length === 0) return
+    dismissedHints.value = []
+    dismissedPrompts.value = []
+    persistState()
+  }
+
+  const dismissedHelpCount = computed<number>(
+    () => dismissedHints.value.length + dismissedPrompts.value.length
+  )
+
   return {
     isDrawerOpen,
     activeTourId,
@@ -173,6 +201,8 @@ export function useContextualHelp() {
     activeTour,
     completedTours: computed<readonly string[]>(() => completedTours.value),
     dismissedPrompts: computed<readonly string[]>(() => dismissedPrompts.value),
+    dismissedHints: computed<readonly string[]>(() => dismissedHints.value),
+    dismissedHelpCount,
     openDrawer,
     closeDrawer,
     toggleDrawer,
@@ -185,6 +215,9 @@ export function useContextualHelp() {
     endTour,
     dismissPrompt,
     shouldShowTourPrompt,
+    dismissHint,
+    shouldShowHint,
+    restoreDismissedHelp,
     syncFromStorage
   }
 }

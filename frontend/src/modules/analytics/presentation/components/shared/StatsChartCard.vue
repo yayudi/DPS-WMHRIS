@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import type { HelpMetricId } from '@/core/domain/contextualHelp.types'
+import ContextualHelpBanner from '@/core/presentation/components/ui/ContextualHelpBanner.vue'
 import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
 import SurfaceCard from '@/core/presentation/components/ui/SurfaceCard.vue'
 
 /**
  * Standardized card container for charts in statistics pages, with optional
- * contextual metric popover (`helpMetricId`) and 1-line `#insight` takeaway bar.
+ * contextual metric popover (`helpMetricId`) and dismissible 1-line `#insight` takeaway bar.
  */
 withDefaults(
   defineProps<{
@@ -13,10 +14,13 @@ withDefaults(
     subtitle?: string
     minHeight?: string
     helpMetricId?: HelpMetricId
+    /** Optional persistent dismissal ID for the `#insight` bar. Falls back to local session dismissal when omitted. */
+    insightId?: string
   }>(),
   {
     subtitle: '',
-    minHeight: '400px'
+    minHeight: '400px',
+    insightId: undefined
   }
 )
 </script>
@@ -36,14 +40,19 @@ withDefaults(
         <p v-if="subtitle" class="text-xs text-muted mt-1">{{ subtitle }}</p>
       </div>
 
-      <div
+      <ContextualHelpBanner
         v-if="$slots.insight"
+        :hint-id="insightId || 'chart-insight'"
+        :persist="Boolean(insightId)"
         data-testid="chart-insight"
-        class="rounded-lg border border-border/70 bg-secondary/15 px-3 py-2 text-xs text-text/85 flex items-start gap-2 leading-relaxed"
+        icon="fa-solid fa-lightbulb"
+        icon-class="text-warning"
+        tone="muted"
+        align="start"
+        class="text-text/85"
       >
-        <font-awesome-icon icon="fa-solid fa-lightbulb" class="text-warning mt-0.5 shrink-0" aria-hidden="true" />
-        <span><slot name="insight" /></span>
-      </div>
+        <slot name="insight" />
+      </ContextualHelpBanner>
     </div>
 
     <div class="flex-1 relative flex flex-col justify-center">

@@ -11,6 +11,7 @@ import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue
 import BaseSwitch from '@/core/presentation/components/ui/BaseSwitch.vue'
 import { stickerApi } from '@/modules/master_data/infrastructure/sticker.api'
 import MediaPickerModal from '@/core/presentation/components/shared/MediaPickerModal.vue'
+import ContextualHelpBanner from '@/core/presentation/components/ui/ContextualHelpBanner.vue'
 import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { useStickerFabric } from '@/modules/master_data/presentation/composables/sticker-builder/useStickerFabric'
@@ -332,17 +333,24 @@ const saveTemplate = async () => {
                 </div>
                 <p class="text-sm text-text/60">{{ t('master_data.sticker.builder_subtitle') }}</p>
               </div>
-              <div
-                data-testid="sticker-variable-cheat-strip"
-                class="hidden xl:flex items-center gap-1.5 ml-4 rounded-lg border border-secondary/30 bg-secondary/10 px-2.5 py-1.5 text-[11px] font-mono text-text/75"
-              >
-                <span class="font-sans text-[10px] font-bold uppercase tracking-wider text-text/50 mr-1">{{
-                  t('master_data.sticker.variables_strip_label')
-                }}</span>
-                <code class="px-1.5 py-0.5 rounded bg-background border border-secondary/20 text-primary">&#123;&#123;produk&#125;&#125;</code>
-                <code class="px-1.5 py-0.5 rounded bg-background border border-secondary/20 text-primary">&#123;&#123;sku&#125;&#125;</code>
-                <code class="px-1.5 py-0.5 rounded bg-background border border-secondary/20 text-primary">&#123;&#123;harga_rp&#125;&#125;</code>
-                <code class="px-1.5 py-0.5 rounded bg-background border border-secondary/20 text-primary">&#123;&#123;tanggal&#125;&#125;</code>
+              <div class="hidden xl:block ml-4">
+                <ContextualHelpBanner
+                  hint-id="master_data.sticker.variables_cheat_strip"
+                  data-testid="sticker-variable-cheat-strip"
+                  icon=""
+                  tone="muted"
+                  size="xs"
+                  class="border-secondary/30 bg-secondary/10 font-mono text-text/75"
+                  content-class="gap-1.5"
+                >
+                  <span class="font-sans text-[10px] font-bold uppercase tracking-wider text-text/50 mr-1">{{
+                    t('master_data.sticker.variables_strip_label')
+                  }}</span>
+                  <code class="px-1.5 py-0.5 rounded bg-background border border-secondary/20 text-primary">&#123;&#123;produk&#125;&#125;</code>
+                  <code class="px-1.5 py-0.5 rounded bg-background border border-secondary/20 text-primary">&#123;&#123;sku&#125;&#125;</code>
+                  <code class="px-1.5 py-0.5 rounded bg-background border border-secondary/20 text-primary">&#123;&#123;harga_rp&#125;&#125;</code>
+                  <code class="px-1.5 py-0.5 rounded bg-background border border-secondary/20 text-primary">&#123;&#123;tanggal&#125;&#125;</code>
+                </ContextualHelpBanner>
               </div>
             </div>
             <BaseIconButton

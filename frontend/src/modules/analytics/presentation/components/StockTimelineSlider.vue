@@ -5,6 +5,7 @@ import { isCueOpen } from '@/core/presentation/composables/useCue'
 import { useContextualHelp } from '@/core/presentation/composables/useContextualHelp'
 import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
+import ContextualHelpBanner from '@/core/presentation/components/ui/ContextualHelpBanner.vue'
 import { useI18n } from '@/core/infrastructure/localization'
 
 interface TimelineAnomalyPoint {
@@ -379,14 +380,16 @@ const compareSparklineX = computed(() => {
                 <span>{{ t('analytics.timeline.compare_results') }}</span>
                 <font-awesome-icon icon="fa-solid fa-code-compare" />
               </div>
-              <p
+              <ContextualHelpBanner
                 v-if="compareIndex === sliderIndex"
+                hint-id="analytics.timeline.compare_anchor_hint"
                 data-testid="compare-anchor-hint"
-                class="mb-3 rounded-lg border border-warning/30 bg-surface px-2.5 py-1.5 text-xs text-text/80 leading-relaxed"
+                tone="warning"
+                align="start"
+                class="mb-3"
               >
-                <font-awesome-icon icon="fa-solid fa-info-circle" class="mr-1.5 text-warning" aria-hidden="true" />
                 {{ t('analytics.timeline.compare_anchor_hint') }}
-              </p>
+              </ContextualHelpBanner>
               <div class="grid grid-cols-3 gap-2 text-sm">
                 <div class="flex flex-col">
                   <span class="text-text/40 text-[10px] uppercase">{{ t('analytics.timeline.compare_in') }}</span>
@@ -595,12 +598,18 @@ const compareSparklineX = computed(() => {
                   class="relative z-20 w-full h-3 bg-secondary/10 rounded-full appearance-none cursor-ew-resize accent-primary hover:bg-secondary/20 transition-colors"
                 />
                 <div class="mt-2 flex justify-center">
-                  <div
-                    class="text-xs font-bold text-primary bg-primary/10 px-3 py-1 rounded-full pointer-events-none inline-flex items-center gap-2"
+                  <ContextualHelpBanner
+                    hint-id="analytics.timeline.slider_hint"
+                    data-testid="timeline-slider-hint"
+                    icon="fa-solid fa-arrows-left-right"
+                    icon-class="text-[10px] opacity-60 text-primary"
+                    tone="info"
+                    rounded="full"
+                    :inline="true"
+                    class="font-bold text-primary bg-primary/10 border-primary/20"
                   >
-                    <font-awesome-icon icon="fa-solid fa-arrows-left-right" class="text-[10px] opacity-60" />
                     {{ t('analytics.timeline.slider_hint') }}
-                  </div>
+                  </ContextualHelpBanner>
                 </div>
 
                 <!-- Quick Jump Controls -->

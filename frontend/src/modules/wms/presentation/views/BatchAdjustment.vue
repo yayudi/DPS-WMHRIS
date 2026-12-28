@@ -5,6 +5,7 @@ import { useToast } from '@/core/presentation/composables/useToast'
 import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import BaseSwitch from '@/core/presentation/components/ui/BaseSwitch.vue'
 import BaseTabs from '@/core/presentation/components/ui/BaseTabs.vue'
+import ContextualHelpBanner from '@/core/presentation/components/ui/ContextualHelpBanner.vue'
 import PageContainer from '@/core/presentation/components/ui/PageContainer.vue'
 import SurfaceCard from '@/core/presentation/components/ui/SurfaceCard.vue'
 import { useI18n } from '@/core/presentation/composables/useI18n'
@@ -285,13 +286,14 @@ watch(Alt_S, pressed => {
     </div>
 
     <SurfaceCard v-if="inputMode === 'manual'" variant="default" padding="md" class="space-y-6 animate-fade-in">
-      <p
+      <ContextualHelpBanner
+        hint-id="wms.batch_adj.manual_inline_hint"
         data-testid="batch-adjustment-inline-hint"
-        class="flex items-center gap-2 rounded-xl border border-border/70 bg-secondary/15 px-3.5 py-2 text-xs text-muted"
+        tone="muted"
+        rounded="xl"
       >
-        <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
-        <span>{{ t('wms.batch_adj_view.manual_inline_hint') }}</span>
-      </p>
+        {{ t('wms.batch_adj_view.manual_inline_hint') }}
+      </ContextualHelpBanner>
 
       <BatchAdjustmentHeader
         v-model:adjustmentLocation="adjustmentLocation"

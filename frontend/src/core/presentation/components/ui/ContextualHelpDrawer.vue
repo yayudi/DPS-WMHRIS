@@ -16,7 +16,8 @@ const { t } = useI18n()
 const auth = useAuthStore()
 const route = inject(routeLocationKey, null)
 
-const { isDrawerOpen, closeDrawer, startTour, hasMountedTourTargets } = useContextualHelp()
+const { isDrawerOpen, closeDrawer, startTour, hasMountedTourTargets, dismissedHelpCount, restoreDismissedHelp } =
+  useContextualHelp()
 
 const tourAvailable = ref(false)
 
@@ -250,6 +251,19 @@ function handleOpenCheatSheet(): void {
                 <kbd class="rounded border border-border bg-surface px-1.5 py-0.5 font-mono text-[10px] text-text/70">
                   Alt+Q
                 </kbd>
+              </button>
+
+              <button
+                v-if="dismissedHelpCount > 0"
+                type="button"
+                data-testid="restore-dismissed-hints-btn"
+                class="w-full flex items-center justify-between rounded-lg border border-border/70 bg-secondary/10 px-3.5 py-2.5 text-left text-xs font-medium text-text/85 hover:border-primary/45 hover:bg-primary/5 hover:text-primary-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 active:scale-[0.99] transition-colors cursor-pointer"
+                @click="restoreDismissedHelp"
+              >
+                <span class="flex items-center gap-2.5">
+                  <font-awesome-icon icon="fa-solid fa-rotate-left" class="text-primary" aria-hidden="true" />
+                  <span>{{ t('help.drawer.restore_hints', { count: dismissedHelpCount }) }}</span>
+                </span>
               </button>
             </section>
           </div>

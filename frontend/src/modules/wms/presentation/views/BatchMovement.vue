@@ -3,6 +3,7 @@ import { ref, onMounted, computed, watch, defineAsyncComponent } from 'vue'
 import { useMagicKeys, useLocalStorage } from '@vueuse/core'
 import { useToast } from '@/core/presentation/composables/useToast'
 import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
+import ContextualHelpBanner from '@/core/presentation/components/ui/ContextualHelpBanner.vue'
 import PageContainer from '@/core/presentation/components/ui/PageContainer.vue'
 import SurfaceCard from '@/core/presentation/components/ui/SurfaceCard.vue'
 import { useI18n } from '@/core/presentation/composables/useI18n'
@@ -283,13 +284,14 @@ async function submitBatch() {
         :allow-adjustment="false"
       />
 
-      <p
+      <ContextualHelpBanner
+        hint-id="wms.batch_move.inline_hint"
         data-testid="batch-movement-inline-hint"
-        class="flex items-center gap-2 rounded-xl border border-border/70 bg-secondary/15 px-3.5 py-2 text-xs text-muted"
+        tone="muted"
+        rounded="xl"
       >
-        <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
-        <span>{{ t('wms.batch_move_view.inline_hint') }}</span>
-      </p>
+        {{ t('wms.batch_move_view.inline_hint') }}
+      </ContextualHelpBanner>
 
       <!-- Panel Konten -->
       <MultiLocationTransferTab

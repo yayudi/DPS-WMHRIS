@@ -24,6 +24,7 @@ import { getLocationBuildingColorClass, getLocationPurposeColorClass } from '@/c
 import { useLocations } from '../../application/useLocations'
 import type { Location, CreateLocationPayload, UpdateLocationPayload } from '../../domain/location.entity'
 import { useI18n } from '@/core/presentation/composables/useI18n'
+import ContextualHelpBanner from '@/core/presentation/components/ui/ContextualHelpBanner.vue'
 import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
 
 const { isMobile } = useMobile()
@@ -301,13 +302,13 @@ watch(Slash, pressed => {
           </BaseButton>
         </div>
 
-        <p
+        <ContextualHelpBanner
+          hint-id="master_data.location.slotting_hint"
           data-testid="location-slotting-hint"
-          class="rounded-lg border border-border/70 bg-surface/70 px-3 py-1.5 text-xs text-muted flex items-center gap-2"
+          tone="surface"
         >
-          <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
-          <span>{{ t('master_data.location.slotting_hint') }}</span>
-        </p>
+          {{ t('master_data.location.slotting_hint') }}
+        </ContextualHelpBanner>
       </template>
 
       <div class="flex-1 min-h-0 overflow-auto relative custom-scrollbar table-container bg-surface">

@@ -6,6 +6,7 @@ import 'cropperjs' // This auto-registers the web components (e.g. <cropper-canv
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
 import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
+import ContextualHelpBanner from '@/core/presentation/components/ui/ContextualHelpBanner.vue'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 import { useOverlayLayer } from '@/core/presentation/composables/useOverlayStack'
 import { Z_LAYER } from '@/core/presentation/constants/zLayers'
@@ -161,10 +162,15 @@ const closeModal = () => {
     </template>
 
     <!-- Cropper Container -->
-    <p data-testid="image-cropper-hint" class="mb-2 flex items-center gap-1.5 text-[11px] text-text/65">
-      <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
-      <span>{{ t('core.media.cropper_inline_hint') }}</span>
-    </p>
+    <ContextualHelpBanner
+      hint-id="core.media.cropper_inline_hint"
+      data-testid="image-cropper-hint"
+      tone="plain"
+      size="xs"
+      class="mb-2"
+    >
+      {{ t('core.media.cropper_inline_hint') }}
+    </ContextualHelpBanner>
     <div
       class="w-full bg-black/10 overflow-hidden relative h-[50vh] min-h-[400px] rounded-xl border border-secondary/20 flex items-center justify-center"
     >

@@ -8,6 +8,7 @@ import BaseSelect from '@/core/presentation/components/ui/BaseSelect.vue'
 import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
 import BaseSwitch from '@/core/presentation/components/ui/BaseSwitch.vue'
+import ContextualHelpBanner from '@/core/presentation/components/ui/ContextualHelpBanner.vue'
 import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
 import debounce from 'lodash/debounce'
 import { formatCurrency } from '@/core/utils/formatters'
@@ -150,13 +151,15 @@ const close = () => {
   <BaseModal :show="show" :title="t('wms.simulation.title')" @close="close">
     <div class="p-6 space-y-6">
       <!-- Inline Formula Hint -->
-      <div
+      <ContextualHelpBanner
+        hint-id="wms.simulation.formula_hint"
         data-testid="sales-simulation-hint"
-        class="flex items-center gap-2 rounded-xl border border-secondary/25 bg-secondary/10 px-3.5 py-2 text-xs text-text/75"
+        tone="muted"
+        rounded="xl"
+        class="border-secondary/25 bg-secondary/10 text-text/75"
       >
-        <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
-        <span>{{ t('wms.simulation.formula_hint') }}</span>
-      </div>
+        {{ t('wms.simulation.formula_hint') }}
+      </ContextualHelpBanner>
 
       <!-- Search Bar -->
       <div class="relative">

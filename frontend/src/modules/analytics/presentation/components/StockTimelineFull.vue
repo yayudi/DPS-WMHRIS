@@ -6,6 +6,7 @@ import { useI18n } from '@/core/presentation/composables/useI18n'
 import BaseSelect from '@/core/presentation/components/ui/BaseSelect.vue'
 import BaseFilterPanel from '@/core/presentation/components/ui/BaseFilterPanel.vue'
 import PageContainer from '@/core/presentation/components/ui/PageContainer.vue'
+import ContextualHelpBanner from '@/core/presentation/components/ui/ContextualHelpBanner.vue'
 import SurfaceCard from '@/core/presentation/components/ui/SurfaceCard.vue'
 import StockTimelineSlider from './StockTimelineSlider.vue'
 
@@ -135,26 +136,34 @@ const handleClear = () => {
       <p class="text-muted text-sm max-w-md">
         {{ t('analytics.timeline.empty_select_desc') }}
       </p>
-      <div class="mt-6 flex flex-wrap items-center justify-center gap-2.5 max-w-xl">
+      <ContextualHelpBanner
+        hint-id="analytics.timeline.capabilities_strip"
+        data-testid="timeline-capabilities-strip"
+        icon=""
+        tone="muted"
+        rounded="xl"
+        class="mt-6 max-w-2xl"
+        content-class="flex-wrap justify-center gap-2"
+      >
         <span
-          class="inline-flex items-center gap-2 rounded-full border border-border/70 bg-secondary/15 px-3.5 py-1.5 text-xs font-medium text-text/85"
+          class="inline-flex items-center gap-2 rounded-full border border-border/70 bg-surface/80 px-3 py-1 text-xs font-medium text-text/85"
         >
           <font-awesome-icon icon="fa-solid fa-clock-rotate-left" class="text-primary-ink" aria-hidden="true" />
           {{ t('analytics.timeline.capability_history') }}
         </span>
         <span
-          class="inline-flex items-center gap-2 rounded-full border border-border/70 bg-secondary/15 px-3.5 py-1.5 text-xs font-medium text-text/85"
+          class="inline-flex items-center gap-2 rounded-full border border-border/70 bg-surface/80 px-3 py-1 text-xs font-medium text-text/85"
         >
           <font-awesome-icon icon="fa-solid fa-bolt" class="text-warning" aria-hidden="true" />
           {{ t('analytics.timeline.capability_anomaly') }}
         </span>
         <span
-          class="inline-flex items-center gap-2 rounded-full border border-border/70 bg-secondary/15 px-3.5 py-1.5 text-xs font-medium text-text/85"
+          class="inline-flex items-center gap-2 rounded-full border border-border/70 bg-surface/80 px-3 py-1 text-xs font-medium text-text/85"
         >
           <font-awesome-icon icon="fa-solid fa-arrow-right-arrow-left" class="text-success-ink" aria-hidden="true" />
           {{ t('analytics.timeline.capability_compare') }}
         </span>
-      </div>
+      </ContextualHelpBanner>
     </SurfaceCard>
   </PageContainer>
 </template>

@@ -20,6 +20,7 @@ import { useInlineSave } from '@/core/presentation/composables/useInlineSave'
 import { useDownloadStore } from '@/core/presentation/stores/downloadStore'
 import { useUploadStore } from '@/core/presentation/stores/uploadStore'
 import BasePagination from '@/core/presentation/components/ui/BasePagination.vue'
+import ContextualHelpBanner from '@/core/presentation/components/ui/ContextualHelpBanner.vue'
 import PageContainer from '@/core/presentation/components/ui/PageContainer.vue'
 import SurfaceCard from '@/core/presentation/components/ui/SurfaceCard.vue'
 import { usePagination } from '@/core/presentation/composables/usePagination'
@@ -253,13 +254,13 @@ watch(Slash, pressed => {
   <PageContainer mode="viewport">
     <SurfaceCard variant="table" fill-height toolbar-class="space-y-3" body-class="flex flex-col flex-1 min-h-0">
       <template #toolbar>
-        <p
+        <ContextualHelpBanner
+          hint-id="master_data.package.inline_hint"
           data-testid="package-management-inline-hint"
-          class="flex items-center gap-2 rounded-lg border border-border/70 bg-surface/70 px-3 py-1.5 text-xs text-muted"
+          tone="surface"
         >
-          <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
-          <span>{{ t('master_data.package.inline_hint') }}</span>
-        </p>
+          {{ t('master_data.package.inline_hint') }}
+        </ContextualHelpBanner>
         <div class="flex flex-col sm:flex-row items-center justify-between gap-3 w-full">
           <BaseFilterPanel class="flex-1 w-full">
             <template #search>

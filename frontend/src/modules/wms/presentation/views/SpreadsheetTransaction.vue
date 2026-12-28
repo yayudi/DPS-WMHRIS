@@ -10,6 +10,7 @@ import HotkeyBanner from '@/core/presentation/components/ui/HotkeyBanner.vue'
 import BaseTabs from '@/core/presentation/components/ui/BaseTabs.vue'
 import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
+import ContextualHelpBanner from '@/core/presentation/components/ui/ContextualHelpBanner.vue'
 import PageContainer from '@/core/presentation/components/ui/PageContainer.vue'
 import SurfaceCard from '@/core/presentation/components/ui/SurfaceCard.vue'
 import { useContextualHelp } from '@/core/presentation/composables/useContextualHelp'
@@ -156,13 +157,13 @@ const handleReset = async () => {
 
     <div data-help-tour="spreadsheet-mode" class="space-y-2">
       <BaseTabs :tabs="tabs" v-model:model-value="transactionType" />
-      <p
+      <ContextualHelpBanner
+        hint-id="wms.spreadsheet.mode_hint"
         data-testid="spreadsheet-mode-hint"
-        class="rounded-lg border border-border/70 bg-secondary/15 px-3 py-1.5 text-xs text-muted flex items-center gap-2"
+        tone="muted"
       >
-        <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
-        <span>{{ t(modeHintKey) }}</span>
-      </p>
+        {{ t(modeHintKey) }}
+      </ContextualHelpBanner>
     </div>
 
     <!-- Spreadsheet Component -->

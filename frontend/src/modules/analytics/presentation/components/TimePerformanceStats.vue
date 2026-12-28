@@ -12,6 +12,7 @@ import SurfaceCard from '@/core/presentation/components/ui/SurfaceCard.vue'
 import { analyticsApi } from '@/modules/analytics/infrastructure/analytics.api'
 import { serializeFilterParams } from '@/core/utils/filterParams'
 import { useMasterDataStore } from '@/modules/master_data/application/masterData.store'
+import ContextualHelpBanner from '@/core/presentation/components/ui/ContextualHelpBanner.vue'
 import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
 
 const { t, getMonthName, getMonthOptions } = useI18n()
@@ -337,21 +338,23 @@ const resetFilters = (): void => {
           {{ t('analytics.time_perf.chart_desc') }}
         </p>
 
-        <div
+        <ContextualHelpBanner
+          hint-id="analytics.time_perf.insight"
           data-testid="time-perf-insight"
-          class="mb-5 rounded-lg border border-border/70 bg-secondary/15 px-3 py-2 text-xs text-text/85 flex items-start gap-2 leading-relaxed"
+          icon="fa-solid fa-lightbulb"
+          icon-class="text-warning"
+          tone="muted"
+          align="start"
+          class="mb-5 text-text/85"
         >
-          <font-awesome-icon icon="fa-solid fa-lightbulb" class="text-warning mt-0.5 shrink-0" aria-hidden="true" />
-          <span>
-            {{
-              t('analytics.time_perf.insight_totals', {
-                totalIn: periodTotals.totalIn,
-                totalOut: periodTotals.totalOut,
-                net: `${periodTotals.net > 0 ? '+' : ''}${periodTotals.net}`
-              })
-            }}
-          </span>
-        </div>
+          {{
+            t('analytics.time_perf.insight_totals', {
+              totalIn: periodTotals.totalIn,
+              totalOut: periodTotals.totalOut,
+              net: `${periodTotals.net > 0 ? '+' : ''}${periodTotals.net}`
+            })
+          }}
+        </ContextualHelpBanner>
 
         <div class="w-full block">
           <VueApexCharts

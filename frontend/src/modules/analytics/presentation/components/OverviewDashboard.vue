@@ -6,6 +6,7 @@ import { useTheme } from '@/core/presentation/composables/useTheme'
 import { useAuthStore } from '@/modules/auth/application/auth.store'
 import { useReplenishment } from '@/modules/wms/application/useReplenishment'
 import { formatNumber, formatCurrency } from '@/core/utils/formatters'
+import ContextualHelpBanner from '@/core/presentation/components/ui/ContextualHelpBanner.vue'
 import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
 import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import SurfaceCard from '@/core/presentation/components/ui/SurfaceCard.vue'
@@ -427,21 +428,24 @@ const trendChartOptions = computed(() => ({
             </router-link>
           </div>
 
-          <p
+          <ContextualHelpBanner
+            hint-id="analytics.overview.health_insight"
             data-testid="overview-health-insight"
-            class="mb-3 rounded-lg border border-border/70 bg-secondary/15 px-2.5 py-1.5 text-[11px] text-text/85 flex items-start gap-1.5 leading-relaxed"
+            icon="fa-solid fa-lightbulb"
+            icon-class="text-warning"
+            tone="muted"
+            size="xs"
+            align="start"
+            class="mb-3 text-text/85"
           >
-            <font-awesome-icon icon="fa-solid fa-lightbulb" class="text-warning mt-0.5 shrink-0" aria-hidden="true" />
-            <span>
-              {{
-                t('analytics.overview.insight_health', {
-                  urgent: formatNumber(urgentHealthCount),
-                  critical: formatNumber(stockHealth.criticalCount),
-                  negative: formatNumber(stockHealth.negativeCount)
-                })
-              }}
-            </span>
-          </p>
+            {{
+              t('analytics.overview.insight_health', {
+                urgent: formatNumber(urgentHealthCount),
+                critical: formatNumber(stockHealth.criticalCount),
+                negative: formatNumber(stockHealth.negativeCount)
+              })
+            }}
+          </ContextualHelpBanner>
 
           <!-- Stacked Bar -->
           <div

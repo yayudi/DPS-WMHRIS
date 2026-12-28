@@ -5,6 +5,7 @@ import { useDownload } from '@/core/presentation/composables/useDownload'
 import { useDownloadStore } from '@/core/presentation/stores/downloadStore'
 import BaseSkeleton from '@/core/presentation/components/ui/BaseSkeleton.vue'
 import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
+import ContextualHelpBanner from '@/core/presentation/components/ui/ContextualHelpBanner.vue'
 import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
 import PageContainer from '@/core/presentation/components/ui/PageContainer.vue'
 import SurfaceCard from '@/core/presentation/components/ui/SurfaceCard.vue'
@@ -82,16 +83,18 @@ onMounted(async () => {
 <template>
   <PageContainer mode="viewport" max-width="7xl">
     <!-- Inline Queue Hint -->
-    <div
+    <ContextualHelpBanner
+      hint-id="analytics.reports.queue_hint"
       data-testid="reports-queue-hint"
-      class="flex items-center justify-between gap-3 rounded-xl border border-border/70 bg-secondary/15 px-4 py-2.5 text-xs text-muted shrink-0"
+      tone="muted"
+      rounded="xl"
+      class="shrink-0"
     >
-      <div class="flex items-center gap-2 min-w-0">
-        <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
-        <span>{{ t('analytics.reports.queue_hint') }}</span>
-      </div>
-      <ContextualHelpTip metric-id="export_async_jobs" placement="bottom" />
-    </div>
+      {{ t('analytics.reports.queue_hint') }}
+      <template #trailing>
+        <ContextualHelpTip metric-id="export_async_jobs" placement="bottom" />
+      </template>
+    </ContextualHelpBanner>
 
     <!-- Job List -->
     <SurfaceCard variant="table" fill-height scrollable>

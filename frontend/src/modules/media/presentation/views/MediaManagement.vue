@@ -23,6 +23,7 @@ import PageContainer from '@/core/presentation/components/ui/PageContainer.vue'
 import SurfaceCard from '@/core/presentation/components/ui/SurfaceCard.vue'
 import { autoCropCenter } from '@/modules/media/application/utils/imageCropper'
 import DetailPopover from '@/core/presentation/components/ui/DetailPopover.vue'
+import ContextualHelpBanner from '@/core/presentation/components/ui/ContextualHelpBanner.vue'
 import { resolveUrl } from '@/modules/media/presentation/composables/useImageUrl'
 import MediaCard from '@/core/presentation/components/common/MediaCard.vue'
 import MediaActionBar from '@/core/presentation/components/common/MediaActionBar.vue'
@@ -819,13 +820,13 @@ onUnmounted(() => {
           />
           </div>
         </div>
-        <div
+        <ContextualHelpBanner
+          hint-id="media.workflow_hint"
           data-testid="media-management-hint"
-          class="flex items-center gap-2 rounded-lg border border-border/70 bg-surface/70 px-3 py-1.5 text-xs text-muted"
+          tone="surface"
         >
-          <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
-          <span>{{ t('media.workflow_hint') }}</span>
-        </div>
+          {{ t('media.workflow_hint') }}
+        </ContextualHelpBanner>
       </template>
 
     <div

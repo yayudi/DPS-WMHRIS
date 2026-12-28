@@ -19,6 +19,7 @@ import { useImageActions } from '@/modules/media/presentation/composables/useIma
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
 import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
+import ContextualHelpBanner from '@/core/presentation/components/ui/ContextualHelpBanner.vue'
 import BaseContextMenu, { type ContextMenuOption } from '@/core/presentation/components/ui/BaseContextMenu.vue'
 import MediaLightbox, { type MediaLightboxItem } from '@/core/presentation/components/common/MediaLightbox.vue'
 import { useContextMenu } from '@/core/presentation/composables/useContextMenu'
@@ -799,14 +800,16 @@ watch(Alt_S, pressed => {
                 <font-awesome-icon icon="fa-solid fa-times-circle" class="text-xs" />
               </button>
             </div>
-            <p
+            <ContextualHelpBanner
               v-if="mediaData.products && mediaData.products.length > 0"
+              hint-id="core.media.unlink_safe_hint"
               data-testid="media-info-unlink-hint"
-              class="text-[11px] text-text/65 mb-1.5 flex items-center gap-1.5"
+              tone="plain"
+              size="xs"
+              class="mb-1.5"
             >
-              <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
-              <span>{{ t('core.media.unlink_safe_hint') }}</span>
-            </p>
+              {{ t('core.media.unlink_safe_hint') }}
+            </ContextualHelpBanner>
             <div
               v-if="mediaData.products && mediaData.products.length > 0 && filteredAttachedProducts.length > 0"
               class="flex rounded-lg flex-col gap-2 max-h-48 overflow-y-auto custom-scrollbar pr-2"

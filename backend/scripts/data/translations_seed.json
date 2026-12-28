@@ -8617,6 +8617,14 @@
   },
   {
     "module": "help",
+    "key": "drawer.restore_hints",
+    "translations": {
+      "en-US": "Restore hidden tips ({count})",
+      "id-ID": "Tampilkan kembali tips tersembunyi ({count})"
+    }
+  },
+  {
+    "module": "help",
     "key": "drawer.section_how_to",
     "translations": {
       "en-US": "How to use this page",

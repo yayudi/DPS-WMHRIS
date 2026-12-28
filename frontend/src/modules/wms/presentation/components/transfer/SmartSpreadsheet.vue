@@ -6,6 +6,7 @@ import { useToast } from '@/core/presentation/composables/useToast'
 import { isCueOpen } from '@/core/presentation/composables/useCue'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 import { createWmsBulkSchema } from '@/modules/wms/domain/wms.validator'
+import ContextualHelpBanner from '@/core/presentation/components/ui/ContextualHelpBanner.vue'
 import jspreadsheet from 'jspreadsheet-ce'
 import 'jspreadsheet-ce/dist/jspreadsheet.css'
 import 'jsuites/dist/jsuites.css'
@@ -447,10 +448,16 @@ defineExpose({ resetRows, handleSubmit })
       <div id="wms-spreadsheet" ref="spreadsheetEl"></div>
     </div>
 
-    <div
-      class="p-3 bg-secondary/5 text-center text-xs text-text/50 font-medium rounded-lg"
-      v-html="t('wms.spreadsheet.hint')"
-    ></div>
+    <ContextualHelpBanner
+      hint-id="wms.spreadsheet.controls_hint"
+      data-testid="spreadsheet-controls-hint"
+      icon=""
+      tone="muted"
+      class="bg-secondary/5 border-transparent text-text/50 font-medium"
+      content-class="justify-center text-center"
+    >
+      <span v-html="t('wms.spreadsheet.hint')"></span>
+    </ContextualHelpBanner>
   </div>
 </template>
 

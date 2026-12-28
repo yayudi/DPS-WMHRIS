@@ -13,6 +13,7 @@ import { analyticsApi } from '@/modules/analytics/infrastructure/analytics.api'
 import { serializeFilterParams } from '@/core/utils/filterParams'
 import { formatNumber } from '@/core/utils/formatters'
 import { useMasterDataStore } from '@/modules/master_data/application/masterData.store'
+import ContextualHelpBanner from '@/core/presentation/components/ui/ContextualHelpBanner.vue'
 import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
 
 const { t, getMonthOptions } = useI18n()
@@ -348,21 +349,24 @@ const packageStatusSummary = computed(() => {
 
     <!-- Data Table -->
     <template v-else>
-      <div
+      <ContextualHelpBanner
+        hint-id="analytics.package.status_insight"
         data-testid="package-status-insight"
-        class="rounded-xl border border-border/70 bg-secondary/15 px-4 py-2.5 text-xs text-text/80 flex items-start gap-2 leading-relaxed"
+        icon="fa-solid fa-lightbulb"
+        icon-class="text-warning"
+        tone="muted"
+        rounded="xl"
+        align="start"
+        class="text-text/80"
       >
-        <font-awesome-icon icon="fa-solid fa-lightbulb" class="text-warning mt-0.5 shrink-0" aria-hidden="true" />
-        <span>
-          {{
-            t('analytics.package.insight_summary', {
-              deficit: packageStatusSummary.deficit,
-              warning: packageStatusSummary.warning,
-              total: packageStatusSummary.total
-            })
-          }}
-        </span>
-      </div>
+        {{
+          t('analytics.package.insight_summary', {
+            deficit: packageStatusSummary.deficit,
+            warning: packageStatusSummary.warning,
+            total: packageStatusSummary.total
+          })
+        }}
+      </ContextualHelpBanner>
 
       <SurfaceCard variant="table" class="animate-fade-in">
         <div class="overflow-x-auto custom-scrollbar bg-surface">

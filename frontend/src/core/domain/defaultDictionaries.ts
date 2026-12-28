@@ -1,7 +1,7 @@
 /**
  * Baseline Default Dictionaries for DPS-WMHRIS (id-ID and en-US).
  * Generated automatically from backend/scripts/data/translations_seed.json.
- * Total bilingual keys: 2841
+ * Total bilingual keys: 2842
  */
 
 export const DEFAULT_ID_DICTIONARY: Record<string, string> = {
@@ -1082,6 +1082,7 @@ export const DEFAULT_ID_DICTIONARY: Record<string, string> = {
   "help.drawer.fallback_title": "Butuh bantuan?",
   "help.drawer.legacy_guide_hint": "Artikel panduan langkah demi langkah untuk fitur ini tersedia di modul Panduan. Klik tombol di bawah untuk langsung membuka bagian tersebut.",
   "help.drawer.open_full_guide": "Buka Panduan Lengkap",
+  "help.drawer.restore_hints": "Tampilkan kembali tips tersembunyi ({count})",
   "help.drawer.section_how_to": "Cara menggunakan halaman ini",
   "help.drawer.section_metrics": "Metrik utama & definisi",
   "help.drawer.section_quick_tips": "Pintasan cepat",
@@ -3926,6 +3927,7 @@ export const DEFAULT_EN_DICTIONARY: Record<string, string> = {
   "help.drawer.fallback_title": "Need a hand?",
   "help.drawer.legacy_guide_hint": "A full step-by-step article for this feature is available in the Guide module. Click the button below to jump straight to that section.",
   "help.drawer.open_full_guide": "Open Full Guide",
+  "help.drawer.restore_hints": "Restore hidden tips ({count})",
   "help.drawer.section_how_to": "How to use this page",
   "help.drawer.section_metrics": "Key metrics & definitions",
   "help.drawer.section_quick_tips": "Quick shortcuts",

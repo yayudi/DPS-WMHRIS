@@ -5,6 +5,7 @@ import { useJobHistory } from '@/core/presentation/composables/useJobHistory'
 import { useAttendance } from '@/modules/hr/application/useAttendance'
 import UploadForm from '@/core/presentation/components/ui/UploadForm.vue'
 import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
+import ContextualHelpBanner from '@/core/presentation/components/ui/ContextualHelpBanner.vue'
 import { useI18n } from '@/core/presentation/composables/useI18n'
 
 const { t, d, tTime } = useI18n()
@@ -68,12 +69,17 @@ async function handleUpload(formData) {
       </div>
 
       <!-- Info Box -->
-      <div class="bg-primary/5 border border-primary/20 rounded-xl p-4 text-xs text-primary leading-relaxed">
-        <div class="font-bold mb-1 flex items-center gap-2">
-          <font-awesome-icon icon="fa-solid fa-circle-info" /> {{ t('hris.attendance.system_notes_title') }}
-        </div>
-        {{ t('hris.attendance.system_notes_desc') }}
-      </div>
+      <ContextualHelpBanner
+        hint-id="hris.attendance.system_notes"
+        data-testid="attendance-upload-notes"
+        tone="info"
+        rounded="xl"
+        align="start"
+        class="text-primary"
+      >
+        <div class="font-bold mb-1">{{ t('hris.attendance.system_notes_title') }}</div>
+        <div>{{ t('hris.attendance.system_notes_desc') }}</div>
+      </ContextualHelpBanner>
     </div>
 
     <!-- KOLOM KANAN: RIWAYAT PROSES -->

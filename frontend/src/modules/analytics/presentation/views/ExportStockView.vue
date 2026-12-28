@@ -11,6 +11,7 @@ import SegmentedControl from '@/core/presentation/components/ui/SegmentedControl
 import BaseFilterPanel from '@/core/presentation/components/ui/BaseFilterPanel.vue'
 import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import BaseSkeleton from '@/core/presentation/components/ui/BaseSkeleton.vue'
+import ContextualHelpBanner from '@/core/presentation/components/ui/ContextualHelpBanner.vue'
 import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
 import PageContainer from '@/core/presentation/components/ui/PageContainer.vue'
 import SurfaceCard from '@/core/presentation/components/ui/SurfaceCard.vue'
@@ -146,13 +147,14 @@ async function handleRequestExport() {
           <h3 class="text-lg font-bold text-text">{{ t('analytics.export.title') }}</h3>
           <p class="text-sm text-muted mt-1">{{ t('analytics.export.subtitle') }}</p>
         </div>
-        <p
+        <ContextualHelpBanner
+          hint-id="analytics.export.async_hint"
           data-testid="export-stock-async-hint"
-          class="inline-flex items-center gap-2 rounded-lg border border-border/70 bg-secondary/15 px-3 py-1.5 text-xs text-muted"
+          tone="muted"
+          :inline="true"
         >
-          <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
-          <span>{{ t('analytics.export.async_hint') }}</span>
-        </p>
+          {{ t('analytics.export.async_hint') }}
+        </ContextualHelpBanner>
       </div>
 
     <div class="grid lg:grid-cols-3 gap-8">

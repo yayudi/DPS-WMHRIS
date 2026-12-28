@@ -3,6 +3,7 @@ import { ref, watch, computed } from 'vue'
 import BaseModal from '@/core/presentation/components/ui/BaseModal.vue'
 import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import BaseSwitch from '@/core/presentation/components/ui/BaseSwitch.vue'
+import ContextualHelpBanner from '@/core/presentation/components/ui/ContextualHelpBanner.vue'
 import { useMasterDataStore } from '@/modules/master_data/application/masterData.store'
 import { userApi } from '@/modules/settings/infrastructure/user.api'
 import { useToast } from '@/core/presentation/composables/useToast'
@@ -88,10 +89,15 @@ async function toggleExclusion(user) {
 <template>
   <BaseModal :show="isOpen" @close="$emit('close')" :title="t('hris.attendance.exclusion_title')">
     <div class="space-y-4">
-      <div class="text-sm text-text/80 mb-4 bg-primary/10 p-3 rounded-lg border border-primary/20">
-        <font-awesome-icon icon="fa-solid fa-circle-info" class="text-primary mr-2" />
+      <ContextualHelpBanner
+        hint-id="hris.attendance.exclusion_info"
+        data-testid="attendance-exclusion-info"
+        tone="info"
+        align="start"
+        class="mb-4 bg-primary/10 text-sm text-text/80"
+      >
         {{ t('hris.attendance.exclusion_info') }}
-      </div>
+      </ContextualHelpBanner>
 
       <div class="relative">
         <font-awesome-icon

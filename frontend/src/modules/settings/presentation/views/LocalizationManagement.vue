@@ -12,6 +12,7 @@ import BaseSelect from '@/core/presentation/components/ui/BaseSelect.vue'
 import BasePagination from '@/core/presentation/components/ui/BasePagination.vue'
 import BaseButton from '@/core/presentation/components/ui/BaseButton.vue'
 import BaseIconButton from '@/core/presentation/components/ui/BaseIconButton.vue'
+import ContextualHelpBanner from '@/core/presentation/components/ui/ContextualHelpBanner.vue'
 import ContextualHelpTip from '@/core/presentation/components/ui/ContextualHelpTip.vue'
 import PageContainer from '@/core/presentation/components/ui/PageContainer.vue'
 import SurfaceCard from '@/core/presentation/components/ui/SurfaceCard.vue'
@@ -368,13 +369,14 @@ watch(Slash, pressed => {
     </div>
 
     <!-- Inline Workflow Hint -->
-    <div
+    <ContextualHelpBanner
+      hint-id="localization.workflow_hint"
       data-testid="localization-workflow-hint"
-      class="flex items-center gap-2 rounded-xl border border-border/70 bg-secondary/15 px-3.5 py-2 text-xs text-muted"
+      tone="muted"
+      rounded="xl"
     >
-      <font-awesome-icon icon="fa-solid fa-info-circle" class="text-primary shrink-0" aria-hidden="true" />
-      <span>{{ t('localization.workflow_hint') }}</span>
-    </div>
+      {{ t('localization.workflow_hint') }}
+    </ContextualHelpBanner>
 
     <!-- Statistics Cards -->
     <div v-if="matrixData?.stats" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

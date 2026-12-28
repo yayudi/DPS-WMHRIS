@@ -684,6 +684,7 @@ const chartTopAssetProportionOptions = computed(() => {
           <StatsChartCard
             :title="t('analytics.inventory.chart_top5_proportion')"
             help-metric-id="inventory_value_share"
+            insight-id="analytics.inventory.insight_top5_proportion"
           >
             <template #insight>{{ top5AssetTakeaway }}</template>
             <div class="flex-1 flex items-center justify-center -ml-4">
@@ -702,6 +703,7 @@ const chartTopAssetProportionOptions = computed(() => {
           <StatsChartCard
             :title="t('analytics.inventory.chart_top_assets', { count: chartMaxCap })"
             help-metric-id="inventory_value_gross_value"
+            insight-id="analytics.inventory.insight_top_assets"
             class="md:col-span-2"
           >
             <template #insight>{{ topAssetsCountTakeaway }}</template>
