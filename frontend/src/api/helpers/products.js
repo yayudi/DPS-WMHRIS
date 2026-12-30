@@ -8,7 +8,14 @@ import api from '../axios'
  * @param {number|string|null} locationId - (Opsional) ID lokasi untuk memfilter
  * @returns {Promise<Array<object>>}
  */
-export const searchProducts = async (query, locationId, page = 1, limit = 20, inStockOnly = false) => {
+export const searchProducts = async (
+  query,
+  locationId,
+  page = 1,
+  limit = 20,
+  inStockOnly = false,
+  excludeAttachedMediaIds = [],
+) => {
   try {
     const params = { q: query, page, limit } // Buat objek params
     if (locationId) {
@@ -16,6 +23,9 @@ export const searchProducts = async (query, locationId, page = 1, limit = 20, in
     }
     if (inStockOnly) {
       params.inStockOnly = true
+    }
+    if (Array.isArray(excludeAttachedMediaIds) && excludeAttachedMediaIds.length > 0) {
+      params.excludeAttachedMediaIds = excludeAttachedMediaIds.join(',')
     }
 
     // Menggunakan path relatif jika baseURL sudah '/api'

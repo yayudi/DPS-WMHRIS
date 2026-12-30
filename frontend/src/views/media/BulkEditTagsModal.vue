@@ -45,19 +45,15 @@ const submitTags = async () => {
 
   isSubmitting.value = true
   try {
-    let successCount = 0
-    // Sequential loop to save DB connection pool
-    for (const id of props.selectedMediaIds) {
-      const res = await apiClient.put(`/media/${id}/tags`, { tags: rawTags })
-      if (res.data.success) successCount++
+    const mediaIds = (props.selectedMediaIds || []).map(Number)
+    const res = await apiClient.put('/media/bulk-tags', { mediaIds, tags: rawTags })
+    if (res.data?.success) {
+      toast(res.data.message || `Berhasil memperbarui tag untuk ${mediaIds.length} gambar.`, 'success')
+      emit('updated')
+      close()
     }
-    toast(`Berhasil memperbarui tag untuk ${successCount} gambar.`, 'success')
-    emit('updated')
-    close()
   } catch (error) {
     console.error(error)
-    emit('updated')
-    close()
   } finally {
     isSubmitting.value = false
   }

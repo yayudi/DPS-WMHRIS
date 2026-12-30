@@ -52,3 +52,13 @@ export const productSchema = z.object({
 export const linkMediaSchema = z.object({
   mediaIds: z.array(z.number().int().positive()).min(1, "Media ID tidak valid atau kosong."),
 });
+
+export const reorderImagesSchema = z.object({
+  orderedImageIds: z
+    .array(z.coerce.number().int().positive("Image ID harus bilangan bulat positif"))
+    .min(1, "Daftar urutan gambar tidak boleh kosong")
+    .max(100, "Maksimal 100 gambar per permintaan")
+    .refine((ids) => new Set(ids).size === ids.length, {
+      message: "Terdapat duplikasi ID gambar dalam daftar urutan",
+    }),
+});

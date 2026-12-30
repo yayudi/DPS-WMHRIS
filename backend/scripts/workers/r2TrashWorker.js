@@ -1,4 +1,6 @@
 // backend/scripts/workers/r2TrashWorker.js
+import path from "path";
+import { fileURLToPath } from "url";
 import { DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { s3Client } from "../../config/r2.js";
 import db from "../../config/db.js";
@@ -7,23 +9,24 @@ import Logger from "../../utils/logger.js";
 const BATCH_SIZE = 50;
 
 /**
- * Worker untuk menghapus file dari R2 secara asinkron.
- * Script ini bisa dipanggil via CRON job.
+ * Delete queued R2 objects in bounded batches without terminating the caller process.
+ * Safe for reuse inside devCron.js or standalone CRON execution.
+ * @returns {Promise<{ successCount: number, failedCount: number }>}
  */
-const run = async () => {
+export const runR2TrashCleanup = async () => {
   Logger.info("Memulai proses pembersihan R2 Trash Queue...", "R2_TRASH_WORKER");
+
+  if (!s3Client) {
+    throw new Error("Kredensial R2 belum diatur.");
+  }
+
+  const bucketName = process.env.R2_BUCKET_NAME;
+  if (!bucketName) {
+    throw new Error("R2_BUCKET_NAME belum diatur di environment.");
+  }
 
   let connection;
   try {
-    if (!s3Client) {
-      throw new Error("Kredensial R2 belum diatur.");
-    }
-
-    const bucketName = process.env.R2_BUCKET_NAME;
-    if (!bucketName) {
-      throw new Error("R2_BUCKET_NAME belum diatur di environment.");
-    }
-
     connection = await db.getConnection();
     const [rows] = await connection.query("SELECT id, r2_key FROM r2_trash_queue LIMIT ?", [
       BATCH_SIZE,
@@ -31,7 +34,7 @@ const run = async () => {
 
     if (rows.length === 0) {
       Logger.info("Tidak ada file di antrean. Worker selesai.", "R2_TRASH_WORKER");
-      process.exit(0);
+      return { successCount: 0, failedCount: 0 };
     }
 
     Logger.info(`Ditemukan ${rows.length} file untuk dihapus.`, "R2_TRASH_WORKER");
@@ -48,7 +51,7 @@ const run = async () => {
 
         await s3Client.send(command);
 
-        // Jika berhasil dihapus di R2, hapus dari antrean
+        // Remove from queue only after R2 deletion succeeds
         await connection.query("DELETE FROM r2_trash_queue WHERE id = ?", [row.id]);
         successCount++;
         Logger.info(`Berhasil menghapus file: ${row.r2_key}`, "R2_TRASH_WORKER");
@@ -62,13 +65,22 @@ const run = async () => {
       `Pembersihan selesai. Berhasil: ${successCount}, Gagal: ${failedCount}`,
       "R2_TRASH_WORKER",
     );
-    process.exit(0);
-  } catch (error) {
-    Logger.error("R2 Trash Worker Error", error, "R2_TRASH_WORKER");
-    process.exit(1);
+    return { successCount, failedCount };
   } finally {
     if (connection) connection.release();
   }
 };
 
-run();
+// Standalone CLI execution guard (Windows & POSIX safe)
+const isDirectExecution =
+  Boolean(process.argv[1]) &&
+  path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
+
+if (isDirectExecution) {
+  runR2TrashCleanup()
+    .then(() => process.exit(0))
+    .catch((error) => {
+      Logger.error("R2 Trash Worker Error", error, "R2_TRASH_WORKER");
+      process.exit(1);
+    });
+}

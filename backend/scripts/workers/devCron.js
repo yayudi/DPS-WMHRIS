@@ -6,15 +6,17 @@ import Logger from '../../utils/logger.js'
 import { processQueue as exportQueue } from './exportQueue.js'
 import { importQueue } from './importQueue.js'
 import { runAutoRecovery } from './autoRecoveryWorker.js'
+import { runR2TrashCleanup } from './r2TrashWorker.js'
 
 const EXPORT_INTERVAL = 10000 // 10s
 const IMPORT_INTERVAL = 15000 // 15s
-const MEDIA_INTERVAL = 5000 // 5s
+const R2_TRASH_INTERVAL = 60000 // 60s
 const AUTO_RECOVERY_INTERVAL = 300000 // 5 menit
 
 // Locks / Flags
 let isExporting = false
 let isImporting = false
+let isCleaningR2Trash = false
 let isRecovering = false
 
 Logger.info('Unified Development Worker Started!', 'DEV_CRON')
@@ -41,6 +43,18 @@ const runImport = async () => {
     Logger.error('Import Worker Error', err, 'DEV_CRON')
   } finally {
     isImporting = false
+  }
+}
+
+const runR2Trash = async () => {
+  if (isCleaningR2Trash) return
+  isCleaningR2Trash = true
+  try {
+    await runR2TrashCleanup()
+  } catch (err) {
+    Logger.error('R2 Trash Worker Error', err, 'DEV_CRON')
+  } finally {
+    isCleaningR2Trash = false
   }
 }
 
@@ -87,6 +101,13 @@ setTimeout(() => {
   runRecovery() // Initial run
   setInterval(runRecovery, AUTO_RECOVERY_INTERVAL)
 }, 9000)
+
+// 5. R2 Trash Worker (Offset 12 detik)
+setTimeout(() => {
+  Logger.info('Memulai Interval R2 Trash Worker (tiap 60s)...', 'DEV_CRON')
+  runR2Trash() // Initial run
+  setInterval(runR2Trash, R2_TRASH_INTERVAL)
+}, 12000)
 
 // -----------------------------------------------------
 // GRACEFUL SHUTDOWN

@@ -9,7 +9,7 @@ import AppError from "../utils/AppError.js";
 import Logger from "../utils/logger.js";
 import { createDiskStorage } from "../utils/multerUtils.js";
 import { validate } from "../middleware/validate.js";
-import { productSchema, linkMediaSchema } from "../validators/productValidator.js";
+import { productSchema, linkMediaSchema, reorderImagesSchema } from "../validators/productValidator.js";
 
 const router = express.Router();
 
@@ -176,6 +176,17 @@ router.post(
 );
 
 // Removed POST /:id/images since uploadMoreImages is removed. Link media directly via /:id/link-media instead.
+
+/**
+ * PUT /api/products/:id/images/reorder
+ * Update display sort_order for product images. Permission: 'product.image.upload'
+ */
+router.put(
+  "/:id/images/reorder",
+  canAccess("product.image.upload"),
+  validate(reorderImagesSchema),
+  productController.reorderProductImages,
+);
 
 /**
  * PUT /api/products/:id/images/:imageId/primary

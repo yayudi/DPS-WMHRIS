@@ -148,12 +148,47 @@ export const createMediaAsset = async (connection, mediaData) => {
 
 /**
  * @param {import('mysql2/promise').Connection} connection
- * @param {boolean} hash
+ * @param {string} hash
  * @returns {Promise<any>}
  */
 export const getMediaAssetByHash = async (connection, hash) => {
   const [rows] = await connection.query('SELECT id FROM media_assets WHERE hash = ?', [hash]);
   return rows[0] || null;
+};
+
+/**
+ * Retrieve existing media assets matching any of the given SHA-256 hashes in one query.
+ * @param {import('mysql2/promise').Connection} connection
+ * @param {Array<string>} hashes
+ * @returns {Promise<Array<{ id: number, hash: string, title: string, main_path: string, thumbnail_path: string }>>}
+ */
+export const getMediaAssetsByHashes = async (connection, hashes) => {
+  if (!hashes || hashes.length === 0) return [];
+  const [rows] = await connection.query(
+    'SELECT id, hash, title, main_path, thumbnail_path FROM media_assets WHERE hash IN (?)',
+    [hashes]
+  );
+  return rows;
+};
+
+/**
+ * Return the subset of candidate R2 keys currently referenced by media_assets.
+ * @param {import('mysql2/promise').Connection} connection
+ * @param {Array<string>} paths
+ * @returns {Promise<Set<string>>}
+ */
+export const getExistingMediaPaths = async (connection, paths) => {
+  if (!paths || paths.length === 0) return new Set();
+  const [rows] = await connection.query(
+    'SELECT main_path, thumbnail_path FROM media_assets WHERE main_path IN (?) OR thumbnail_path IN (?)',
+    [paths, paths]
+  );
+  const existing = new Set();
+  for (const row of rows) {
+    if (row.main_path) existing.add(row.main_path);
+    if (row.thumbnail_path) existing.add(row.thumbnail_path);
+  }
+  return existing;
 };
 
 /**
@@ -165,6 +200,19 @@ export const getMediaAssetByHash = async (connection, hash) => {
 export const insertTrashQueue = async (connection, r2Key) => {
   if (!r2Key) return;
   await connection.query('INSERT INTO r2_trash_queue (r2_key) VALUES (?)', [r2Key]);
+};
+
+/**
+ * Bulk-enqueue multiple unique R2 object keys into r2_trash_queue.
+ * @param {import('mysql2/promise').Connection} connection
+ * @param {Array<string>} r2Keys
+ * @returns {Promise<void>}
+ */
+export const insertTrashQueueBatch = async (connection, r2Keys) => {
+  const uniqueKeys = Array.from(new Set((r2Keys || []).filter(Boolean)));
+  if (uniqueKeys.length === 0) return;
+  const values = uniqueKeys.map((key) => [key]);
+  await connection.query('INSERT INTO r2_trash_queue (r2_key) VALUES ?', [values]);
 };
 
 /**
@@ -212,6 +260,51 @@ export const updateMediaTags = async (connection, mediaId, tags) => {
 };
 
 /**
+ * Update tags for multiple media assets in a single SQL statement.
+ * @param {import('mysql2/promise').Connection} connection
+ * @param {Array<number>} mediaIds
+ * @param {Array<string>} tags
+ * @returns {Promise<number>} Affected row count
+ */
+export const bulkUpdateMediaTags = async (connection, mediaIds, tags) => {
+  if (!mediaIds || mediaIds.length === 0) return 0;
+  const normalizedTags = (tags || []).map((t) => String(t).trim().toLowerCase()).filter(Boolean);
+  const tagsJson = normalizedTags.length > 0 ? JSON.stringify(normalizedTags) : null;
+  const [result] = await connection.query('UPDATE media_assets SET tags = ? WHERE id IN (?)', [
+    tagsJson,
+    mediaIds,
+  ]);
+  return result?.affectedRows ?? 0;
+};
+
+/**
+ * Return the subset of media IDs currently linked to at least one product.
+ * @param {import('mysql2/promise').Connection} connection
+ * @param {Array<number>} mediaIds
+ * @returns {Promise<Set<number>>}
+ */
+export const getReferencedMediaIds = async (connection, mediaIds) => {
+  if (!mediaIds || mediaIds.length === 0) return new Set();
+  const [rows] = await connection.query(
+    'SELECT DISTINCT media_id FROM product_images WHERE media_id IN (?)',
+    [mediaIds],
+  );
+  return new Set(rows.map((r) => Number(r.media_id)));
+};
+
+/**
+ * Delete multiple media asset rows by ID.
+ * @param {import('mysql2/promise').Connection} connection
+ * @param {Array<number>} mediaIds
+ * @returns {Promise<number>} Affected row count
+ */
+export const deleteMediaAssetsByIds = async (connection, mediaIds) => {
+  if (!mediaIds || mediaIds.length === 0) return 0;
+  const [result] = await connection.query('DELETE FROM media_assets WHERE id IN (?)', [mediaIds]);
+  return result?.affectedRows ?? 0;
+};
+
+/**
  * Update Title dari Media Asset
  * @param {object} connection
  * @param {number} mediaId
@@ -223,15 +316,29 @@ export const updateMediaTitle = async (connection, mediaId, title) => {
 };
 
 /**
- * Mencari aset media berdasarkan pola path
+ * Escape SQL LIKE wildcard characters (`\`, `%`, `_`) in a literal string.
+ * @param {string} value
+ * @returns {string}
+ */
+const escapeLikePattern = (value) => String(value).replace(/[\\%_]/g, '\\$&');
+
+/**
+ * Find media assets matching an exact R2 key or a path-delimited filename suffix.
+ * Prevents partial suffix false positives (e.g. `1.webp` matching `21.webp`).
  * @param {import('mysql2/promise').Connection} connection
  * @param {string} searchPath
  * @returns {Promise<Array<{ id: number }>>}
  */
 export const findMediaByPath = async (connection, searchPath) => {
+  const clean = String(searchPath || '').trim();
+  if (!clean) return [];
+  const escapedSuffix = `%/${escapeLikePattern(clean)}`;
   const [rows] = await connection.query(
-    "SELECT id FROM media_assets WHERE main_path LIKE ? OR thumbnail_path LIKE ?",
-    [`%${searchPath}`, `%${searchPath}`]
+    `SELECT id FROM media_assets
+     WHERE main_path = ? OR thumbnail_path = ?
+        OR main_path LIKE ? ESCAPE '\\\\'
+        OR thumbnail_path LIKE ? ESCAPE '\\\\'`,
+    [clean, clean, escapedSuffix, escapedSuffix],
   );
   return rows;
 };

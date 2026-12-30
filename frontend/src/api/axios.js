@@ -80,8 +80,13 @@ instance.interceptors.response.use(
       }
       // Global Error Handler untuk Server Error atau Bad Request
       else if (status >= 400 && status !== 401 && status !== 403) {
-        // Abaikan endpoint login karena biasanya login page punya penanganan error spesifik di komponennya
-        if (!error.config.url.includes('/auth/login')) {
+        const isDuplicateMedia = status === 409 && data?.error_code === 'DUPLICATE_MEDIA'
+        const shouldSkipToast =
+          Boolean(error.config?.skipGlobalErrorToast) ||
+          isDuplicateMedia ||
+          error.config.url.includes('/auth/login')
+
+        if (!shouldSkipToast) {
           let serverMessage = data?.message || 'Terjadi kesalahan pada server.'
 
           // Format error validasi Zod agar lebih enak dibaca (menghilangkan prefix body. / query.)

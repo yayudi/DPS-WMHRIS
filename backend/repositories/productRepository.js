@@ -527,6 +527,7 @@ export const searchProducts = async (
   page = 1,
   limit = 20,
   inStockOnly = false,
+  excludeAttachedMediaIds = [],
 ) => {
   const queryParams = [];
   const offset = getPaginationOffset(page, limit);
@@ -538,6 +539,23 @@ export const searchProducts = async (
   const inStockSql = inStockOnly
     ? `AND EXISTS (SELECT 1 FROM stock_locations sl WHERE sl.product_id = p.id AND sl.quantity > 0)`
     : "";
+
+  const normalizedExcludeMediaIds = Array.from(
+    new Set(
+      (excludeAttachedMediaIds || [])
+        .map((id) => Number(id))
+        .filter((id) => Number.isInteger(id) && id > 0),
+    ),
+  );
+  let excludeMediaSql = "";
+  const excludeMediaParams = [];
+  if (normalizedExcludeMediaIds.length === 1) {
+    excludeMediaSql = `AND NOT EXISTS (SELECT 1 FROM product_images pi WHERE pi.product_id = p.id AND pi.media_id = ?)`;
+    excludeMediaParams.push(normalizedExcludeMediaIds[0]);
+  } else if (normalizedExcludeMediaIds.length > 1) {
+    excludeMediaSql = `AND (SELECT COUNT(DISTINCT pi.media_id) FROM product_images pi WHERE pi.product_id = p.id AND pi.media_id IN (?)) < ?`;
+    excludeMediaParams.push(normalizedExcludeMediaIds, normalizedExcludeMediaIds.length);
+  }
 
   const keywordParams = [];
   keywords.forEach((keyword) => {
@@ -553,18 +571,18 @@ export const searchProducts = async (
                     COALESCE(sl.quantity, 0) AS current_stock
              FROM products p
              LEFT JOIN stock_locations sl ON p.id = sl.product_id AND sl.location_id = ?
-             WHERE p.is_active = 1 AND p.deleted_at IS NULL ${keywordSql} ${inStockSql}
+             WHERE p.is_active = 1 AND p.deleted_at IS NULL ${keywordSql} ${inStockSql} ${excludeMediaSql}
              ORDER BY (COALESCE(sl.quantity, 0) > 0) DESC, p.name ASC
              LIMIT ? OFFSET ?`;
-    queryParams.push(locationId, ...keywordParams, limit, offset);
+    queryParams.push(locationId, ...keywordParams, ...excludeMediaParams, limit, offset);
   } else {
     query = `SELECT p.id, p.sku, p.name, p.price, p.weight,
                     CAST(COALESCE((SELECT SUM(sl.quantity) FROM stock_locations sl WHERE sl.product_id = p.id), 0) AS SIGNED) AS current_stock
              FROM products p
-             WHERE p.is_active = 1 AND p.deleted_at IS NULL ${keywordSql} ${inStockSql}
+             WHERE p.is_active = 1 AND p.deleted_at IS NULL ${keywordSql} ${inStockSql} ${excludeMediaSql}
              ORDER BY p.name ASC
              LIMIT ? OFFSET ?`;
-    queryParams.push(...keywordParams, limit, offset);
+    queryParams.push(...keywordParams, ...excludeMediaParams, limit, offset);
   }
 
   const [results] = await connection.query(query, queryParams);
@@ -1099,31 +1117,75 @@ export const updateProductTransaction = async (connection, id, updates, _, userI
 // IMAGE MANAGEMENT
 // ============================================================================
 /**
+ * Delete a product-media pivot row scoped to its owning product.
  * @param {import('mysql2/promise').Connection} connection
  * @param {number|string} imageId
- * @returns {Promise<any>}
+ * @param {number|string|null} [productId=null]
+ * @returns {Promise<number>} Affected row count
  */
-export const deleteImage = async (connection, imageId) => {
-  await connection.query("DELETE FROM product_images WHERE id = ?", [imageId]);
+export const deleteImage = async (connection, imageId, productId = null) => {
+  if (productId !== null && productId !== undefined) {
+    const [result] = await connection.query(
+      "DELETE FROM product_images WHERE id = ? AND product_id = ?",
+      [imageId, productId],
+    );
+    return result?.affectedRows ?? 0;
+  }
+  const [result] = await connection.query("DELETE FROM product_images WHERE id = ?", [imageId]);
+  return result?.affectedRows ?? 0;
 };
 
 /**
+ * Retrieve the next candidate image to promote as primary for a product.
  * @param {import('mysql2/promise').Connection} connection
  * @param {number|string} productId
- * @param {number|string} mediaIds
- * @returns {Promise<any>}
+ * @returns {Promise<{ id: number }|null>}
+ */
+export const getNextImageForProduct = async (connection, productId) => {
+  const [rows] = await connection.query(
+    "SELECT id FROM product_images WHERE product_id = ? ORDER BY sort_order ASC, id ASC LIMIT 1",
+    [productId],
+  );
+  return rows.length > 0 ? rows[0] : null;
+};
+
+/**
+ * Idempotently link media assets to a product, skipping already-linked media IDs
+ * and promoting the first newly linked image if no primary image exists yet.
+ * @param {import('mysql2/promise').Connection} connection
+ * @param {number|string} productId
+ * @param {Array<number|string>} mediaIds
+ * @returns {Promise<{ insertedCount: number, skippedCount: number }>}
  */
 export const linkMedia = async (connection, productId, mediaIds) => {
-  if (!mediaIds || mediaIds.length === 0) return;
+  const uniqueMediaIds = Array.from(
+    new Set((mediaIds || []).map((id) => Number(id)).filter((id) => Number.isInteger(id) && id > 0)),
+  );
+  if (uniqueMediaIds.length === 0) {
+    return { insertedCount: 0, skippedCount: 0 };
+  }
 
-  // Cek apakah sudah punya primary image
+  // Skip media IDs that are already linked to this product
+  const [existingLinks] = await connection.query(
+    "SELECT media_id FROM product_images WHERE product_id = ? AND media_id IN (?)",
+    [productId, uniqueMediaIds],
+  );
+  const existingSet = new Set(existingLinks.map((row) => Number(row.media_id)));
+  const newMediaIds = uniqueMediaIds.filter((id) => !existingSet.has(id));
+  const skippedCount = uniqueMediaIds.length - newMediaIds.length;
+
+  if (newMediaIds.length === 0) {
+    return { insertedCount: 0, skippedCount };
+  }
+
+  // Check whether the product already has a primary image
   const [existingPrimary] = await connection.query(
     "SELECT id FROM product_images WHERE product_id = ? AND is_primary = 1 LIMIT 1",
     [productId],
   );
   let hasPrimary = existingPrimary.length > 0;
 
-  const values = mediaIds.map((mediaId) => {
+  const values = newMediaIds.map((mediaId) => {
     let isPrimary = 0;
     if (!hasPrimary) {
       isPrimary = 1;
@@ -1132,9 +1194,15 @@ export const linkMedia = async (connection, productId, mediaIds) => {
     return [productId, mediaId, isPrimary];
   });
 
-  await connection.query("INSERT INTO product_images (product_id, media_id, is_primary) VALUES ?", [
-    values,
-  ]);
+  const [result] = await connection.query(
+    "INSERT IGNORE INTO product_images (product_id, media_id, is_primary) VALUES ?",
+    [values],
+  );
+  const insertedCount = result?.affectedRows ?? newMediaIds.length;
+  return {
+    insertedCount,
+    skippedCount: uniqueMediaIds.length - insertedCount,
+  };
 };
 
 /**
@@ -1149,12 +1217,65 @@ export const resetPrimaryImage = async (connection, productId) => {
 };
 
 /**
+ * Mark an image as primary, optionally scoped to its owning product.
  * @param {import('mysql2/promise').Connection} connection
  * @param {number|string} imageId
- * @returns {Promise<any>}
+ * @param {number|string|null} [productId=null]
+ * @returns {Promise<number>} Affected row count
  */
-export const setPrimaryImage = async (connection, imageId) => {
-  await connection.query("UPDATE product_images SET is_primary = 1 WHERE id = ?", [imageId]);
+export const setPrimaryImage = async (connection, imageId, productId = null) => {
+  if (productId !== null && productId !== undefined) {
+    const [result] = await connection.query(
+      "UPDATE product_images SET is_primary = 1 WHERE id = ? AND product_id = ?",
+      [imageId, productId],
+    );
+    return result?.affectedRows ?? 0;
+  }
+  const [result] = await connection.query("UPDATE product_images SET is_primary = 1 WHERE id = ?", [
+    imageId,
+  ]);
+  return result?.affectedRows ?? 0;
+};
+
+/**
+ * Update sort_order for multiple product images in a single SQL CASE statement.
+ * @param {import('mysql2/promise').Connection} connection
+ * @param {number|string} productId
+ * @param {Array<number>} orderedImageIds
+ * @returns {Promise<number>} Affected row count
+ */
+export const reorderProductImages = async (connection, productId, orderedImageIds) => {
+  if (!orderedImageIds || orderedImageIds.length === 0) return 0;
+
+  const caseFragments = [];
+  const params = [];
+  for (let idx = 0; idx < orderedImageIds.length; idx++) {
+    caseFragments.push("WHEN ? THEN ?");
+    params.push(orderedImageIds[idx], idx);
+  }
+  params.push(productId, orderedImageIds);
+
+  const [result] = await connection.query(
+    `UPDATE product_images
+     SET sort_order = CASE id ${caseFragments.join(" ")} END
+     WHERE product_id = ? AND id IN (?)`,
+    params,
+  );
+  return result?.affectedRows ?? 0;
+};
+
+/**
+ * Retrieve all image IDs currently belonging to a product.
+ * @param {import('mysql2/promise').Connection} connection
+ * @param {number|string} productId
+ * @returns {Promise<Array<number>>}
+ */
+export const getProductImageIds = async (connection, productId) => {
+  const [rows] = await connection.query(
+    "SELECT id FROM product_images WHERE product_id = ?",
+    [productId],
+  );
+  return rows.map((row) => Number(row.id));
 };
 
 /**

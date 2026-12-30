@@ -4,6 +4,9 @@ import { onClickOutside } from '@vueuse/core'
 import { useFloating, offset, flip, shift, autoUpdate } from '@floating-ui/vue'
 import 'cropperjs' // This auto-registers the web components (e.g. <cropper-canvas>)
 import BaseModal from '@/components/ui/BaseModal.vue'
+import { useToast } from '@/composables/useToast.js'
+
+const { toast } = useToast()
 
 const props = defineProps({
   show: Boolean,
@@ -53,7 +56,6 @@ watch(
         imageObjectUrl.value = ''
       }
     }
-    console.log(cropperKey.value)
   },
 )
 
@@ -122,6 +124,8 @@ const save = async () => {
           })
           emit('save', newFile)
           closeModal()
+        } else {
+          toast('Gagal memproses hasil potongan gambar.', 'error')
         }
         isProcessing.value = false
       },

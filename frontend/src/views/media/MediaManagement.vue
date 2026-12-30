@@ -1,9 +1,10 @@
 <!-- frontend/src/views/media/MediaManagement.vue -->
 <script setup>
 import { swalConfirm, swalAlert } from '@/composables/useSweetAlert'
-import { ref, onMounted, onUnmounted, watch, defineAsyncComponent } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch, defineAsyncComponent } from 'vue'
 import debounce from 'lodash/debounce'
 import { useToast } from '@/composables/useToast.js'
+import { useAuthStore } from '@/stores/auth.js'
 import { useImageActions } from '@/composables/useImageActions.js'
 import apiClient from '@/api/axios'
 import MediaInfoModal from './MediaInfoModal.vue'
@@ -15,9 +16,10 @@ import BulkEditTagsModal from './BulkEditTagsModal.vue'
 import SegmentedControl from '@/components/ui/SegmentedControl.vue'
 import BasePagination from '@/components/ui/BasePagination.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
-import { autoCropCenter } from '@/utils/imageCropper.js'
 import FloatingTooltip from '@/components/ui/FloatingTooltip.vue'
 import { resolveUrl } from '@/composables/useImageUrl'
+import { useMediaQueue } from '@/composables/useMediaQueue.js'
+import { useFloating, autoUpdate, offset, flip, shift, size } from '@floating-ui/vue'
 import MediaCard from '@/components/common/MediaCard.vue'
 import MediaActionBar from '@/components/common/MediaActionBar.vue'
 import WmsActionHeader from '@/components/wms/shared/WmsActionHeader.vue'
@@ -37,6 +39,9 @@ const linkStatusOptions = [
 
 const { isMobile } = useMobile()
 const { toast } = useToast()
+const authStore = useAuthStore()
+const canUpload = computed(() => authStore.hasPermission('product.image.upload'))
+const canDelete = computed(() => authStore.hasPermission('product.image.delete'))
 const { downloadImage } = useImageActions()
 const mediaList = ref([])
 const viewMode = ref(localStorage.getItem('mediaViewMode') || 'grid')
@@ -97,12 +102,41 @@ watch(linkStatusFilter, () => fetchMedia(1))
 
 // Bulk Upload State
 const isBulkModalOpen = ref(false)
-const selectedFiles = ref([])
-const fileTitles = ref([])
 const bulkTagsStr = ref('')
+const {
+  files: selectedFiles,
+  titles: fileTitles,
+  previews: filePreviews,
+  autoCropProcessing: autoCropAllProcessing,
+  addFiles,
+  removeAt,
+  replaceAt,
+  clear: clearQueue,
+  autoCropAll: runAutoCropAll,
+  handlePaste: queueHandlePaste,
+  findGenericTitleIndex
+} = useMediaQueue()
 
 // Bulk Products Autocomplete State
 const bulkSelectedProducts = ref([])
+const bulkSearchTriggerRef = ref(null)
+const bulkSearchDropdownRef = ref(null)
+const { floatingStyles: bulkDropdownStyles } = useFloating(bulkSearchTriggerRef, bulkSearchDropdownRef, {
+  placement: 'bottom-start',
+  whileElementsMounted: autoUpdate,
+  middleware: [
+    offset(4),
+    flip(),
+    shift({ padding: 8 }),
+    size({
+      apply({ rects, elements }) {
+        Object.assign(elements.floating.style, {
+          width: `${rects.reference.width}px`
+        })
+      }
+    })
+  ]
+})
 const {
   query: bulkProductSearchQuery,
   results: bulkProductSearchResults,
@@ -170,7 +204,7 @@ const toggleSelectAll = e => {
 }
 
 const confirmBulkDelete = async () => {
-  if (selectedMediaIds.value.size === 0) return
+  if (!canDelete.value || selectedMediaIds.value.size === 0) return
   if (
     !(await swalConfirm(
       `Hapus ${selectedMediaIds.value.size} gambar terpilih secara permanen? Aksi ini tidak dapat dibatalkan.`
@@ -179,38 +213,28 @@ const confirmBulkDelete = async () => {
     return
 
   isLoading.value = true
-  let successCount = 0
-  let usageConflictCount = 0
-  let failCount = 0
-
   try {
-    // Jalankan penghapusan berurutan agar pool database hosting tidak kebanjiran request
-    for (const id of selectedMediaIds.value) {
-      const item = mediaList.value.find(i => i.id === id)
-      if (item && item.usage_count > 0) {
-        usageConflictCount++
-        continue
-      }
+    const mediaIds = Array.from(selectedMediaIds.value).map(Number)
+    const res = await apiClient.delete('/media/bulk', {
+      data: { mediaIds }
+    })
 
-      try {
-        await apiClient.delete(`/media/${id}`)
-        successCount++
-        selectedMediaIds.value.delete(id) // Hapus dari seleksi jika berhasil
-      } catch (err) {
-        console.error(err) // Auto-added to prevent unused var
-        if (err.response?.status === 409) {
-          usageConflictCount++
-        } else {
-          failCount++
-          console.error('Gagal hapus media ID ' + id, err)
-        }
-      }
+    const summary = res.data?.data || {}
+    const deletedIds = summary.deletedIds || []
+    for (const id of deletedIds) {
+      selectedMediaIds.value.delete(id)
     }
 
-    let msg = `Selesai memproses pemusnahan massal.\nBerhasil: ${successCount}`
-    if (usageConflictCount > 0) msg += `\nDilewati: ${usageConflictCount} gambar (Masih ditautkan ke produk)`
-    if (failCount > 0) msg += `\nGagal sistem: ${failCount} gambar`
+    let msg = `Selesai memproses pemusnahan massal.\nBerhasil: ${summary.deletedCount ?? deletedIds.length}`
+    if ((summary.skippedCount ?? 0) > 0) {
+      msg += `\nDilewati: ${summary.skippedCount} gambar (Masih ditautkan ke produk)`
+    }
+    if ((summary.notFoundIds?.length ?? 0) > 0) {
+      msg += `\nTidak ditemukan: ${summary.notFoundIds.length} gambar`
+    }
     await swalAlert(msg)
+  } catch (err) {
+    console.error('Bulk delete failed', err)
   } finally {
     fetchMedia(pagination.value.page, true)
     isLoading.value = false
@@ -246,50 +270,40 @@ const fetchMedia = async (page = 1, silent = false) => {
 }
 
 const triggerUpload = async () => {
+  if (!canUpload.value) return
   if (uploaderInput.value) {
     uploaderInput.value.click()
   }
 }
 
 const triggerExcelUpload = () => {
+  if (!canUpload.value) return
   isBulkLinkMediaModalOpen.value = true
 }
 
-const stripExtension = filename => filename.replace(/\.[^/.]+$/, '')
+const processFilesForUpload = (files, { append = false } = {}) => {
+  if (!canUpload.value || !files || files.length === 0) return
 
-const processFilesForUpload = files => {
-  if (!files || files.length === 0) return
+  const { addedCount, rejectedCount } = addFiles(files, { append })
+  if (rejectedCount > 0) {
+    toast('Beberapa file bukan gambar dan diabaikan.', 'warning')
+  }
+  if (addedCount === 0) return
 
-  selectedFiles.value = Array.from(files)
-  fileTitles.value = Array.from(files).map(f => stripExtension(f.name))
-  bulkTagsStr.value = ''
-  bulkSelectedProducts.value = []
-  clearBulkProductSearch()
-  isBulkModalOpen.value = true
+  if (!isBulkModalOpen.value) {
+    bulkTagsStr.value = ''
+    bulkSelectedProducts.value = []
+    clearBulkProductSearch()
+    isBulkModalOpen.value = true
+  }
 }
 
 const handleMultipleFiles = event => {
-  processFilesForUpload(event.target.files)
+  processFilesForUpload(event.target.files, { append: isBulkModalOpen.value })
   event.target.value = null // reset input
 }
 
-// --- PREVIEW & CROPPER STATE ---
-const filePreviews = ref([])
-
-watch(
-  selectedFiles,
-  newFiles => {
-    // Revoke old URLs to prevent memory leak
-    filePreviews.value.forEach(url => {
-      if (url) URL.revokeObjectURL(url)
-    })
-
-    // Create new URLs
-    filePreviews.value = newFiles.map(f => URL.createObjectURL(f))
-  },
-  { deep: true }
-)
-
+// --- CROPPER STATE ---
 const isCropperOpen = ref(false)
 const currentEditIndex = ref(-1)
 const currentEditFile = ref(null)
@@ -302,88 +316,56 @@ const openCropper = index => {
 
 const handleCroppedSave = newFile => {
   if (currentEditIndex.value !== -1) {
-    // Replace file
-    const updatedFiles = [...selectedFiles.value]
-    updatedFiles[currentEditIndex.value] = newFile
-    selectedFiles.value = updatedFiles
+    replaceAt(currentEditIndex.value, newFile)
   }
 }
 
 const removeSelectedFile = index => {
-  const updatedFiles = [...selectedFiles.value]
-  updatedFiles.splice(index, 1)
-  selectedFiles.value = updatedFiles
-
-  const updatedTitles = [...fileTitles.value]
-  updatedTitles.splice(index, 1)
-  fileTitles.value = updatedTitles
-
+  removeAt(index)
   if (selectedFiles.value.length === 0) {
     isBulkModalOpen.value = false
   }
 }
 
-const autoCropAllProcessing = ref(false)
-
 const autoCropAll = async () => {
   if (selectedFiles.value.length === 0) return
-  autoCropAllProcessing.value = true
-
   try {
-    const newFiles = await autoCropCenter(selectedFiles.value)
-    selectedFiles.value = newFiles
+    await runAutoCropAll()
   } catch (error) {
     console.error('Auto crop failed:', error)
     await swalAlert('Gagal melakukan auto-crop.')
-  } finally {
-    autoCropAllProcessing.value = false
   }
 }
 
 const handlePaste = async event => {
-  // Abaikan paste jika pengguna sedang mengetik di dalam input/textarea (misal sedang ngetik pencarian)
-  if (event.target.tagName === 'INPUT' || event.target.tagName === 'TEXTAREA') {
-    return
+  if (!canUpload.value) return
+  const { addedCount, rejectedCount } = queueHandlePaste(event, {
+    isActive: true,
+    append: isBulkModalOpen.value
+  })
+  if (rejectedCount > 0) {
+    toast('Beberapa item clipboard bukan gambar dan diabaikan.', 'warning')
   }
-
-  const items = event.clipboardData?.items
-  if (!items) return
-
-  const pastedFiles = []
-  for (let i = 0; i < items.length; i++) {
-    if (items[i].type.startsWith('image/')) {
-      const file = items[i].getAsFile()
-      if (file) pastedFiles.push(file)
-    }
-  }
-
-  if (pastedFiles.length > 0) {
-    // Jika ada form bulk upload yang sudah terbuka, kita tambahkan ke list, atau replace?
-    // Lebih baik langsung buka bulk modal jika belum terbuka.
-    if (!isBulkModalOpen.value) {
-      processFilesForUpload(pastedFiles)
-    } else {
-      // Append ke file yang sudah ada
-      selectedFiles.value = [...selectedFiles.value, ...pastedFiles]
-      fileTitles.value = [...fileTitles.value, ...pastedFiles.map(f => stripExtension(f.name))]
-    }
+  if (addedCount > 0 && !isBulkModalOpen.value) {
+    bulkTagsStr.value = ''
+    bulkSelectedProducts.value = []
+    clearBulkProductSearch()
+    isBulkModalOpen.value = true
   }
 }
 
-import { isGenericTitle } from '@/utils/mediaUtils'
-
 const executeBulkUpload = async () => {
-  if (selectedFiles.value.length === 0) return
+  if (!canUpload.value || selectedFiles.value.length === 0) return
 
   // Validasi judul generik
-  const invalidIndex = fileTitles.value.findIndex(t => isGenericTitle(t))
+  const invalidIndex = findGenericTitleIndex()
   if (invalidIndex !== -1) {
     toast(`Silakan ubah nama file "${fileTitles.value[invalidIndex]}" menjadi lebih spesifik.`, 'warning')
     return
   }
 
   isUploading.value = true
-  isBulkModalOpen.value = false
+  let succeeded = false
 
   const chunkSize = 5 // Batas batch API (menghindari 413 Payload Too Large)
   try {
@@ -413,8 +395,8 @@ const executeBulkUpload = async () => {
         throw result
       }
     }
+    succeeded = true
   } catch (err) {
-    console.error(err) // Auto-added to prevent unused var
     const errData = err.response?.data || err
     if (errData?.error_code === 'DUPLICATE_MEDIA') {
       await swalAlert(`Duplikat terdeteksi: ${errData.message}\n\nGunakan aset yang sudah ada.`)
@@ -425,13 +407,16 @@ const executeBulkUpload = async () => {
   } finally {
     isUploading.value = false
     uploadProgress.value = ''
-    selectedFiles.value = []
-    fileTitles.value = []
+    if (succeeded) {
+      clearQueue()
+      isBulkModalOpen.value = false
+    }
     fetchMedia(1)
   }
 }
 
 const deleteMedia = async (id, usageCount) => {
+  if (!canDelete.value) return
   if (usageCount > 0) {
     await swalAlert('Media ini sedang digunakan oleh ' + usageCount + ' produk. Tidak bisa dihapus.')
     return
@@ -455,7 +440,7 @@ const getSelectedItems = () => mediaList.value.filter(i => selectedMediaIds.valu
 const bulkCopyLinks = async () => {
   const items = getSelectedItems()
   if (items.length === 0) return
-  const links = items.map(i => resolveUrl(i.main_path)).join('\n')
+  const links = items.map(i => resolveUrl(i.main_path, { includeToken: false })).join('\n')
   try {
     await navigator.clipboard.writeText(links)
     toast(`${items.length} tautan berhasil disalin!`, 'success')
@@ -477,11 +462,13 @@ const bulkDownloadImages = async () => {
 const isDragging = ref(false)
 
 const handleDragEnter = e => {
+  if (!canUpload.value) return
   e.preventDefault()
   isDragging.value = true
 }
 
 const handleDragLeave = e => {
+  if (!canUpload.value) return
   e.preventDefault()
   if (e.clientX === 0 || e.clientY === 0) {
     isDragging.value = false
@@ -489,11 +476,13 @@ const handleDragLeave = e => {
 }
 
 const handleDragOver = e => {
+  if (!canUpload.value) return
   e.preventDefault()
   isDragging.value = true
 }
 
 const handleDrop = async e => {
+  if (!canUpload.value) return
   e.preventDefault()
   isDragging.value = false
 
@@ -506,7 +495,7 @@ const handleDrop = async e => {
     return
   }
 
-  processFilesForUpload(imageFiles)
+  processFilesForUpload(imageFiles, { append: isBulkModalOpen.value })
 }
 
 onMounted(() => {
@@ -530,7 +519,7 @@ onUnmounted(() => {
   >
     <!-- Global Drag overlay -->
     <div
-      v-show="isDragging"
+      v-show="canUpload && isDragging"
       class="fixed inset-0 z-[100] bg-primary/20 backdrop-blur-sm border-4 border-dashed border-primary flex items-center justify-center pointer-events-none transition-colors"
     >
       <div class="bg-background px-10 py-8 rounded-2xl shadow-2xl flex flex-col items-center">
@@ -582,20 +571,23 @@ onUnmounted(() => {
             >
               <font-awesome-icon icon="fa-solid fa-download" class="mr-2" /> Unduh
             </button>
-            <div class="w-px h-6 bg-secondary/30"></div>
+            <div v-if="canUpload || canDelete" class="w-px h-6 bg-secondary/30"></div>
             <button
+              v-if="canUpload"
               @click="isLinkProductModalOpen = true"
               class="px-3 py-1.5 rounded-lg hover:bg-primary/10 hover:text-primary text-text text-sm font-semibold transition-colors flex items-center whitespace-nowrap"
             >
               <font-awesome-icon icon="fa-solid fa-chart-diagram" class="mr-2" /> Tautkan
             </button>
             <button
+              v-if="canUpload"
               @click="isBulkEditTagsModalOpen = true"
               class="px-3 py-1.5 rounded-lg hover:bg-accent/10 hover:text-accent text-text text-sm font-semibold transition-colors flex items-center whitespace-nowrap"
             >
               <font-awesome-icon icon="fa-solid fa-tags" class="mr-2" /> Tag Massal
             </button>
             <button
+              v-if="canDelete"
               @click="confirmBulkDelete"
               class="px-3 py-1.5 rounded-lg bg-danger/10 hover:bg-danger hover:text-background text-danger text-sm font-bold transition-colors flex items-center whitespace-nowrap"
             >
@@ -625,6 +617,7 @@ onUnmounted(() => {
             />
           </div>
           <input
+            v-if="canUpload"
             type="file"
             ref="uploaderInput"
             class="hidden"
@@ -668,6 +661,7 @@ onUnmounted(() => {
             <span v-text="isSelectionMode ? 'Batal' : 'Pilih'"></span>
           </button>
           <button
+            v-if="canUpload"
             @click="triggerExcelUpload"
             class="px-4 py-1.5 w-10 h-10 rounded-lg bg-accent text-background font-medium hover:brightness-110 transition-colors flex items-center justify-center whitespace-nowrap"
             :disabled="isUploading || isLoading"
@@ -677,6 +671,7 @@ onUnmounted(() => {
             <span v-if="isMobile">Tautkan Massal (Excel)</span>
           </button>
           <button
+            v-if="canUpload"
             @click="triggerUpload"
             class="px-4 py-1.5 w-10 h-10 rounded-lg bg-primary text-background font-medium hover:bg-accent transition-colors flex items-center justify-center whitespace-nowrap"
             :disabled="isUploading"
@@ -756,9 +751,9 @@ onUnmounted(() => {
               :image-url="item.status === 'COMPLETED' ? resolveUrl(item.main_path) : null"
               :filename="item.title"
               show-info
-              show-delete
+              :show-delete="canDelete"
               :disable-delete="item.usage_count > 0"
-              :class="viewMode === 'list' ? 'grid grid-cols-5' : 'grid grid-cols-3'"
+              :class="viewMode === 'list' ? '!flex-nowrap' : ''"
               @info="openInfoModal(item)"
               @delete="deleteMedia(item.id, item.usage_count)"
             />
@@ -798,7 +793,7 @@ onUnmounted(() => {
                   :image-url="item.status === 'COMPLETED' ? resolveUrl(item.main_path) : null"
                   :filename="item.title"
                   show-info
-                  show-delete
+                  :show-delete="canDelete"
                   :disable-delete="item.usage_count > 0"
                   @info="openInfoModal(item)"
                   @delete="deleteMedia(item.id, item.usage_count)"
@@ -885,13 +880,6 @@ onUnmounted(() => {
         Upload gambar dari komputer Anda untuk mulai mengisi galeri media.
       </p>
     </div>
-    <ImageCropperModal
-      v-if="currentEditIndex !== -1 && currentEditFile"
-      :show="isCropperOpen"
-      :file="currentEditFile"
-      @close="((isCropperOpen = false), (currentEditIndex = -1), (currentEditFile = null))"
-      @save="handleCroppedSave"
-    />
   </div>
 
   <!-- Pagination -->
@@ -1014,7 +1002,7 @@ onUnmounted(() => {
         </div>
 
         <!-- Search Input -->
-        <div class="relative">
+        <div class="relative" ref="bulkSearchTriggerRef">
           <input
             type="text"
             v-model="bulkProductSearchQuery"
@@ -1033,38 +1021,47 @@ onUnmounted(() => {
             class="absolute right-3 top-1/2 -translate-y-1/2 text-text/40"
           />
 
-          <!-- Autocomplete Dropdown -->
-          <div
-            v-if="bulkProductSearchResults.length > 0 && bulkProductSearchQuery.length >= 2"
-            class="absolute top-full left-0 w-full mt-1 bg-background border border-secondary rounded-lg shadow-2xl z-[60] max-h-[250px] overflow-y-auto custom-scrollbar"
-          >
-            <button
-              v-for="prod in bulkProductSearchResults"
-              :key="prod.id"
-              @click="selectBulkProduct(prod)"
-              class="w-full text-left p-3 hover:bg-primary/10 border-b border-secondary/20 last:border-b-0 flex flex-col transition-colors"
+          <!-- Autocomplete Dropdown (teleported to avoid modal clipping) -->
+          <Teleport to="body">
+            <div
+              v-if="isBulkModalOpen && bulkProductSearchResults.length > 0 && bulkProductSearchQuery.length >= 2"
+              ref="bulkSearchDropdownRef"
+              :style="bulkDropdownStyles"
+              class="bg-background border border-secondary rounded-lg shadow-2xl z-[1600] max-h-[250px] overflow-y-auto custom-scrollbar"
             >
-              <div class="flex justify-between items-center w-full mb-1">
-                <span class="font-bold text-sm text-text">{{ prod.sku }}</span>
-                <span
-                  v-if="prod.is_active === 0"
-                  class="text-[10px] bg-danger/10 text-danger px-2 py-0.5 rounded font-bold"
-                >
-                  Arsip
-                </span>
-              </div>
-              <span class="text-xs text-text/80">{{ prod.name }}</span>
-            </button>
-          </div>
+              <button
+                v-for="prod in bulkProductSearchResults"
+                :key="prod.id"
+                @click="selectBulkProduct(prod)"
+                class="w-full text-left p-3 hover:bg-primary/10 border-b border-secondary/20 last:border-b-0 flex flex-col transition-colors"
+              >
+                <div class="flex justify-between items-center w-full mb-1">
+                  <span class="font-bold text-sm text-text">{{ prod.sku }}</span>
+                  <span
+                    v-if="prod.is_active === 0"
+                    class="text-[10px] bg-danger/10 text-danger px-2 py-0.5 rounded font-bold"
+                  >
+                    Arsip
+                  </span>
+                </div>
+                <span class="text-xs text-text/80">{{ prod.name }}</span>
+              </button>
+            </div>
 
-          <div
-            v-if="
-              !isBulkProductSearching && bulkProductSearchQuery.length >= 2 && bulkProductSearchResults.length === 0
-            "
-            class="absolute top-full left-0 w-full mt-1 bg-background border border-secondary p-3 text-center text-xs text-text/60 rounded-lg shadow-xl z-[60]"
-          >
-            Produk tidak ditemukan.
-          </div>
+            <div
+              v-else-if="
+                isBulkModalOpen &&
+                !isBulkProductSearching &&
+                bulkProductSearchQuery.length >= 2 &&
+                bulkProductSearchResults.length === 0
+              "
+              ref="bulkSearchDropdownRef"
+              :style="bulkDropdownStyles"
+              class="bg-background border border-secondary p-3 text-center text-xs text-text/60 rounded-lg shadow-xl z-[1600]"
+            >
+              Produk tidak ditemukan.
+            </div>
+          </Teleport>
         </div>
       </div>
 
@@ -1144,9 +1141,10 @@ onUnmounted(() => {
   />
 
   <ImageCropperModal
+    v-if="currentEditIndex !== -1 && currentEditFile"
     :show="isCropperOpen"
     :file="currentEditFile"
-    @close="isCropperOpen = false"
+    @close="((isCropperOpen = false), (currentEditIndex = -1), (currentEditFile = null))"
     @save="handleCroppedSave"
   />
 </template>

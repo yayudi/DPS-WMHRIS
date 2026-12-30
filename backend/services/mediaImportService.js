@@ -1,3 +1,4 @@
+import path from "path";
 import ExcelJS from "exceljs";
 import * as productRepo from "../repositories/productRepository.js";
 import * as mediaRepo from "../repositories/mediaRepository.js";
@@ -5,16 +6,57 @@ import Logger from "../utils/logger.js";
 import { logChange } from "./productService.js";
 
 /**
+ * Safely extract an R2 key (preserving `main/...` or `thumb/...`) or bare filename
+ * from a URL/path reference, stripping query/hash segments.
+ * @param {string} imageRef
+ * @returns {string}
+ */
+const extractSearchFilename = (imageRef) => {
+  let clean = String(imageRef || "").trim().split("?")[0].split("#")[0];
+  try {
+    clean = decodeURIComponent(clean).trim();
+  } catch {
+    clean = clean.trim();
+  }
+  const r2KeyMatch = clean.match(/(?:^|\/)((?:main|thumb)\/[^/]+)$/);
+  if (r2KeyMatch) {
+    return r2KeyMatch[1];
+  }
+  if (clean.includes("/")) {
+    const parts = clean.split("/");
+    clean = parts[parts.length - 1];
+  }
+  return clean.trim();
+};
+
+/**
+ * Process a bulk SKU-to-media linking file (.xlsx or .csv).
+ * Reports row progress and rejects ambiguous filename suffix matches.
  * @param {import('mysql2/promise').Connection} connection
  * @param {string} filePath
  * @param {number|string} userId
+ * @param {((processed: number, total: number) => Promise<void>)|null} [updateJobProgress=null]
  */
-export const processMediaLinkImport = async (connection, filePath, userId) => {
+export const processMediaLinkImport = async (
+  connection,
+  filePath,
+  userId,
+  updateJobProgress = null,
+) => {
   const result = { success: false, successCount: 0, failCount: 0, errors: [] };
 
   try {
+    const ext = path.extname(filePath || "").toLowerCase();
+    if (ext === ".xls") {
+      throw new Error("Format .xls lama tidak didukung. Silakan gunakan file .xlsx atau .csv.");
+    }
+
     const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.readFile(filePath);
+    if (ext === ".csv") {
+      await workbook.csv.readFile(filePath);
+    } else {
+      await workbook.xlsx.readFile(filePath);
+    }
 
     const worksheet = workbook.worksheets[0];
     if (!worksheet) throw new Error("File Excel tidak memiliki sheet.");
@@ -70,7 +112,13 @@ export const processMediaLinkImport = async (connection, filePath, userId) => {
       }
     });
 
-    for (const item of rowsToProcess) {
+    const totalRows = rowsToProcess.length;
+    if (typeof updateJobProgress === "function" && totalRows > 0) {
+      await updateJobProgress(0, totalRows);
+    }
+
+    for (let i = 0; i < totalRows; i++) {
+      const item = rowsToProcess[i];
       try {
         const productId = await productRepo.getIdBySku(connection, item.sku);
         if (!productId) {
@@ -82,34 +130,40 @@ export const processMediaLinkImport = async (connection, filePath, userId) => {
           continue;
         }
 
-        // Ekstrak nama file dari URL (jika berupa URL lengkap)
-        let searchPath = item.imageRef;
-        if (searchPath.includes('/')) {
-          const parts = searchPath.split('/');
-          searchPath = parts[parts.length - 1];
+        const searchPath = extractSearchFilename(item.imageRef);
+        if (!searchPath) {
+          result.errors.push({
+            row: item.row,
+            message: "Nama file/URL gambar tidak valid",
+          });
+          result.failCount++;
+          continue;
         }
-        // Hapus query string jika ada (?dl=1, #hash)
-        searchPath = searchPath.split('?')[0].split('#')[0];
 
-        // Cari image berdasar path (mencocokkan nama file persis di DB, baik main maupun thumb)
         const images = await mediaRepo.findMediaByPath(connection, searchPath);
 
         if (images.length === 0) {
           result.errors.push({
             row: item.row,
-            message: `Media dengan URL/Link mengandung '${searchPath}' tidak ditemukan`,
+            message: `Media dengan nama file '${searchPath}' tidak ditemukan`,
+          });
+          result.failCount++;
+          continue;
+        }
+
+        if (images.length > 1) {
+          result.errors.push({
+            row: item.row,
+            message: `Ambigu: ditemukan ${images.length} media yang cocok dengan '${searchPath}'. Gunakan path/key R2 lengkap.`,
           });
           result.failCount++;
           continue;
         }
 
         const mediaId = images[0].id;
+        const linkResult = await productRepo.linkMedia(connection, productId, [mediaId]);
 
-        // Cek apakah sudah dilink
-        const isLinked = await productRepo.isProductMediaLinked(connection, productId, mediaId);
-
-        if (!isLinked) {
-          await productRepo.linkMedia(connection, productId, [mediaId]);
+        if ((linkResult?.insertedCount ?? 0) > 0) {
           await logChange(
             connection,
             productId,
@@ -125,6 +179,11 @@ export const processMediaLinkImport = async (connection, filePath, userId) => {
       } catch (e) {
         result.errors.push({ row: item.row, message: e.message });
         result.failCount++;
+      } finally {
+        const processed = i + 1;
+        if (typeof updateJobProgress === "function" && (processed % 10 === 0 || processed === totalRows)) {
+          await updateJobProgress(processed, totalRows);
+        }
       }
     }
 

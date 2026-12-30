@@ -93,7 +93,7 @@ const { brokenImages, onImgError } = useBrokenImages()
       <!-- Judul File -->
       <span
         class="font-medium truncate w-full text-center block"
-        :class="!isMobile ? 'text-xs text-text mb-2 px-2' : 'text-xs sm:text-sm text-text'"
+        :class="!isMobile ? 'text-xs text-text mb-0.5 px-2' : 'text-xs sm:text-sm text-text px-2'"
         :title="displayName"
       >
         {{ displayName }}

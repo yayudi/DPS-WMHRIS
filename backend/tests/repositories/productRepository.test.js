@@ -245,5 +245,26 @@ describe('Product Repository', () => {
       expect(result.data.length).toBe(1);
       expect(result.nextCursor).toBeNull();
     });
+
+    it('should exclude products already attached to a single mediaId using NOT EXISTS', async () => {
+      mockConnection.query.mockResolvedValueOnce([[], []]);
+
+      await searchProducts(mockConnection, 'Beras', null, 1, 5, false, [42]);
+
+      const [query, params] = mockConnection.query.mock.calls[0];
+      expect(query).toContain('NOT EXISTS (SELECT 1 FROM product_images pi WHERE pi.product_id = p.id AND pi.media_id = ?)');
+      expect(params).toEqual(['%Beras%', '%Beras%', 42, 5, 0]);
+    });
+
+    it('should exclude products already attached to all mediaIds when multiple are provided', async () => {
+      mockConnection.query.mockResolvedValueOnce([[], []]);
+
+      await searchProducts(mockConnection, 'Beras', null, 1, 20, false, [42, 43, 42]);
+
+      const [query, params] = mockConnection.query.mock.calls[0];
+      expect(query).toContain('SELECT COUNT(DISTINCT pi.media_id) FROM product_images pi WHERE pi.product_id = p.id AND pi.media_id IN (?)');
+      expect(query).toContain(') < ?');
+      expect(params).toEqual(['%Beras%', '%Beras%', [42, 43], 2, 20, 0]);
+    });
   });
 });

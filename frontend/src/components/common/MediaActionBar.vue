@@ -12,49 +12,67 @@ defineProps({
 defineEmits(['info', 'delete'])
 
 const { copyLinkToClipboard, copyImageToClipboard, downloadImage } = useImageActions()
+
+const baseBtnClass =
+  'w-8 h-8 inline-flex items-center justify-center rounded-lg border text-xs transition-all duration-150 hover:scale-105 active:scale-95 shadow-sm disabled:opacity-35 disabled:cursor-not-allowed disabled:hover:scale-100'
 </script>
 <template>
-  <div class="grid grid-cols-3 items-center justify-center flex-wrap gap-1">
-    <button
-      v-if="showDelete"
-      @click.stop="$emit('delete')"
-      class="p-1 md:px-4 md:py-3 items-center justify-center rounded-md md:text-base lg:text-lg xl:text-xl bg-danger/20 border border-danger hover:bg-danger text-danger hover:text-background hover:backdrop-brightness-75 transition-transform hover:scale-110 shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
-      title="Hapus Media"
-      :disabled="disableDelete"
-    >
-      <font-awesome-icon icon="fa-solid fa-trash" class="text-xs" />
-    </button>
-    <button
-      v-if="showInfo"
-      @click.stop="$emit('info')"
-      class="p-1 md:px-4 md:py-3 items-center justify-center rounded-md md:text-base lg:text-lg xl:text-xl bg-accent/20 border border-accent hover:bg-accent text-accent hover:text-background hover:backdrop-brightness-75 transition-transform hover:scale-110 shadow-md"
-      title="Info & Editor Tag"
-    >
-      <font-awesome-icon icon="fa-solid fa-tags" class="text-xs" />
-    </button>
+  <div class="flex flex-wrap items-center justify-center gap-1.5">
     <button
       v-if="imageUrl"
       @click.stop="downloadImage(imageUrl, filename)"
-      class="p-1 md:px-4 md:py-3 items-center justify-center rounded-md md:text-base lg:text-lg xl:text-xl bg-primary/20 border border-primary hover:bg-primary text-primary hover:text-background hover:backdrop-brightness-75 transition-transform hover:scale-110 shadow-md"
+      :class="[
+        baseBtnClass,
+        'bg-primary/15 border-primary/40 text-primary hover:bg-primary hover:text-background hover:border-primary',
+      ]"
       title="Unduh Gambar"
     >
-      <font-awesome-icon icon="fa-solid fa-download" class="text-xs" />
+      <font-awesome-icon icon="fa-solid fa-download" />
     </button>
     <button
       v-if="imageUrl"
       @click.stop="copyLinkToClipboard(imageUrl)"
-      class="p-1 md:px-4 md:py-3 items-center justify-center rounded-md md:text-base lg:text-lg xl:text-xl bg-success/20 border border-success hover:bg-success text-success hover:text-background hover:backdrop-brightness-75 transition-transform hover:scale-110 shadow-md"
+      :class="[
+        baseBtnClass,
+        'bg-success/15 border-success/40 text-success hover:bg-success hover:text-background hover:border-success',
+      ]"
       title="Salin Tautan"
     >
-      <font-awesome-icon icon="fa-solid fa-link" class="text-xs" />
+      <font-awesome-icon icon="fa-solid fa-link" />
     </button>
     <button
       v-if="imageUrl"
       @click.stop="copyImageToClipboard(imageUrl)"
-      class="p-1 md:px-4 md:py-3 items-center justify-center rounded-md md:text-base lg:text-lg xl:text-xl bg-warning/20 border border-warning hover:bg-warning text-warning hover:text-background hover:backdrop-brightness-75 transition-transform hover:scale-110 shadow-md"
+      :class="[
+        baseBtnClass,
+        'bg-warning/15 border-warning/40 text-warning hover:bg-warning hover:text-background hover:border-warning',
+      ]"
       title="Salin Gambar"
     >
-      <font-awesome-icon icon="fa-solid fa-copy" class="text-xs" />
+      <font-awesome-icon icon="fa-solid fa-copy" />
+    </button>
+    <button
+      v-if="showInfo"
+      @click.stop="$emit('info')"
+      :class="[
+        baseBtnClass,
+        'bg-accent/15 border-accent/40 text-accent hover:bg-accent hover:text-background hover:border-accent',
+      ]"
+      title="Info & Editor Tag"
+    >
+      <font-awesome-icon icon="fa-solid fa-tags" />
+    </button>
+    <button
+      v-if="showDelete"
+      @click.stop="$emit('delete')"
+      :class="[
+        baseBtnClass,
+        'bg-danger/15 border-danger/40 text-danger hover:bg-danger hover:text-background hover:border-danger',
+      ]"
+      title="Hapus Media"
+      :disabled="disableDelete"
+    >
+      <font-awesome-icon icon="fa-solid fa-trash" />
     </button>
     <!-- Extra actions from parent -->
     <slot />

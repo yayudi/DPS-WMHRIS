@@ -6,44 +6,71 @@ import axios from '@/api/axios.js'
 import { uploadMediaToR2 } from '@/utils/mediaUploader.js'
 import apiClient from '@/api/axios'
 import { resolveUrl } from '@/composables/useImageUrl'
+import { useMediaQueue } from '@/composables/useMediaQueue.js'
 import MediaCard from '@/components/common/MediaCard.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import debounce from 'lodash/debounce'
-import { isGenericTitle, stripExtension } from '@/utils/mediaUtils'
+
+const PAGE_LIMIT = 40
 
 const props = defineProps({
   show: Boolean,
   defaultTags: {
     type: Array,
     default: () => []
+  },
+  multiple: {
+    type: Boolean,
+    default: false
+  },
+  excludedMediaIds: {
+    type: Array,
+    default: () => []
   }
 })
 
-const emit = defineEmits(['close', 'select'])
+const emit = defineEmits(['close', 'select', 'select-multiple'])
 
 const { toast } = useToast()
 const authStore = useAuthStore()
 
 const loading = ref(false)
 const fetching = ref(false)
-const selectedImages = ref([])
 const existingImages = ref([])
 const searchQuery = ref('')
+const currentPage = ref(1)
+const hasMore = ref(false)
+const pickedMediaMap = ref(new Map())
 
-const canUpload = computed(() => authStore.hasPermission('product.image.upload')) // Assuming this is the global upload permission
+const excludedSet = computed(() => new Set((props.excludedMediaIds || []).map(Number)))
+const canUpload = computed(() => authStore.hasPermission('product.image.upload'))
 
-const fetchImages = async () => {
+const {
+  files: selectedImages,
+  titles: fileTitles,
+  previews: filePreviews,
+  addFiles,
+  removeAt: removeSelectedImage,
+  clear: clearQueue,
+  handlePaste: queueHandlePaste,
+  findGenericTitleIndex
+} = useMediaQueue()
+
+const fetchImages = async ({ page = 1, append = false } = {}) => {
   fetching.value = true
   try {
     const { data } = await axios.get('/media', {
       params: {
-        page: 1,
-        limit: 100, // Fetch up to 100 recent assets for the picker
+        page,
+        limit: PAGE_LIMIT,
         search: searchQuery.value
       }
     })
-    if (data.success && data.data) {
-      existingImages.value = data.data
+    if (data.success && Array.isArray(data.data)) {
+      existingImages.value = append ? [...existingImages.value, ...data.data] : data.data
+      const pag = data.pagination
+      currentPage.value = pag?.page ?? page
+      hasMore.value = pag ? pag.page < pag.totalPages : data.data.length === PAGE_LIMIT
     }
   } catch (error) {
     console.error('Fetch Media Error:', error)
@@ -52,7 +79,12 @@ const fetchImages = async () => {
   }
 }
 
-const debouncedFetch = debounce(fetchImages, 500)
+const loadMore = () => {
+  if (fetching.value || !hasMore.value) return
+  fetchImages({ page: currentPage.value + 1, append: true })
+}
+
+const debouncedFetch = debounce(() => fetchImages({ page: 1, append: false }), 400)
 
 watch(searchQuery, () => {
   debouncedFetch()
@@ -63,65 +95,30 @@ watch(
   val => {
     if (val) {
       loading.value = false
-      selectedImages.value = []
+      clearQueue()
       existingImages.value = []
       searchQuery.value = ''
-      fetchImages()
+      currentPage.value = 1
+      hasMore.value = false
+      pickedMediaMap.value = new Map()
+      fetchImages({ page: 1, append: false })
+    } else {
+      clearQueue()
     }
   }
 )
 
-const fileTitles = ref([])
-
-
-
-async function handleImageUpload(event) {
-  const files = Array.from(event.target.files)
-  if (files.length === 0) return
-
-  const validFiles = files.filter(f => f.type.match('image.*'))
-  if (validFiles.length < files.length) {
+function handleImageUpload(event) {
+  const { rejectedCount } = addFiles(event.target.files)
+  if (rejectedCount > 0) {
     toast('Beberapa file bukan gambar dan diabaikan.', 'warning')
   }
-
-  if (validFiles.length === 0) return
-
-  validFiles.forEach(file => {
-    file.preview = URL.createObjectURL(file)
-    selectedImages.value.push(file)
-    fileTitles.value.push(stripExtension(file.name))
-  })
-
   event.target.value = ''
 }
 
-function removeSelectedImage(index) {
-  selectedImages.value.splice(index, 1)
-  fileTitles.value.splice(index, 1)
-}
-
 const handlePaste = event => {
-  if (!props.show) return
-  if (event.target.tagName === 'INPUT' || event.target.tagName === 'TEXTAREA') return
-
-  const items = event.clipboardData?.items
-  if (!items) return
-
-  const validFiles = []
-  for (let i = 0; i < items.length; i++) {
-    if (items[i].type.startsWith('image/')) {
-      const file = items[i].getAsFile()
-      if (file) validFiles.push(file)
-    }
-  }
-
-  if (validFiles.length > 0) {
-    validFiles.forEach(file => {
-      file.preview = URL.createObjectURL(file)
-      selectedImages.value.push(file)
-      fileTitles.value.push(stripExtension(file.name))
-    })
-  }
+  if (!canUpload.value) return
+  queueHandlePaste(event, { isActive: props.show })
 }
 
 onMounted(() => {
@@ -133,12 +130,10 @@ onUnmounted(() => {
   if (debouncedFetch) debouncedFetch.cancel()
 })
 
-
-
 async function saveNewImages() {
   if (selectedImages.value.length === 0) return
 
-  const invalidIndex = fileTitles.value.findIndex(t => isGenericTitle(t))
+  const invalidIndex = findGenericTitleIndex()
   if (invalidIndex !== -1) {
     toast(`Silakan ubah nama file "${fileTitles.value[invalidIndex]}" menjadi lebih deskriptif.`, 'warning')
     return
@@ -146,24 +141,21 @@ async function saveNewImages() {
 
   loading.value = true
   try {
+    const count = selectedImages.value.length
     const data = await uploadMediaToR2(
       apiClient,
       selectedImages.value,
       fileTitles.value,
       props.defaultTags.length > 0 ? props.defaultTags : [],
       []
-    );
+    )
 
     if (data.success) {
-      toast(`${selectedImages.value.length} gambar berhasil diunggah.`, 'success')
-      selectedImages.value = []
-      fileTitles.value = []
-
-      // Refresh list immediately (no need for worker delay)
-      await fetchImages()
+      toast(`${count} gambar berhasil diunggah.`, 'success')
+      clearQueue()
+      await fetchImages({ page: 1, append: false })
     }
   } catch (error) {
-    console.error(error) // Auto-added to prevent unused var
     const errData = error.response?.data
     if (errData?.error_code === 'DUPLICATE_MEDIA') {
       toast(`Duplikat: ${errData.message}`, 'warning')
@@ -175,8 +167,31 @@ async function saveNewImages() {
   }
 }
 
+const isExcluded = img => excludedSet.value.has(Number(img.id))
+const isPicked = img => pickedMediaMap.value.has(Number(img.id))
+
 const selectImage = img => {
-  emit('select', img)
+  if (isExcluded(img) || img.status !== 'COMPLETED') return
+
+  if (!props.multiple) {
+    emit('select', img)
+    emit('close')
+    return
+  }
+
+  const next = new Map(pickedMediaMap.value)
+  const id = Number(img.id)
+  if (next.has(id)) {
+    next.delete(id)
+  } else {
+    next.set(id, img)
+  }
+  pickedMediaMap.value = next
+}
+
+const confirmMultipleSelection = () => {
+  if (pickedMediaMap.value.size === 0) return
+  emit('select-multiple', Array.from(pickedMediaMap.value.values()))
   emit('close')
 }
 
@@ -188,7 +203,9 @@ const getImageUrl = resolveUrl
     <template #title>
       <div class="-mt-1">
         <h3 class="font-bold text-lg text-text">Pilih Media</h3>
-        <p class="text-xs text-text/60 font-mono font-normal mt-1">Galeri Aset Media</p>
+        <p class="text-xs text-text/60 font-mono font-normal mt-1">
+          {{ multiple ? 'Pilih satu atau beberapa aset media' : 'Galeri Aset Media' }}
+        </p>
       </div>
     </template>
 
@@ -242,7 +259,6 @@ const getImageUrl = resolveUrl
               />
             </label>
             <div v-if="selectedImages.length > 0" class="flex flex-col gap-3 animate-slide-up">
-              <!-- File Item List with Title Edit -->
               <div class="flex flex-col gap-2">
                 <div
                   v-for="(file, idx) in selectedImages"
@@ -253,7 +269,7 @@ const getImageUrl = resolveUrl
                     <div
                       class="relative w-16 h-16 rounded overflow-hidden bg-background border border-secondary/10 group"
                     >
-                      <img :src="file.preview" class="w-full h-full object-cover" />
+                      <img :src="filePreviews[idx]" class="w-full h-full object-cover" />
                     </div>
                     <div class="flex flex-col flex-1 min-w-0">
                       <span class="text-xs font-bold text-text truncate" :title="file.name">{{ file.name }}</span>
@@ -287,7 +303,7 @@ const getImageUrl = resolveUrl
 
               <div class="flex justify-end gap-3 mt-4 border-t border-secondary/10 pt-4">
                 <button
-                  @click="((selectedImages = []), (fileTitles = []))"
+                  @click="clearQueue"
                   class="px-4 py-2 text-text/60 font-bold hover:bg-secondary/10 rounded-lg text-sm transition-colors"
                 >
                   Batal
@@ -307,7 +323,7 @@ const getImageUrl = resolveUrl
         <div>
           <div class="flex items-center justify-between mb-3">
             <h4 class="font-bold text-text/80 text-sm uppercase tracking-wide">Pilih Dari Galeri</h4>
-            <span class="text-xs text-text/50">{{ existingImages.length }} gambar</span>
+            <span class="text-xs text-text/50">{{ existingImages.length }} gambar dimuat</span>
           </div>
 
           <div
@@ -325,12 +341,28 @@ const getImageUrl = resolveUrl
               :image-url="getImageUrl(img.thumbnail_path || img.main_path)"
               :image-id="img.id"
               :display-name="img.title || 'Gambar'"
+              :status="img.status"
+              :selectable="multiple && !isExcluded(img) && img.status === 'COMPLETED'"
+              :selected="isPicked(img)"
+              :show-overlay="false"
               @click="selectImage(img)"
-              class="cursor-pointer hover:ring-2 hover:ring-primary transition-all"
+              class="transition-all"
+              :class="[
+                isExcluded(img)
+                  ? 'opacity-50 cursor-not-allowed'
+                  : 'cursor-pointer hover:ring-2 hover:ring-primary',
+                isPicked(img) ? 'ring-2 ring-primary' : ''
+              ]"
             >
               <template #badges>
                 <div
-                  v-if="img.status === 'PENDING'"
+                  v-if="isExcluded(img)"
+                  class="absolute top-2 left-2 bg-secondary text-text text-[10px] font-bold px-2 py-0.5 rounded shadow-sm z-10 border border-secondary/40"
+                >
+                  Sudah Tertaut
+                </div>
+                <div
+                  v-else-if="img.status === 'PENDING'"
                   class="absolute top-2 right-2 bg-warning text-text text-[10px] font-bold px-2 py-0.5 rounded shadow-sm z-10 flex items-center gap-1"
                 >
                   <font-awesome-icon icon="fa-solid fa-spinner" spin /> Proses
@@ -338,9 +370,43 @@ const getImageUrl = resolveUrl
               </template>
             </MediaCard>
           </div>
+
+          <div v-if="hasMore" class="flex justify-center mt-4">
+            <button
+              @click="loadMore"
+              :disabled="fetching"
+              class="px-4 py-2 rounded-lg bg-secondary/20 border border-secondary/30 text-text text-xs font-bold hover:bg-secondary/40 transition-colors flex items-center gap-2"
+            >
+              <font-awesome-icon v-if="fetching" icon="fa-solid fa-spinner" spin />
+              <span>Muat Lebih Banyak</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>
+
+    <template v-if="multiple" #footer>
+      <div class="flex items-center justify-between w-full gap-3">
+        <span class="text-xs text-text/70 font-semibold">
+          {{ pickedMediaMap.size }} media dipilih
+        </span>
+        <div class="flex gap-2">
+          <button
+            @click="$emit('close')"
+            class="px-4 py-2 rounded-lg border border-secondary text-text text-sm hover:bg-secondary/20 transition-colors"
+          >
+            Batal
+          </button>
+          <button
+            @click="confirmMultipleSelection"
+            :disabled="pickedMediaMap.size === 0"
+            class="px-5 py-2 rounded-lg bg-primary text-background font-bold text-sm hover:bg-accent transition-colors disabled:opacity-50"
+          >
+            Sematkan ({{ pickedMediaMap.size }})
+          </button>
+        </div>
+      </div>
+    </template>
   </BaseModal>
 </template>
 

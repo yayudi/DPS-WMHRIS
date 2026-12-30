@@ -6,6 +6,7 @@ import * as productRepo from "../repositories/productRepository.js";
 import { signals } from "./firebaseSignalService.js";
 import { withTransaction, withConnection } from "../utils/dbUtils.js";
 import { normalizePagination, formatPaginationMeta } from "../utils/paginationUtils.js";
+import AppError from "../utils/AppError.js";
 
 // resolveProductImageTitle removed since image processing is handled by mediaController now
 
@@ -95,7 +96,6 @@ export const updateProductService = async (id, data, userId) => {
       { key: "price", label: "Harga", type: "number" },
       { key: "weight", label: "Berat", type: "number" },
       { key: "is_package", label: "Tipe Paket", type: "bool" },
-      { key: "image_path", label: "Foto Produk", type: "string" },
     ];
 
     for (const field of fieldsToCheck) {
@@ -181,36 +181,58 @@ export const restoreProductService = async (id, userId) => {
 // Removed uploadProductImagesService as linking is handled via mediaIds
 
 /**
+ * Idempotently link media assets to a product and record an audit entry when new rows are inserted.
+ * Supports joining an existing outer transaction via `existingConnection`; when joined,
+ * the caller owns committing and emitting post-commit cache/signal invalidations.
  * @param {number|string} productId
- * @param {number|string} mediaIds
+ * @param {Array<number|string>} mediaIds
  * @param {number|string} userId
- * @returns {Promise<any>}
+ * @param {import('mysql2/promise').Connection|null} [existingConnection=null]
+ * @returns {Promise<{ insertedCount: number, skippedCount: number }>}
  */
-export const linkMediaToProductService = async (productId, mediaIds, userId) => {
-  await withTransaction(async (connection) => {
-    await productRepo.linkMedia(connection, productId, mediaIds);
-    await logChange(
-      connection,
-      productId,
-      userId,
-      "UPDATE",
-      "images",
-      "Add Media",
-      `${mediaIds.length} Linked Media`,
-    );
-  });
-  signals.refreshProducts();
+export const linkMediaToProductService = async (
+  productId,
+  mediaIds,
+  userId,
+  existingConnection = null,
+) => {
+  const result = await withTransaction(async (connection) => {
+    const linkResult = await productRepo.linkMedia(connection, productId, mediaIds);
+    const insertedCount = linkResult?.insertedCount ?? 0;
+    if (insertedCount > 0) {
+      await logChange(
+        connection,
+        productId,
+        userId,
+        "UPDATE",
+        "images",
+        "Add Media",
+        `${insertedCount} Linked Media`,
+      );
+    }
+    return linkResult;
+  }, existingConnection);
+
+  if (!existingConnection) {
+    signals.refreshProducts();
+  }
+  return result;
 };
 
 /**
+ * Unlink an image from a specific product, verifying ownership and auto-promoting
+ * the next remaining image if the removed image was primary.
+ * @param {number|string} productId
  * @param {number|string} imageId
  * @param {number|string} userId
- * @returns {Promise<any>}
+ * @returns {Promise<{ promotedImageId: number|null }>}
  */
-export const deleteProductImageService = async (imageId, userId) => {
-  await withTransaction(async (connection) => {
+export const deleteProductImageService = async (productId, imageId, userId) => {
+  const outcome = await withTransaction(async (connection) => {
     const image = await productRepo.getImageById(connection, imageId);
-    if (!image) throw new Error("Gambar tidak ditemukan.");
+    if (!image || Number(image.product_id) !== Number(productId)) {
+      throw new AppError("Gambar tidak ditemukan pada produk ini.", 404, "NOT_FOUND");
+    }
 
     if (image.image_path && !image.media_id) {
       try {
@@ -221,30 +243,60 @@ export const deleteProductImageService = async (imageId, userId) => {
       }
     }
 
-    await productRepo.deleteImage(connection, imageId);
+    await productRepo.deleteImage(connection, imageId, productId);
     await logChange(
       connection,
-      image.product_id,
+      productId,
       userId,
       "DELETE",
       "image",
       image.image_path,
       "Deleted",
     );
+
+    let promotedImageId = null;
+    if (image.is_primary) {
+      const nextImage = await productRepo.getNextImageForProduct(connection, productId);
+      if (nextImage) {
+        await productRepo.setPrimaryImage(connection, nextImage.id, productId);
+        promotedImageId = nextImage.id;
+        await logChange(
+          connection,
+          productId,
+          userId,
+          "UPDATE",
+          "primary_image",
+          `Image ID ${imageId}`,
+          `Auto-promoted Image ID ${nextImage.id}`,
+        );
+      }
+    }
+
+    return { promotedImageId };
   });
   signals.refreshProducts();
+  return outcome;
 };
 
 /**
+ * Set a product's primary image after validating that the image belongs to that product.
  * @param {number|string} productId
  * @param {number|string} imageId
  * @param {number|string} userId
- * @returns {Promise<any>}
+ * @returns {Promise<void>}
  */
 export const setPrimaryImageService = async (productId, imageId, userId) => {
   await withTransaction(async (connection) => {
+    const image = await productRepo.getImageById(connection, imageId);
+    if (!image || Number(image.product_id) !== Number(productId)) {
+      throw new AppError("Gambar tidak ditemukan pada produk ini.", 404, "NOT_FOUND");
+    }
+
     await productRepo.resetPrimaryImage(connection, productId);
-    await productRepo.setPrimaryImage(connection, imageId);
+    const affectedRows = await productRepo.setPrimaryImage(connection, imageId, productId);
+    if (affectedRows === 0) {
+      throw new AppError("Gambar tidak ditemukan pada produk ini.", 404, "NOT_FOUND");
+    }
     await logChange(
       connection,
       productId,
@@ -256,6 +308,47 @@ export const setPrimaryImageService = async (productId, imageId, userId) => {
     );
   });
   signals.refreshProducts();
+};
+
+/**
+ * Persist a new gallery sort_order for a product's images in a single transaction.
+ * Rejects with 400/404 if any supplied image ID does not belong to the product.
+ * @param {number|string} productId
+ * @param {Array<number>} orderedImageIds
+ * @param {number|string} userId
+ * @returns {Promise<{ updatedCount: number }>}
+ */
+export const reorderProductImagesService = async (productId, orderedImageIds, userId) => {
+  const updatedCount = await withTransaction(async (connection) => {
+    const ownedIds = new Set(await productRepo.getProductImageIds(connection, productId));
+    if (ownedIds.size === 0) {
+      throw new AppError("Produk tidak memiliki gambar.", 404, "NOT_FOUND");
+    }
+
+    const invalidId = orderedImageIds.find((imgId) => !ownedIds.has(Number(imgId)));
+    if (invalidId !== undefined) {
+      throw new AppError(`Gambar ID ${invalidId} tidak ditemukan pada produk ini.`, 404, "NOT_FOUND");
+    }
+
+    const affected = await productRepo.reorderProductImages(
+      connection,
+      productId,
+      orderedImageIds.map(Number),
+    );
+    await logChange(
+      connection,
+      productId,
+      userId,
+      "UPDATE",
+      "images",
+      "Reorder",
+      `${orderedImageIds.length} Images Reordered`,
+    );
+    return affected;
+  });
+
+  signals.refreshProducts();
+  return { updatedCount };
 };
 
 /**

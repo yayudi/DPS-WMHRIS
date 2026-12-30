@@ -131,6 +131,9 @@ export const initFirebaseCacheListener = () => {
         case 'REFRESH_USERS':
           cache.del("MASTER_USERS_ACTIVE");
           break;
+        case 'REFRESH_PRODUCTS':
+          cache.flushAll();
+          break;
       }
     });
     Logger.info("Firebase Cache Invalidation Listener telah berjalan.", "CACHE_SYNC");

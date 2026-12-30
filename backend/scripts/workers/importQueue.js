@@ -246,6 +246,7 @@ export const importQueue = async () => {
         connection,
         absoluteFilePath,
         job.user_id,
+        updateJobProgress,
       );
       if (result.headerRowIndex) headerRowIndex = result.headerRowIndex;
       if (result.success) {

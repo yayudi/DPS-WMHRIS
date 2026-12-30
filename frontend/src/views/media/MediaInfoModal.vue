@@ -2,6 +2,7 @@
 import { swalConfirm } from '@/composables/useSweetAlert'
 import { ref, computed, watch } from 'vue'
 import { useMagicKeys } from '@vueuse/core'
+import { useQueryClient } from '@tanstack/vue-query'
 import instance from '@/api/axios'
 import { useProductSearch } from '@/composables/useProductSearch.js'
 import { useToast } from '@/composables/useToast.js'
@@ -52,12 +53,14 @@ async function fetchMediaDetails() {
 }
 
 watch(
-  () => props.show,
-  val => {
-    if (val) {
+  [() => props.show, () => props.mediaId],
+  ([showVal]) => {
+    if (showVal) {
+      imgBroken.value = false
       mediaData.value = null
       clearSearch()
       isEditingTags.value = false
+      isEditingTitle.value = false
       tagsInput.value = ''
       fetchMediaDetails()
     }
@@ -100,13 +103,15 @@ async function saveTags() {
   }
 }
 
-// Auto-complete — powered by useProductSearch composable
+// Auto-complete — powered by useProductSearch composable (excludes products already linked to this media)
+const queryClient = useQueryClient()
+const excludeAttachedMediaIds = computed(() => (props.mediaId ? [Number(props.mediaId)] : []))
 const {
   query: searchQuery,
   results: searchResults,
   isSearching: searching,
   clear: clearSearch
-} = useProductSearch({ maxResults: 5 })
+} = useProductSearch({ maxResults: 5, excludeAttachedMediaIds })
 
 const triggerRef = ref(null)
 const dropdownRef = ref(null)
@@ -143,6 +148,7 @@ async function linkProduct(product) {
     if (data.success) {
       toast('Produk berhasil disematkan!', 'success')
       clearSearch()
+      queryClient.invalidateQueries({ queryKey: ['productSearch'] })
       await fetchMediaDetails() // Refresh within the modal to show newly linked
       emit('refresh') // Refresh the list underneath
     }
@@ -160,6 +166,7 @@ async function unlinkProduct(productRaw) {
     const { data } = await instance.delete(`/products/${productRaw.id}/images/${productRaw.pivot_id}`)
     if (data.success) {
       toast('Tautan produk dilepaskan.', 'success')
+      queryClient.invalidateQueries({ queryKey: ['productSearch'] })
       await fetchMediaDetails()
       emit('refresh')
     }
@@ -176,11 +183,13 @@ const editTitle = ref('')
 const loadingTitle = ref(false)
 
 const startEditTitle = () => {
+  if (!canUpload.value) return
   editTitle.value = mediaData.value?.title || ''
   isEditingTitle.value = true
 }
 
 const saveTitle = async () => {
+  if (!canUpload.value) return
   if (!editTitle.value.trim()) {
     toast('Judul tidak boleh kosong', 'warning')
     return
@@ -234,10 +243,10 @@ watch(Alt_S, pressed => {
         <img
           v-if="
             mediaData &&
-            getImageUrl(mediaData.main_path || mediaData.thumbnail_path || mediaData.temp_filepath) &&
+            getImageUrl(mediaData.main_path || mediaData.thumbnail_path) &&
             !imgBroken
           "
-          :src="getImageUrl(mediaData.main_path || mediaData.thumbnail_path || mediaData.temp_filepath)"
+          :src="getImageUrl(mediaData.main_path || mediaData.thumbnail_path)"
           class="w-full h-auto rounded-xl shadow-lg border border-secondary/20 object-contain max-h-full max-w-[90%]"
           @error="imgBroken = true"
         />
@@ -275,12 +284,12 @@ watch(Alt_S, pressed => {
               <p class="text-xs text-text/50 font-mono truncate max-w-sm" :title="mediaData?.title">
                 {{ mediaData?.title || 'Memuat...' }}
               </p>
-              <button @click="startEditTitle" class="text-primary/50 hover:text-primary" title="Edit Judul">
+              <button v-if="canUpload" @click="startEditTitle" class="text-primary/50 hover:text-primary" title="Edit Judul">
                 <font-awesome-icon icon="fa-solid fa-pen" class="text-[10px]" />
               </button>
             </div>
 
-            <div v-else class="flex items-center gap-2 mt-1">
+            <div v-else-if="canUpload" class="flex items-center gap-2 mt-1">
               <input
                 type="text"
                 v-model="editTitle"

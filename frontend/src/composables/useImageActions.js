@@ -1,6 +1,7 @@
 // frontend/src/composables/useImageActions.js
 import { useToast } from '@/composables/useToast.js'
 import { useDownload } from '@/composables/useDownload.js'
+import { stripTokenParam } from '@/composables/useImageUrl'
 
 /**
  * Composable for image clipboard and download operations.
@@ -11,12 +12,13 @@ export function useImageActions() {
   const { downloadBlob } = useDownload()
 
   /**
-   * Copy a URL string to clipboard.
+   * Copy a sanitized URL string (without JWT token query param) to clipboard.
    * @param {string} url
    */
   const copyLinkToClipboard = async (url) => {
     try {
-      await navigator.clipboard.writeText(url)
+      const cleanUrl = stripTokenParam(url)
+      await navigator.clipboard.writeText(cleanUrl)
       toast('Tautan gambar berhasil disalin!', 'success')
     } catch (err) {
       console.error(err)

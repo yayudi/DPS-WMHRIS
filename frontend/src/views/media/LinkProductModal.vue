@@ -1,6 +1,7 @@
 <script setup>
 import { swalAlert } from '@/composables/useSweetAlert'
-import { ref, watch } from 'vue'
+import { ref, computed, watch } from 'vue'
+import { useQueryClient } from '@tanstack/vue-query'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import axios from '@/api/axios'
 import { useProductSearch } from '@/composables/useProductSearch.js'
@@ -15,12 +16,15 @@ const emit = defineEmits(['close', 'linked'])
 const isSubmitting = ref(false)
 const selectedProducts = ref([])
 
+const queryClient = useQueryClient()
+const excludeAttachedMediaIds = computed(() => props.selectedMediaIds || [])
+
 const {
   query: searchQuery,
   results: searchResults,
   isSearching,
   clear: clearSearch
-} = useProductSearch()
+} = useProductSearch({ excludeAttachedMediaIds })
 
 watch(
   () => props.show,
@@ -49,34 +53,25 @@ const submitAll = async () => {
   if (isSubmitting.value || selectedProducts.value.length === 0) return
 
   isSubmitting.value = true
-  let successCount = 0
-  let failCount = 0
-
   try {
-    const promises = selectedProducts.value.map((prod) =>
-      axios
-        .post(`/products/${prod.id}/link-media`, {
-          mediaIds: props.selectedMediaIds,
-        })
-        .then(() => successCount++)
-        .catch((err) => {
-          console.error(`Gagal menghubungkan ke produk ${prod.sku}`, err)
-          failCount++
-        }),
-    )
+    const mediaIds = (props.selectedMediaIds || []).map(Number)
+    const productIds = selectedProducts.value.map((prod) => Number(prod.id))
 
-    // Resolve all promises concurrently without failing fast
-    await Promise.allSettled(promises)
+    const { data } = await axios.post('/media/bulk-link', {
+      mediaIds,
+      productIds,
+    })
 
-    if (failCount > 0) {
-      await swalAlert(`Berhasil: ${successCount} produk. Gagal: ${failCount} produk.`)
+    if (data?.success && data?.message) {
+      await swalAlert(data.message)
     }
 
+    queryClient.invalidateQueries({ queryKey: ['productSearch'] })
     emit('linked')
-    isSubmitting.value = false // Harus di set false sebelum memanggil close() karena close() punya guard
+    isSubmitting.value = false // Must be cleared before close() due to guard
     close()
-  } catch {
-    await swalAlert('Terjadi kesalahan fatal saat menyematkan produk.')
+  } catch (err) {
+    console.error('Bulk link media failed', err)
     isSubmitting.value = false
   }
 }

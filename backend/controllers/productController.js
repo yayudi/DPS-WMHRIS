@@ -15,13 +15,35 @@ import { EXPORT_JOB_TYPE } from "../config/jobConstants.js";
 // GET /search
 // Mencari produk untuk autocomplete
 export const searchProducts = catchAsync(async (req, res, next) => {
-  const { q, locationId, inStockOnly } = req.query;
+  const { q, locationId, inStockOnly, excludeAttachedMediaIds: rawExcludeMediaIds } = req.query;
   const page = parseInt(req.query.page) || 1;
   const limit = parseInt(req.query.limit) || 20;
-  
+
+  let excludeAttachedMediaIds = [];
+  if (rawExcludeMediaIds) {
+    const rawList = Array.isArray(rawExcludeMediaIds)
+      ? rawExcludeMediaIds
+      : String(rawExcludeMediaIds).split(",");
+    excludeAttachedMediaIds = Array.from(
+      new Set(
+        rawList
+          .map((id) => parseInt(String(id).trim(), 10))
+          .filter((id) => Number.isInteger(id) && id > 0),
+      ),
+    );
+  }
+
   // Pass raw string to repo for keyword-based search
   const searchTerm = q ? q.toLowerCase().trim() : "";
-  const results = await productRepo.searchProducts(db, searchTerm, locationId, page, limit, inStockOnly === 'true');
+  const results = await productRepo.searchProducts(
+    db,
+    searchTerm,
+    locationId,
+    page,
+    limit,
+    inStockOnly === "true",
+    excludeAttachedMediaIds,
+  );
   res.json(results);
 });
 
@@ -195,22 +217,26 @@ export const linkMediaToProduct = catchAsync(async (req, res) => {
   const userId = req.user.id;
   const { mediaIds } = req.body;
 
-  await productService.linkMediaToProductService(id, mediaIds, userId);
+  const result = await productService.linkMediaToProductService(id, mediaIds, userId);
   cache.flushAll();
   res.json({
     success: true,
-    message: "Media berhasil disematkan.",
+    message:
+      result?.skippedCount > 0 && result?.insertedCount === 0
+        ? "Semua media sudah tersemat pada produk ini."
+        : "Media berhasil disematkan.",
+    data: result,
   });
 });
 
 // DELETE /:id/images/:imageId
 export const deleteProductImage = catchAsync(async (req, res) => {
-  const { imageId } = req.params; // Get imageId from URL
+  const { id, imageId } = req.params;
   const userId = req.user.id;
 
-  await productService.deleteProductImageService(imageId, userId);
+  const result = await productService.deleteProductImageService(id, imageId, userId);
   cache.flushAll();
-  res.json({ success: true, message: "Gambar berhasil dihapus." });
+  res.json({ success: true, message: "Gambar berhasil dihapus.", data: result });
 });
 
 // PUT /:id/images/:imageId/primary
@@ -221,6 +247,17 @@ export const setPrimaryImage = catchAsync(async (req, res) => {
   await productService.setPrimaryImageService(id, imageId, userId);
   cache.flushAll();
   res.json({ success: true, message: "Gambar utama berhasil diatur." });
+});
+
+// PUT /:id/images/reorder
+export const reorderProductImages = catchAsync(async (req, res) => {
+  const { id } = req.params;
+  const { orderedImageIds } = req.body;
+  const userId = req.user.id;
+
+  const result = await productService.reorderProductImagesService(id, orderedImageIds, userId);
+  cache.flushAll();
+  res.json({ success: true, message: "Urutan gambar berhasil diperbarui.", data: result });
 });
 
 // ============================================================================
