@@ -7,7 +7,7 @@ import BaseTabs from '@/components/ui/BaseTabs.vue'
 const { toast } = useToast()
 
 // Props untuk data dropdown
-defineProps({
+const props = defineProps({
   myLocations: { type: Array, default: () => [] },
   allLocations: { type: Array, default: () => [] },
   isLoading: { type: Boolean, default: false }
@@ -29,6 +29,13 @@ watch([fromLocation, toLocation], ([newFrom, newTo]) => {
   if (newFrom && newTo && newFrom.id === newTo.id) {
     toast('Lokasi Asal dan Tujuan tidak boleh sama.', 'warning')
     toLocation.value = null
+  }
+})
+
+watch(activeTab, newTab => {
+  if (newTab === 'INBOUND' && toLocation.value) {
+    const isEligible = props.myLocations.some(loc => loc.id === toLocation.value.id)
+    if (!isEligible) toLocation.value = null
   }
 })
 </script>
@@ -83,7 +90,7 @@ watch([fromLocation, toLocation], ([newFrom, newTo]) => {
             <label class="block text-sm font-medium text-text/90 mb-2">Masukkan Ke Lokasi</label>
             <BaseSelect
               v-model="toLocation"
-              :options="allLocations"
+              :options="myLocations"
               placeholder="Pilih lokasi tujuan"
               label="code"
               track-by="id"

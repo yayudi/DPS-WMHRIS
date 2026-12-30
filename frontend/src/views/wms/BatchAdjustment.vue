@@ -3,7 +3,8 @@
 import { ref, onMounted, computed, watch } from 'vue'
 import { useMagicKeys, useLocalStorage } from '@vueuse/core'
 import { useToast } from '@/composables/useToast.js'
-import { fetchMyLocations } from '@/api/helpers/user.js'
+import { useMasterDataStore } from '@/stores/masterData'
+import { resolveValidLocation } from '@/utils/wmsLocationFilters.js'
 import { processBatchMovement, requestAdjustmentUpload, getImportJobs } from '@/api/helpers/stock.js'
 import { swalAlert, swalConfirm } from '@/composables/useSweetAlert.js'
 import { useDownload } from '@/composables/useDownload.js'
@@ -17,6 +18,7 @@ import BatchItemList from '@/components/wms/transfer/BatchItemList.vue'
 const { toast } = useToast()
 const { isMobile } = useMobile()
 const { downloadFile } = useDownload()
+const masterData = useMasterDataStore()
 
 // --- STATE UTAMA ---
 const myLocations = ref([])
@@ -32,18 +34,27 @@ const isUploading = ref(false)
 const uploadInputKey = ref(0)
 const isDownloading = ref(false)
 
-// Ambil data lokasi
-onMounted(async () => {
-  isLoading.value = true
+// Ambil data lokasi & rekonsiliasi draft
+async function loadMyLocations(silent = false) {
+  if (!silent) isLoading.value = true
   try {
-    myLocations.value = await fetchMyLocations()
-    await loadImportHistory()
+    myLocations.value = await masterData.getMyLocations(true)
+    if (adjustmentLocation.value) {
+      adjustmentLocation.value = resolveValidLocation(adjustmentLocation.value, myLocations.value)
+    }
   } catch (e) {
     console.error(e)
   } finally {
-    isLoading.value = false
+    if (!silent) isLoading.value = false
   }
+}
+
+onMounted(async () => {
+  await loadMyLocations(false)
+  await loadImportHistory()
 })
+
+useFirebaseSync('MASTER_DATA', 'REFRESH_LOCATIONS', () => loadMyLocations(true))
 
 // --- Handler untuk Impor ---
 async function loadImportHistory(silent = false) {

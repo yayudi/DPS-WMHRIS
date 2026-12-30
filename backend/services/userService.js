@@ -4,6 +4,8 @@ import AppError from "../utils/AppError.js";
 import bcrypt from "bcryptjs";
 import * as userRepo from "../repositories/userRepository.js";
 import { createLog } from "../repositories/systemLogRepository.js";
+import { withConnection } from "../utils/dbUtils.js";
+import { getAllLocations } from "./locationService.js";
 
 /**
  * @param {any} tokenUser
@@ -75,9 +77,17 @@ export const updateProfileService = async (userId, currentPassword, nickname, ne
 };
 
 /**
+ * Mengambil daftar lokasi yang dapat diakses oleh user.
+ * Superadmin (role_id === 1) otomatis mendapatkan seluruh lokasi.
  * @param {number|string} userId
- * @returns {Promise<any>}
+ * @param {number|string} [roleId]
+ * @returns {Promise<Array<Object>>}
  */
-export const getUserLocationsService = async (userId) => {
-  return await userRepo.getUserLocations(db, userId);
+export const getUserLocationsService = async (userId, roleId) => {
+  if (Number(roleId) === 1) {
+    return await getAllLocations();
+  }
+  return withConnection(async (connection) => {
+    return await userRepo.getUserLocations(connection, userId);
+  });
 };

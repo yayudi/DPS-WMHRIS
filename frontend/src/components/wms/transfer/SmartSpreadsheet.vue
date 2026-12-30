@@ -10,6 +10,7 @@ import 'jsuites/dist/jsuites.css'
 const props = defineProps({
   mode: { type: String, required: true }, // 'INBOUND', 'OUTBOUND', 'TRANSFER_MULTI'
   allLocations: { type: Array, required: true },
+  myLocations: { type: Array, default: () => [] },
   isLoadingLocations: { type: Boolean, default: false }
 })
 
@@ -25,15 +26,17 @@ const showFrom = computed(() => ['TRANSFER_MULTI', 'OUTBOUND'].includes(props.mo
 const showTo = computed(() => ['TRANSFER_MULTI', 'INBOUND'].includes(props.mode))
 const showStock = computed(() => ['TRANSFER_MULTI', 'OUTBOUND'].includes(props.mode))
 
-// Plain string array for jspreadsheet autocomplete
-const locationCodes = computed(() => {
-  return props.allLocations.map(l => l.code)
-})
+// Pada mode INBOUND, lokasi tujuan wajib berasal dari myLocations; pada TRANSFER_MULTI boleh ke semua lokasi
+const eligibleToLocations = computed(() => (props.mode === 'INBOUND' ? props.myLocations : props.allLocations))
 
-// Helper: resolve location ID from code
-function resolveLocationId(code) {
+// Plain string arrays for jspreadsheet autocomplete
+const myLocationCodes = computed(() => props.myLocations.map(l => l.code))
+const toLocationCodes = computed(() => eligibleToLocations.value.map(l => l.code))
+
+// Helper: resolve location ID from code within allowed list
+function resolveLocationId(code, allowedLocations = props.allLocations) {
   if (!code) return null
-  const loc = props.allLocations.find(l => l.code === code)
+  const loc = allowedLocations.find(l => l.code === code)
   return loc ? loc.id : null
 }
 
@@ -48,12 +51,18 @@ const getColumns = () => {
       type: 'dropdown',
       title: 'Dari Lokasi',
       width: 150,
-      source: locationCodes.value,
+      source: myLocationCodes.value,
       autocomplete: true
     })
   }
   if (showTo.value) {
-    columns.push({ type: 'dropdown', title: 'Ke Lokasi', width: 150, source: locationCodes.value, autocomplete: true })
+    columns.push({
+      type: 'dropdown',
+      title: 'Ke Lokasi',
+      width: 150,
+      source: toLocationCodes.value,
+      autocomplete: true
+    })
   }
   if (showStock.value) columns.push({ type: 'text', title: 'Stok', width: 80, readOnly: true })
 
@@ -69,11 +78,11 @@ const mapDataToMatrix = () => {
   return rows.value.map(r => {
     const row = [r.sku, r.name]
     if (showFrom.value) {
-      const loc = props.allLocations.find(l => l.id === r.fromLocationId)
+      const loc = props.myLocations.find(l => l.id === r.fromLocationId)
       row.push(loc ? loc.code : '')
     }
     if (showTo.value) {
-      const loc = props.allLocations.find(l => l.id === r.toLocationId)
+      const loc = eligibleToLocations.value.find(l => l.id === r.toLocationId)
       row.push(loc ? loc.code : '')
     }
     if (showStock.value) row.push(r.availableStock)
@@ -189,11 +198,11 @@ async function initSpreadsheet() {
 // Re-initialize if mode or locations change (debounced)
 let initTimeout = null
 watch(
-  [() => props.mode, () => props.allLocations],
+  [() => props.mode, () => props.allLocations, () => props.myLocations, () => props.isLoadingLocations],
   () => {
     clearTimeout(initTimeout)
     initTimeout = setTimeout(() => {
-      if (props.allLocations.length > 0) {
+      if (!props.isLoadingLocations && (props.allLocations.length > 0 || props.myLocations.length > 0)) {
         initSpreadsheet()
       }
     }, 100)
@@ -202,7 +211,7 @@ watch(
 )
 
 onMounted(() => {
-  if (props.allLocations.length > 0) {
+  if (!props.isLoadingLocations && (props.allLocations.length > 0 || props.myLocations.length > 0)) {
     initSpreadsheet()
   }
 })
@@ -243,8 +252,8 @@ function syncData() {
       sku: cols[colIdx++] || '',
       name: cols[colIdx++] || ''
     }
-    if (showFrom.value) row.fromLocationId = resolveLocationId(cols[colIdx++])
-    if (showTo.value) row.toLocationId = resolveLocationId(cols[colIdx++])
+    if (showFrom.value) row.fromLocationId = resolveLocationId(cols[colIdx++], props.myLocations)
+    if (showTo.value) row.toLocationId = resolveLocationId(cols[colIdx++], eligibleToLocations.value)
     if (showStock.value) row.availableStock = cols[colIdx++] || null
 
     row.quantity = parseInt(cols[colIdx++] || '0', 10) || 0
@@ -319,7 +328,7 @@ async function handleCellChange(instance, cell, x, y) {
       const sku = ws.getValueFromCoords(skuX, y)
       const name = ws.getValueFromCoords(nameX, y)
       const fromLocCode = showFrom.value ? ws.getValueFromCoords(fromX, y) : null
-      const fromLocId = resolveLocationId(fromLocCode)
+      const fromLocId = resolveLocationId(fromLocCode, props.myLocations)
 
       // Determine the query based on what was edited
       let query = ''

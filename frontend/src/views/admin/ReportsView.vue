@@ -50,6 +50,8 @@ const getJobTypeLabel = type => {
       return 'Batch Produk'
     case 'EXPORT_PACKAGES':
       return 'Batch Paket'
+    case 'ATTENDANCE_ANNUAL_REPORT':
+      return 'Rekap Absensi Tahunan'
     default:
       return type // Fallback
   }
@@ -63,6 +65,8 @@ const getJobTypeClass = type => {
       return 'bg-accent/5 text-accent border-accent/20'
     case 'EXPORT_PACKAGES':
       return 'bg-warning/5 text-warning border-warning/20'
+    case 'ATTENDANCE_ANNUAL_REPORT':
+      return 'bg-success/5 text-success border-success/20'
     default:
       return 'bg-secondary/5 text-text/60 border-secondary/20'
   }

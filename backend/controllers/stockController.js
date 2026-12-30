@@ -62,6 +62,7 @@ export const transferStock = catchAsync(async (req, res, next) => {
     toLocationId,
     quantity,
     userId,
+    userRoleId: req.user.role_id,
     notes,
   });
   res.json({ success: true, message: "Transfer stok berhasil." });
@@ -87,6 +88,7 @@ export const adjustStock = catchAsync(async (req, res, next) => {
     locationId,
     quantity,
     userId,
+    userRoleId: req.user.role_id,
     notes,
   });
   res.json({ success: true, message: "Penyesuaian stok berhasil." });

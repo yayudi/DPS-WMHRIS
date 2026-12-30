@@ -4,10 +4,20 @@ import ExcelJS from "exceljs";
 import fs from "fs";
 import * as fastCsv from "fast-csv";
 import { pipeline } from "stream/promises";
+import { Readable } from "stream";
 import * as locationRepo from "../repositories/locationRepository.js";
 import * as reportRepo from "../repositories/reportRepository.js";
 import * as productRepo from "../repositories/productRepository.js";
 import * as categoryRepo from "../repositories/categoryRepository.js";
+import * as attendanceRepo from "../repositories/attendanceRepository.js";
+import { loadHolidays } from "./helpers/fileHelpers.js";
+import {
+  buildYearWorkdayCalendar,
+  aggregateAnnualAttendance,
+  resolveEffectiveStatus,
+  calculateLateFine,
+  normalizeDateString,
+} from "./attendanceService.js";
 import { buildTriStateWhere } from "../utils/sqlUtils.js";
 import Logger from "../utils/logger.js";
 import { styleHeader } from "../utils/excelUtils.js";
@@ -592,6 +602,229 @@ export const generateBatchLogExportStreaming = async (filters, filePath) => {
     });
 
     Logger.info("Selesai generate BATCH LOG.", "EXPORT_SERVICE");
+  } catch (error) {
+    if (writer) {
+      try { stream.end(); } catch (err) { Logger.error("Failed closing stream", err, "EXPORT_SERVICE"); }
+    }
+    throw error;
+  } finally {
+    if (connection) connection.release();
+  }
+};
+
+const MONTH_NAMES_ID = Object.freeze([
+  "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+  "Juli", "Agustus", "September", "Oktober", "November", "Desember",
+]);
+
+const formatDurationHM = (minutes) => {
+  const total = Math.max(0, Math.floor(Number(minutes) || 0));
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  return `${h}j ${m}m`;
+};
+
+/**
+ * Service: Generate Annual Attendance Report (XLSX 3 sheets or CSV summary).
+ * @param {Object} filters - { year, userIds, format }
+ * @param {string} filePath
+ * @returns {Promise<void>}
+ */
+export const generateAttendanceAnnualExport = async (filters, filePath) => {
+  const year = Number(filters?.year);
+  const userIds = Array.isArray(filters?.userIds) && filters.userIds.length > 0 ? filters.userIds : null;
+  const isCsv = filters?.format === "csv";
+
+  Logger.info(
+    `Mulai generate REKAP ABSENSI TAHUNAN ${year} (${isCsv ? "CSV" : "XLSX"}) ke: ${filePath}`,
+    "EXPORT_SERVICE",
+  );
+
+  let connection;
+  const stream = fs.createWriteStream(filePath);
+  let writer = null;
+
+  try {
+    connection = await db.getConnection();
+    const holidayMap = await loadHolidays(year);
+    const users = await attendanceRepo.findActiveAttendanceUsers(connection, userIds);
+    const logRows = await attendanceRepo.findAnnualLogsByYear(connection, year, userIds);
+    const calendar = buildYearWorkdayCalendar(year, holidayMap);
+    const annualData = aggregateAnnualAttendance(users, logRows, calendar);
+
+    if (isCsv) {
+      const csvRows = annualData.employees.map((emp) => ({
+        "Nama Karyawan": emp.displayName,
+        Username: emp.username,
+        Tahun: year,
+        "Hari Kerja": emp.workDays,
+        "Hadir (Hari)": emp.hadirDays,
+        "Alpha (Hari)": emp.alphaDays,
+        "Sakit (Hari)": emp.sakitDays,
+        "Izin (Hari)": emp.izinDays,
+        "Total Tidak Masuk (Hari)": emp.totalAbsentDays,
+        "Telat (Hari)": emp.lateDays,
+        "Durasi Telat (Menit)": emp.lateMinutes,
+        "Durasi Telat": formatDurationHM(emp.lateMinutes),
+        "Denda Telat (Rp)": emp.lateFine,
+      }));
+
+      await pipeline(
+        Readable.from(csvRows),
+        fastCsv.format({ headers: true, delimiter: ";" }),
+        stream,
+      );
+      Logger.info("CSV Pipeline Completed for ATTENDANCE_ANNUAL_REPORT.", "EXPORT_SERVICE");
+      return;
+    }
+
+    writer = new ExcelJS.stream.xlsx.WorkbookWriter({
+      stream,
+      useStyles: true,
+      useSharedStrings: true,
+    });
+
+    // Sheet 1: Ringkasan Tahunan
+    const summarySheet = writer.addWorksheet("Ringkasan Tahunan", {
+      views: [{ state: "frozen", xSplit: 0, ySplit: 1 }],
+    });
+    const summaryHeaders = [
+      "Nama Karyawan", "Username", "Hari Kerja", "Hadir (Hari)",
+      "Alpha (Hari)", "Sakit (Hari)", "Izin (Hari)", "Total Tidak Masuk",
+      "Telat (Hari)", "Durasi Telat (Menit)", "Durasi Telat", "Denda Telat (Rp)",
+    ];
+    summarySheet.columns = [
+      { key: "displayName", width: 26 },
+      { key: "username", width: 20 },
+      { key: "workDays", width: 12 },
+      { key: "hadirDays", width: 14 },
+      { key: "alphaDays", width: 14 },
+      { key: "sakitDays", width: 14 },
+      { key: "izinDays", width: 12 },
+      { key: "totalAbsentDays", width: 18 },
+      { key: "lateDays", width: 14 },
+      { key: "lateMinutes", width: 20 },
+      { key: "lateDuration", width: 15 },
+      { key: "lateFine", width: 18 },
+    ];
+    summarySheet.getRow(1).values = summaryHeaders;
+    styleHeader(summarySheet, 1, summaryHeaders.length, "FF4472C4", "FFFFFFFF");
+
+    for (const emp of annualData.employees) {
+      const row = summarySheet.addRow([
+        emp.displayName, emp.username, emp.workDays, emp.hadirDays,
+        emp.alphaDays, emp.sakitDays, emp.izinDays, emp.totalAbsentDays,
+        emp.lateDays, emp.lateMinutes, formatDurationHM(emp.lateMinutes), emp.lateFine,
+      ]);
+      row.getCell(12).numFmt = "#,##0";
+      row.commit();
+    }
+
+    const totalRow = summarySheet.addRow([
+      "TOTAL", "", annualData.elapsedWorkDays, annualData.totals.hadirDays,
+      annualData.totals.alphaDays, annualData.totals.sakitDays, annualData.totals.izinDays,
+      annualData.totals.totalAbsentDays, annualData.totals.lateDays, annualData.totals.lateMinutes,
+      formatDurationHM(annualData.totals.lateMinutes), annualData.totals.lateFine,
+    ]);
+    totalRow.font = { bold: true };
+    totalRow.getCell(12).numFmt = "#,##0";
+    totalRow.commit();
+    summarySheet.commit();
+
+    // Sheet 2: Rincian Bulanan
+    const monthlySheet = writer.addWorksheet("Rincian Bulanan", {
+      views: [{ state: "frozen", xSplit: 0, ySplit: 1 }],
+    });
+    const monthlyHeaders = [
+      "Nama Karyawan", "Bulan", "Hari Kerja", "Hadir",
+      "Alpha", "Sakit", "Izin", "Total Tidak Masuk",
+      "Telat (Hari)", "Durasi Telat (Menit)", "Durasi Telat", "Denda Telat (Rp)",
+    ];
+    monthlySheet.columns = [
+      { key: "displayName", width: 26 },
+      { key: "month", width: 14 },
+      { key: "workDays", width: 12 },
+      { key: "hadirDays", width: 10 },
+      { key: "alphaDays", width: 10 },
+      { key: "sakitDays", width: 10 },
+      { key: "izinDays", width: 10 },
+      { key: "totalAbsentDays", width: 18 },
+      { key: "lateDays", width: 14 },
+      { key: "lateMinutes", width: 20 },
+      { key: "lateDuration", width: 15 },
+      { key: "lateFine", width: 18 },
+    ];
+    monthlySheet.getRow(1).values = monthlyHeaders;
+    styleHeader(monthlySheet, 1, monthlyHeaders.length, "FF5B9BD5", "FFFFFFFF");
+
+    for (const emp of annualData.employees) {
+      for (const m of emp.monthly) {
+        const row = monthlySheet.addRow([
+          emp.displayName, MONTH_NAMES_ID[m.month - 1] || String(m.month), m.workDays, m.hadirDays,
+          m.alphaDays, m.sakitDays, m.izinDays, m.totalAbsentDays,
+          m.lateDays, m.lateMinutes, formatDurationHM(m.lateMinutes), m.lateFine,
+        ]);
+        row.getCell(12).numFmt = "#,##0";
+        row.commit();
+      }
+    }
+    monthlySheet.commit();
+
+    // Sheet 3: Detail Kejadian (Alpha / Sakit / Izin / Late)
+    const detailSheet = writer.addWorksheet("Detail Kejadian", {
+      views: [{ state: "frozen", xSplit: 0, ySplit: 1 }],
+    });
+    const detailHeaders = [
+      "Nama Karyawan", "Username", "Tanggal", "Status",
+      "Jam Masuk", "Jam Keluar", "Telat (Menit)", "Denda (Rp)", "Keterangan",
+    ];
+    detailSheet.columns = [
+      { key: "displayName", width: 26 },
+      { key: "username", width: 20 },
+      { key: "date", width: 14 },
+      { key: "status", width: 12 },
+      { key: "checkIn", width: 12 },
+      { key: "checkOut", width: 12 },
+      { key: "lateMinutes", width: 14 },
+      { key: "lateFine", width: 16 },
+      { key: "notes", width: 40 },
+    ];
+    detailSheet.getRow(1).values = detailHeaders;
+    styleHeader(detailSheet, 1, detailHeaders.length, "FFD9E1F2", "FF000000");
+
+    for (const log of logRows) {
+      const effectiveStatus = resolveEffectiveStatus(log);
+      const lateness = Number(log.lateness_minutes) || 0;
+      const isAbsentRow = effectiveStatus === "ALPHA" || effectiveStatus === "SAKIT" || effectiveStatus === "IZIN";
+      const isLateRow = effectiveStatus === "HADIR" && lateness > 0;
+      if (!isAbsentRow && !isLateRow) continue;
+
+      const row = detailSheet.addRow([
+        log.nickname || log.username,
+        log.username,
+        normalizeDateString(log.date),
+        isLateRow ? "TERLAMBAT" : effectiveStatus,
+        log.check_in || "-",
+        log.check_out || "-",
+        isLateRow ? lateness : 0,
+        isLateRow ? calculateLateFine(lateness) : 0,
+        log.notes || "",
+      ]);
+      row.getCell(8).numFmt = "#,##0";
+      row.commit();
+    }
+    detailSheet.commit();
+
+    await writer.commit();
+
+    await new Promise((resolve, reject) => {
+      if (stream.writableEnded || stream.destroyed) return resolve();
+      stream.on("finish", resolve);
+      stream.on("close", resolve);
+      stream.on("error", reject);
+    });
+
+    Logger.info("Selesai generate REKAP ABSENSI TAHUNAN.", "EXPORT_SERVICE");
   } catch (error) {
     if (writer) {
       try { stream.end(); } catch (err) { Logger.error("Failed closing stream", err, "EXPORT_SERVICE"); }

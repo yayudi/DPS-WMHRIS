@@ -17,6 +17,7 @@ import { signals } from "../../services/firebaseSignalService.js";
 import {
   generateStockReportStreaming,
   generateProductExportStreaming,
+  generateAttendanceAnnualExport,
 } from "../../services/exportService.js";
 import * as packageExportService from "../../services/packageExportService.js";
 import * as statisticExportService from "../../services/statisticService.js";
@@ -67,7 +68,9 @@ export const processQueue = async () => {
               ? `Nilai_Inventaris_${dateStr}_(Job-${jobId})${ext}`
               : exportType === EXPORT_JOB_TYPE.BATCH_LOG_EXPORT
                 ? `Batch_Log_${dateStr}_(Job-${jobId})${ext}`
-                : `Laporan_Stok_${dateStr}_(Job-${jobId})${ext}`;
+                : exportType === EXPORT_JOB_TYPE.ATTENDANCE_ANNUAL_REPORT
+                  ? `Rekap_Absensi_Tahunan_${filters.year || ""}_${dateStr}_(Job-${jobId})${ext}`
+                  : `Laporan_Stok_${dateStr}_(Job-${jobId})${ext}`;
 
     const filePath = path.join(EXPORT_DIR_PATH, fileName);
 
@@ -83,6 +86,8 @@ export const processQueue = async () => {
       await import("../../services/exportService.js").then((m) =>
         m.generateBatchLogExportStreaming(filters, filePath)
       );
+    } else if (exportType === EXPORT_JOB_TYPE.ATTENDANCE_ANNUAL_REPORT) {
+      await generateAttendanceAnnualExport(filters, filePath);
     } else {
       await generateStockReportStreaming(filters, filePath);
     }

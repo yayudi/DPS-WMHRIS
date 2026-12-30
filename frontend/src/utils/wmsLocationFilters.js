@@ -69,3 +69,17 @@ export const getFloorOptions = (locations, activeView, selectedBuilding = {}) =>
     .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
     .map(f => ({ label: f, value: f }))
 }
+
+/**
+ * Memastikan objek lokasi dari draft masih terdaftar di daftar lokasi yang valid.
+ * Mengembalikan objek lokasi terbaru jika cocok, atau null jika sudah tidak eligible.
+ * @param {{id?: number|string, location_id?: number|string}|null} draftLoc
+ * @param {Array<Object>} validLocations
+ * @returns {Object|null}
+ */
+export const resolveValidLocation = (draftLoc, validLocations) => {
+  if (!draftLoc || !Array.isArray(validLocations)) return null
+  const targetId = draftLoc.id ?? draftLoc.location_id
+  if (targetId === null || targetId === undefined) return null
+  return validLocations.find(loc => (loc.id ?? loc.location_id) === targetId) || null
+}

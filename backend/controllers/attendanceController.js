@@ -2,7 +2,8 @@ import catchAsync from "../utils/catchAsync.js";
 // backend/controllers/attendanceController.js
 import { createJobService } from "../services/jobService.js";
 import db from "../config/db.js";
-import { IMPORT_JOB_TYPE } from "../config/jobConstants.js";
+import { IMPORT_JOB_TYPE, EXPORT_JOB_TYPE } from "../config/jobConstants.js";
+import * as jobRepo from "../repositories/jobRepository.js";
 import { loadHolidays } from "../services/helpers/fileHelpers.js";
 import * as attendanceService from "../services/attendanceService.js";
 import AppError from "../utils/AppError.js";
@@ -190,6 +191,62 @@ export const getMonthlyData = catchAsync(async (req, res) => {
     };
 
     res.json(responseJson);
+});
+
+/**
+ * Get annual attendance recap ("Gak Masuk & Telat") scoped by RBAC.
+ */
+export const getAnnualSummary = catchAsync(async (req, res) => {
+  const year = Number(req.query.year);
+  const userIds = req.query.userIds
+    ? String(req.query.userIds).split(",").map(Number).filter((id) => Number.isInteger(id) && id > 0)
+    : null;
+
+  const data = await attendanceService.getAnnualAttendanceSummary({
+    year,
+    userIds,
+    requestingUser: req.user,
+  });
+
+  res.status(200).json({
+    success: true,
+    message: "Rekap absensi tahunan berhasil dimuat.",
+    data,
+  });
+});
+
+/**
+ * Queue background export (XLSX/CSV) for annual attendance recap.
+ */
+export const requestAnnualExport = catchAsync(async (req, res) => {
+  const { year, userIds, format } = req.body;
+  const canViewAll =
+    Array.isArray(req.user?.permissions) &&
+    req.user.permissions.includes("view-other-attendance");
+
+  const effectiveUserIds = canViewAll
+    ? (Array.isArray(userIds) && userIds.length > 0 ? userIds : null)
+    : [req.user.id];
+
+  const filters = {
+    year: Number(year),
+    userIds: effectiveUserIds,
+    format: format || "xlsx",
+    exportType: EXPORT_JOB_TYPE.ATTENDANCE_ANNUAL_REPORT,
+  };
+
+  const jobId = await jobRepo.createExportJob(db, {
+    userId: req.user.id,
+    filters,
+    jobType: EXPORT_JOB_TYPE.ATTENDANCE_ANNUAL_REPORT,
+  });
+
+  res.status(202).json({
+    success: true,
+    message: "Permintaan ekspor absensi tahunan diterima. File sedang diproses.",
+    data: { jobId },
+    jobId,
+  });
 });
 
 // ============================================================================

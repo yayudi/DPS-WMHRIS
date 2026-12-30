@@ -4,7 +4,12 @@ import { ref, watch, computed, defineAsyncComponent } from 'vue'
 import { dayjs } from '@/api/helpers/time.js'
 import { useAuthStore } from '@/stores/auth'
 import { useToast } from '@/composables/useToast.js'
-import { getAbsensiRange } from '@/api/helpers/attendance.js'
+import {
+  getAbsensiRange,
+  getAvailableIndexes,
+  requestAnnualAttendanceExport
+} from '@/api/helpers/attendance.js'
+import { useDownloadStore } from '@/stores/downloadStore.js'
 import { useMasterDataStore } from '@/stores/masterData'
 import { useMobile } from '@/composables/useMobile.js'
 import { calculateSummaryForUser } from '@/api/helpers/summary.js'
@@ -20,10 +25,12 @@ const SummaryView = defineAsyncComponent(() => import('@/components/hr/SummaryVi
 const AttendanceStats = defineAsyncComponent(() => import('@/components/stats/AttendanceStats.vue'))
 const AttendanceUploadTab = defineAsyncComponent(() => import('@/components/hr/AttendanceUploadTab.vue'))
 const AttendanceExclusionsModal = defineAsyncComponent(() => import('@/components/hr/AttendanceExclusionsModal.vue'))
+const AttendanceAnnualView = defineAsyncComponent(() => import('@/components/hr/AttendanceAnnualView.vue'))
 
 // --- STATE ---
 const { toast } = useToast()
 const authStore = useAuthStore()
+const downloadStore = useDownloadStore()
 const masterData = useMasterDataStore()
 const activeTab = ref('statistik')
 const summary = ref(null)
@@ -34,6 +41,10 @@ const isExclusionsModalOpen = ref(false)
 const isHeaderExpanded = ref(true)
 const isLoadingUsers = ref(false)
 const isDataLoading = ref(false)
+const isExportingAnnual = ref(false)
+const selectedYear = ref(new Date().getFullYear())
+const indexedYears = ref([])
+const annualViewRef = ref(null)
 const { isMobile } = useMobile()
 const mobileLayout = ref(isMobile.value ? 'card' : 'compact') // 'card' | 'compact'
 const filterValues = ref({
@@ -56,6 +67,50 @@ const displayedUsers = computed(() => {
 
 const currentYear = computed(() => dayjs(filterValues.value.startDate).year())
 const currentMonth = computed(() => dayjs(filterValues.value.startDate).month() + 1)
+const selectedUserIds = computed(() => (filterValues.value.name || []).map(n => n.value))
+
+const availableYearOptions = computed(() => {
+  const nowYear = new Date().getFullYear()
+  const yearSet = new Set(indexedYears.value)
+  for (let y = nowYear; y >= nowYear - 5; y--) {
+    yearSet.add(y)
+  }
+  return Array.from(yearSet)
+    .sort((a, b) => b - a)
+    .map(y => ({ label: String(y), value: y }))
+})
+
+async function loadAvailableYears() {
+  try {
+    const indexes = await getAvailableIndexes()
+    if (indexes && typeof indexes === 'object') {
+      indexedYears.value = Object.keys(indexes)
+        .map(Number)
+        .filter(y => Number.isInteger(y) && y >= 2000)
+    }
+  } catch (err) {
+    console.error('Gagal mengambil index tahun absensi:', err)
+  }
+}
+
+async function handleExportAnnual(format = 'xlsx') {
+  if (isExportingAnnual.value) return
+  isExportingAnnual.value = true
+  try {
+    await requestAnnualAttendanceExport({
+      year: selectedYear.value,
+      userIds: selectedUserIds.value,
+      format
+    })
+    downloadStore.notifyNewJob()
+    const formatLabel = format === 'xlsx' ? 'Excel' : 'CSV'
+    toast(`Permintaan laporan ${formatLabel} tahun ${selectedYear.value} sedang diproses.`, 'success')
+  } catch (err) {
+    toast(err?.message || 'Gagal meminta ekspor absensi tahunan.', 'error')
+  } finally {
+    isExportingAnnual.value = false
+  }
+}
 
 // --- FETCH DATA ---
 async function fetchAttendanceData() {
@@ -98,7 +153,11 @@ watch([() => filterValues.value.startDate, () => filterValues.value.endDate, () 
 })
 
 function handleRefresh() {
-  fetchAttendanceData()
+  if (activeTab.value === 'annual' && annualViewRef.value?.refresh) {
+    annualViewRef.value.refresh()
+  } else {
+    fetchAttendanceData()
+  }
   toast('Data berhasil diperbarui', 'success')
 }
 
@@ -108,6 +167,7 @@ watch(
   async user => {
     if (user) {
       fetchAttendanceData() // Fetch initial
+      loadAvailableYears()
 
       if (canViewAll.value) {
         isLoadingUsers.value = true
@@ -130,8 +190,12 @@ watch(
 
 function clearFilters() {
   filterValues.value.name = []
-  // Reset date to current month
-  Object.assign(filterValues.value, getDefaultMonthRange())
+  if (activeTab.value === 'annual') {
+    selectedYear.value = new Date().getFullYear()
+  } else {
+    // Reset date to current month
+    Object.assign(filterValues.value, getDefaultMonthRange())
+  }
 }
 
 // --- EXPORT ---
@@ -224,12 +288,14 @@ async function handleExportExcel() {
                       { label: 'Statistik', value: 'statistik' },
                       { label: 'Ringkasan', value: 'summary' },
                       { label: 'Detail Log', value: 'detail' },
+                      { label: 'Rekap Tahunan', value: 'annual' },
                       { label: 'Unggah Data', value: 'upload' }
                     ]
                   : [
                       { label: 'Statistik', value: 'statistik' },
                       { label: 'Ringkasan', value: 'summary' },
-                      { label: 'Detail Log', value: 'detail' }
+                      { label: 'Detail Log', value: 'detail' },
+                      { label: 'Rekap Tahunan', value: 'annual' }
                     ]
               "
               v-model="activeTab"
@@ -237,8 +303,28 @@ async function handleExportExcel() {
             />
 
             <div class="flex flex-row items-center justify-end gap-3 shrink-0 w-full md:w-auto">
+              <template v-if="activeTab === 'annual'">
+                <button
+                  @click="handleExportAnnual('xlsx')"
+                  :disabled="isExportingAnnual"
+                  title="Unduh Laporan Excel Tahunan"
+                  class="h-[42px] px-4 flex items-center justify-center gap-2 border border-success/30 rounded-lg text-sm font-semibold text-success hover:bg-success/10 transition-all bg-success/5 active:scale-[0.98] whitespace-nowrap flex-1 md:flex-none shadow-sm disabled:opacity-50"
+                >
+                  <font-awesome-icon icon="fa-solid fa-file-excel" />
+                  <span class="hidden md:inline">Unduh Excel</span>
+                </button>
+                <button
+                  @click="handleExportAnnual('csv')"
+                  :disabled="isExportingAnnual"
+                  title="Unduh Laporan CSV Tahunan"
+                  class="h-[42px] px-4 flex items-center justify-center gap-2 border border-primary/30 rounded-lg text-sm font-semibold text-primary hover:bg-primary/10 transition-all bg-primary/5 active:scale-[0.98] whitespace-nowrap flex-1 md:flex-none shadow-sm disabled:opacity-50"
+                >
+                  <font-awesome-icon icon="fa-solid fa-file-csv" />
+                  <span class="hidden md:inline">Unduh CSV</span>
+                </button>
+              </template>
               <button
-                v-if="canViewAll"
+                v-else-if="canViewAll"
                 @click="handleExportExcel"
                 title="Export Excel"
                 class="h-[42px] px-4 flex items-center justify-center gap-2 border border-primary/30 rounded-lg text-sm font-semibold text-primary hover:bg-primary/10 transition-all bg-primary/5 active:scale-[0.98] whitespace-nowrap flex-1 md:flex-none shadow-sm"
@@ -262,7 +348,21 @@ async function handleExportExcel() {
           <FilterBar :filters="[]" v-model="filterValues" @clear="clearFilters" class="flex-grow w-full md:w-auto">
             <template #prepend>
               <div class="flex gap-2">
+                <div v-if="activeTab === 'annual'" class="w-full sm:w-fit sm:min-w-[140px] shrink-0">
+                  <BaseSelect
+                    v-model="selectedYear"
+                    :options="availableYearOptions"
+                    label="label"
+                    track-by="value"
+                    :emit-value="true"
+                    :searchable="false"
+                    :clearable="false"
+                    placeholder="Pilih Tahun"
+                    class="w-full"
+                  />
+                </div>
                 <DateRangeFilter
+                  v-else
                   v-model:startDate="filterValues.startDate"
                   v-model:endDate="filterValues.endDate"
                   align="left"
@@ -388,6 +488,16 @@ async function handleExportExcel() {
             :mobile-layout="mobileLayout"
           />
           <p v-else class="text-center text-text/60 py-10">Belum ada log detail.</p>
+        </div>
+
+        <div v-else-if="activeTab === 'annual'" key="annual">
+          <AttendanceAnnualView
+            ref="annualViewRef"
+            :year="selectedYear"
+            :selected-user-ids="selectedUserIds"
+            :can-view-all="canViewAll"
+            :mobile-layout="mobileLayout"
+          />
         </div>
 
         <div v-else-if="activeTab === 'upload' && canViewAll" key="upload">

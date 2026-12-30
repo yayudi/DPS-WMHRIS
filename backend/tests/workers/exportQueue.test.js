@@ -39,6 +39,7 @@ await jest.unstable_mockModule("../../repositories/jobRepository.js", () => mock
 const mockExportService = {
   generateProductExportStreaming: jest.fn(),
   generateStockReportStreaming: jest.fn(),
+  generateAttendanceAnnualExport: jest.fn(),
 };
 await jest.unstable_mockModule("../../services/exportService.js", () => mockExportService);
 
@@ -128,6 +129,27 @@ describe("Worker: exportQueue", () => {
           456,
           expect.stringMatching(/Laporan_Stok_.*\.xlsx/)
       );
+  });
+
+  test("Should process ATTENDANCE_ANNUAL_REPORT export successfully", async () => {
+    const mockJob = {
+      id: 321,
+      filters: { exportType: "ATTENDANCE_ANNUAL_REPORT", year: 2026, format: "xlsx" },
+    };
+    mockJobRepo.getAndLockPendingExportJob.mockResolvedValue(mockJob);
+    mockExportService.generateAttendanceAnnualExport.mockResolvedValue(true);
+
+    await processQueue();
+
+    expect(mockExportService.generateAttendanceAnnualExport).toHaveBeenCalledWith(
+      { exportType: "ATTENDANCE_ANNUAL_REPORT", year: 2026, format: "xlsx" },
+      expect.stringMatching(/Rekap_Absensi_Tahunan_2026_.*\.xlsx$/)
+    );
+    expect(mockJobRepo.completeExportJob).toHaveBeenCalledWith(
+      expect.anything(),
+      321,
+      expect.stringMatching(/Rekap_Absensi_Tahunan_2026_.*\.xlsx$/)
+    );
   });
 
   test("Should fail job if service throws error", async () => {

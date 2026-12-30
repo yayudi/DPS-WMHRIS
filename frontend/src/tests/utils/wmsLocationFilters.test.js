@@ -3,7 +3,8 @@ import {
   VIEW_PURPOSE_MAP,
   filterLocationsByView,
   getBuildingOptions,
-  getFloorOptions
+  getFloorOptions,
+  resolveValidLocation
 } from '@/utils/wmsLocationFilters.js'
 
 const locations = [
@@ -60,5 +61,12 @@ describe('wmsLocationFilters', () => {
       '9'
     ])
     expect(getFloorOptions(locations, 'ltc', { include: ['LTC'], exclude: [] })).toEqual([])
+  })
+
+  it('resolveValidLocation returns fresh location if present and null if stale/missing', () => {
+    expect(resolveValidLocation({ id: 1, code: 'OLD' }, locations)).toEqual(locations[0])
+    expect(resolveValidLocation({ id: 999, code: 'DELETED' }, locations)).toBeNull()
+    expect(resolveValidLocation(null, locations)).toBeNull()
+    expect(resolveValidLocation({ id: 1 }, null)).toBeNull()
   })
 })

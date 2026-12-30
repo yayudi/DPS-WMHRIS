@@ -4,6 +4,7 @@ import { useToast } from '@/composables/useToast.js'
 import { swalConfirm } from '@/composables/useSweetAlert'
 import SmartSpreadsheet from '@/components/wms/transfer/SmartSpreadsheet.vue'
 import { useMasterDataStore } from '@/stores/masterData'
+import { useFirebaseSync } from '@/composables/useFirebaseSync.js'
 import { processBatchMovement } from '@/api/helpers/stock.js'
 import HotkeyBanner from '@/components/ui/HotkeyBanner.vue'
 import BaseTabs from '@/components/ui/BaseTabs.vue'
@@ -12,6 +13,7 @@ const { toast } = useToast()
 const masterData = useMasterDataStore()
 const spreadsheetRef = ref(null)
 const allLocations = ref([])
+const myLocations = ref([])
 const isLoading = ref(false)
 const isSubmitting = ref(false)
 const transactionType = ref('TRANSFER_MULTI')
@@ -22,23 +24,27 @@ const tabs = [
   { label: 'Outbound', value: 'OUTBOUND' }
 ]
 
-async function loadLocations() {
-  isLoading.value = true
+const mapLocation = l => ({
+  id: l.id,
+  code: l.code,
+  name: l.name,
+  type: l.type
+})
+
+async function loadLocations(silent = false) {
+  if (!silent) isLoading.value = true
   try {
-    const locations = await masterData.getLocations(true)
-    if (locations) {
-      allLocations.value = locations.map(l => ({
-        id: l.id,
-        code: l.code,
-        name: l.name,
-        type: l.type
-      }))
-    }
+    const [locations, eligibleLocations] = await Promise.all([
+      masterData.getLocations(true),
+      masterData.getMyLocations(true)
+    ])
+    allLocations.value = (locations || []).map(mapLocation)
+    myLocations.value = (eligibleLocations || []).map(mapLocation)
   } catch (err) {
     toast('Gagal memuat daftar lokasi', 'error')
     console.error(err)
   } finally {
-    isLoading.value = false
+    if (!silent) isLoading.value = false
   }
 }
 
@@ -62,9 +68,11 @@ const handleGlobalKeydown = async e => {
 }
 
 onMounted(() => {
-  loadLocations()
+  loadLocations(false)
   window.addEventListener('keydown', handleGlobalKeydown)
 })
+
+useFirebaseSync('MASTER_DATA', 'REFRESH_LOCATIONS', () => loadLocations(true))
 
 onUnmounted(() => {
   window.removeEventListener('keydown', handleGlobalKeydown)
@@ -119,6 +127,7 @@ const handleReset = async () => {
         ref="spreadsheetRef"
         :mode="transactionType"
         :all-locations="allLocations"
+        :my-locations="myLocations"
         :is-loading-locations="isLoading"
         @submit="submitTransaction"
       />

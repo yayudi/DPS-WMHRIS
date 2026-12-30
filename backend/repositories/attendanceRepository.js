@@ -125,3 +125,72 @@ export const findHolidaysByYear = async (connection, year) => {
   );
   return rows;
 };
+
+/**
+ * Find active users included in attendance tracking.
+ * @param {import('mysql2/promise').Connection} connection
+ * @param {number[]|null} [userIds=null] - Optional filter of user IDs
+ * @returns {Promise<Array<{id: number, username: string, nickname: string|null}>>}
+ */
+export const findActiveAttendanceUsers = async (connection, userIds = null) => {
+  let query = `
+    SELECT id, username, nickname
+    FROM users
+    WHERE is_active = TRUE AND exclude_from_attendance = FALSE
+  `;
+  const params = [];
+
+  if (Array.isArray(userIds) && userIds.length > 0) {
+    query += ` AND id IN (?)`;
+    params.push(userIds);
+  }
+
+  query += ` ORDER BY username ASC`;
+
+  const [rows] = await connection.query(query, params);
+  return rows;
+};
+
+/**
+ * Find annual attendance logs for a given year without joining raw punch logs.
+ * Uses index-friendly BETWEEN range on al.date.
+ * @param {import('mysql2/promise').Connection} connection
+ * @param {number} year
+ * @param {number[]|null} [userIds=null] - Optional filter of user IDs
+ * @returns {Promise<Array<Object>>}
+ */
+export const findAnnualLogsByYear = async (connection, year, userIds = null) => {
+  const startDate = `${year}-01-01`;
+  const endDate = `${year}-12-31`;
+
+  let query = `
+    SELECT
+      al.id,
+      u.id AS user_id,
+      al.username,
+      u.nickname,
+      al.date,
+      al.check_in,
+      al.check_out,
+      al.lateness_minutes,
+      al.overtime_minutes,
+      al.status,
+      al.notes
+    FROM attendance_logs al
+    JOIN users u ON al.username = u.username
+    WHERE al.date BETWEEN ? AND ?
+      AND u.is_active = TRUE
+      AND u.exclude_from_attendance = FALSE
+  `;
+  const params = [startDate, endDate];
+
+  if (Array.isArray(userIds) && userIds.length > 0) {
+    query += ` AND u.id IN (?)`;
+    params.push(userIds);
+  }
+
+  query += ` ORDER BY u.username ASC, al.date ASC`;
+
+  const [rows] = await connection.query(query, params);
+  return rows;
+};

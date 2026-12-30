@@ -265,16 +265,27 @@ const resolveInventoryItems = async (connection, movements) => {
  * @param {number|string} params.toLocationId
  * @param {number} params.quantity
  * @param {number|string} params.userId
+ * @param {number} [params.userRoleId]
  * @param {string} [params.notes]
  * @param {import('mysql2/promise').Connection|null} [existingConnection=null]
  * @returns {Promise<{ success: boolean, message: string }>}
  * @throws {AppError}
  */
 export const transferStockService = async (
-  { productId, fromLocationId, toLocationId, quantity, userId, notes },
+  { productId, fromLocationId, toLocationId, quantity, userId, userRoleId, notes },
   existingConnection = null,
 ) => {
   const { itemsCount, sku } = await withTransaction(async (connection) => {
+    if (Number(userRoleId) !== 1) {
+      await assertLocationAccess(
+        connection,
+        new Map(),
+        userId,
+        fromLocationId,
+        "Akses ditolak. Anda tidak memiliki izin untuk lokasi asal ini.",
+      );
+    }
+
     const product = await productRepo.getProductById(connection, productId);
     if (!product) throw new AppError("Produk tidak ditemukan.", 404, "NOT_FOUND");
     const productSku = product.sku;
@@ -341,16 +352,27 @@ export const transferStockService = async (
  * @param {number|string} params.locationId
  * @param {number} params.quantity
  * @param {number|string} params.userId
+ * @param {number} [params.userRoleId]
  * @param {string} [params.notes]
  * @param {import('mysql2/promise').Connection|null} [existingConnection=null]
  * @returns {Promise<{ success: boolean, message: string }>}
  * @throws {AppError}
  */
 export const adjustStockService = async (
-  { productId, locationId, quantity, userId, notes },
+  { productId, locationId, quantity, userId, userRoleId, notes },
   existingConnection = null,
 ) => {
   await withTransaction(async (connection) => {
+    if (Number(userRoleId) !== 1) {
+      await assertLocationAccess(
+        connection,
+        new Map(),
+        userId,
+        locationId,
+        "Akses ditolak. Anda tidak memiliki izin untuk menyesuaikan lokasi ini.",
+      );
+    }
+
     const product = await productRepo.getProductById(connection, productId);
     if (!product) throw new AppError("Produk tidak ditemukan.", 404, "NOT_FOUND");
 
@@ -486,6 +508,26 @@ export const processBatchMovementsService = async (
         }
 
         case STOCK_MOVEMENT_TYPE.INBOUND:
+          if (!destLoc) throw new AppError("Lokasi tujuan wajib diisi.", 400, "VALIDATION_ERROR");
+          if (Number(userRoleId) !== 1) {
+            await assertLocationAccess(
+              connection,
+              locationAccessCache,
+              userId,
+              destLoc,
+              `Akses ditolak untuk lokasi tujuan SKU '${item.sku}'.`,
+            );
+          }
+          await applyStockIncrement(connection, {
+            productId,
+            locationId: destLoc,
+            quantity,
+            type,
+            userId,
+            notes: itemNote,
+          });
+          break;
+
         case STOCK_MOVEMENT_TYPE.RETURN:
           await applyStockIncrement(connection, {
             productId,
@@ -500,6 +542,15 @@ export const processBatchMovementsService = async (
         case STOCK_MOVEMENT_TYPE.TRANSFER_OUT:
         case STOCK_MOVEMENT_TYPE.OUTBOUND: {
           if (!srcLoc) throw new AppError("Lokasi asal wajib diisi.", 400, "VALIDATION_ERROR");
+          if (type === STOCK_MOVEMENT_TYPE.OUTBOUND && Number(userRoleId) !== 1) {
+            await assertLocationAccess(
+              connection,
+              locationAccessCache,
+              userId,
+              srcLoc,
+              `Akses ditolak untuk lokasi asal SKU '${item.sku}'.`,
+            );
+          }
           await assertSufficientStockAndDeduct(connection, {
             productId,
             sku: item.sku,

@@ -50,6 +50,6 @@ export const updateProfile = catchAsync(async (req, res, next) => {
  * @param {import('express').NextFunction} next
  */
 export const getMyLocations = catchAsync(async (req, res, next) => {
-  const locations = await userService.getUserLocationsService(req.user.id);
+  const locations = await userService.getUserLocationsService(req.user.id, req.user.role_id);
   res.json({ success: true, data: locations });
 });

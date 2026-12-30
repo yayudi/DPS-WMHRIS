@@ -87,3 +87,48 @@ export function isWeekend(year, month, tanggal) {
   const d = new Date(year, month - 1, tanggal)
   return d.getDay() === 6 || d.getDay() === 0
 }
+
+/**
+ * Mengambil rekap absensi tahunan ("Gak Masuk & Telat") dari API backend.
+ * @param {number|string} year
+ * @param {number[]} [userIds=[]]
+ * @returns {Promise<object>}
+ */
+export async function getAnnualAttendanceSummary(year, userIds = []) {
+  try {
+    const params = { year }
+    if (Array.isArray(userIds) && userIds.length > 0) {
+      params.userIds = userIds.join(',')
+    }
+    const response = await axios.get('/attendance/annual', { params })
+    if (!response.data?.success) {
+      throw new Error(response.data?.message || 'Gagal mengambil rekap tahunan.')
+    }
+    return response.data.data
+  } catch (error) {
+    console.error('Gagal mengambil rekap absensi tahunan:', error)
+    throw error
+  }
+}
+
+/**
+ * Meminta ekspor XLSX/CSV rekap absensi tahunan via background export queue.
+ * @param {{ year: number|string, userIds?: number[], format?: 'xlsx'|'csv' }} payload
+ * @returns {Promise<object>}
+ */
+export async function requestAnnualAttendanceExport({ year, userIds = [], format = 'xlsx' }) {
+  try {
+    const body = { year: Number(year), format }
+    if (Array.isArray(userIds) && userIds.length > 0) {
+      body.userIds = userIds
+    }
+    const response = await axios.post('/attendance/annual/export', body)
+    if (!response.data?.success) {
+      throw new Error(response.data?.message || 'Gagal meminta ekspor absensi tahunan.')
+    }
+    return response.data
+  } catch (error) {
+    console.error('Gagal meminta ekspor absensi tahunan:', error)
+    throw error
+  }
+}

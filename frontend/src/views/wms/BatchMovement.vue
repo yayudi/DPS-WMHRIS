@@ -3,8 +3,9 @@
 import { ref, onMounted, computed, watch, defineAsyncComponent } from 'vue'
 import { useMagicKeys, useLocalStorage } from '@vueuse/core'
 import { useToast } from '@/composables/useToast.js'
-import { fetchMyLocations } from '@/api/helpers/user.js'
 import { useMasterDataStore } from '@/stores/masterData'
+import { useFirebaseSync } from '@/composables/useFirebaseSync.js'
+import { resolveValidLocation } from '@/utils/wmsLocationFilters.js'
 import { swalConfirm } from '@/composables/useSweetAlert'
 import { useBatchClipboard } from '@/composables/useBatchClipboard'
 import { processBatchMovement } from '@/api/helpers/stock.js'
@@ -53,19 +54,39 @@ const fromLocation = useLocalStorage('draft-bm-from', null)
 const toLocation = useLocalStorage('draft-bm-to', null)
 const notes = useLocalStorage('draft-bm-notes', '')
 
-// Ambil data lokasi
-onMounted(async () => {
-  isLoading.value = true
+function reconcileDraftLocations() {
+  if (fromLocation.value) {
+    fromLocation.value = resolveValidLocation(fromLocation.value, myLocations.value)
+  }
+  if (toLocation.value) {
+    const validTargets = activeTab.value === 'INBOUND' ? myLocations.value : allLocations.value
+    toLocation.value = resolveValidLocation(toLocation.value, validTargets)
+  }
+}
+
+// Ambil data lokasi & rekonsiliasi draft localStorage
+async function loadLocations(silent = false) {
+  if (!silent) isLoading.value = true
   try {
-    const [myLocs, allLocs] = await Promise.all([fetchMyLocations(), masterData.getLocations(true)])
+    const [myLocs, allLocs] = await Promise.all([
+      masterData.getMyLocations(true),
+      masterData.getLocations(true)
+    ])
     myLocations.value = myLocs
     allLocations.value = allLocs
+    reconcileDraftLocations()
   } catch (e) {
     console.error(e)
   } finally {
-    isLoading.value = false
+    if (!silent) isLoading.value = false
   }
+}
+
+onMounted(() => {
+  loadLocations(false)
 })
+
+useFirebaseSync('MASTER_DATA', 'REFRESH_LOCATIONS', () => loadLocations(true))
 
 let isRevertingTab = false
 watch(activeTab, async (newVal, oldVal) => {
@@ -266,6 +287,7 @@ async function submitBatch() {
     <MultiLocationTransferTab
       v-if="activeTab === 'DETAILED_TRANSFER'"
       ref="detailedTransferTabRef"
+      :my-locations="myLocations"
       :all-locations="allLocations"
       :is-loading-locations="isLoading"
     />

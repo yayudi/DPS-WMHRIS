@@ -86,6 +86,7 @@ describe("stockService Transactional Operations", () => {
         toLocationId: 2,
         quantity: 5,
         userId: 99,
+        userRoleId: 1,
         notes: "Test transfer",
       });
 
@@ -125,6 +126,7 @@ describe("stockService Transactional Operations", () => {
           toLocationId: 2,
           quantity: 5, // Requires 5
           userId: 99,
+          userRoleId: 1,
           notes: "Test transfer fail",
         })
         .catch((e) => e);
@@ -150,12 +152,58 @@ describe("stockService Transactional Operations", () => {
           toLocationId: 2,
           quantity: 1,
           userId: 99,
+          userRoleId: 1,
         })
       ).rejects.toMatchObject({
         statusCode: 404,
         errorCode: "NOT_FOUND",
         message: "Produk tidak ditemukan.",
       });
+    });
+
+    test("Fail: Denies non-admin without source location access (403 FORBIDDEN)", async () => {
+      userRepo.hasLocationAccess.mockResolvedValue(false);
+
+      await expect(
+        stockService.transferStockService({
+          productId: 10,
+          fromLocationId: 1,
+          toLocationId: 2,
+          quantity: 5,
+          userId: 99,
+          userRoleId: 2,
+        })
+      ).rejects.toMatchObject({
+        statusCode: 403,
+        errorCode: "FORBIDDEN",
+        message: "Akses ditolak. Anda tidak memiliki izin untuk lokasi asal ini.",
+      });
+      expect(userRepo.hasLocationAccess).toHaveBeenCalledWith(mockConnection, 99, 1);
+      expect(locationRepo.deductStock).not.toHaveBeenCalled();
+      expect(mockConnection.rollback).toHaveBeenCalledTimes(1);
+    });
+
+    test("Success: Allows non-admin with source location access", async () => {
+      userRepo.hasLocationAccess.mockResolvedValue(true);
+      productRepo.getProductById.mockResolvedValue({ id: 10, sku: "ITEM-1", name: "Item One" });
+      const productMap = new Map();
+      productMap.set("ITEM-1", { id: 10, sku: "ITEM-1", name: "Item One", is_package: false });
+      productRepo.getProductMapWithComponents.mockResolvedValue(productMap);
+      locationRepo.getStockAtLocation.mockResolvedValue(20);
+
+      const res = await stockService.transferStockService({
+        productId: 10,
+        fromLocationId: 1,
+        toLocationId: 2,
+        quantity: 5,
+        userId: 99,
+        userRoleId: 2,
+        notes: "Staff transfer",
+      });
+
+      expect(res).toEqual({ success: true, message: "Transfer berhasil." });
+      expect(userRepo.hasLocationAccess).toHaveBeenCalledWith(mockConnection, 99, 1);
+      expect(mockConnection.commit).toHaveBeenCalledTimes(1);
     });
 
     test("Support: skips signals and notifications when existingConnection is passed", async () => {
@@ -178,6 +226,7 @@ describe("stockService Transactional Operations", () => {
           toLocationId: 2,
           quantity: 5,
           userId: 99,
+          userRoleId: 1,
           notes: "Nested transfer",
         },
         nestedMockConn,
@@ -205,6 +254,7 @@ describe("stockService Transactional Operations", () => {
         locationId: 3,
         quantity: 10,
         userId: 99,
+        userRoleId: 1,
         notes: "Restock adjustment",
       });
 
@@ -236,6 +286,7 @@ describe("stockService Transactional Operations", () => {
           locationId: 3,
           quantity: -5,
           userId: 99,
+          userRoleId: 1,
           notes: "Kurangi stok",
         })
       ).rejects.toMatchObject({
@@ -266,6 +317,7 @@ describe("stockService Transactional Operations", () => {
           locationId: 3,
           quantity: 5,
           userId: 99,
+          userRoleId: 1,
           notes: "Nested adjust",
         },
         nestedMockConn,
@@ -276,6 +328,49 @@ describe("stockService Transactional Operations", () => {
       expect(nestedMockConn.commit).not.toHaveBeenCalled();
       expect(nestedMockConn.release).not.toHaveBeenCalled();
       expect(signals.refreshStock).not.toHaveBeenCalled();
+    });
+
+    test("Fail: Denies non-admin without target location access (403 FORBIDDEN)", async () => {
+      userRepo.hasLocationAccess.mockResolvedValue(false);
+
+      await expect(
+        stockService.adjustStockService({
+          productId: 25,
+          locationId: 3,
+          quantity: 5,
+          userId: 99,
+          userRoleId: 2,
+          notes: "Unauthorized adjust",
+        })
+      ).rejects.toMatchObject({
+        statusCode: 403,
+        errorCode: "FORBIDDEN",
+        message: "Akses ditolak. Anda tidak memiliki izin untuk menyesuaikan lokasi ini.",
+      });
+      expect(userRepo.hasLocationAccess).toHaveBeenCalledWith(mockConnection, 99, 3);
+      expect(locationRepo.incrementStock).not.toHaveBeenCalled();
+      expect(mockConnection.rollback).toHaveBeenCalledTimes(1);
+    });
+
+    test("Success: Allows non-admin with target location access", async () => {
+      userRepo.hasLocationAccess.mockResolvedValue(true);
+      productRepo.getProductById.mockResolvedValue({ id: 25, sku: "ITEM-ADJ" });
+      const productMap = new Map();
+      productMap.set("ITEM-ADJ", { id: 25, sku: "ITEM-ADJ", is_package: false });
+      productRepo.getProductMapWithComponents.mockResolvedValue(productMap);
+
+      const res = await stockService.adjustStockService({
+        productId: 25,
+        locationId: 3,
+        quantity: 5,
+        userId: 99,
+        userRoleId: 2,
+        notes: "Authorized adjust",
+      });
+
+      expect(res).toEqual({ success: true, message: "Penyesuaian stok berhasil." });
+      expect(userRepo.hasLocationAccess).toHaveBeenCalledWith(mockConnection, 99, 3);
+      expect(mockConnection.commit).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -1012,6 +1107,71 @@ describe("stockService Transactional Operations", () => {
         errorCode: "INSUFFICIENT_STOCK",
         message: "Stok SKU 'SKU-1' kurang. Ada: 1, Butuh: 5.",
       });
+    });
+
+    test("Fail: INBOUND & OUTBOUND deny non-admin without location access (403 FORBIDDEN)", async () => {
+      const productMap = new Map();
+      productMap.set("SKU-1", { id: 1, sku: "SKU-1", name: "Item 1", is_package: false });
+      productRepo.getProductMapWithComponents.mockResolvedValue(productMap);
+      userRepo.hasLocationAccess.mockResolvedValue(false);
+
+      await expect(
+        stockService.processBatchMovementsService({
+          type: STOCK_MOVEMENT_TYPE.INBOUND,
+          toLocationId: 8,
+          movements: [{ sku: "SKU-1", quantity: 5 }],
+          userId: 42,
+          userRoleId: 2,
+        }),
+      ).rejects.toMatchObject({
+        statusCode: 403,
+        errorCode: "FORBIDDEN",
+        message: "Akses ditolak untuk lokasi tujuan SKU 'SKU-1'.",
+      });
+      expect(locationRepo.incrementStock).not.toHaveBeenCalled();
+
+      await expect(
+        stockService.processBatchMovementsService({
+          type: STOCK_MOVEMENT_TYPE.OUTBOUND,
+          fromLocationId: 3,
+          movements: [{ sku: "SKU-1", quantity: 5 }],
+          userId: 42,
+          userRoleId: 2,
+        }),
+      ).rejects.toMatchObject({
+        statusCode: 403,
+        errorCode: "FORBIDDEN",
+        message: "Akses ditolak untuk lokasi asal SKU 'SKU-1'.",
+      });
+      expect(locationRepo.deductStock).not.toHaveBeenCalled();
+    });
+
+    test("Success: INBOUND & OUTBOUND allow non-admin with location access", async () => {
+      const productMap = new Map();
+      productMap.set("SKU-1", { id: 1, sku: "SKU-1", name: "Item 1", is_package: false });
+      productRepo.getProductMapWithComponents.mockResolvedValue(productMap);
+      userRepo.hasLocationAccess.mockResolvedValue(true);
+      locationRepo.getStockAtLocation.mockResolvedValue(10);
+
+      const inRes = await stockService.processBatchMovementsService({
+        type: STOCK_MOVEMENT_TYPE.INBOUND,
+        toLocationId: 8,
+        movements: [{ sku: "SKU-1", quantity: 5 }],
+        userId: 42,
+        userRoleId: 2,
+      });
+      expect(inRes).toEqual({ success: true, count: 1 });
+
+      const outRes = await stockService.processBatchMovementsService({
+        type: STOCK_MOVEMENT_TYPE.OUTBOUND,
+        fromLocationId: 3,
+        movements: [{ sku: "SKU-1", quantity: 2 }],
+        userId: 42,
+        userRoleId: 2,
+      });
+      expect(outRes).toEqual({ success: true, count: 1 });
+      expect(userRepo.hasLocationAccess).toHaveBeenCalledWith(mockConnection, 42, 8);
+      expect(userRepo.hasLocationAccess).toHaveBeenCalledWith(mockConnection, 42, 3);
     });
   });
 

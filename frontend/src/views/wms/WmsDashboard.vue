@@ -80,6 +80,7 @@ const isStickerModalOpen = ref(false)
 const selectedStickerProduct = ref(null)
 const mobileLayout = ref(isMobile.value ? 'card' : 'compact')
 const categoryOptions = ref([])
+const myLocations = ref([])
 const masterData = useMasterDataStore()
 
 async function loadCategories() {
@@ -91,6 +92,14 @@ async function loadCategories() {
   }
 }
 
+async function loadMyLocations() {
+  try {
+    myLocations.value = await masterData.getMyLocations()
+  } catch {
+    toast('Gagal memuat lokasi akun dari server', 'error')
+  }
+}
+
 watch(isMobile, mobile => {
   mobileLayout.value = mobile ? 'card' : 'compact'
 })
@@ -99,6 +108,7 @@ watch(isMobile, mobile => {
 import { onMounted } from 'vue'
 onMounted(() => {
   loadCategories()
+  loadMyLocations()
 })
 
 // Image Modal State
@@ -394,7 +404,8 @@ watch(Escape, pressed => {
   <WmsTransferModal
     :show="isTransferModalOpen"
     :product="selectedProduct"
-    :locations="allLocations"
+    :from-locations="myLocations"
+    :to-locations="allLocations"
     @close="closeModal"
     @confirm="handleTransferConfirm"
   />
@@ -402,7 +413,7 @@ watch(Escape, pressed => {
   <WmsAdjustModal
     :show="isAdjustModalOpen"
     :product="selectedProduct"
-    :locations="allLocations"
+    :locations="myLocations"
     @close="closeModal"
     @confirm="handleAdjustConfirm"
   />

@@ -1,6 +1,6 @@
 <!-- frontend\src\components\WMSTransferModal.vue -->
 <script setup>
-import { ref, watch } from 'vue'
+import { ref, watch, computed } from 'vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
 
@@ -8,7 +8,12 @@ const props = defineProps({
   show: Boolean,
   product: Object,
   locations: Array,
+  fromLocations: Array,
+  toLocations: Array,
 })
+
+const resolvedFromLocations = computed(() => props.fromLocations || props.locations || [])
+const resolvedToLocations = computed(() => props.toLocations || props.locations || [])
 
 const emit = defineEmits(['close', 'confirm'])
 
@@ -63,14 +68,14 @@ function handleConfirm() {
       <!-- From Location -->
       <div>
         <label class="block text-sm font-medium text-text/90 mb-1">Dari Lokasi</label>
-        <BaseSelect v-model="fromLocationId" :options="locations" placeholder="Pilih lokasi asal" label="code"
+        <BaseSelect v-model="fromLocationId" :options="resolvedFromLocations" placeholder="Pilih lokasi asal" label="code"
           track-by="id" />
       </div>
 
       <!-- To Location -->
       <div>
         <label class="block text-sm font-medium text-text/90 mb-1">Ke Lokasi</label>
-        <BaseSelect v-model="toLocationId" :options="locations" placeholder="Pilih lokasi tujuan" label="code"
+        <BaseSelect v-model="toLocationId" :options="resolvedToLocations" placeholder="Pilih lokasi tujuan" label="code"
           track-by="id">
           <template #option="{ option }">
             <div class="flex justify-between items-center w-full">

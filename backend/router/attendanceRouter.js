@@ -6,7 +6,13 @@ import * as attendanceController from "../controllers/attendanceController.js";
 
 const router = express.Router();
 import { validate } from "../middleware/validate.js";
-import { dateRangeSchema, monthlyDataSchema, updateLogSchema } from "../validators/hrisValidator.js";
+import {
+  dateRangeSchema,
+  monthlyDataSchema,
+  updateLogSchema,
+  annualSummaryQuerySchema,
+  annualExportBodySchema,
+} from "../validators/hrisValidator.js";
 import { createDiskStorage } from "../utils/multerUtils.js";
 
 // --- KONFIGURASI UPLOAD (MULTER) ---
@@ -45,6 +51,19 @@ router.post(
  * Mengambil data absensi berdasarkan rentang tanggal (Summary & Detail Log).
  */
 router.get("/range", validate(dateRangeSchema, 'query'), attendanceController.getRangeData);
+
+/**
+ * GET /annual
+ * Mengambil rekap absensi tahunan ("Gak Masuk & Telat") sesuai RBAC.
+ * WAJIB didaftarkan sebelum /:year/:month agar tidak tertangkap oleh param :year.
+ */
+router.get("/annual", validate(annualSummaryQuerySchema, "query"), attendanceController.getAnnualSummary);
+
+/**
+ * POST /annual/export
+ * Meminta ekspor XLSX/CSV rekap absensi tahunan via background export queue.
+ */
+router.post("/annual/export", validate(annualExportBodySchema, "body"), attendanceController.requestAnnualExport);
 
 /**
  * GET /:year/:month

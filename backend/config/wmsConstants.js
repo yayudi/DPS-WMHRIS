@@ -7,6 +7,14 @@ export const JAM_KERJA_SELESAI = 960; // 16:00
 export const JAM_KERJA_SELESAI_SABTU = 840; // 14:00
 export const TOLERANSI_MENIT = 5;
 
+export const LATE_FINE_RULES = Object.freeze([
+  { maxMinutes: 5, fine: 0 },
+  { maxMinutes: 15, fine: 10000 },
+  { maxMinutes: 30, fine: 25000 },
+  { maxMinutes: 60, fine: 50000 },
+  { maxMinutes: Infinity, fine: 100000 },
+]);
+
 // Konfigurasi Parser (Heuristik Penentuan Tipe Log)
 // Digunakan untuk menebak apakah log ini 'Masuk' atau 'Pulang'
 export const PARSER_CONSTANTS = {

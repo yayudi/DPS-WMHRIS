@@ -1,10 +1,11 @@
 <!-- frontend\src\components\batch\MultiLocationTransferTab.vue -->
 <script setup>
-import { ref } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useLocalStorage } from '@vueuse/core'
 import { useToast } from '@/composables/useToast.js'
 import { fetchProductStockDetails } from '@/api/helpers/products.js'
 import { processBatchMovement } from '@/api/helpers/stock.js'
+import { resolveValidLocation } from '@/utils/wmsLocationFilters.js'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
 import { useMobile } from '@/composables/useMobile.js'
 import { useBatchClipboard } from '@/composables/useBatchClipboard'
@@ -14,9 +15,16 @@ const { isMobile } = useMobile()
 const { copyBatchToClipboard } = useBatchClipboard()
 
 const props = defineProps({
+  myLocations: { type: Array, default: () => [] },
   allLocations: { type: Array, required: true },
   isLoadingLocations: { type: Boolean, default: false }
 })
+
+const allowedLocationIds = computed(() => new Set(props.myLocations.map(loc => loc.id)))
+
+function getEligibleItemStocks(item) {
+  return (item.availableStocks || []).filter(loc => allowedLocationIds.value.has(loc.location_id))
+}
 
 const { toast } = useToast()
 
@@ -36,6 +44,20 @@ const fromLocation = useLocalStorage('draft-ml-from', null)
 const toLocation = useLocalStorage('draft-ml-to', null)
 const quantity = useLocalStorage('draft-ml-qty', 1)
 
+watch(
+  () => [props.isLoadingLocations, props.myLocations, props.allLocations],
+  ([loading]) => {
+    if (loading) return
+    if (fromLocation.value && (!selectedProduct.value || !allowedLocationIds.value.has(fromLocation.value.location_id))) {
+      fromLocation.value = null
+    }
+    if (toLocation.value) {
+      toLocation.value = resolveValidLocation(toLocation.value, props.allLocations)
+    }
+  },
+  { immediate: true }
+)
+
 // --- FUNGSI FORM PENAMBAHAN ---
 
 async function onProductSelect(product) {
@@ -52,10 +74,14 @@ async function onProductSelect(product) {
   isLoadingDetails.value = true
   try {
     const details = await fetchProductStockDetails(product.id)
-    const validStock = details.filter(item => item.quantity > 0)
+    const nonZeroStocks = details.filter(item => item.quantity > 0)
+    const validStock = nonZeroStocks.filter(item => allowedLocationIds.value.has(item.location_id))
 
-    if (validStock.length === 0) {
+    if (nonZeroStocks.length === 0) {
       toast('Produk ini tidak memiliki stok yang tersedia untuk ditransfer.', 'warning')
+      selectedProduct.value = null
+    } else if (validStock.length === 0) {
+      toast('Produk ini tidak memiliki stok di lokasi yang Anda kelola.', 'warning')
       selectedProduct.value = null
     } else {
       stockDetails.value = validStock
@@ -393,7 +419,7 @@ defineExpose({ submitDetailedBatch, hasData, resetData })
                   class="p-1 border border-secondary/50 rounded bg-background text-sm font-mono max-w-[120px] outline-none focus:border-primary"
                   :class="{ 'border-danger text-danger': item.fromLocationId === item.toLocationId }"
                 >
-                  <option v-for="loc in item.availableStocks" :key="loc.location_id" :value="loc.location_id">
+                  <option v-for="loc in getEligibleItemStocks(item)" :key="loc.location_id" :value="loc.location_id">
                     {{ loc.location_code }}
                   </option>
                 </select>
